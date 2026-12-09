@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flamingo Operations Demo</title>
+<meta name="claude:search" content="A working demo of the Flamingo bar, lounge and inn operations system. Switch between waiter, bartender, cashier, kitchen, front desk, housekeeping, admin and guest to run an order from table to cashier to bar and kitchen to payment, and manage rooms, folios and housekeeping. It looks like a full-screen restaurant point-of-sale with a floor plan, a cashier order board, kitchen display tickets and a hotel room timeline, in flamingo pink, with one big next-action button, a search palette, undo and keyboard shortcuts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped point-of-sale and property system, calm and dense, staff use it for hours
+   IDEA the venue's own floor, the kitchen ticket rail and the front desk room timeline, in flamingo pink
+   PICTURE the live floor plan (waiter), the ticket rail (bar, kitchen), the room timeline (front desk), the lagoon scene (guest)
+   COLOUR flamingo pink #E8436E brand band and selection, lagoon teal for ready, mango for waiting, iris for preparing, red for trouble
+   TYPE Yellowtail wordmark only; Atkinson Hyperlegible Next for everything else, 16px/1.5, softer ink, tabular figures for money
+   LAYOUT front-of-house roles (waiter, bartender, cashier, front desk) get a full-screen focus shell: slim top bar with a two-view switch,
+          a hero with live counts and one big action, and on phones a floating view switch at the bottom. Admin, kitchen and housekeeping
+          keep the top band and side rail (bottom tab bar on phones). The floor plan becomes a table list below 600px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F2F3,#120A0E);--panel:light-dark(#FFFFFF,#1D1218);--panel2:light-dark(#FBF7F8,#241820);
+--ink:light-dark(#2B2127,#EEE3E7);--mute:light-dark(#6A5A61,#B7A5AD);--line:light-dark(#EADDE2,#38252F);
+--pink:#E8436E;--pink-d:light-dark(#C42A55,#FF7A9C);--pink-s:light-dark(#FDE5EC,#3D1624);
+--lag:light-dark(#0D7F74,#4FD1BF);--lag-s:light-dark(#DDF3EF,#0E2E2A);
+--man:light-dark(#A15C00,#F5B04A);--man-s:light-dark(#FDF0D8,#36260C);
+--iri:light-dark(#5243C9,#ADA2FF);--iri-s:light-dark(#E9E6FB,#211C3D);
+--red:light-dark(#C0262D,#FF8F87);--red-s:light-dark(#FCE4E3,#3B1416);
+--chip:light-dark(#F1EAEC,#2C1E25);
+--r-sm:4px;--r:6px;--r-lg:10px;
+--ft:'Atkinson Hyperlegible Next',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;--fh:var(--ft)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body,#root{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--ft);font-variant-numeric:tabular-nums;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--fh);font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.15}
+h1{font-size:23px}h2{font-size:19px}h3{font-size:16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mute{color:var(--mute)}.sm{font-size:14px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--pink) 60%,transparent);outline-offset:2px}
+.app{display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:16px;background:var(--pink);color:#fff;padding:10px max(16px,2vw);padding-top:max(10px,env(safe-area-inset-top));min-height:60px}
+.word{font:32px/1 Yellowtail,cursive;letter-spacing:0;color:#fff;text-shadow:0 2px 0 #b8264d}
+.top h1{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font:600 15px var(--fh);opacity:.9}
+.who{display:flex;align-items:center;gap:10px;background:#ffffff26;border:0;border-radius:var(--r);padding:5px 12px 5px 5px;cursor:pointer;color:#fff;min-height:44px}
+.who:hover{background:#ffffff3a}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--fh);background:#fff;color:var(--pink);flex:none}
+.who b{display:block;font-size:14px;line-height:1.1}.who span{font-size:12px;opacity:.85}
+.rail{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:10px 8px;overflow:auto}
+.nav{position:relative;border:0;background:none;border-radius:var(--r);padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--mute);cursor:pointer;min-height:56px}
+.nav svg,.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav:hover{background:var(--chip)}.nav.on{background:var(--pink-s);color:var(--pink-d)}
+.cnt{position:absolute;top:4px;right:10px;background:var(--pink);color:#fff;font:600 11px var(--ft);border-radius:999px;padding:1px 6px}
+.main{overflow:auto;padding:20px max(16px,2vw) 40px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{flex:1}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:9px 14px;cursor:pointer;font-weight:500;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.pri{background:var(--pink);border-color:var(--pink);color:#fff}.pri:hover{background:#d4325d;border-color:#d4325d}
+.ok{background:var(--lag);border-color:var(--lag);color:light-dark(#fff,#062420)}
+.ghost{background:none;border-color:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.seg{display:inline-flex;background:var(--chip);border-radius:var(--r);padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:var(--r-sm);padding:8px 14px;cursor:pointer;font-weight:500;color:var(--mute);min-height:38px}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0002}
+.seg small{color:var(--mute);font-weight:400;margin-left:4px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 8px;border-radius:var(--r-sm);white-space:nowrap}
+.b-ready{background:var(--lag-s);color:var(--lag)}.b-wait{background:var(--man-s);color:var(--man)}.b-prep{background:var(--iri-s);color:var(--iri)}
+.b-bad{background:var(--red-s);color:var(--red)}.b-pink{background:var(--pink-s);color:var(--pink-d)}.b-n{background:var(--chip);color:var(--mute)}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:10px 12px;min-height:44px;width:100%}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute)}label>input,label>select,label>textarea{margin-top:5px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.notes{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.note{display:flex;align-items:center;gap:12px;border-radius:var(--r);padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--lag)}
+.note.n-bad{border-left-color:var(--red)}
+/* floor */
+.plan{position:relative;aspect-ratio:16/8.6;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
+.deco{position:absolute;border-radius:var(--r);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute);background:var(--chip);border:1px dashed color-mix(in srgb,var(--mute) 40%,transparent)}
+.tb{position:absolute;border:2px solid var(--line);background:var(--panel2);border-radius:var(--r);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;text-align:center;transition:transform .15s}
+.tb:hover{transform:translateY(-2px)}
+.tb.round{border-radius:999px}.tb.booth{border-top-width:10px}
+.tb b{font:700 clamp(15px,1.7vw,22px) var(--fh)}
+.tb .st{font-size:13.5px;font-weight:600;line-height:1.25}.tb .mt{font-size:13px;color:var(--mute);line-height:1.25}
+.tb.lock{opacity:.5;cursor:not-allowed}
+.s-ready{border-color:var(--lag);background:var(--lag-s)}.s-ready .st{color:var(--lag)}
+.s-wait{border-color:var(--man);background:var(--man-s)}.s-wait .st{color:var(--man)}
+.s-prep{border-color:var(--iri);background:var(--iri-s)}.s-prep .st{color:var(--iri)}
+.s-bad,.s-call{border-color:var(--red);background:var(--red-s)}.s-bad .st,.s-call .st{color:var(--red)}
+.s-check{border-color:var(--pink);background:var(--pink-s)}.s-check .st{color:var(--pink-d)}
+.s-seat{border-color:var(--ink)}.s-res{border-style:dashed;border-color:var(--pink)}.s-res .st{color:var(--pink-d)}
+.s-call::after{content:"";position:absolute;inset:-7px;border-radius:inherit;border:2px solid var(--red);animation:ring 1.6s ease-out infinite}
+@keyframes ring{from{opacity:.9;transform:scale(.96)}to{opacity:0;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.s-call::after{animation:none;opacity:.6}.tb{transition:none}}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+/* order */
+.order{display:grid;grid-template-columns:170px minmax(0,1fr) 370px;gap:16px;align-items:start}
+.cats{display:flex;flex-direction:column;gap:4px;position:sticky;top:0}
+.cat{border:0;background:none;text-align:left;padding:11px 14px;border-radius:var(--r);cursor:pointer;font-weight:500;color:var(--mute);min-height:44px}
+.cat.on{background:var(--ink);color:var(--bg)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.it{position:relative;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:14px;cursor:pointer;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.it:hover{border-color:var(--pink)}.it b{font-weight:600;line-height:1.25}
+.it .p{font:600 14px var(--fh);display:flex;justify-content:space-between;align-items:center;color:var(--mute)}
+.it.out{opacity:.45;cursor:not-allowed}.it .q{position:absolute;top:-8px;right:-8px;background:var(--pink);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font:700 13px var(--fh)}
+.check{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+.rnd{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--panel2)}
+.rnd.draft{border:2px dashed var(--pink);background:var(--panel)}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ln .stn{width:18px;height:18px;color:var(--mute)}
+.qty{display:inline-flex;align-items:center;gap:4px}.qty button{width:36px;height:36px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px}
+.tix{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.tot{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.tot .big{font:700 22px var(--fh)}
+.panes{display:none}
+/* kds */
+.rail2{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:start}
+.tks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tk{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.tk header{padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:var(--chip)}
+.tk header b{font:700 20px var(--fh)}.tk .age{font:700 18px var(--fh)}
+.tk.a1 header{background:var(--man-s);color:var(--man)}.tk.a2 header{background:var(--red);color:#fff}
+.tk ul{list-style:none;margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tk li{font-size:17px;font-weight:500}.tk li b{font:700 18px var(--fh);margin-right:8px}
+.tk footer{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px}
+.tk footer .btn{flex:1}
+.allday{position:sticky;top:0}.allday .ln{padding:7px 0;border-bottom:1px solid var(--line)}
+/* tables */
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13.5px;font-weight:500;color:var(--mute)}td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+/* rooms timeline */
+.tape{display:grid;grid-template-columns:150px repeat(7,minmax(70px,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);min-width:720px}
+.tape>div{border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-height:52px;padding:6px 8px}
+.tape .dh{font-size:12px;font-weight:600;color:var(--mute);min-height:40px;background:var(--panel2)}
+.tape .dh.today{color:var(--pink-d);background:var(--pink-s)}
+.tape .rh{display:flex;flex-direction:column;justify-content:center;background:var(--panel2)}
+.tape .rh b{font:700 16px var(--fh)}
+.lane{grid-column:2/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;padding:6px 0!important;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/7 - 1px),var(--line) calc(100%/7 - 1px) calc(100%/7))}
+.bk{transition:background-color .3s,color .3s;border:0;border-radius:var(--r-sm);padding:7px 10px;font-size:13px;font-weight:600;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 3px;min-height:38px}
+.bk.in{background:var(--pink);color:#fff}.bk.booked{background:var(--lag-s);color:var(--lag);outline:1.5px solid var(--lag);outline-offset:-1.5px}.bk.out{background:var(--chip);color:var(--mute)}
+.bk.ooo{background:repeating-linear-gradient(45deg,var(--red-s) 0 8px,transparent 8px 16px);color:var(--red);cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi .v{font:700 clamp(22px,2.4vw,30px) var(--fh);margin-top:4px}
+.kpi.hero{background:var(--pink);color:#fff;border-color:var(--pink)}.kpi.hero .mute{color:#ffe3eb}
+.bars .ln{padding:6px 0}.meter{height:8px;border-radius:var(--r-sm);background:var(--chip);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--pink);border-radius:var(--r-sm)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.hkcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.hkc{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px}
+.room{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
+.room b{font:700 22px var(--fh)}
+/* modal */
+.scrim{position:fixed;inset:0;background:#1c131799;display:grid;place-items:center;padding:16px;z-index:20}
+.sheet{background:var(--panel);border-radius:var(--r-lg);width:min(860px,100%);max-height:calc(100% - 20px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #0005}
+.sheet.narrow{width:min(520px,100%)}
+.sheet-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sheet-b{overflow:auto;padding:18px 20px}
+.paygrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.part{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;cursor:pointer;background:var(--panel);width:100%;text-align:left}
+.part.on{border:2px solid var(--pink)}.part.paid{opacity:.6;cursor:default}
+.meth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meth button{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:10px 6px;cursor:pointer;font-weight:600;min-height:64px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.meth button.on{border:2px solid var(--pink);background:var(--pink-s);color:var(--pink-d)}
+.wait{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;border-radius:var(--r);background:var(--man-s);color:var(--man);text-align:center}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid currentColor;border-right-color:transparent;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.unit{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.chips{display:inline-flex;gap:4px}.chips button{width:32px;height:32px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.menu-pop{position:fixed;top:64px;right:max(12px,2vw);width:300px;max-height:calc(100% - 80px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 18px 50px #0004;padding:8px;z-index:30}
+.menu-pop button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px;border-radius:var(--r);cursor:pointer;text-align:left;min-height:44px}
+.menu-pop button:hover{background:var(--chip)}.menu-pop .av{background:var(--pink-s);color:var(--pink-d)}
+.menu-pop h3{font-size:12px;color:var(--mute);font-weight:500;padding:8px 8px 4px;font-family:var(--ft)}
+.ghost,.ghost *{animation:none!important;transition:none!important}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:var(--r);z-index:40;font-weight:500;max-width:calc(100% - 32px)}
+.empty{padding:36px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:var(--r);grid-column:1/-1}
+/* sign in + guest */
+.signin{height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.scene{position:relative;background:linear-gradient(#FF9DB5,#FFD3A8);min-height:320px;overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene .word{position:absolute;left:32px;top:28px;font-size:64px;z-index:1}
+.staffgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.staffgrid button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:10px;cursor:pointer;text-align:left;min-height:56px}
+.staffgrid button:hover{border-color:var(--pink)}.staffgrid .av{background:var(--pink-s);color:var(--pink-d)}
+.guest{height:100%;overflow:auto;background:var(--bg)}
+.ghero{position:relative;min-height:clamp(420px,38vw,520px);background:linear-gradient(#FF9DB5,#FFD3A8)}
+.ghero svg{position:absolute;inset:0;width:100%;height:100%}
+.gnav{position:relative;z-index:1;display:flex;align-items:center;gap:18px;padding:18px max(16px,5vw);flex-wrap:wrap}
+.gnav a{color:#3b0f1d;font-weight:600;text-decoration:none}
+.gnav .word{font-size:46px;color:#fff;text-shadow:0 2px 0 #c42a55}
+.gtitle{position:relative;z-index:1;padding:10px max(16px,5vw) 0;max-width:560px}
+.gtitle h1{font-size:clamp(34px,5vw,52px);line-height:1.05;color:#3b0f1d;text-wrap:balance}
+.gtitle p{color:#5c2233;font-size:17px;margin:12px 0 0}
+.band{padding:clamp(28px,4vw,56px) max(16px,5vw)}
+.wrap{max-width:1180px;margin:0 auto}
+.callbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--ink);color:var(--bg);border-radius:var(--r-lg);padding:18px 20px;margin-top:-56px;position:relative;z-index:2}
+.callbar h2{font-size:22px}
+.gmenu{columns:2 320px;column-gap:40px}
+.gcat{break-inside:avoid;margin-bottom:26px}
+.gcat .ln{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.foot{background:var(--pink);color:#fff}
+@media(max-width:1100px){.order{grid-template-columns:minmax(0,1fr) 340px}.cats{position:static;flex-direction:row;flex-wrap:wrap;grid-column:1/-1}.cat{padding:8px 12px}.rail2{grid-template-columns:minmax(0,1fr)}.allday{position:static}}
+@media(max-width:900px){.order{grid-template-columns:minmax(0,1fr)}.panes{display:flex;margin-bottom:12px}.order[data-p=menu] .check{display:none}.order[data-p=check] .items,.order[data-p=check] .cats{display:none}.check{position:static}.paygrid{grid-template-columns:minmax(0,1fr)}.hkcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.signin{grid-template-columns:minmax(0,1fr)}.scene{min-height:240px}}
+@media(max-width:600px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.rail{grid-row:3;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around}
+.nav{flex:1;min-width:64px;font-size:11px}
+.top{gap:10px}.word{font-size:26px}.clock,.who>span:not(.av){display:none}.who{padding:5px}
+.main{padding:14px 14px 28px}
+.plan{aspect-ratio:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;background-image:none}
+.plan .tb{position:static;width:auto!important;height:auto!important;min-height:96px;border-radius:var(--r)!important}
+.plan .deco{display:none}
+.grid2,.staffgrid{grid-template-columns:minmax(0,1fr)}
+.meth{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hkcols{grid-template-columns:minmax(0,1fr)}
+.sheet{max-height:100%;border-radius:var(--r-lg) var(--r-lg) 0 0;align-self:end}.scrim{padding:0}
+table{font-size:13px}th,td{padding:8px 5px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}
+.scene .word{font-size:48px}
+.ghero{min-height:0;padding-bottom:236px}.ghero svg{top:auto;height:240px}.gtitle h1{font-size:32px}.callbar{margin-top:16px}.gnav a{display:none}}
+/* ---------- motion and interaction layer ----------
+   MOTION one ease-out curve; 120ms press, 200-300ms enter and move, exits faster than entries.
+   Keyed elements (data-k) slide to new places (FLIP), new ones rise in, removed ones fade out in place.
+   No motion on typing, filtering or keyboard moves. prefers-reduced-motion keeps fades only. */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+button,a,[data-a],input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.it,.part,.meth button,.chip,.nav,.qty button,.chips button,.staffgrid button,.att,.kpi-b,.pal-o{transition:transform .12s var(--ease),background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.btn:active:not(:disabled),.it:active:not(.out),.part:active:not(.paid),.meth button:active,.chip:active,.qty button:active,.chips button:active:not(:disabled),.att:active,.kpi-b:active,.staffgrid button:active{transform:scale(.97)}
+.tb{transition:transform .15s var(--ease),background-color .35s,border-color .35s,opacity .3s}.tb:active:not(.lock){transform:scale(.97)}
+@media(hover:none){.tb:hover{transform:none}}
+[data-pill]{position:relative}
+.pill{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;border-radius:var(--r-sm);background:var(--panel);box-shadow:0 1px 3px #0002;transition:transform .3s var(--ease),width .3s var(--ease),height .3s var(--ease)}
+.pill.np{transition:none}
+[data-pill]>button{position:relative;z-index:1}
+.seg[data-pill] button.on{background:none;box-shadow:none}
+.rail>.pill{background:var(--pink-s);border-radius:var(--r);box-shadow:none}.rail .nav.on,.rail .nav.on:hover{background:none}
+.cats>.pill{background:var(--ink);border-radius:var(--r);box-shadow:none}.cats .cat.on{background:none}.cat{transition:color .2s;display:flex;align-items:center;gap:9px}
+.cat .ic{width:18px;height:18px}.cat small{margin-left:auto;background:var(--pink);color:#fff;border-radius:999px;font:600 11px var(--ft);padding:1px 7px}
+.scrim{animation:fadeIn .2s var(--ease)}.sheet{animation:sheetIn .28s var(--ease)}
+.menu-pop{transform-origin:top right;animation:popIn .16s var(--ease)}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@keyframes popIn{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+@keyframes palIn{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+/* top bar: breadcrumb and search */
+.crumb{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.crumb h1{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb button{background:none;border:0;color:#ffe3eb;font:600 17px var(--fh);cursor:pointer;padding:6px 6px;border-radius:var(--r-sm);white-space:nowrap;min-height:40px}
+.crumb button:hover{color:#fff;background:#ffffff1f}.crumb .sep{opacity:.6}
+.find{display:flex;align-items:center;gap:10px;background:#ffffff2e;border:0;color:#fff;border-radius:var(--r);padding:0 8px 0 12px;min-height:44px;cursor:pointer;width:min(320px,28vw);font-weight:500}
+.find:hover{background:#ffffff42}.find span{flex:1;text-align:left;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.find .ic{width:19px;height:19px}.find kbd{background:#ffffff26;border-color:#ffffff40;color:#fff}
+kbd{font:600 11px var(--ft);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-sm);padding:1px 6px;background:var(--panel);color:var(--mute);white-space:nowrap}
+mark{background:none;color:var(--pink-d);font-weight:700}
+/* search palette */
+.pal-scrim{position:fixed;inset:0;background:#1c131766;z-index:35;display:flex;justify-content:center;align-items:flex-start;padding:11vh 16px 16px;animation:fadeIn .15s}
+.pal{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 24px 70px #0006;overflow:hidden;display:flex;flex-direction:column;max-height:min(580px,78vh);animation:palIn .2s var(--ease)}
+.pal-in{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 16px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{border:0;background:none;padding:12px 0;font-size:17px;min-height:54px;color:var(--ink)}.pal-in input:focus-visible{outline:none}
+.pal-r{overflow:auto;padding:6px;overscroll-behavior:contain}
+.pal-g{font-size:11.5px;font-weight:600;color:var(--mute);padding:12px 10px 4px;text-transform:uppercase;letter-spacing:.05em}
+.pal-o{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;border-radius:var(--r);padding:7px 10px;min-height:50px;cursor:pointer;transition:none}
+.pal-o.on{background:var(--pink-s)}
+.pal-o .pi{width:34px;height:34px;border-radius:var(--r);background:var(--chip);display:grid;place-items:center;flex:none;color:var(--mute)}
+.pal-o.on .pi{background:var(--pink);color:#fff}.pal-o .ic{width:18px;height:18px}
+.pal-o b{font-weight:600}.pal-o .sub{font-size:13px;color:var(--mute)}
+.pal-o .go{margin-left:auto;font-size:12px;color:var(--pink-d);font-weight:600;opacity:0;white-space:nowrap}.pal-o.on .go{opacity:1}
+.pal-f{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);background:var(--panel2)}
+/* toasts */
+.toasts{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:8px;z-index:50;pointer-events:none;width:min(460px,calc(100% - 24px))}
+.toasts .toast{position:static;transform:none;left:auto;bottom:auto;pointer-events:auto;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px #0003;max-width:100%;padding:10px 10px 10px 12px;min-height:48px}
+.toast .ti{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--lag);color:#fff}
+.toast.t-bad .ti{background:var(--red)}.toast.t-info .ti{background:var(--iri)}
+.toast .ti svg{width:13px;height:13px;stroke-width:3}
+.toast span.sp{padding-right:6px}
+.toast button{background:none;border:0;color:var(--pink);font-weight:700;cursor:pointer;padding:6px 10px;border-radius:var(--r-sm);min-height:36px;display:inline-flex;align-items:center;gap:5px}
+.toast button:hover{background:#ffffff14}.toast button .ic{width:16px;height:16px}
+/* fields, chips, filters */
+.ferr{color:var(--red);font-size:13px;font-weight:500;margin-top:5px;animation:fadeIn .15s}
+[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 3px var(--red-s)}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:7px 13px;font-weight:500;font-size:15px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);white-space:nowrap}
+.chip:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip small{color:inherit;opacity:.6;font-weight:500}
+.chip.bad{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}.chip.bad:hover{background:var(--red-s)}
+.chip .ic{width:16px;height:16px}
+.fbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.srch{position:relative;flex:1;min-width:200px;max-width:420px}
+.srch>.ic{position:absolute;left:12px;top:50%;translate:0 -50%;width:18px;height:18px;color:var(--mute);pointer-events:none}
+.srch input{padding-left:38px}
+.srch input::-webkit-search-cancel-button{cursor:pointer}
+.kpi-b{text-align:left;cursor:pointer;font:inherit;color:inherit}
+.kpi-b.on{outline:2px solid var(--ink);outline-offset:-2px}
+.kpi.hero.kpi-b.on{outline-color:#fff}
+/* floor: needs-you strip */
+.attn{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 10px;scrollbar-width:none;align-items:stretch}
+.attn::-webkit-scrollbar{display:none}
+.attn .lbl{display:flex;align-items:center;font:600 13px var(--fh);color:var(--mute);padding-right:4px;flex:none}
+.att{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:7px 14px 7px 12px;cursor:pointer;flex:none;min-height:50px;text-align:left}
+.att:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.att i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--red);box-shadow:0 0 0 4px var(--red-s)}
+.att.k-ready i{background:var(--lag);box-shadow:0 0 0 4px var(--lag-s)}.att.k-wait i{background:var(--man);box-shadow:0 0 0 4px var(--man-s)}
+.att b{display:block;font-size:15px;line-height:1.2}.att span span{font-size:13.5px;color:var(--mute)}
+.att.calm{cursor:default;color:var(--mute)}.att.calm i{background:var(--lag);box-shadow:none}
+.seg .dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;margin-left:6px;vertical-align:2px}
+/* order: search, tiles, phone action bar */
+.mcol{display:flex;flex-direction:column;gap:12px}
+.mcol .srch{max-width:none}
+.it .tag{align-self:flex-start;font-size:11px;font-weight:600;color:var(--pink-d);background:var(--pink-s);border-radius:var(--r-sm);padding:1px 6px;margin-top:4px;display:inline-block}
+.it.out .p .num{color:var(--red)}
+.again{width:100%}
+.obar{display:none}
+.obar .btn:not(.pri){background:#ffffff1c;color:inherit;border-color:transparent}
+.rj{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;border-radius:var(--r);background:var(--red-s)}
+.rj .chip{background:var(--panel)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}
+/* cashier: order board. Columns follow a round from approval to payment; the column top rule uses the same colours as the badges */
+.kb{display:grid;grid-template-columns:repeat(5,minmax(236px,1fr));gap:12px;align-items:start;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 2px;padding-bottom:6px;margin-bottom:10px}
+.kc{background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--mute);border-radius:var(--r);display:flex;flex-direction:column;scroll-snap-align:start;min-height:160px}
+.kc-pend{border-top-color:var(--man)}.kc-prep{border-top-color:var(--iri)}.kc-ready{border-top-color:var(--lag)}.kc-pay{border-top-color:var(--pink)}.kc-paid{border-top-color:color-mix(in srgb,var(--mute) 45%,var(--line))}
+.kc>header{padding:10px 12px 10px;display:flex;flex-direction:column;gap:2px}
+.kc h3{display:flex;align-items:center;gap:8px;font-size:14px;letter-spacing:-.01em}
+.kc-n{font:600 11.5px var(--ft);background:var(--chip);color:var(--mute);border-radius:999px;padding:1px 7px;min-width:22px;text-align:center}
+.kc-n.hot{background:var(--man);color:#fff}
+.kc-h{font-size:13px;color:var(--mute)}
+.kc-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 8px}
+.kc-e{margin:0;padding:16px 10px;text-align:center;font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:var(--r)}
+.kc-more{align-self:center}
+.oc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px #1c13170d;display:flex;flex-direction:column}
+.oc-m{border:0;background:none;color:inherit;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:inherit;width:100%;transition:background-color .2s}
+.oc-m:hover{background:color-mix(in srgb,var(--chip) 55%,transparent)}
+.oc-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.oc-h b{font:700 15px var(--fh);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-age{font:600 12px var(--fh);padding:2px 6px;border-radius:var(--r-sm);background:var(--chip);color:var(--mute);flex:none;transition:background-color .3s,color .3s}
+.oc.a1 .oc-age{background:var(--man-s);color:var(--man)}.oc.a2 .oc-age{background:var(--red);color:#fff}
+.oc.a2{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.oc-s{font-size:13.5px;color:var(--mute);margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-i{font-size:14.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.oc-i.one{-webkit-line-clamp:1;color:var(--mute)}
+.oc-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.oc-f{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.oc-f>b{font:700 14px var(--fh);white-space:nowrap}
+.oc-tix{display:flex;flex-wrap:wrap;gap:4px}.oc-tix .badge{font-size:11px;padding:1px 6px}
+.oc-a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;padding:0 10px 10px}.oc-a .btn{padding:8px 10px}
+.oc .rj{margin:0 8px 8px;padding:10px}
+.oc-paid .oc-h b{font-size:14px}.oc-paid .oc-m{gap:5px}
+.kseg{display:none}
+.od{display:flex;flex-direction:column;gap:12px}
+.odr{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:5px;background:var(--panel2)}
+.odr.on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.odt{display:flex;flex-direction:column;gap:5px;padding-top:7px;margin-top:2px;border-top:1px dashed var(--line)}
+@media(min-width:1200px){.kb{grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}}
+@media(max-width:600px){.kseg{display:block;margin-bottom:10px}.kseg .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.kseg .seg::-webkit-scrollbar{display:none}.kseg .seg button{flex:1 0 auto}
+.kb{display:block;overflow:visible}.kc{background:none;border:0;min-height:0}.kc>header{padding:0 2px 8px}.kc>header h3{display:none}.kc-b{padding:0}}
+/* guest menu */
+.gchips{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px max(16px,5vw)}
+.gchips .wrap{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.gchips .wrap::-webkit-scrollbar{display:none}
+.gchips .chip{flex:none}
+.gchips .srch{flex:none;width:220px;min-width:0}.gchips .srch input{min-height:38px;padding-top:6px;padding-bottom:6px;border-radius:var(--r)}
+.gitem{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
+.gitem p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.4}
+.gitem.out>span:first-child{opacity:.5}
+.guest{scroll-behavior:smooth;overflow-x:hidden}
+.menu-pop .seg{display:flex}.menu-pop .seg button{width:auto;flex:1;min-height:38px;justify-content:center;padding:6px 8px;gap:6px}.menu-pop .seg button:hover{background:none}.menu-pop .seg .ic{width:16px;height:16px}
+@media(max-width:900px){.order[data-p=check] .mcol{display:none}.obar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:var(--r-lg);padding:8px 8px 8px 16px;margin-top:14px;box-shadow:0 10px 30px #0004;z-index:3;animation:sheetIn .25s var(--ease)}.find{width:44px;padding:0;justify-content:center;flex:none}.find span,.find kbd{display:none}}
+@media(max-width:600px){.pal-scrim{padding:0;align-items:stretch}.pal{max-height:none;height:100%;border-radius:0;border:0}.pal-f{display:none}
+.toasts{bottom:calc(84px + env(safe-area-inset-bottom))}.crumb .sep,.crumb button{display:none}
+@keyframes sheetIn{from{transform:translateY(40%);opacity:0}}.gchips .srch{width:150px}
+.head>.seg,.sheet .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.head>.seg::-webkit-scrollbar{display:none}.seg button{white-space:nowrap;padding:8px 12px}.legend,.attn .lbl{display:none}.head{margin-bottom:10px}.fbar .srch{min-width:100%}}
+/* ---------- focus shell: waiter, bartender, cashier, front desk ----------
+   No side rail. A slim top bar carries the wordmark, the two-view switch, search and the person.
+   Each view opens with a hero: greeting and shift line, a live headline, counts, and one big action.
+   Phones: the view switch floats at the bottom where the thumb is; it is a segmented control, not a tab bar. */
+.app.fs{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.fs .top{min-height:56px;padding-block:6px;gap:14px}
+.fs .word{font-size:30px}
+.fs .find{margin-left:auto;width:min(280px,24vw)}
+.vsw{flex:1;display:flex;justify-content:center;min-width:0}
+.vsw .seg{background:#ffffff24;padding:4px;flex-wrap:nowrap;border-radius:var(--r)}
+.vsw .seg button{color:#fff;display:inline-flex;align-items:center;gap:8px;padding:7px 18px 7px 14px;min-height:42px;font-weight:600;font-size:16px;transition:color .2s,background-color .2s}
+.vsw .seg button:not(.on):hover{background:#ffffff1f}
+.vsw .seg button .ic{width:19px;height:19px}
+.vsw .pill{background:#fff;box-shadow:0 1px 4px #0000002e}
+.vsw .seg[data-pill] button.on{color:#B8264D}
+.vc{font:700 12.5px var(--ft);min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;background:#fff;color:#B8264D;line-height:1}
+.vsw button.on .vc{background:var(--pink);color:#fff}
+.fs .main{padding:0;display:flex;flex-direction:column}
+.fs .main>.view{flex:1 0 auto;display:flex;flex-direction:column;padding:22px max(20px,2.6vw) 36px}
+/* hero */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.hero-l{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 360px}
+.hello{font-size:15px;color:var(--mute);display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap}
+.hello b{color:var(--ink);font-weight:600}
+.hello i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+.hero h1{font-size:clamp(27px,2.5vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stat{flex:none;display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px 12px 6px 10px;font-size:14.5px;color:var(--mute);white-space:nowrap;min-height:40px}
+.stat::before{content:"";width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--mute) 55%,transparent);flex:none}
+.stat b{font-size:18px;font-weight:700;color:var(--ink)}
+.stat.s-ready::before{background:var(--lag)}.stat.s-wait::before{background:var(--man)}.stat.s-prep::before{background:var(--iri)}.stat.s-bad::before{background:var(--red)}.stat.s-pink::before{background:var(--pink)}
+.stat.s-bad b{color:var(--red)}
+.hero-r{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.cta{--cta:var(--pink);min-height:60px;padding:10px 22px 10px 18px;font-size:17px;gap:12px;justify-content:flex-start;text-align:left;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--cta) 75%,transparent)}
+.cta.ok{--cta:var(--lag)}
+.cta:not(.pri):not(.ok){box-shadow:none}
+.cta .ic{width:24px;height:24px;stroke-width:2}
+.cta-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.cta-t b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cta-t small{font-size:13.5px;font-weight:500;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.cta:disabled{box-shadow:none}
+.cta-s{display:none}
+.newtab{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.newtab .fld{display:flex;flex-direction:column;width:min(280px,100%)}
+.newtab input{min-height:60px;font-size:17px;padding-inline:16px}
+/* full-height floor plan */
+.fs .plan{aspect-ratio:auto;flex:1 1 auto;min-height:clamp(320px,44vh,760px)}
+.fs .tb b{font-size:clamp(17px,1.6vw,24px)}
+/* bookings: website requests next to tonight's lounge list */
+.bk2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.bk2 h2{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.bk2 .cols{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1400px){.bk2 .cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.bk2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.fs .clock{display:none}.fs .find{width:44px}.vsw .seg button{padding-inline:12px}}
+@media(max-width:600px){
+.fs .top{min-height:52px;gap:10px;padding:6px 10px 6px 14px;padding-top:max(6px,env(safe-area-inset-top))}
+.fs .word{font-size:27px}
+.vsw{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));translate:-50% 0;z-index:15;flex:none;width:max-content;max-width:calc(100% - 24px)}
+.vsw .seg{background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);box-shadow:0 14px 34px #1c13173d,0 2px 6px #1c13171f;padding:5px;border-radius:var(--r-lg)}
+.vsw .seg button{color:var(--mute);min-height:52px;padding:8px 18px 8px 14px;font-size:16px}
+.vsw .seg button:not(.on):hover{background:none}
+.vsw .pill{background:var(--pink);border-radius:var(--r);box-shadow:0 4px 12px #e8436e55}
+.vsw .seg[data-pill] button.on{color:#fff}
+.vsw .vc{background:var(--pink);color:#fff}.vsw button.on .vc{background:#fff;color:#B8264D}
+.fs .main>.view{padding:16px 14px 104px}
+.fs .main>.view:has(.order){padding-bottom:24px}
+.hero{gap:14px;margin-bottom:14px;padding-bottom:16px}
+.hero-l{flex-basis:100%}
+.hero h1{font-size:26px}
+.stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px -14px 0;padding:0 14px 2px}.stats::-webkit-scrollbar{display:none}
+.hero-r{width:100%}.hero-r>.btn{flex:1 1 auto}.hero-r>.cta.pri,.hero-r>.cta.ok{flex:10 1 60%}
+.cta-t small{max-width:none}
+.hero-r>.cta:not(.pri):not(.ok){flex:none;flex-direction:column;justify-content:center;gap:3px;padding:6px 12px;min-width:76px}.hero-r>.cta:not(.pri):not(.ok) .cta-t{display:none}.hero-r>.cta:not(.pri):not(.ok) .cta-s{display:block;font-size:13px;font-weight:600;line-height:1.1;white-space:nowrap}
+.newtab{width:100%;flex-wrap:nowrap}.newtab .fld{flex:1;width:auto}.newtab .cta{flex:none;padding-inline:14px 18px}.newtab .cta small{display:none}
+.hello{flex-direction:column;align-items:flex-start;gap:0}.hello i{display:none}
+.fs .plan{flex:none;min-height:0}
+.toasts{bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}.guest{scroll-behavior:auto}}
+</style>
+</head><body>
+<div id="root"><p style="padding:24px">Loading the Flamingo demo…</p></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MIN=60000,now=()=>Date.now();
+const ETB=s=>(s/100).toLocaleString('en-US',{minimumFractionDigits:s%100?2:0,maximumFractionDigits:2})+' ETB';
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const mins=t=>Math.max(0,Math.floor((now()-t)/MIN));
+const dur=t=>{const m=mins(t);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const DAY0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+const dayName=n=>{const d=new Date(DAY0);d.setDate(d.getDate()+n);return d.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'})};
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const rid=p=>p+Math.random().toString(36).slice(2,8).toUpperCase();
+const IC={floor:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',tabs:'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h5',calls:'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',bar:'M5 4h14l-7 8zM12 12v8M8 20h8',kitchen:'M4 12h16M5 12a7 7 0 0114 0M3 16h18M12 5V3',approve:'M4 6h10M4 12h10M4 18h7M15 17l2 2 4-4',payments:'M3 6h18v12H3zM3 10h18M7 15h4',dayclose:'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',rooms:'M3 19V7M3 15h18v4M21 15v-3a3 3 0 00-3-3h-8v6M7 12.5a1.5 1.5 0 100-.01',requests:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',lounge:'M4 12V9a2 2 0 012-2h12a2 2 0 012 2v3M3 12h18v5H3zM5 17v2M19 17v2',hk:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',dash:'M4 20V10M10 20V4M16 20v-7M22 20H2',menu:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',staff:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',audit:'M6 3h9l4 4v14H6zM9 12h7M9 16h5',out:'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',reset:'M4 4v6h6M5 14a8 8 0 100-4',glass:'M7 3h10l-1 9a4 4 0 01-8 0zM12 16v5M9 21h6',pot:'M4 10h16v3a8 8 0 01-16 0zM2 10h20M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2',approvals:'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7zM9 12l2 2 4-4'};
+const ic=(k,c='ic')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+Object.assign(IC,{search:'M11 18a7 7 0 100-14 7 7 0 000 14M20 20l-4-4',beer:'M6 7h9v12a2 2 0 01-2 2H8a2 2 0 01-2-2zM15 10h2a2 2 0 012 2v3a2 2 0 01-2 2h-2M6 7a3 3 0 013-3 3 3 0 015 0 3 3 0 011 3',cup:'M6 8h12l-1.5 12h-9zM9 8V4h6M5 8h14',bite:'M4 13h16a8 8 0 01-16 0zM8 10l1-3M12 10V6M16 10l-1-3',cake:'M4 21h16M5 21v-7h14v7M12 14V9M10 6a2 2 0 104 0c0-1-2-3-2-3s-2 2-2 3M5 17c2 1 3 1 5 0s3-1 5 0 3 1 4 0',check:'M5 12.5l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',undo:'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',moon:'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',sun:'M12 17a5 5 0 100-10 5 5 0 000 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',key:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8',user:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',room:'M4 21V4h12v17M16 8h4v13M2 21h20M12 12v1',cash:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9h.01M18 15h.01',card:'M3 6h18v12H3zM3 10h18M7 15h4',phone:'M8 2h8a1 1 0 011 1v18a1 1 0 01-1 1H8a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',ticket:'M4 4h16v16l-2.5-1.5L15 20l-3-1.5L9 20l-2.5-1.5L4 20zM8 9h8M8 13h6',cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',info:'M12 22a10 10 0 100-20 10 10 0 000 20M12 16v-5M12 8h.01'});
+const CATIC={Cocktails:'glass','Beer and wine':'beer','Soft drinks':'cup',Bites:'bite',Mains:'pot',Dessert:'cake'};
+const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function hlt(s,q){s=String(s);const toks=norm(q).split(/\s+/).filter(Boolean),n=norm(s);if(!toks.length||n.length!=s.length)return esc(s);
+const m=Array(s.length).fill(0);toks.forEach(t=>{let j=n.indexOf(t);if(j>=0)for(let k=j;k<j+t.length;k++)m[k]=1});
+let o='',on=0;for(let k=0;k<s.length;k++){if(m[k]&&!on){o+='<mark>';on=1}if(!m[k]&&on){o+='</mark>';on=0}o+=esc(s[k])}return o+(on?'</mark>':'')}
+/* segmented control with a sliding pill: opts are [key,label,small,extra attributes] */
+const seg=(opts,cur,a,cls='',lab='')=>`<div class="seg ${cls}" data-pill role="tablist"${lab?` aria-label="${lab}"`:''}><i class="pill" aria-hidden="true"></i>${opts.map(([k,l,sm,x])=>`<button type="button" role="tab" aria-selected="${cur==k}" class="${cur==k?'on':''}" data-a="${a}" data-id="${esc(k)}" ${x||''}>${l}${sm!=null&&sm!==''?`<small>${sm}</small>`:''}</button>`).join('')}</div>`;
+const chips=(opts,cur,a)=>`<div class="chipset">${opts.map(([k,l,sm])=>`<button type="button" class="chip ${cur==k?'on':''}" aria-pressed="${cur==k}" data-a="${a}" data-id="${esc(k)}">${l}${sm!=null?` <small>${sm}</small>`:''}</button>`).join('')}</div>`;
+const srch=(id,ph,extra='')=>`<div class="srch">${ic('search')}<input id="${id}" type="search" value="${esc(F(id))}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false" data-live ${extra}></div>`;
+const ROLE={admin:'Admin',waiter:'Waiter',bartender:'Bartender',cashier:'Cashier',kitchen:'Kitchen',frontdesk:'Front desk',housekeeping:'Housekeeping'};
+IC.orders='M3 3h18v18H3zM8 7v7M12 7v4M16 7v9';IC.bookings=IC.cal;IC.plus='M12 5v14M5 12h14';IC.next='M5 12h14M13 6l6 6-6 6';
+/* front-of-house roles work in the full-screen focus shell with two views each; the rest keep the side rail */
+const FOCUS={waiter:1,bartender:1,cashier:1,frontdesk:1};
+const NAV={waiter:[['floor','Floor'],['tabs','Tabs']],bartender:[['bar','Bar queue'],['tabs','Tabs']],cashier:[['orders','Orders'],['payments','Payments']],kitchen:[['kitchen','Kitchen']],frontdesk:[['rooms','Rooms'],['bookings','Bookings']],housekeeping:[['hk','Rooms']],admin:[['dash','Today'],['approvals','Approvals'],['menu','Menu'],['staff','Staff'],['audit','Audit log']]};
+/* pages folded into another view: guest calls live in the floor's Needs you strip, day close is a sheet, requests and lounge are Bookings */
+const ALIAS={calls:'floor',requests:'bookings',lounge:'bookings'};
+const TITLE={floor:'Floor',tabs:'Open tabs',bar:'Bar queue',kitchen:'Kitchen queue',orders:'Orders',payments:'Payments today',rooms:'Rooms',bookings:'Bookings',hk:'Room status',dash:'Today at Flamingo',approvals:'Discounts to approve',menu:'Menu',staff:'Staff',audit:'Audit log'};
+const RT={std:['Standard double',280000,2],dlx:['Deluxe king',380000,2],ste:['Flamingo suite',650000,4]};
+const SECS=['Lounge','VIP','Terrace','Bar'];
+let S;
+function seed(){
+const t=now(),m=n=>t-n*MIN;
+const menu=[['Cocktails',[['Flamingo spritz',42000,'Aperitivo, passion fruit, prosecco, soda','House'],['Tej sour',36000,'Honey wine, lemon, egg white, bitters'],['Mojito',38000,'White rum, lime, mint, soda'],['Negroni',45000,'Gin, Campari, sweet vermouth'],['Passion martini',48000,'Vodka, passion fruit, vanilla, prosecco side']]],['Beer and wine',[['St. George',12000,'Ethiopian lager, 330 ml'],['Habesha',12000,'Ethiopian lager, 330 ml'],['Walia',12000,'Ethiopian lager, 330 ml'],['Rift Valley red, glass',30000,'Ethiopian red, 175 ml'],['Tej, bottle',45000,'Honey wine, 750 ml, to share']]],['Soft drinks',[['Ambo water',6000,'Sparkling mineral water'],['Fresh mango juice',15000,'Pressed to order'],['Macchiato',7000,'Espresso, a little milk'],['Spris',12000,'Layered avocado, mango and papaya juice']]],['Bites',[['Beef sambusa, 3',22000,'Spiced beef, crisp pastry, awaze dip'],['Chicken wings',48000,'Berbere glaze, cooling yogurt','Spicy'],['Loaded fries',26000,'Fries, cheese, mitmita mayo'],['Kitfo sliders',52000,'Spiced minced beef, ayib, gomen, soft buns']]],['Mains',[['Special tibs',65000,'Sautéed beef, onion, rosemary, injera','Spicy'],['Doro wat',72000,'Slow chicken stew, egg, injera','Spicy'],['Beyaynetu',48000,'Fasting platter of seven stews on injera','Vegan'],['Grilled tilapia',60000,'Whole lake fish, lemon, awaze']]],['Dessert',[['Tiramisu',28000,'Ethiopian coffee, mascarpone'],['Fruit platter',35000,'Mango, papaya, pineapple, banana','Vegan']]]];
+let id=0;const M=[];menu.forEach(([c,l],ci)=>l.forEach(([n,p,d,tag])=>M.push({id:++id,n,c,p,d,tag,stn:ci<3?'bar':'kitchen',ok:n!='Kitfo sliders'})));
+const mi=n=>M.find(x=>x.n==n).id;
+const tables=[['L1','Lounge',4,'round',5,10,19,30],['L2','Lounge',4,'round',29,10,19,30],['L3','Lounge',6,'round',53,10,19,30],['L4','Lounge',4,'round',5,58,19,30],['L5','Lounge',4,'round',29,58,19,30],['L6','Lounge',6,'round',53,58,19,30],['V1','VIP',8,'booth',6,14,40,34],['V2','VIP',10,'booth',54,14,40,34],['T1','Terrace',4,'sq',5,26,17,34],['T2','Terrace',4,'sq',28,26,17,34],['T3','Terrace',4,'sq',51,26,17,34],['T4','Terrace',2,'sq',74,26,17,34],['B1','Bar',2,'round',10,56,15,30],['B2','Bar',2,'round',33,56,15,30],['B3','Bar',2,'round',56,56,15,30]].map(([id,s,seats,sh,x,y,w,h])=>({id,s,seats,sh,x,y,w,h,n:s+' '+id.slice(1)}));
+const R=(items,st,tix,at,why)=>({id:'r'+(++S.seq.r),items:items.map(([n,q])=>({m:mi(n),q})),st,tix:tix||[],at,why});
+const K=(stn,no,st,at,items)=>({id:(stn=='bar'?'B-':'K-')+no,stn,st,at,items:items.map(([n,q])=>({m:mi(n),q}))});
+S={u:'W1',v:'floor',sec:'Lounge',bill:null,tbl:null,cat:'Cocktails',pane:'menu',modal:null,f:{},pay:null,pop:false,qr:'T1',theme:S?.theme||'auto',pal:false,pi:0,recent:[],hl:null,err:null,rj:null,pmf:'All',auf:'All',mcat:'All',gcat:null,ow:'All',ocol:'pend',
+seq:{b:2033,r:0,B:47,K:23},limit:20000,
+staff:[['A1','Selam Haile','admin','selam@flamingo.et'],['W1','Abel Tesfaye','waiter','abel@flamingo.et'],['W2','Hana Girma','waiter','hana@flamingo.et'],['X1','Liya Mekonnen','bartender','liya@flamingo.et'],['C1','Dawit Bekele','cashier','dawit@flamingo.et'],['K1','Meron Alemu','kitchen','meron@flamingo.et'],['F1','Ruth Assefa','frontdesk','ruth@flamingo.et'],['H1','Kebede Tadesse','housekeeping','kebede@flamingo.et']].map(([id,n,r,e])=>({id,n,r,e,off:false})),
+menu:M,tables,asg:{L2:'W1',L3:'W1',L4:'W1',T1:'W1',T2:'W2',L1:'W2',L5:'W2',L6:'W2',V1:'W2',V2:'W2',T3:'W2',T4:'W1'},
+bills:[],notes:[],calls:[{t:'L3',at:m(3)}],payments:[],audit:[],
+day:{opened:t-10*60*MIN,float:200000},
+res:[{id:'R1',n:'Saba Girma',ph:'0911 555 778',g:6,t:'V1',at:t+50*MIN,st:'booked'},{id:'R2',n:'Natnael Desta',ph:'0912 555 402',g:4,t:'L5',at:t+95*MIN,st:'booked'}],
+rooms:[['101','std','occ'],['102','std','dirty'],['103','std','ready'],['104','std','cleaning'],['201','dlx','occ'],['202','dlx','ready'],['203','dlx','ooo','Air conditioning not cooling'],['301','ste','occ']].map(([no,type,st,note])=>({no,type,st,note})),
+stays:[],requests:[{id:'Q1',k:'room',n:'Sara Mulugeta',ph:'0911 555 014',type:'dlx',in:8,out:10,g:2,note:'Arriving late, around 22:00',at:m(130)},{id:'Q2',k:'lounge',n:'Yared Kebede',ph:'0912 555 330',day:1,time:'21:00',g:8,sec:'VIP',note:'Birthday, would like the corner booth',at:m(310)}]};
+const B=(o)=>{const b=Object.assign({id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:0},o);S.bills.push(b);return b};
+/* bills already paid and closed earlier this business day: one round, served, then paid */
+let bq=29,kq=9;const stnOf=n=>M.find(x=>x.n==n).stn;
+const PB=(o,ago,its,mth,ref,tip,pct)=>{const at=m(ago+(o.tab?28:52)),bar=its.filter(([n])=>stnOf(n)=='bar'),kit=its.filter(([n])=>stnOf(n)=='kitchen'),tix=[];
+if(bar.length)tix.push(K('bar',++bq,'served',at,bar));if(kit.length)tix.push(K('kitchen',++kq,'served',at,kit));
+const b=B(Object.assign({opened:at-4*MIN},o,{rounds:[R(its,'approved',tix,at)]}));b.rounds[0].sent=at-MIN;
+if(pct)b.disc.push({id:rid('D'),kind:'pct',val:pct,by:'C1',reason:'Regular guest',st:'ok'});
+const mo=money(b),bn=sum(mo.units.filter(u=>M_(u.m).stn=='bar'),u=>u.net);b.open=false;b.closed=m(ago);
+S.payments.push({id:rid('P'),bill:b.id,part:0,label:label(b),amt:mo.total,tip,m:mth,ref,by:o.owner,at:m(ago),bar:Math.round(mo.total*bn/(sum(mo.units,u=>u.net)||1)),sec:o.tab?'Bar':tableOf(o.t).s});return b};
+PB({t:'T3',owner:'W2',guests:4},190,[['Beyaynetu',1],['Special tibs',1],['Beef sambusa, 3',1],['Habesha',2],['Fresh mango juice',2]],'Telebirr','TLB-8K21QX',10000);
+PB({t:'L6',owner:'W2',guests:6},160,[['Doro wat',2],['Tiramisu',2],['Flamingo spritz',4],['Ambo water',2]],'Card','POS 441902',30000,10);
+PB({tab:'Kidus',owner:'X1'},140,[['St. George',6]],'Cash','',0);
+PB({t:'T1',owner:'W1',guests:2},120,[['Chicken wings',1],['Walia',2],['Spris',2]],'Cash','',5000);
+PB({t:'V2',owner:'W2',guests:10},95,[['Special tibs',4],['Grilled tilapia',3],['Loaded fries',3],['Beef sambusa, 3',3],['Fruit platter',1],['Tej, bottle',4],['Passion martini',6],['Ambo water',8]],'CBE Birr','CBE-77310A',100000);
+PB({t:'L3',owner:'W1',guests:4},70,[['Special tibs',1],['Negroni',2],['Tej sour',2],['St. George',2],['Macchiato',1]],'Room 101','Folio',0);
+PB({tab:'Liya G.',owner:'X1'},55,[['Flamingo spritz',1],['Ambo water',1]],'Cash','',0);
+PB({t:'L5',owner:'W2',guests:4},30,[['Chicken wings',2],['Habesha',4],['Rift Valley red, glass',2]],'Telebirr','TLB-9QZ004',20000);
+B({t:'L2',owner:'W1',opened:m(74),guests:4,rounds:[R([['Flamingo spritz',2],['St. George',2],['Chicken wings',1]],'approved',[K('bar',40,'served',m(68),[['Flamingo spritz',2],['St. George',2]]),K('kitchen',19,'served',m(68),[['Chicken wings',1]])],m(68)),R([['Passion martini',2],['Loaded fries',1]],'approved',[K('bar',44,'ready',m(9),[['Passion martini',2]]),K('kitchen',20,'served',m(9),[['Loaded fries',1]])],m(9))]});
+B({t:'L4',owner:'W1',opened:m(22),guests:3,rounds:[R([['Negroni',2],['Chicken wings',1],['Ambo water',2]],'pending',[],m(4))]});
+B({t:'L1',owner:'W2',opened:m(40),guests:2,rounds:[R([['Special tibs',1],['Doro wat',1],['Tej sour',2]],'approved',[K('kitchen',21,'preparing',m(16),[['Special tibs',1],['Doro wat',1]]),K('bar',45,'preparing',m(3),[['Tej sour',2]])],m(16)),R([['Mojito',2],['Fresh mango juice',1]],'pending',[],m(2))]});
+B({t:'T2',owner:'W2',opened:m(95),guests:4,rounds:[R([['Beyaynetu',2],['Habesha',4],['Fresh mango juice',1]],'approved',[K('kitchen',17,'served',m(88),[['Beyaynetu',2]]),K('bar',38,'served',m(88),[['Habesha',4],['Fresh mango juice',1]])],m(88))]});
+B({tab:'Yonas',owner:'X1',opened:m(50),rounds:[R([['St. George',3]],'approved',[K('bar',41,'served',m(48),[['St. George',3]])],m(48)),R([['Negroni',1]],'approved',[K('bar',46,'preparing',m(1),[['Negroni',1]])],m(1))]});
+B({t:'T3',owner:'W2',opened:m(30),guests:4,rounds:[R([['Grilled tilapia',1],['Beef sambusa, 3',2],['Fresh mango juice',2]],'approved',[K('kitchen',22,'preparing',m(10),[['Grilled tilapia',1],['Beef sambusa, 3',2]]),K('bar',47,'ready',m(10),[['Fresh mango juice',2]])],m(10))]});
+B({t:'V2',owner:'W2',opened:m(12),guests:8,rounds:[R([['Special tibs',2],['Loaded fries',2],['Tej, bottle',2]],'approved',[K('kitchen',23,'preparing',m(4),[['Special tibs',2],['Loaded fries',2]]),K('bar',43,'served',m(4),[['Tej, bottle',2]])],m(4))]});
+const tab=B({tab:'Marta and friends',owner:'W1',opened:m(18),rounds:[R([['Kitfo sliders',2],['Mojito',3]],'rejected',[],m(12),'Item unavailable: Kitfo sliders')]});
+S.notes=[];S.seq.n=1;
+/* when each seeded ticket became ready and was served, so the order board can age them */
+const cap=x=>Math.min(x,t-MIN/2);S.bills.forEach(b=>b.rounds.forEach(r=>r.tix.forEach(k=>{if(k.st!='preparing'&&!k.readyAt)k.readyAt=cap(k.at+(k.stn=='bar'?4:7)*MIN);if(k.st=='served'&&!k.servedAt)k.servedAt=cap(k.readyAt+MIN)})));
+const ST=(o,f)=>{const s=Object.assign({id:rid('S'),ph:'0911 555 '+String(100+S.stays.length*37).slice(-3),folio:[]},o);(f||[]).forEach(x=>s.folio.push(x));S.stays.push(s);return s};
+const night=(type,d)=>({d,k:'night',desc:'Night, '+RT[type][0],amt:RT[type][1]});
+ST({g:'Samuel Bekele',sur:'Bekele',type:'std',room:'101',in:-2,out:2,st:'in',idn:'EP4471209'},[night('std',-2),{d:-2,k:'pay',desc:'Payment, Cash',amt:560000},night('std',-1),night('std',0),{d:0,k:'charge',desc:'Lounge 3 bill',amt:258000}]);
+ST({g:'Chidi Okafor',sur:'Okafor',type:'dlx',room:'201',in:-1,out:0,st:'in',idn:'A09912345'},[night('dlx',-1),{d:-1,k:'charge',desc:'Bar tab, Yonas',amt:96000}]);
+ST({g:'Meseret Haile',sur:'Haile',type:'ste',room:'301',in:0,out:4,st:'in',idn:'EP5530981'},[night('ste',0),{d:0,k:'pay',desc:'Payment, Card (POS 440117)',amt:650000}]);
+ST({g:'Hiwot Tsegaye',sur:'Tsegaye',type:'std',room:null,in:0,out:3,st:'booked'});
+ST({g:'Kalkidan Abebe',sur:'Abebe',type:'dlx',room:'202',in:1,out:3,st:'booked'});
+ST({g:'Anna Smith',sur:'Smith',type:'std',room:'102',in:2,out:5,st:'booked'});
+ST({g:'Daniel Wolde',sur:'Wolde',type:'std',room:'102',in:-3,out:0,st:'out'},[night('std',-3),night('std',-2),night('std',-1),{d:0,k:'pay',desc:'Payment, Telebirr (TLB-55A0K1)',amt:840000}]);
+S.audit=[{at:m(200),by:'A1',a:'Price change',d:'Negroni 420 ETB to 450 ETB'},{at:m(150),by:'C1',a:'Discount',d:'Lounge 6: 10% off, regular guest',r:'Regular guest'},{at:m(12),by:'C1',a:'Round rejected',d:'Tab Marta and friends',r:'Item unavailable: Kitfo sliders'},{at:m(6),by:'K1',a:'Sold out',d:'Kitfo sliders marked sold out'}];
+}
+const me=()=>S.staff.find(x=>x.id==S.u);
+const sname=id=>S.staff.find(x=>x.id==id)?.n||'Guest';
+const first=id=>sname(id).split(' ')[0];
+const M_=id=>S.menu.find(x=>x.id==id);
+const tableOf=id=>S.tables.find(t=>t.id==id);
+const billById=id=>S.bills.find(b=>b.id==id);
+const openBill=tid=>S.bills.find(b=>b.open&&b.t==tid);
+const label=b=>b.tab?'Tab '+b.tab:tableOf(b.t).n;
+const rSt=r=>r.st!='approved'?r.st:r.tix.every(k=>k.st=='served')?'served':r.tix.some(k=>k.st=='ready')?'ready':'preparing';
+const BADGE={draft:['b-n','Draft'],pending:['b-wait','Awaiting cashier'],rejected:['b-bad','Rejected'],preparing:['b-prep','Preparing'],ready:['b-ready','Ready'],served:['b-n','Served'],booked:['b-ready','Booked'],seated:['b-pink','Seated'],noshow:['b-bad','No-show'],cancelled:['b-n','Cancelled'],completed:['b-n','Completed']};
+const bd=s=>`<span class="badge ${BADGE[s][0]}">${BADGE[s][1]}</span>`;
+const itemsSum=items=>sum(items,i=>M_(i.m).p*i.q);
+const allServed=b=>b.rounds.length>0&&b.rounds.every(r=>rSt(r)=='served');
+function money(b){
+const units=[];b.rounds.filter(r=>r.st=='approved').forEach(r=>r.items.forEach(i=>{for(let k=0;k<i.q;k++)units.push({key:r.id+':'+i.m+':'+k,m:i.m,p:M_(i.m).p})}));
+const ok=b.disc.filter(d=>d.st=='ok'),comp=new Set(ok.filter(d=>d.kind=='comp').map(d=>d.key));
+units.forEach(u=>u.net=comp.has(u.key)?0:u.p);
+const gross=sum(units,u=>u.p),base=sum(units,u=>u.net),compAmt=gross-base;
+const disc=Math.min(base,sum(ok.filter(d=>d.kind!='comp'),d=>d.kind=='pct'?Math.round(base*d.val/100):d.val)),total=base-disc;
+const sp=b.split;let parts;
+if(sp.mode=='even'){const n=sp.n,e=Math.floor(total/n);parts=Array.from({length:n},(_,i)=>i?e:total-e*(n-1))}
+else if(sp.mode=='item'){const n=sp.n,g=Array(n).fill(0);units.forEach(u=>g[sp.as[u.key]||0]+=u.net);parts=g.map(x=>base?x-Math.round(disc*x/base):0);parts[0]+=total-sum(parts,x=>x)}
+else parts=[total];
+const pays=S.payments.filter(p=>p.bill==b.id),paid=sum(pays,p=>p.amt);
+const partPaid=parts.map((x,i)=>x<=0||pays.some(p=>p.part==i));
+return{units,gross,compAmt,disc,total,paid,due:total-paid,parts,partPaid,pays};
+}
+function tStatus(t){
+const b=openBill(t.id),call=S.calls.find(c=>c.t==t.id),res=S.res.find(r=>r.t==t.id&&r.st=='booked'&&r.at-now()<3*60*MIN);
+if(call)return['call','Guest calling',b];
+if(!b)return res?['res','Reserved '+hm(res.at),b]:['free','Free',b];
+const st=b.rounds.map(rSt);
+if(st.includes('ready'))return['ready','Ready to serve',b];
+if(st.includes('rejected'))return['bad','Round rejected',b];
+if(st.includes('pending'))return['wait','Awaiting cashier',b];
+if(st.includes('preparing'))return['prep','Preparing',b];
+if(st.includes('draft'))return['seat','Ordering',b];
+if(allServed(b))return['check','Eating · '+ETB(money(b).due),b];
+return['seat','Seated',b];
+}
+function note(to,k,msg,bill){S.notes.unshift({id:S.seq.n++,to,k,msg,bill})}
+function audit(a,d,r){S.audit.unshift({at:now(),by:S.u,a,d,r})}
+/* ---------- render engine: keyed DOM morph, so motion can follow state ----------
+   data-k: stable key. Kept nodes slide to their new place (FLIP), new nodes rise in, removed nodes fade out where they were.
+   data-fx: view | fade | pop | css (css = the element animates itself). data-noexit: no fade-out. data-nofx on a container: no motion inside.
+   data-pulse: bump when its text changes. Inputs keep what the person is typing. */
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),EASE='cubic-bezier(.2,.8,.2,1)',EXIT='cubic-bezier(.4,0,1,1)';
+const kOf=n=>n.nodeType==1?n.getAttribute('data-k'):null;
+function morph(a,b){
+if(a.nodeType!=1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return}
+if(a.nodeName!=b.nodeName||kOf(a)!=kOf(b)){a.replaceWith(b);return}
+const pill=a.classList.contains('pill'),pulse=a.hasAttribute('data-pulse')&&a.textContent!=b.textContent,tg=a.tagName;
+for(const{name}of[...a.attributes])if(!b.hasAttribute(name)&&!(pill&&name=='style'))a.removeAttribute(name);
+for(const{name,value}of b.attributes)if(a.getAttribute(name)!==value)a.setAttribute(name,value);
+if(tg=='INPUT'||tg=='TEXTAREA'){const v=b.getAttribute('value')??'';if(a.value!==v&&(a!==document.activeElement||S.f[a.id]!==a.value))a.value=v;return}
+let sv;if(tg=='SELECT'){const o=[...b.querySelectorAll('option')].find(o=>o.hasAttribute('selected'));if(o)sv=o.getAttribute('value')??o.textContent}
+kids(a,b);
+if(sv!=null&&a.value!=sv)a.value=sv;
+if(pulse&&!RM.matches)a.animate([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:300,easing:EASE});
+}
+function kids(p,np){
+const by=new Map();for(let c=p.firstChild;c;c=c.nextSibling){const k=kOf(c);if(k)by.set(k,c)}
+let ref=p.firstChild;
+for(const n of[...np.childNodes]){const k=kOf(n);let m=null;
+if(k){m=by.get(k);if(m)by.delete(k)}else{let c=ref;while(c&&kOf(c))c=c.nextSibling;if(c&&c.nodeName==n.nodeName)m=c}
+if(m){if(m===ref)ref=ref.nextSibling;else p.insertBefore(m,ref);morph(m,n)}else p.insertBefore(n,ref)}
+while(ref){const x=ref.nextSibling;ref.remove();ref=x}
+}
+const upK=el=>el.parentElement?.closest('[data-k]');
+function rects(root){const m=new Map();for(const el of root.querySelectorAll('[data-k]'))m.set(el.dataset.k,[el,el.getBoundingClientRect()]);return m}
+function enter(el,rm){const t=el.dataset.fx;if(t=='css')return;
+if(rm)return el.animate([{opacity:0},{opacity:1}],{duration:150});
+const kf=t=='fade'?[{opacity:0},{opacity:1}]:t=='pop'?[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'none'}]:t=='view'?[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}]:[{opacity:0,transform:'translateY(10px) scale(.97)'},{opacity:1,transform:'none'}];
+el.animate(kf,{duration:t=='view'?220:250,easing:EASE})}
+function ghost(el,r){const fade=el.dataset.fx=='fade'||el.dataset.fx=='css'||el.dataset.fx=='view';el.removeAttribute('data-k');el.classList.add('ghost');
+Object.assign(el.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',pointerEvents:'none',zIndex:/scrim/.test(el.className)?'36':'19',boxSizing:'border-box'});
+document.body.append(el);el.setAttribute('aria-hidden','true');
+el.animate([{opacity:1,transform:'none'},{opacity:0,transform:fade?'none':'scale(.95)'}],{duration:170,easing:EXIT,fill:'forwards'}).finished.then(()=>el.remove(),()=>el.remove())}
+function fx(root,prev){const rm=RM.matches,fresh=new Set(),mv=new Map(),live=new Set();let ents=0,gs=0;
+for(const el of root.querySelectorAll('[data-k]')){const k=el.dataset.k;live.add(k);if(el.parentElement?.closest('[data-nofx]'))continue;
+const p=prev.get(k),up=upK(el);
+if(!p){fresh.add(el);if(!(up&&fresh.has(up))&&ents++<40)enter(el,rm);continue}
+if(rm)continue;const r=el.getBoundingClientRect(),[ax,ay]=(up&&mv.get(up))||[0,0],dx=p[1].left-r.left,dy=p[1].top-r.top;mv.set(el,[dx,dy]);
+const ex=dx-ax,ey=dy-ay;if(r.width&&(Math.abs(ex)>1||Math.abs(ey)>1)&&Math.abs(ey)<innerHeight*1.5)el.animate([{transform:`translate(${ex}px,${ey}px)`},{transform:'none'}],{duration:340,easing:EASE,composite:'add'})}
+if(rm)return;
+for(const[k,[el,r]]of prev){if(live.has(k)||el.isConnected||el.hasAttribute('data-noexit')||el.tagName=='TR'||!r.width)continue;
+const up=upK(el);if(up&&!up.isConnected)continue;if(++gs>12)break;ghost(el,r)}}
+function pills(){for(const c of document.querySelectorAll('[data-pill]')){const p=c.querySelector(':scope>.pill');if(!p)continue;const on=c.querySelector(':scope>.on');
+if(!on||!on.offsetWidth){p.style.opacity='0';continue}
+const first=!p.style.width||p.style.opacity=='0';if(first)p.classList.add('np');
+p.style.opacity='';p.style.width=on.offsetWidth+'px';p.style.height=on.offsetHeight+'px';p.style.transform=`translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+if(first){p.offsetWidth;p.classList.remove('np')}}}
+/* phone order board: keep the chosen stage tab in view inside its scrolling strip */
+function keepSeg(){const ks=$('.kseg .seg'),on=ks?.querySelector(':scope>.on');if(!on)return;const d=on.offsetLeft-ks.scrollLeft;if(d<0||d+on.offsetWidth>ks.clientWidth)ks.scrollLeft=on.offsetLeft-(ks.clientWidth-on.offsetWidth)/2}
+function stackLabels(){for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}
+function hlFlash(){if(!S.hl)return;const el=document.querySelector(`[data-k="${CSS.escape(S.hl)}"]`);S.hl=null;if(!el)return;
+el.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});
+el.animate([{boxShadow:'0 0 0 3px #E8436E,0 0 0 9px #E8436E33'},{boxShadow:'0 0 0 3px #E8436E,0 0 0 9px #E8436E33',offset:.6},{boxShadow:'0 0 0 3px #E8436E00,0 0 0 9px #E8436E00'}],{duration:1800,easing:'ease-out'})}
+/* ---------- feedback: toasts with undo, inline field errors ---------- */
+let LAST=null,UNDO=null;
+function toast(t,o={}){let box=$('.toasts');if(!box){box=document.createElement('div');box.className='toasts';document.body.append(box)}
+const k=o.k||'ok',d=document.createElement('div');d.className='toast t-'+k;d.setAttribute('role',k=='bad'?'alert':'status');
+d.innerHTML=`<span class="ti">${ic(o.i||(k=='bad'?'x':k=='info'?'info':'check'))}</span><span class="sp">${esc(t)}</span>${o.undo?`<button type="button">${ic('undo')}Undo</button>`:''}`;
+if(o.undo){box.querySelectorAll('.toast button').forEach(b=>b.remove());const snap=UNDO;d.querySelector('button').onclick=()=>{if(UNDO===snap){UNDO=null;restore(snap)}kill(d)}}
+box.prepend(d);while(box.children.length>3)box.lastElementChild.remove();
+if(!RM.matches)d.animate([{opacity:0,transform:'translateY(14px) scale(.96)'},{opacity:1,transform:'none'}],{duration:280,easing:EASE});
+let tm=setTimeout(()=>kill(d),o.undo?6000:k=='bad'?4500:2800);d.onpointerenter=()=>clearTimeout(tm);d.onpointerleave=()=>{tm=setTimeout(()=>kill(d),2000)}}
+function kill(d){if(!d.isConnected||d.dataset.out)return;d.dataset.out=1;d.animate([{opacity:1},{opacity:0,transform:'translateY(8px) scale(.97)'}],{duration:RM.matches?1:160,easing:EXIT,fill:'forwards'}).finished.then(()=>d.remove())}
+function err(msg,fid){if(fid&&document.getElementById(fid)){S.err={id:fid,msg};render();document.getElementById(fid)?.focus();return}
+toast(msg,{k:'bad'});const b=LAST;if(b&&b.isConnected&&!RM.matches)b.animate([{transform:'none'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:300,easing:'ease-out'})}
+const snap=()=>{UNDO=structuredClone(S)};
+function restore(o){const cur=S.bill,keep={u:S.u,v:S.v,pop:false,pal:false,modal:null,pay:null,f:{},theme:S.theme,err:null};S=Object.assign(o,keep);S.bill=cur&&billById(cur)?.open?cur:null;if(S.v=='order'&&!S.bill&&!S.tbl)S.v=NAV[me().r][0][0];render();toast('Undone',{k:'info',i:'undo'})}
+const F=(id,v='')=>S.f[id]??v;
+const inp=(id,lab,ph='',extra='')=>{const e=S.err?.id==id;return`<label>${lab}<input id="${id}" value="${esc(F(id))}" placeholder="${esc(ph)}" ${extra}${e?` aria-invalid="true" aria-describedby="e-${id}"`:''}>${e?`<div class="ferr" id="e-${id}">${esc(S.err.msg)}</div>`:''}</label>`};
+/* ---------- views ---------- */
+/* "Needs you": live state, not messages, so it clears itself when the work is done */
+function attn(){const u=me(),L=[];if(!u)return L;
+S.calls.forEach(c=>{if(u.r=='waiter'&&(!S.asg[c.t]||S.asg[c.t]==u.id))L.push({k:'call',t:tableOf(c.t).n,s:'Calling · '+dur(c.at),a:'table',id:c.t,sec:tableOf(c.t).s})});
+S.bills.filter(b=>b.open&&b.owner==u.id).forEach(b=>{const st=b.rounds.map(rSt),sec=b.t?tableOf(b.t).s:null;
+if(st.includes('ready'))L.push({k:'ready',t:label(b),s:b.rounds.flatMap(r=>r.tix).filter(k=>k.st=='ready').map(k=>k.id).join(' and ')+' ready to serve',a:'openBill',id:b.id,sec});
+if(st.includes('rejected'))L.push({k:'bad',t:label(b),s:'Round rejected · fix and resend',a:'openBill',id:b.id,sec});
+if(b.disc.some(d=>d.st=='wait'))L.push({k:'wait',t:label(b),s:'Discount waiting for admin',a:'openBill',id:b.id,sec})});
+S.notes.filter(n=>n.to==u.id).forEach(n=>L.push({k:'bad',t:n.t||'Notice',s:n.msg,a:'noteOpen',id:n.id}));
+return L}
+function attnV(){const L=attn();return`<div class="attn" role="region" aria-label="Needs you"><span class="lbl">Needs you</span>${L.map(x=>`<button class="att k-${x.k}" data-k="at:${x.k}:${x.id}" data-a="${x.a}" data-id="${x.id}"><i></i><span><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></button>`).join('')||`<span class="att calm" data-k="at:calm"><i></i><span><b>All caught up</b><span>Nothing is waiting on you</span></span></span>`}</div>`}
+/* ---------- view heroes (focus shell) ----------
+   Greeting and shift line, a live headline, counts that pulse when they change, and one big primary action.
+   The primary action is the next thing to do (serve, approve, pour, check in) whenever there is one. */
+const hi=()=>{const h=new Date().getHours();return(h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening')+', <b>'+esc(first(S.u))+'</b>'};
+const pl=(n,one,many)=>n+' '+(n==1?one:many||one+'s');
+function heroV(k,o){return`<section class="hero" data-k="hero:${k}" data-noexit aria-label="${esc(TITLE[k]||k)} summary"><div class="hero-l"><span class="hello"><span>${hi()}</span>${o.sub?`<i aria-hidden="true"></i><span>${o.sub}</span>`:''}</span><h1>${o.h}</h1>${o.stats?.length?`<div class="stats">${o.stats.map(([kd,n,l])=>`<span class="stat ${kd?'s-'+kd:''}"><b class="num" data-pulse>${n}</b>${l}</span>`).join('')}</div>`:''}</div>${o.act?`<div class="hero-r">${o.act}</div>`:''}</section>`}
+const cta=(a,id,icon,t,sub,cls='pri',dis,short)=>`<button type="button" class="btn cta ${cls}" data-a="${a}"${id!=null?` data-id="${esc(id)}"`:''} data-k="cta:${a}:${esc(id??'')}"${dis?' disabled':''}${short?` aria-label="${t}"`:''}>${ic(icon)}<span class="cta-t"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${short?`<span class="cta-s" aria-hidden="true">${short}</span>`:''}</button>`;
+const VERB={call:['Attend','calls'],ready:['Serve','check'],bad:['Fix','x'],wait:['Open','info']};
+function floorHero(){const u=me(),L=attn(),mine=S.bills.filter(b=>b.open&&b.owner==u.id),tix=mine.flatMap(b=>b.rounds.flatMap(r=>r.tix)),pend=mine.flatMap(b=>b.rounds).filter(r=>r.st=='pending').length,calls=L.filter(x=>x.k=='call').length,x=L[0];
+const nxt=x?cta(x.a,x.id,VERB[x.k]?.[1]||'next',`${VERB[x.k]?.[0]||'Open'} ${esc(x.t)}`,esc(x.s)):cta('newTab',null,'plus','Open a tab','For guests at the bar or standing');
+return heroV('floor',{sub:`${pl(mine.filter(b=>b.t).length,'table')} and ${pl(mine.filter(b=>b.tab).length,'tab')} open`,h:L.length?`${pl(L.length,'thing needs','things need')} you`:'All caught up',
+stats:[['ready',tix.filter(k=>k.st=='ready').length,'ready to serve'],['wait',pend,'with the cashier'],['bad',calls,'calling'],['',ETB(sum(mine,b=>money(b).due)),'open on your bills']],
+act:nxt+(x?cta('newTab',null,'plus','Open a tab','','',0,'New tab'):'')})}
+function floorV(){
+const u=me(),ts=S.tables.filter(t=>t.s==S.sec),hot=new Set(attn().map(x=>x.sec).filter(Boolean));
+const deco={Lounge:'<div class="deco" style="left:78%;top:10%;width:17%;height:78%">DJ booth</div>',VIP:'<div class="deco" style="left:6%;top:64%;width:88%;height:24%">Private entrance and coat check</div>',Terrace:'<div class="deco" style="left:5%;top:72%;width:86%;height:16%">Garden rail</div>',Bar:'<div class="deco" style="left:6%;top:8%;width:88%;height:30%">Bar counter</div>'}[S.sec];
+const tile=t=>{const[k,st,b]=tStatus(t),as=S.asg[t.id],lock=as&&as!=u.id;
+const meta=b?`${b.guests?b.guests+' guests · ':''}${dur(b.opened)}`:as?(as==u.id?'Your table':first(as)+"'s table"):'Unassigned';
+return`<button class="tb ${t.sh} s-${k} ${lock?'lock':''}" data-k="t:${t.id}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;height:${t.h}%" data-a="table" data-id="${t.id}" ${lock?'aria-disabled="true"':''} aria-label="${t.n}, ${esc(st)}"><b>${t.id}</b><span class="st">${esc(st)}</span><span class="mt">${esc(meta)}</span></button>`};
+const cnt=s=>S.tables.filter(t=>t.s==s&&openBill(t.id)).length+'/'+S.tables.filter(t=>t.s==s).length;
+return floorHero()+attnV()+`<div class="head">${seg(SECS.map((s,i)=>[s,s+(hot.has(s)&&S.sec!=s?'<span class="dot" aria-label="needs you"></span>':''),cnt(s)]),S.sec,'sec','','Floor sections')}<div class="legend">${bd('ready')}<span class="badge b-wait">Awaiting cashier</span>${bd('preparing')}<span class="badge b-pink">Eating</span><span class="badge b-bad">Needs you</span></div></div><div class="plan" data-k="plan:${S.sec}" data-noexit data-fx="fade">${deco}${ts.map(tile).join('')}</div><p class="mute sm">Greyed tables belong to another waiter. Tap a free table to start an order. Use ← → to change section.</p>`}
+function orderV(){
+const b=S.bill?billById(S.bill):null,u=me();
+const cats=[...new Set(S.menu.map(x=>x.c))],draft=b?.rounds.find(r=>r.st=='draft'),q=F('mq').trim(),nq=norm(q);
+const inDraft=id=>draft?.items.find(i=>i.m==id)?.q||0,catDraft=c=>sum(draft?.items.filter(i=>M_(i.m).c==c)||[],i=>i.q);
+const list=q?S.menu.filter(x=>nq.split(/\s+/).every(t=>norm(x.n+' '+x.c+' '+x.d).includes(t))).sort((a,c)=>c.ok-a.ok):S.menu.filter(x=>x.c==S.cat);
+const tile=(x,i)=>`<button class="it ${x.ok?'':'out'}" data-k="m:${x.id}" data-a="add" data-id="${x.id}" ${x.ok?'':'aria-disabled="true"'} aria-label="${esc(x.n)}, ${x.ok?ETB(x.p):'sold out'}${inDraft(x.id)?', '+inDraft(x.id)+' in this round':''}"><span><b>${q?hlt(x.n,q):esc(x.n)}</b>${x.tag?`<br><span class="tag">${x.tag}</span>`:''}</span><span class="p"><span class="num">${x.ok?ETB(x.p):'Sold out'}</span>${ic(x.stn=='bar'?'glass':'pot','ic stn')}</span>${inDraft(x.id)?`<span class="q" data-k="q:${x.id}" data-fx="pop" data-pulse>${inDraft(x.id)}</span>`:''}</button>`;
+const can=!b||b.owner==u.id;
+const rnd=(r,i)=>{const st=rSt(r),dr=r.st=='draft';
+return`<div class="rnd ${dr?'draft':''}" data-k="r:${r.id}"><div class="ln"><b>${dr?'New round':'Round '+(i+1)}</b><span data-k="rs:${r.id}:${st}" data-fx="pop">${bd(st)}</span></div>${r.items.map(it=>`<div class="ln" ${dr?`data-k="l:${r.id}:${it.m}"`:''}><span>${dr?'':it.q+'× '}${esc(M_(it.m).n)}</span>${dr?`<span class="qty"><button data-a="qty" data-id="${it.m}" data-d="-1" aria-label="One less ${esc(M_(it.m).n)}">−</button><b class="num" style="min-width:22px;text-align:center" data-pulse>${it.q}</b><button data-a="qty" data-id="${it.m}" data-d="1" aria-label="One more ${esc(M_(it.m).n)}">+</button></span>`:`<span class="num mute">${ETB(M_(it.m).p*it.q)}</span>`}</div>`).join('')}
+${r.st=='rejected'?`<p style="color:var(--red);margin:4px 0">${esc(r.why)}</p>${can?`<button class="btn" data-a="editRound" data-id="${r.id}">Edit and resend</button>`:''}`:''}
+${r.tix.length?`<div class="tix">${r.tix.map(k=>`<span class="badge ${k.st=='ready'?'b-ready':k.st=='served'?'b-n':'b-prep'}">${k.id} ${k.st}</span>${k.st=='ready'&&can?`<button class="btn sm ok" data-a="serve" data-id="${k.id}" data-k="sv:${k.id}" data-fx="pop">${ic('check')}Mark ${k.id} served</button>`:''}`).join('')}</div>`:''}
+${r.st=='pending'?`<span class="mute sm">Sent ${hm(r.at)}. The cashier checks every round before the bar or kitchen sees it.</span>`:''}
+${dr&&can?`<button class="btn pri" data-a="send">Send to cashier · <span class="num" data-pulse>${ETB(itemsSum(r.items))}</span></button>`:''}</div>`};
+const last=b&&[...b.rounds].reverse().find(r=>r.st=='approved');
+let foot='';
+if(b){const mo=money(b),wait=b.disc.some(d=>d.st=='wait'),ready=allServed(b)&&!wait;
+foot=`${can&&last&&!b.rounds.some(r=>r.st=='pending')?`<button class="btn again" data-a="again" data-id="${last.id}">${ic('repeat')}Same again · ${ETB(itemsSum(last.items))}</button>`:''}<div class="tot"><div class="ln"><span class="mute">Items</span><span class="num">${ETB(mo.gross)}</span></div>${mo.compAmt+mo.disc?`<div class="ln"><span class="mute">Discounts</span><span class="num">−${ETB(mo.compAmt+mo.disc)}</span></div>`:''}${mo.paid?`<div class="ln"><span class="mute">Paid</span><span class="num">−${ETB(mo.paid)}</span></div>`:''}<div class="ln"><span>Due</span><span class="big num" data-pulse>${ETB(mo.due)}</span></div>
+${wait?'<span class="badge b-wait">Discount waiting for admin approval</span>':''}
+${can?`<div class="row"><button class="btn" data-a="discount" ${mo.total?'':'disabled'}>Discount</button><button class="btn pri sp" data-a="pay" ${ready?'':'disabled'}>Take payment</button></div>${ready?'':`<span class="mute sm">${wait?'Payment unlocks once admin decides on the discount.':'Payment unlocks once every round is served.'}</span>`}`:''}</div>`}
+const dn=draft?sum(draft.items,i=>i.q):0;
+return`<div class="row" style="margin-bottom:14px"><button class="btn" data-a="back" aria-label="Back">←</button><div class="sp"><h2>${esc(b?label(b):tableOf(S.tbl).n)}</h2><span class="mute sm">${b?`${b.id} · opened ${hm(b.opened)} by ${esc(sname(b.owner))}`:'New bill opens with the first item'}</span></div></div>
+${seg([['menu','Menu'],['check','Bill',b?ETB(money(b).due+(draft?itemsSum(draft.items):0)):'']],S.pane,'pane','panes')}
+<div class="order" data-p="${S.pane}"><nav class="cats" data-pill aria-label="Menu categories"><i class="pill" aria-hidden="true"></i>${cats.map(c=>`<button class="cat ${!q&&S.cat==c?'on':''}" data-a="cat" data-id="${esc(c)}">${ic(CATIC[c])}<span>${esc(c)}</span>${catDraft(c)?`<small data-k="cd:${esc(c)}" data-fx="pop" data-pulse>${catDraft(c)}</small>`:''}</button>`).join('')}</nav>
+<div class="mcol">${srch('mq','Search the menu','enterkeyhint="done" aria-label="Search the menu. Enter adds the top match"')}<div class="items" data-k="items:${q?'q':esc(S.cat)}" data-noexit data-fx="view" ${q?'data-nofx':''}>${list.map(tile).join('')||`<div class="empty">Nothing on the menu matches “${esc(q)}”. <button class="btn sm" data-a="clearMq">Clear search</button></div>`}</div></div>
+<aside class="check card" aria-label="Bill">${b?b.rounds.map(rnd).join(''):'<p class="mute">Tap items to start this bill. Drinks go to the bar, food to the kitchen, after the cashier approves.</p>'}${foot}</aside></div>
+${draft&&can&&S.pane=='menu'?`<div class="obar" data-k="obar" data-fx="css"><span class="sp"><b><span data-pulse>${dn}</span> new item${dn>1?'s':''}</b><br><span class="sm" style="opacity:.75">${ETB(itemsSum(draft.items))} · not sent</span></span><button class="btn" data-a="pane" data-id="check">Review</button><button class="btn pri" data-a="send">Send</button></div>`:''}`}
+function tabsV(){const u=me(),ts=S.bills.filter(b=>b.open&&b.tab),mt=ts.filter(b=>b.owner==u.id),rs=mt.flatMap(b=>b.rounds),e=S.err?.id=='tabname';
+const form=`<form class="newtab" data-f="newTab"><div class="fld"><input id="tabname" value="${esc(F('tabname'))}" placeholder="Guest name for a new tab" aria-label="Guest name for a new tab" autocomplete="off" enterkeyhint="go"${e?' aria-invalid="true" aria-describedby="e-tabname"':''}>${e?`<div class="ferr" id="e-tabname">${esc(S.err.msg)}</div>`:''}</div><button class="btn pri cta">${ic('plus')}<span class="cta-t"><b>Open tab</b><small>Then add the first round</small></span></button></form>`;
+return heroV('tabs',{sub:pl(ts.length,'tab')+' open across the venue',h:mt.length?`${pl(mt.length,'open tab')} on you`:'No open tabs on you',
+stats:[['ready',rs.filter(r=>rSt(r)=='ready').length,'ready to serve'],['wait',rs.filter(r=>r.st=='pending').length,'with the cashier'],['bad',rs.filter(r=>r.st=='rejected').length,'sent back'],['',ETB(sum(mt,b=>money(b).due)),'due on your tabs']],act:form})+attnV()+`
+<div class="cols">${ts.map(b=>{const st=b.rounds.map(rSt),k=st.includes('ready')?'ready':st.includes('rejected')?'rejected':st.includes('pending')?'pending':st.includes('preparing')?'preparing':st.length?'served':'draft',mine=b.owner==u.id;
+return`<button class="card" data-k="tab:${b.id}" style="text-align:left;cursor:${mine?'pointer':'not-allowed'};opacity:${mine?1:.6}" data-a="${mine?'openBill':'nop'}" data-id="${b.id}"><div class="ln"><h3>${esc(b.tab)}</h3>${bd(k)}</div><div class="ln mute sm" style="margin-top:8px"><span>${esc(sname(b.owner))} · open ${dur(b.opened)}</span><b class="num" style="color:var(--ink)">${ETB(money(b).due)}</b></div></button>`}).join('')||'<div class="empty">No open tabs.</div>'}</div><p class="mute sm">Every tab must be closed before the cashier closes the day.</p>`}
+function stationV(stn){const u=me(),all=[];S.bills.filter(b=>b.open).forEach(b=>b.rounds.forEach(r=>r.tix.forEach(k=>{if(k.stn==stn)all.push([b,k])})));
+const prep=all.filter(([,k])=>k.st=='preparing').sort((a,b)=>a[1].at-b[1].at),ready=all.filter(([,k])=>k.st=='ready');
+const card=([b,k])=>{const a=mins(k.at),cls=k.st!='preparing'?'':a>=15?'a2':a>=8?'a1':'';
+return`<article class="tk ${cls}" data-k="k:${k.id}"><header><b>${k.id}</b><span class="age num" data-since="${k.at}">${a} min</span></header><div class="mute sm" style="padding:8px 12px 0">${esc(label(b))} · ${esc(first(b.owner))}</div><ul>${k.items.map(i=>`<li><b>${i.q}</b>${esc(M_(i.m).n)}</li>`).join('')}</ul><footer>${k.st=='preparing'?`<button class="btn ok" data-a="ready" data-id="${k.id}">${ic('check')}Ready</button>${stn=='bar'&&b.owner==u.id?`<button class="btn" data-a="barServe" data-id="${k.id}">Serve at counter</button>`:''}`:`<span class="badge b-ready">Waiting for ${esc(first(b.owner))}</span>`}</footer></article>`};
+const ad={};prep.forEach(([,k])=>k.items.forEach(i=>ad[i.m]=(ad[i.m]||0)+i.q));
+let hero='';if(FOCUS[u.r]){const o=prep[0],age=o?mins(o[1].at):0,mt=S.bills.filter(b=>b.open&&b.tab&&b.owner==u.id).length;
+hero=heroV(stn,{sub:`${pl(mt,'tab')} open on you`,h:prep.length?`${pl(prep.length,'ticket')} to pour`:'The rail is clear',
+stats:[['prep',prep.length,'preparing'],['ready',ready.length,'waiting for pickup'],[age>=15?'bad':age>=8?'wait':'',o?age+' min':'—','oldest ticket'],['',S.menu.filter(x=>x.stn==stn&&!x.ok).length,'sold out']],
+act:(o?cta('ready',o[1].id,'check',`Mark ${o[1].id} ready`,esc(label(o[0])+' · '+o[1].items.map(i=>i.q+'× '+M_(i.m).n).join(', ')),'ok'):cta('nop',null,'check','Nothing to pour','New tickets land here after the cashier approves','',1))+cta('newTab',null,'plus','Open a tab','','',0,'New tab')})}
+return hero+`<div class="rail2"><div><div class="head"><h2>Preparing <span class="mute">(${prep.length})</span></h2><span class="mute sm">Amber after 8 min, red after 15 min</span></div><div class="tks">${prep.map(card).join('')||'<div class="empty">Nothing to prepare. Approved rounds appear here.</div>'}</div>
+<h2 style="margin:24px 0 12px">Ready for pickup <span class="mute">(${ready.length})</span></h2><div class="tks">${ready.map(card).join('')||'<div class="empty">No dishes waiting.</div>'}</div></div>
+<aside class="card allday"><h3>All day</h3><p class="mute sm" style="margin:4px 0 8px">Totals across open tickets</p>${Object.entries(ad).map(([m,q])=>`<div class="ln" data-k="ad:${m}"><span>${esc(M_(+m).n)}</span><b class="num" data-pulse>${q}</b></div>`).join('')||'<p class="mute">Nothing open.</p>'}
+<h3 style="margin-top:16px">Sold out</h3>${S.menu.filter(x=>x.stn==stn).map(x=>`<div class="ln sm"><span>${esc(x.n)}</span><button class="btn sm ${x.ok?'':'pri'}" data-a="togItem" data-id="${x.id}">${x.ok?'Mark sold out':'Sold out · restock'}</button></div>`).join('')}</aside></div>`}
+/* ---------- cashier: order board ----------
+   One card per round while the cashier, bar and kitchen work on it, then one card per bill until it is paid.
+   Cards are keyed o:<round id>. A bill card takes the key of its last approved round, so a card slides from column to column.
+   The cashier only approves or rejects here. The bar and kitchen mark tickets ready, waiters serve and take payment. */
+const OCOL=[['pend','Awaiting approval','Approve','You approve or reject'],['prep','Preparing','Preparing','Bar and kitchen'],['ready','Ready','Ready','Waiter to serve'],['pay','Served, awaiting payment','To pay','Waiter takes payment'],['paid','Paid','Paid','Closed today']];
+const SLA={pend:[3,5],prep:[8,15],ready:[3,6],pay:[45,90]};
+const PHONE=matchMedia('(max-width:600px)');
+const merge=rs=>{const o=new Map();rs.forEach(r=>r.items.forEach(i=>o.set(i.m,(o.get(i.m)||0)+i.q)));return[...o].map(([m,q])=>({m,q}))};
+const isum=items=>items.map(i=>i.q+'× '+M_(i.m).n).join(' · ');
+const tixB=k=>`<span class="badge ${k.st=='ready'?'b-ready':k.st=='served'?'b-n':'b-prep'}">${k.id}</span>`;
+function board(){const C={pend:[],prep:[],ready:[],pay:[],paid:[]};
+for(const b of S.bills){const ap=b.rounds.filter(r=>r.st=='approved'),lastK=ap.length?ap[ap.length-1].id:null;
+if(b.open){b.rounds.forEach((r,i)=>{if(r.st!='pending'&&r.st!='approved')return;const s=rSt(r);if(s=='served')return;
+const c=s=='pending'?'pend':s=='preparing'?'prep':'ready',since=c=='pend'?(r.sent||r.at):c=='prep'?(r.ap||r.at):Math.min(...r.tix.filter(k=>k.st=='ready').map(k=>k.readyAt||k.at));
+C[c].push({c,k:r.id,b,r,n:i+1,since,amt:itemsSum(r.items),items:r.items,tix:r.tix})});
+if(ap.length&&!b.rounds.some(r=>r.st=='pending')&&ap.every(r=>rSt(r)=='served')){const tx=ap.flatMap(r=>r.tix);C.pay.push({c:'pay',k:lastK,b,n:0,since:tx.length?Math.max(...tx.map(k=>k.servedAt||k.readyAt||k.at)):b.opened,items:merge(ap),tix:tx})}}
+else if(lastK&&(b.closed||0)>=S.day.opened)C.paid.push({c:'paid',k:lastK,b,n:0,since:b.closed,items:merge(ap),tix:ap.flatMap(r=>r.tix)})}
+for(const c in C)C[c].sort((x,y)=>c=='paid'?y.since-x.since:x.since-y.since);
+return C}
+const colOf=(C,k)=>Object.keys(C).find(c=>C[c].some(x=>x.k==k));
+function ocard(x,q){const{b,c,r}=x,a=mins(x.since),sla=SLA[c],cls=sla?(a>=sla[1]?'a2':a>=sla[0]?'a1':''):'',mo=money(b),who=esc(first(b.owner));
+const head=`<span class="oc-h"><b>${hlt(label(b),q)}</b><span class="oc-age num"${sla?` title="Amber after ${sla[0]} min, red after ${sla[1]} min"`:''}>${c=='paid'?hm(x.since):a+' min'}</span></span><span class="oc-s">${hlt(first(b.owner),q)} · ${x.n?'Round '+x.n+' · ':''}${hlt(b.id,q)}</span>`;
+let body,foot;
+if(c=='pend'){body=r.items.map(i=>{const it=M_(i.m);return`<span class="oc-l"><span>${i.q}× ${hlt(it.n,q)}${it.ok?'':' <span class="badge b-bad">Sold out</span>'}</span><span class="num mute">${ETB(it.p*i.q)}</span></span>`}).join('');
+foot=`<span class="oc-f"><span class="mute sm">Subtotal</span><b class="num">${ETB(x.amt)}</b></span>`}
+else{body=`<span class="oc-i${c=='paid'?' one':''}">${hlt(isum(x.items),q)}</span>`;
+const nr=b.rounds.filter(y=>y.st=='approved').length;
+const left=c=='paid'?[...new Set(mo.pays.map(methOf))].map(m=>`<span class="badge b-n">${esc(m)}</span>`).join('')
+:c=='pay'?(b.disc.some(d=>d.st=='wait')?'<span class="badge b-wait">Discount pending</span>':mo.paid?`<span class="badge b-pink">${mo.partPaid.filter(Boolean).length} of ${mo.parts.length} parts paid</span>`:`<span class="mute sm">${nr} round${nr>1?'s':''} served</span>`)
+:x.tix.map(tixB).join('');
+foot=`<span class="oc-f"><span class="oc-tix">${left}</span><b class="num">${ETB(c=='paid'?mo.paid:c=='pay'?mo.due:x.amt)}</b></span>`}
+let act='';
+if(c=='pend'){const so=r.items.filter(i=>!M_(i.m).ok).map(i=>M_(i.m).n),why=['Item unavailable'+(so.length?': '+so.join(', '):''),'Wrong table','Needs clarification'];
+act=S.rj==r.id?`<div class="rj" data-k="rj:${r.id}"><b class="sm">Why reject? One tap sends it back to ${who}.</b><div class="chipset">${why.map(y=>`<button class="chip bad" data-a="rejectWhy" data-id="${r.id}|${esc(y)}">${esc(y)}</button>`).join('')}</div>${inp('rn-'+r.id,'Or write a reason','For example only 1 Negroni left','enterkeyhint="send"')}<div class="row"><button class="btn ghost" data-a="rjCancel">Cancel</button><button class="btn sp" data-a="rejectWhy" data-id="${r.id}|">Reject</button></div></div>`
+:`<div class="oc-a"><button class="btn" data-a="rjOpen" data-id="${r.id}">Reject…</button><button class="btn pri" data-a="approve" data-id="${r.id}" title="Sends drinks to the bar and food to the kitchen">${ic('check')}Approve</button></div>`}
+return`<article class="oc oc-${c} ${cls}" data-k="o:${x.k}"><button class="oc-m" data-a="osheet" data-id="${x.k}">${head}${body}${foot}</button>${act}</article>`}
+function ordersV(){const C=board(),q=F('oq').trim(),nq=norm(q),ow=S.ow||'All',phone=PHONE.matches,cur=S.ocol||'pend';
+const hay=x=>norm([label(x.b),x.b.id,sname(x.b.owner),x.b.t?tableOf(x.b.t).s:'Bar',isum(x.items),...x.tix.map(k=>k.id)].join(' '));
+const V={};for(const[c]of OCOL)V[c]=C[c].filter(x=>(ow=='All'||x.b.owner==ow)&&(!nq||nq.split(/\s+/).every(t=>hay(x).includes(t))));
+const all=OCOL.flatMap(([c])=>C[c]),ws=S.staff.filter(s=>(s.r=='waiter'||s.r=='bartender')&&!s.off);
+const EMP={pend:'No rounds waiting. New rounds from waiters and the bar land here.',prep:'Nothing on the bar or kitchen rail.',ready:'Nothing waiting to be served.',pay:'No served bills waiting for payment.',paid:'No bills paid yet today.'};
+const nx=C.pend[0],age=nx?mins(nx.since):0,taken=sum(S.payments.filter(p=>p.at>=S.day.opened),p=>p.amt);
+const hero=heroV('orders',{sub:'Business day opened '+hm(S.day.opened),h:C.pend.length?`${pl(C.pend.length,'round')} to approve`:'Nothing to approve',
+stats:[[age>=SLA.pend[1]?'bad':C.pend.length?'wait':'',nx?age+' min':'—','oldest waiting'],['prep',C.prep.length,'preparing'],['ready',C.ready.length,'ready'],['pink',C.pay.length,'to pay'],['',ETB(taken),'taken today']],
+act:(nx?cta('osheet',nx.k,'approve','Review next round',esc(`${label(nx.b)} · ${first(nx.b.owner)} · ${ETB(nx.amt)}`)):cta('nop',null,'check','All rounds approved','New rounds from waiters and the bar land here','',1))+cta('dayClose',null,'dayclose','Close the day','','',0,'Close day')});
+const col=([c,t,,h])=>{let l=V[c],more=0;if(c=='paid'&&!nq&&l.length>6){more=l.length-6;l=l.slice(0,6)}
+return`<section class="kc kc-${c}" data-k="kc:${c}" data-noexit data-fx="view" aria-label="${t}"><header><h3>${t}<span class="kc-n num${c=='pend'&&V[c].length?' hot':''}" data-pulse>${V[c].length}</span></h3><span class="kc-h">${h}</span></header><div class="kc-b">${l.map(x=>ocard(x,q)).join('')||`<p class="kc-e">${nq||ow!='All'?'No matches here.':EMP[c]}</p>`}${more?`<button class="btn sm ghost kc-more" data-a="go" data-id="payments">${more} earlier · see Payments</button>`:''}</div></section>`};
+return hero+`<div class="fbar">${srch('oq','Table, waiter, dish or ticket')}${chips([['All','All',all.length],...ws.map(s=>[s.id,first(s.id),all.filter(x=>x.b.owner==s.id).length])],ow,'ow')}</div>${phone?`<div class="kseg">${seg(OCOL.map(([c,,s])=>[c,`${s}<small data-pulse>${V[c].length}</small>`]),cur,'ocol','','Order stages')}</div>`:''}<div class="kb" data-k="kb" data-noexit>${(phone?OCOL.filter(([c])=>c==cur):OCOL).map(col).join('')}</div>${phone?'':'<p class="mute sm">You approve or reject. The bar and kitchen mark tickets ready, waiters serve and take payment, and the cards move on their own. Tap a card for its rounds and tickets.</p>'}`}
+function ordM(){const f=findRound(S.modal.id),x=`<button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button>`;if(!f)return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Order not found</h2>${x}</div></div>`;
+const[b,fr]=f,mo=money(b),c=colOf(board(),fr.id),who=esc(first(b.owner)),BC={pend:'b-wait',prep:'b-prep',ready:'b-ready',pay:'b-pink',paid:'b-n'};
+const tl=k=>k.st=='preparing'?`Preparing · ${mins(k.at)} min`:k.st=='ready'?`Ready ${hm(k.readyAt||k.at)} · waiting for ${who}`:`Served ${hm(k.servedAt||k.readyAt||k.at)}`;
+const rb=(r,i)=>{const when=r.st=='pending'?`Sent ${hm(r.sent||r.at)} · waiting ${mins(r.sent||r.at)} min`:r.st=='rejected'?'Sent back to '+who:`${r.sent?'Sent '+hm(r.sent)+' · ':''}Approved ${hm(r.ap||r.at)}`;
+return`<section class="odr ${r.id==fr.id&&c!='pay'&&c!='paid'?'on':''}" data-k="od:${r.id}"><div class="ln"><b>Round ${i+1}</b>${bd(rSt(r))}</div><span class="mute sm">${when}</span>${r.items.map(it=>`<div class="ln sm"><span>${ic(M_(it.m).stn=='bar'?'glass':'pot','ic stn')} ${it.q}× ${esc(M_(it.m).n)}</span><span class="num mute">${ETB(M_(it.m).p*it.q)}</span></div>`).join('')}${r.why?`<p class="sm" style="color:var(--red);margin:0">${esc(r.why)}</p>`:''}${r.tix.length?`<div class="odt">${r.tix.map(k=>`<div class="ln sm">${tixB(k).replace('</span>',' · '+(k.stn=='bar'?'Bar':'Kitchen')+'</span>')}<span class="mute">${tl(k)}</span></div>`).join('')}</div>`:''}</section>`};
+const pend=sum(b.rounds.filter(r=>r.st=='pending'),r=>itemsSum(r.items));
+const tot=`<div class="tot"><div class="ln"><span class="mute">Approved items</span><span class="num">${ETB(mo.gross)}</span></div>${pend?`<div class="ln"><span class="mute">Not yet approved</span><span class="num">${ETB(pend)}</span></div>`:''}${mo.compAmt+mo.disc?`<div class="ln"><span class="mute">Discounts</span><span class="num">−${ETB(mo.compAmt+mo.disc)}</span></div>`:''}${mo.paid?`<div class="ln"><span class="mute">Paid</span><span class="num">−${ETB(mo.paid)}</span></div>`:''}<div class="ln"><span>${b.open?'Due':'Balance'}</span><span class="big num">${ETB(mo.due)}</span></div></div>`;
+const pays=mo.pays.length?`<div><h3 style="margin-bottom:4px">Payments</h3>${mo.pays.map(p=>`<div class="ln sm" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${hm(p.at)} · ${esc(p.m)}${p.ref?' · '+esc(p.ref):''} · ${esc(first(p.by))}</span><span class="num"><b>${ETB(p.amt)}</b>${p.tip?` <span class="mute">+${ETB(p.tip)} tip</span>`:''}</span></div>`).join('')}</div>`:'';
+const act=fr.st=='pending'?`<div class="row"><button class="btn" data-a="sheetRj" data-id="${fr.id}">Reject…</button><button class="btn pri sp" data-a="sheetOk" data-id="${fr.id}">${ic('check')}Approve and send</button></div>`:`<p class="mute sm" style="margin:0">${c=='paid'?'Paid and closed. Read only.':`Read only. The bar and kitchen mark tickets ready. ${who} serves them and takes payment.`}</p>`;
+return`<div class="sheet narrow"><div class="sheet-h"><div class="sp"><h2>${esc(label(b))}</h2><span class="mute sm">${b.id} · ${esc(sname(b.owner))} · opened ${hm(b.opened)}${b.guests?' · '+b.guests+' guests':''}</span></div>${c?`<span class="badge ${BC[c]}">${c=='pay'?'Awaiting payment':OCOL.find(o=>o[0]==c)[1]}</span>`:''}${x}</div><div class="sheet-b od">${b.rounds.map((r,i)=>r.st=='draft'?'':rb(r,i)).join('')}${tot}${pays}${act}</div></div>`}
+const methOf=p=>p.m.startsWith('Room')?'Charge to room':p.m;
+function paymentsV(){const all=S.payments.filter(p=>p.at>=S.day.opened),by={};all.forEach(p=>{const k=methOf(p);by[k]=(by[k]||0)+p.amt});
+const f=S.pmf,q=norm(F('pmq').trim()),ps=all.filter(p=>(f=='All'||methOf(p)==f)&&(!q||norm(p.label+' '+p.m+' '+p.ref+' '+sname(p.by)).includes(q)));
+const kb=(k,lab,v,hero)=>`<button class="kpi kpi-b ${hero?'hero':''} ${f==k?'on':''}" data-a="pmf" data-id="${k}" aria-pressed="${f==k}"><div class="mute ${hero?'':'sm'}">${lab}</div><div class="v num">${ETB(v)}</div></button>`;
+const open=S.bills.filter(b=>b.open).length,cash=sum(all.filter(p=>p.m=='Cash'),p=>p.amt+p.tip);
+const hero=heroV('payments',{sub:`${pl(all.length,'payment')} since ${hm(S.day.opened)}`,h:`${ETB(sum(all,p=>p.amt))} taken today`,
+stats:[['',ETB(sum(all,p=>p.tip)),'in tips'],['',ETB(S.day.float+cash),'expected in the drawer'],[open?'wait':'ready',open,open==1?'bill still open':'bills still open']],
+act:cta('dayClose',null,'dayclose','Close the day',open?pl(open,'bill')+' to close first':'Count the drawer and close')});
+return hero+`<div class="kpis">${kb('All','Taken this business day',sum(all,p=>p.amt),1)}${Object.entries(by).map(([k,v])=>kb(k,k,v)).join('')}</div>
+<div class="fbar">${srch('pmq','Bill, reference or staff')}<span class="mute sm">${ps.length} of ${all.length} payments${f!='All'?` · ${esc(f)} <button class="btn sm ghost" data-a="pmf" data-id="All">Show all</button>`:''}</span></div>
+<div class="card scroll"><table class="stack"><thead><tr><th>Time</th><th>Bill</th><th>Method</th><th>Reference</th><th>Staff</th><th class="r">Tip</th><th class="r">Amount</th></tr></thead><tbody>${ps.map(p=>`<tr data-k="p:${p.id}"><td class="num">${hm(p.at)}</td><td>${hlt(p.label,q)}</td><td>${esc(p.m)}${p.manual?' <span class="badge b-wait">Manual</span>':''}</td><td class="mute">${p.ref?hlt(p.ref,q):'—'}</td><td>${esc(first(p.by))}</td><td class="r num">${p.tip?ETB(p.tip):'—'}</td><td class="r num"><b>${ETB(p.amt)}</b></td></tr>`).join('')||`<tr><td colspan="7"><div class="empty" style="border:0">No payments match.</div></td></tr>`}</tbody></table></div>`}
+function daycloseV(){const open=S.bills.filter(b=>b.open),cash=sum(S.payments.filter(p=>p.at>=S.day.opened&&p.m=='Cash'),p=>p.amt+p.tip),exp=S.day.float+cash,cnt=Math.round(parseFloat(F('counted','').replace(/,/g,''))*100),diff=isNaN(cnt)?null:cnt-exp;
+return`<div class="cols"><div class="card"><h2>1. Close every bill and tab</h2><p class="mute">The day can't close while anything is open.</p>${open.map(b=>`<div class="ln" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(label(b))} <span class="mute sm">· ${esc(first(b.owner))}</span></span><b class="num">${ETB(money(b).due)}</b></div>`).join('')||'<p class="badge b-ready">Everything is closed</p>'}</div>
+<div class="card"><h2>2. Count the cash drawer</h2><div class="ln" style="padding:8px 0"><span class="mute">Opening float</span><span class="num">${ETB(S.day.float)}</span></div><div class="ln" style="padding:8px 0"><span class="mute">Cash payments and tips</span><span class="num">${ETB(cash)}</span></div><div class="ln" style="padding:8px 0;border-top:1px solid var(--line)"><b>Expected in drawer</b><b class="num">${ETB(exp)}</b></div>
+${inp('counted','Counted cash (ETB)','For example 5,100','inputmode="decimal" data-live')}
+${diff!==null?`<p class="badge ${diff?'b-bad':'b-ready'}" style="margin-top:10px">${diff==0?'Drawer matches':diff<0?ETB(-diff)+' short':ETB(diff)+' over'}</p>`:''}
+${diff?`<div style="margin-top:10px">${inp('cnote','Explain the difference','Required')}</div>`:''}
+<button class="btn pri" style="width:100%;margin-top:12px" data-a="closeDay">Close business day</button></div></div>`}
+function roomsV(){const days=[...Array(7)].map((_,i)=>i-1),today=S.stays.filter(s=>s.st=='booked'&&s.in==0),dep=S.stays.filter(s=>s.st=='in'&&s.out==0);
+const occ=S.rooms.filter(r=>r.st=='occ').length;
+const lane=r=>{const ss=S.stays.filter(s=>s.room==r.no&&s.st!='cancelled'&&s.out>-1&&s.in<6);let h=ss.map(s=>{const a=Math.max(s.in,-1)+2,e=Math.min(s.out,6)+2;return`<button class="bk ${s.st}" style="grid-column:${a}/${Math.max(e,a+1)};grid-row:1" data-a="stay" data-id="${s.id}" title="${esc(s.g)}">${esc(s.g)}</button>`}).join('');if(r.st=='ooo')h+=`<span class="bk ooo" style="grid-column:2/9;grid-row:1">Out of order: ${esc(r.note)}</span>`;return h};
+const hkb={occ:['b-pink','Occupied'],dirty:['b-bad','Dirty'],cleaning:['b-wait','Cleaning'],ready:['b-ready','Ready'],ooo:['b-bad','Out of order']};
+const a0=today[0],d0=dep[0];
+const hero=heroV('rooms',{sub:dayName(0),h:`${occ} of ${pl(S.rooms.length,'room')} in house`,
+stats:[['pink',today.length,today.length==1?'arrival left':'arrivals left'],['',dep.length,dep.length==1?'departure left':'departures left'],['ready',S.rooms.filter(r=>r.st=='ready').length,'ready to sell'],['bad',S.rooms.filter(r=>r.st=='dirty').length,'dirty']],
+act:(a0?cta('stay',a0.id,'user','Check in '+esc(a0.g),`${RT[a0.type][0]} · ${pl(a0.out-a0.in,'night')}`):d0?cta('stay',d0.id,'out','Check out '+esc(d0.g),`Room ${d0.room} · balance ${ETB(bal(d0))}`):cta('nop',null,'check','No arrivals or departures left','','',1))+cta('palOpen',null,'search','Find a guest','','',0,'Find')});
+return hero+`<div class="cols" style="margin-bottom:16px"><div class="card"><h3>Arriving today</h3>${today.map(s=>`<div class="ln" style="padding:10px 0;border-bottom:1px solid var(--line)"><span><b>${esc(s.g)}</b><br><span class="mute sm">${RT[s.type][0]} · ${s.out-s.in} nights</span></span><button class="btn pri sm" data-a="stay" data-id="${s.id}">Check in</button></div>`).join('')||'<p class="mute">No more arrivals.</p>'}</div>
+<div class="card"><h3>Leaving today</h3>${dep.map(s=>`<div class="ln" style="padding:10px 0;border-bottom:1px solid var(--line)"><span><b>${esc(s.g)}</b> · room ${s.room}<br><span class="mute sm">Balance ${ETB(bal(s))}</span></span><button class="btn sm" data-a="stay" data-id="${s.id}">Open folio</button></div>`).join('')||'<p class="mute">No more departures.</p>'}</div></div>
+<div class="scroll"><div class="tape"><div class="dh">Room</div>${days.map(d=>`<div class="dh ${d==0?'today':''}">${d==0?'Today':dayName(d)}</div>`).join('')}${S.rooms.map(r=>`<div class="rh"><b>${r.no}</b><span class="mute sm">${RT[r.type][0]}</span><span class="badge ${hkb[r.st][0]}" style="margin-top:4px;width:fit-content">${hkb[r.st][1]}</span></div><div class="lane">${lane(r)}</div>`).join('')}</div></div>`}
+const bal=s=>sum(s.folio,x=>x.k=='pay'?-x.amt:x.amt);
+function requestsV(){return`<div class="cols">${S.requests.map(q=>{const room=q.k=='room',av=room?freeRooms(q.type,q.in,q.out).length:1;
+return`<div class="card" data-k="q:${q.id}"><div class="ln"><h3>${room?'Room request':'Lounge request'}</h3><span class="badge ${av?'b-ready':'b-bad'}">${av?'Available':'Not available'}</span></div><p style="margin:8px 0"><b>${esc(q.n)}</b> · ${esc(q.ph)}<br>${room?`${RT[q.type][0]} · ${dayName(q.in)} to ${dayName(q.out)} · ${q.g} guests`:`${q.sec} · ${dayName(q.day)} at ${q.time} · ${q.g} guests`}</p>${q.note?`<p class="mute sm" style="margin:0 0 10px">“${esc(q.note)}”</p>`:''}<span class="mute sm">Sent ${dur(q.at)} ago from the website</span>${inp('dr-'+q.id,'Reason, if declining','For example fully booked')}<div class="chipset" style="margin-top:8px">${['Fully booked','Could not reach guest','Dates not available'].map(x=>`<button class="chip" data-a="fill" data-id="dr-${q.id}|${x}">${x}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" data-a="declineReq" data-id="${q.id}">Decline</button><button class="btn pri sp" data-a="confirmReq" data-id="${q.id}" ${av?'':'disabled'}>Confirm after calling guest</button></div></div>`}).join('')||'<div class="empty">No open requests. Requests from the website land here.</div>'}</div>`}
+const freeRooms=(type,a,b)=>S.rooms.filter(r=>r.type==type&&r.st!='ooo'&&!S.stays.some(s=>s.room==r.no&&['in','booked'].includes(s.st)&&s.in<b&&a<s.out));
+/* front desk Bookings: website requests to call back, next to tonight's lounge list. New lounge bookings open in a sheet. */
+function bookingsV(){const ls=S.res.filter(r=>r.st=='booked'),seated=S.res.filter(r=>r.st=='seated').length,nq=S.requests.length;
+return heroV('bookings',{sub:pl(S.res.length,'lounge booking')+' tonight',h:nq?`${pl(nq,'request')} to call back`:'No requests waiting',
+stats:[['wait',nq,nq==1?'website request':'website requests'],['pink',ls.length,'still to arrive'],['ready',seated,'seated'],['',sum(ls,r=>r.g),'guests expected']],
+act:cta('newRes',null,'plus','New lounge booking','Table, time and guests')})+`<div class="bk2"><section aria-label="Website requests"><h2>Website requests <span class="kc-n num${nq?' hot':''}" data-pulse>${nq}</span></h2>${requestsV()}</section><section aria-label="Lounge tonight"><h2>Lounge tonight <span class="kc-n num" data-pulse>${S.res.length}</span></h2>${loungeList()}</section></div>`}
+function resM(){return`<div class="sheet narrow"><div class="sheet-h"><div class="sp"><h2>New lounge booking</h2><span class="mute sm">Tonight, ${dayName(0)}</span></div><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b">${resForm()}</div></div>`}
+function closeM(){return`<div class="sheet"><div class="sheet-h"><div class="sp"><h2>Close the day</h2><span class="mute sm">Business day opened ${hm(S.day.opened)} · ${esc(sname(S.u))}</span></div><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b">${daycloseV()}</div></div>`}
+function resForm(){
+return`<form data-f="newRes"><div class="grid2">${inp('rn','Guest name','Full name')}${inp('rp','Phone','0911 555 000')}<label>Table<select id="rt">${S.tables.filter(t=>t.s!='Bar').map(t=>`<option value="${t.id}" ${F('rt')==t.id?'selected':''}>${t.n} · ${t.seats} seats</option>`).join('')}</select></label><div>${inp('rtime','Time today','21:30')}<div class="chipset" style="margin-top:6px">${['20:00','20:30','21:00','21:30','22:00'].map(x=>`<button type="button" class="chip ${F('rtime')==x?'on':''}" data-a="fill" data-id="rtime|${x}">${x}</button>`).join('')}</div></div>${inp('rg','Guests','4','inputmode="numeric"')}</div><button class="btn pri" style="margin-top:16px;width:100%;min-height:52px">Save booking</button></form>`}
+function loungeList(){const ls=S.res.slice().sort((a,b)=>a.at-b.at);
+return`<div class="card scroll"><table class="stack"><thead><tr><th>Time</th><th>Guest</th><th>Table</th><th>Guests</th><th>Status</th><th></th></tr></thead><tbody>${ls.map(r=>`<tr data-k="res:${r.id}"><td class="num"><b>${hm(r.at)}</b></td><td>${esc(r.n)}<div class="mute sm">${esc(r.ph)}</div></td><td>${tableOf(r.t).n}</td><td class="num">${r.g}</td><td>${bd(r.st)}</td><td class="r">${r.st=='booked'?`<button class="btn sm pri" data-a="seat" data-id="${r.id}">Seat</button> <button class="btn sm" data-a="noshow" data-id="${r.id}">No-show</button>`:''}</td></tr>`).join('')||`<tr><td colspan="6"><div class="empty" style="border:0">No lounge bookings tonight.</div></td></tr>`}</tbody></table></div>`}
+function hkV(){const cols=[['dirty','Dirty'],['cleaning','Cleaning'],['ready','Ready'],['ooo','Out of order']],arr=no=>S.stays.some(s=>s.st=='booked'&&s.in==0&&s.room==no)||(S.rooms.find(r=>r.no==no).type=='std'&&S.stays.some(s=>s.st=='booked'&&s.in==0&&!s.room));
+const act={dirty:['clean','Start cleaning'],cleaning:['readyRoom','Mark ready'],ooo:['fixed','Fixed, mark dirty']};
+return`<div class="hkcols">${cols.map(([k,l])=>{const rs=S.rooms.filter(r=>r.st==k).sort((a,b)=>arr(b.no)-arr(a.no));return`<section class="hkc"><h3 style="padding:4px">${l} <span class="mute">${rs.length}</span></h3>${rs.map(r=>`<div class="room" data-k="hk:${r.no}"><div class="ln"><b>${r.no}</b>${arr(r.no)&&k!='ready'?'<span class="badge b-pink">Arrival today</span>':''}</div><span class="mute sm">${RT[r.type][0]}</span>${r.note&&k=='ooo'?`<span class="sm" style="color:var(--red)">${esc(r.note)}</span>`:''}${act[k]?`<button class="btn ${k=='cleaning'?'ok':''}" data-a="${act[k][0]}" data-id="${r.no}">${act[k][1]}</button>`:''}${k=='ready'||k=='dirty'?`<button class="btn sm ghost" data-a="oooForm" data-id="${r.no}">Report a problem</button>`:''}</div>`).join('')||'<p class="mute sm" style="padding:4px">None</p>'}</section>`}).join('')}</div><p class="mute sm">Occupied rooms: ${S.rooms.filter(r=>r.st=='occ').map(r=>r.no).join(', ')}. They move to Dirty when the guest checks out.</p>`}
+function dashV(){const ps=S.payments.filter(p=>p.at>=S.day.opened),rev=sum(ps,p=>p.amt),tips=sum(ps,p=>p.tip),bar=sum(ps,p=>p.bar),nights=sum(S.stays.flatMap(s=>s.folio),x=>x.k=='night'&&x.d==0?x.amt:0),open=S.bills.filter(b=>b.open);
+const tix=S.bills.filter(b=>b.open).flatMap(b=>b.rounds.flatMap(r=>r.tix)).filter(k=>k.st=='preparing');
+const rows=(o,tot)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="ln"><span>${esc(k)}</span><b class="num">${ETB(v)}</b></div><div class="meter"><i style="width:${tot?v/tot*100:0}%"></i></div>`).join('');
+const bm={},bs={};ps.forEach(p=>{const k=p.m.startsWith('Room')?'Charge to room':p.m;bm[k]=(bm[k]||0)+p.amt;bs[p.sec]=(bs[p.sec]||0)+p.amt});
+return`<div class="kpis"><div class="kpi hero"><div class="mute">Food and drink revenue</div><div class="v num">${ETB(rev)}</div><span class="sm">Tips ${ETB(tips)} not counted</span></div><div class="kpi"><div class="mute sm">Room nights tonight</div><div class="v num">${ETB(nights)}</div></div><div class="kpi"><div class="mute sm">Open bills</div><div class="v">${open.length}</div></div><div class="kpi"><div class="mute sm">Rooms occupied</div><div class="v">${S.rooms.filter(r=>r.st=='occ').length}/${S.rooms.length}</div></div><div class="kpi"><div class="mute sm">Tickets cooking or pouring</div><div class="v">${tix.length}</div></div><div class="kpi"><div class="mute sm">Awaiting cashier</div><div class="v">${S.bills.flatMap(b=>b.rounds).filter(r=>r.st=='pending').length}</div></div></div>
+<div class="cols"><div class="card bars"><h3>By payment method</h3>${rows(bm,rev)}</div><div class="card bars"><h3>Bar and kitchen</h3>${rows({Bar:bar,Kitchen:rev-bar},rev)}<h3 style="margin-top:16px">By section</h3>${rows(bs,rev)}</div><div class="card"><h3>Latest activity</h3>${S.audit.slice(0,7).map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="ln"><b class="sm">${esc(a.a)}</b><span class="mute sm num">${hm(a.at)}</span></div><span class="sm">${esc(a.d)}</span><div class="mute sm">${esc(sname(a.by))}${a.r?' · '+esc(a.r):''}</div></div>`).join('')}</div></div>`}
+function approvalsV(){const l=S.bills.flatMap(b=>b.disc.filter(d=>d.st=='wait').map(d=>[b,d]));
+return`<p class="mute" style="margin-top:0">Discounts above ${ETB(S.limit)} need your approval before they apply.</p><div class="cols">${l.map(([b,d])=>`<div class="card" data-k="da:${d.id}"><div class="ln"><h3>${esc(label(b))}</h3><b class="num">${d.kind=='pct'?d.val+'%':ETB(d.val)}</b></div><p class="mute sm">${esc(sname(d.by))} · reason: ${esc(d.reason)}</p><div class="row"><button class="btn" data-a="discNo" data-id="${b.id}|${d.id}">Decline</button><button class="btn pri sp" data-a="discOk" data-id="${b.id}|${d.id}">Approve</button></div></div>`).join('')||'<div class="empty">Nothing waiting for approval.</div>'}</div>`}
+function menuV(){const cats=[...new Set(S.menu.map(x=>x.c))],f=S.mcat,q=norm(F('amq').trim()),l=S.menu.filter(x=>(f=='All'||(f=='Sold out'?!x.ok:x.c==f))&&(!q||norm(x.n+' '+x.c).includes(q))),out=S.menu.filter(x=>!x.ok).length;
+return`<div class="fbar">${srch('amq','Search items')}${chips([['All','All',S.menu.length],...cats.map(c=>[c,c,S.menu.filter(x=>x.c==c).length]),...(out?[['Sold out','Sold out',out]]:[])],f,'mcat')}</div><div class="card scroll"><table class="stack"><thead><tr><th>Item</th><th>Category</th><th>Station</th><th>Price (ETB)</th><th>Status</th></tr></thead><tbody>${l.map(x=>`<tr data-k="mi:${x.id}"><td><b>${hlt(x.n,q)}</b>${x.d?`<div class="mute sm">${esc(x.d)}</div>`:''}</td><td>${esc(x.c)}</td><td>${ic(x.stn=='bar'?'glass':'pot','ic stn')} ${x.stn=='bar'?'Bar':'Kitchen'}</td><td><input id="pr-${x.id}" value="${x.p/100}" inputmode="numeric" style="max-width:110px" data-a2="price" data-id="${x.id}" aria-label="Price of ${esc(x.n)} in ETB"></td><td><button class="btn sm ${x.ok?'':'pri'}" data-a="togItem" data-id="${x.id}">${x.ok?'Mark sold out':'Sold out · restock'}</button></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty" style="border:0">No items match.</div></td></tr>`}</tbody></table></div><p class="mute sm">New prices apply to rounds approved after the change. Press Enter or leave the field to save.</p>`}
+function staffV(){return`<div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr data-k="st:${s.id}"><td><b>${esc(s.n)}</b></td><td class="mute">${esc(s.e)}</td><td>${ROLE[s.r]}</td><td>${s.off?'<span class="badge b-n">Deactivated</span>':'<span class="badge b-ready">Active</span>'}</td><td class="r">${s.id==S.u?'':`<button class="btn sm" data-a="togStaff" data-id="${s.id}">${s.off?'Reactivate':'Deactivate'}</button> <button class="btn sm ghost" data-a="resetPw" data-id="${s.id}">Reset password</button>`}</td></tr>`).join('')}</tbody></table></div>`}
+const AUG={Money:['Payment','Manual payment','Discount','Comp','Discount approved','Folio posting','Folio payment'],Orders:['Round rejected','Sold out','Back on menu','Price change'],Rooms:['Check-in','Check-out','Out of order','Request confirmed','Request declined'],Staff:['Staff deactivated','Staff reactivated','Password reset']};
+function auditV(){const f=S.auf,q=norm(F('auq').trim()),l=S.audit.filter(a=>(f=='All'||AUG[f]?.includes(a.a))&&(!q||norm(a.a+' '+a.d+' '+(a.r||'')+' '+sname(a.by)).includes(q)));
+return`<div class="fbar">${srch('auq','Search actions, staff, details')}${chips([['All','All',S.audit.length],...Object.keys(AUG).map(k=>[k,k,S.audit.filter(a=>AUG[k].includes(a.a)).length])],f,'auf')}</div><div class="card scroll"><table class="stack"><thead><tr><th>Time</th><th>Staff</th><th>Action</th><th>Detail</th><th>Reason</th></tr></thead><tbody>${l.map(a=>`<tr><td class="num">${hm(a.at)}</td><td>${esc(sname(a.by))}</td><td><b>${hlt(a.a,q)}</b></td><td>${hlt(a.d,q)}</td><td class="mute">${a.r?hlt(a.r,q):'—'}</td></tr>`).join('')||`<tr><td colspan="5"><div class="empty" style="border:0">No entries match.</div></td></tr>`}</tbody></table></div><p class="mute sm">Entries can't be edited or deleted.</p>`}
+/* ---------- modals ---------- */
+function payM(){const b=billById(S.pay.bill),mo=money(b),p=S.pay,locked=mo.pays.length>0,sp=b.split;
+const pi=Math.min(p.part,mo.parts.length-1),amt=mo.parts[pi],done=mo.partPaid[pi];
+const parts=mo.parts.map((a,i)=>`<button class="part ${i==pi?'on':''} ${mo.partPaid[i]?'paid':''}" data-a="part" data-id="${i}"><span class="sp">${mo.parts.length>1?'Part '+(i+1):'Whole bill'}</span><b class="num">${ETB(a)}</b>${mo.partPaid[i]?'<span class="badge b-ready">Paid</span>':''}</button>`).join('');
+const units=sp.mode=='item'?`<div style="margin-top:12px">${mo.units.map(u=>`<div class="unit"><span class="sp">${esc(M_(u.m).n)} <span class="mute num">${ETB(u.net)}</span></span><span class="chips">${[...Array(sp.n)].map((_,i)=>`<button class="${(sp.as[u.key]||0)==i?'on':''}" data-a="assign" data-id="${u.key}|${i}" ${locked?'disabled':''} aria-label="Part ${i+1}">${i+1}</button>`).join('')}</span></div>`).join('')}</div>`:'';
+const meths=['Cash','Card','Telebirr','CBE Birr','Room'];
+let body='';
+if(done)body='<div class="wait" style="background:var(--lag-s);color:var(--lag)"><b>This part is paid.</b></div>';
+else if(p.wait)body=`<div class="wait"><div class="spin" aria-hidden="true"></div><b>Waiting for guest to approve</b><span class="sm">${ETB(amt+tipv())} charge sent to ${esc(F('pphone'))} by ${p.m}. The bill stays open until the provider confirms.</span><div class="row" style="justify-content:center"><button class="btn ok" data-a="simOk">Demo: guest approves</button><button class="btn" data-a="simNo">Demo: guest declines</button></div><button class="btn sm ghost" data-a="cancelCharge">Cancel charge</button></div>`;
+else{const MI={Cash:'cash',Card:'card',Telebirr:'phone','CBE Birr':'phone',Room:'room'};
+body=`<div class="meth" role="radiogroup" aria-label="Payment method">${meths.map(x=>`<button role="radio" aria-checked="${p.m==x}" class="${p.m==x?'on':''}" data-a="meth" data-id="${x}">${ic(MI[x])}${x=='Room'?'Charge to room':x}</button>`).join('')}</div><div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">${p.m!='Room'?`<div>${inp('ptip','Tip (ETB)','0','inputmode="decimal" data-live')}<div class="chipset" style="margin-top:8px">${[0,5,10,15].map(x=>`<button class="chip ${F('tipp')==String(x)?'on':''}" aria-pressed="${F('tipp')==String(x)}" data-a="tipP" data-id="${x}">${x?x+'%':'No tip'}${x?` <small>${ETB(Math.round(amt*x/10000)*100)}</small>`:''}</button>`).join('')}</div></div>`:''}`;
+if(p.m=='Cash'){const t=Math.round(parseFloat(F('ptender'))*100),ch=t-amt-tipv();const due=amt+tipv(),ups=[...new Set([10000,50000,100000].map(u=>Math.ceil(due/u)*u))].filter(v=>v>due).slice(0,3);body+=inp('ptender','Cash received (ETB)',String(due/100),'inputmode="decimal" data-live')+`<div class="chipset">${[due,...ups].map((v,i)=>`<button class="chip ${F('ptender')==String(v/100)?'on':''}" data-a="fill" data-id="ptender|${v/100}">${i?ETB(v):'Exact · '+ETB(v)}</button>`).join('')}</div>`+(isNaN(t)?'':`<p class="badge ${ch<0?'b-bad':'b-ready'}">${ch<0?'Not enough: '+ETB(-ch)+' more':'Change due '+ETB(ch)}</p>`)}
+if(p.m=='Card')body+=inp('pref','POS approval code','6 digits from the terminal slip','inputmode="numeric"');
+if(p.m=='Telebirr'||p.m=='CBE Birr')body+=inp('pphone',"Guest's phone",'09XX XXX XXX','inputmode="tel"')+(p.manual?inp('pref','Transaction reference','From the guest\'s SMS')+inp('preason','Why entered by hand','For example provider not reachable'):'');
+if(p.m=='Room'){const occ=S.stays.filter(s=>s.st=='in');body+=`<label>Room<select id="proom">${occ.map(s=>`<option value="${s.id}" ${F('proom')==s.id?'selected':''}>Room ${s.room}</option>`).join('')}</select></label>`+inp('psur',"Guest's surname",'Must match the checked-in guest')}
+body+=`<button class="btn pri" data-a="charge" ${p.m?'':'disabled'}>${p.m=='Telebirr'||p.m=='CBE Birr'?(p.manual?'Record manual payment':'Send charge to phone'):p.m=='Room'?'Post to room folio':'Record payment'} · ${ETB(amt+(p.m=='Room'?0:tipv()))}</button>${(p.m=='Telebirr'||p.m=='CBE Birr')&&!p.manual?'<button class="btn sm ghost" data-a="manual">Provider down? Record by hand</button>':''}</div>`}
+return`<div class="sheet"><div class="sheet-h"><h2 class="sp">Pay ${esc(label(b))}</h2><b class="num">${ETB(mo.due)} due</b><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b"><div class="paygrid"><div>${seg([['whole','Whole',null,locked?'disabled':''],['even','Split evenly',null,locked?'disabled':''],['item','By item',null,locked?'disabled':'']],sp.mode,'split','','Split the bill')}${sp.mode!='whole'?`<div class="row" style="margin-top:10px"><span class="mute">Parts</span><span class="qty"><button data-a="parts" data-d="-1" ${locked?'disabled':''} aria-label="Fewer parts">−</button><b class="num" style="min-width:24px;text-align:center">${sp.n}</b><button data-a="parts" data-d="1" ${locked?'disabled':''} aria-label="More parts">+</button></span></div>`:''}<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${parts}</div>${units}${locked?'<p class="mute sm">The split is fixed once a part is paid.</p>':''}</div><div><h3 style="margin-bottom:10px">${mo.parts.length>1?'Part '+(pi+1):'Whole bill'} · <span class="num">${ETB(amt)}</span></h3>${body}</div></div></div></div>`}
+const tipv=()=>{const v=Math.round(parseFloat(F('ptip'))*100);return isNaN(v)||v<0?0:v};
+function discM(){const b=billById(S.bill),mo=money(b),k=F('dk','pct');
+return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Discount · ${esc(label(b))}</h2><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">${seg([['pct','Percent'],['amt','Amount'],['comp','Free item']],k,'dk','','Discount type')}
+${k=='comp'?`<label>Item<select id="dunit">${mo.units.filter(u=>u.net).map(u=>`<option value="${u.key}">${esc(M_(u.m).n)} · ${ETB(u.p)}</option>`).join('')}</select></label>`:`<div>${inp('dval',k=='pct'?'Percent off':'Amount off (ETB)',k=='pct'?'10':'200','inputmode="decimal" data-live')}<div class="chipset" style="margin-top:8px">${(k=='pct'?[10,15,20,50]:[50,100,200,500]).map(x=>`<button class="chip ${F('dval')==String(x)?'on':''}" data-a="fill" data-id="dval|${x}">${k=='pct'?x+'%':x+' ETB'}</button>`).join('')}</div></div>`}${k!='comp'&&parseFloat(F('dval'))>0?(()=>{const w=k=='pct'?Math.round(mo.total*Math.min(100,parseFloat(F('dval')))/100):Math.round(parseFloat(F('dval'))*100);return`<p class="badge ${w>S.limit?'b-wait':'b-ready'}" style="margin:0;align-self:flex-start">${w>S.limit?'Needs admin approval · ':'Applies now · '}−${ETB(w)}</p>`})():''}
+<div>${inp('dreason','Reason','For example birthday, regular guest')}<div class="chipset" style="margin-top:8px">${['Regular guest','Birthday','Service recovery','Staff meal'].map(x=>`<button class="chip ${F('dreason')==x?'on':''}" data-a="fill" data-id="dreason|${x}">${x}</button>`).join('')}</div></div><p class="mute sm" style="margin:0">Above ${ETB(S.limit)} the discount waits for admin approval.</p><button class="btn pri" data-a="applyDisc">Apply discount</button></div></div>`}
+function stayM(){const s=S.stays.find(x=>x.id==S.modal.id),b=bal(s),rooms=s.st=='booked'?freeRooms(s.type,s.in,s.out):[];
+const fol=s.folio.length?`<div class="scroll"><table><thead><tr><th>Day</th><th>Item</th><th class="r">Amount</th></tr></thead><tbody>${s.folio.map(x=>`<tr><td>${dayName(x.d)}</td><td>${esc(x.desc)}</td><td class="r num">${x.k=='pay'?'−':''}${ETB(x.amt)}</td></tr>`).join('')}<tr><td></td><td><b>Balance due</b></td><td class="r num"><b>${ETB(b)}</b></td></tr></tbody></table></div>`:'';
+let act='';
+if(s.st=='booked'){const all=S.rooms.filter(r=>r.type==s.type);act=`<h3>Check in</h3>${s.in>0?`<p class="mute">Arrives ${dayName(s.in)}.</p>`:`<label>Room<select id="ciroom">${all.map(r=>{const free=rooms.includes(r),ok=free&&r.st=='ready';return`<option value="${r.no}" ${ok?'':'disabled'} ${F('ciroom')==r.no?'selected':''}>${r.no} · ${ok?'ready':free?r.st=='ooo'?'out of order':'not ready ('+r.st+')':'booked'}</option>`}).join('')}</select></label>${inp('ciid','ID or passport number','Required')}<button class="btn pri" data-a="checkin" ${rooms.some(r=>r.st=='ready')?'':'disabled'}>Check in and post first night</button>${rooms.some(r=>r.st=='ready')?'':'<p class="mute sm">No ready room of this type yet. Housekeeping marks rooms ready.</p>'}`}`}
+if(s.st=='in')act=`<h3>Take payment</h3><div class="grid2"><label>Method<select id="fm">${['Cash','Card','Telebirr','CBE Birr'].map(x=>`<option ${F('fm')==x?'selected':''}>${x}</option>`).join('')}</select></label>${inp('famt','Amount (ETB)',String(b/100),'inputmode="decimal"')}</div><button class="btn" data-a="folioPay" ${b>0?'':'disabled'}>Record payment</button><button class="btn pri" data-a="checkout" ${b>0?'disabled':''}>Check out</button>${b>0?`<p class="mute sm" style="margin:0">Check-out unlocks at a zero balance.</p>`:''}`;
+return`<div class="sheet narrow"><div class="sheet-h"><div class="sp"><h2>${esc(s.g)}</h2><span class="mute sm">${RT[s.type][0]}${s.room?' · room '+s.room:''} · ${dayName(s.in)} to ${dayName(s.out)}</span></div>${bd(s.st=='in'?'seated':s.st=='out'?'completed':'booked').replace('Seated','In house')}<button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b" style="display:flex;flex-direction:column;gap:12px"><p style="margin:0" class="sm">Phone ${esc(s.ph)}${s.idn?` · ID ${esc(s.idn)}`:''}</p>${fol}${act}</div></div>`}
+function oooM(){return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Room ${S.modal.id}: report a problem</h2><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">${inp('oonote','What is wrong','For example shower leaking')}<p class="mute sm" style="margin:0">The room can't be sold or checked into until it's fixed.</p><button class="btn pri" data-a="ooo">Mark out of order</button></div></div>`}
+/* ---------- guest ---------- */
+const scene=(vb,par)=>`<svg viewBox="${vb}" preserveAspectRatio="${par} slice" aria-hidden="true"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3A3"/><stop offset="1" stop-color="#FF8FAB"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BA89A"/><stop offset="1" stop-color="#0B5F58"/></linearGradient></defs><circle cx="1010" cy="250" r="150" fill="url(#sun)"/><path d="M0 306 Q300 280 600 300 T1200 290 V420 H0z" fill="#F57FA0" opacity=".55"/><rect y="336" width="1200" height="84" fill="url(#sea)"/><g stroke="#ffffff66" stroke-width="3" stroke-linecap="round"><path d="M60 362h70M260 384h90M560 372h60M760 392h80M980 370h70M1100 400h60M180 406h50"/></g><g fill="none" stroke="#0B5F58" stroke-width="4" stroke-linecap="round"><path d="M700 336q-6-60 8-110M714 336q4-50 22-90M726 336q-2-40-14-70"/><path d="M1150 336q-6-50 10-96M1162 336q6-40 24-70"/></g><g transform="translate(470 4)"><path d="M400 236 L400 352M412 236 L438 296 L404 300" stroke="#C42A55" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M394 352h20" stroke="#C42A55" stroke-width="6" stroke-linecap="round"/><path d="M470 180 C520 120 440 80 470 46 C482 30 508 32 512 50" stroke="#E8436E" stroke-width="20" fill="none" stroke-linecap="round"/><ellipse cx="410" cy="206" rx="86" ry="46" transform="rotate(-14 410 206)" fill="#E8436E"/><path d="M340 214 Q300 222 292 196 Q330 206 352 194z" fill="#C42A55"/><path d="M372 192 Q420 168 462 190 Q430 232 372 220z" fill="#C42A55"/><path d="M380 196 Q420 180 450 194" stroke="#FF9DB5" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="508" cy="48" r="17" fill="#E8436E"/><circle cx="512" cy="44" r="3" fill="#1C1317"/><path d="M522 46 q24 4 22 30 q-6-12-20-16z" fill="#FFE3EB"/><path d="M540 68 q4 8 4 8 q-8-4-10-6z" fill="#1C1317"/><ellipse cx="412" cy="356" rx="50" ry="6" fill="#0B5F58" opacity=".6"/></g></svg>`;
+function guestV(){const t=tableOf(S.qr),called=S.calls.some(c=>c.t==t.id),cats=[...new Set(S.menu.map(x=>x.c))],k=F('gk','room'),q=F('gq').trim(),nq=norm(q),hits=S.menu.filter(x=>nq.split(/\s+/).every(t=>norm(x.n+' '+x.c+' '+x.d).includes(t))).length;
+return`<div class="guest" data-k="guest" data-noexit data-fx="view"><header class="ghero">${scene("0 0 1200 420","xMaxYMax")}<nav class="gnav"><span class="word">Flamingo</span><span class="sp"></span><a href="#g-menu" data-a="gjump" data-id="g-menu">Menu</a><a href="#g-stay" data-a="gjump" data-id="g-stay">Stay</a><a href="#g-contact" data-a="gjump" data-id="g-contact">Contact</a><button class="btn sm" data-a="leaveGuest">Back to staff demo</button></nav><div class="gtitle"><h1>Cocktails, a lounge after dark, and rooms upstairs.</h1><p>Bar and lounge open daily 16:00 to 02:00. Eight rooms above the lagoon garden.</p></div></header>
+<div class="band" style="padding-top:0"><div class="wrap"><div class="callbar"><div class="sp"><span class="sm" style="opacity:.8">You scanned the QR code on</span><h2>${t.n}</h2></div>${called?'<span class="badge b-ready" data-k="gcalled" data-fx="pop">A waiter is on the way</span>':`<button class="btn pri" data-a="guestCall" data-k="gcall">${ic('calls')}Call a waiter</button>`}</div></div></div>
+<nav class="gchips" id="g-menu" aria-label="Menu categories"><div class="wrap">${srch('gq','Search','aria-label="Search the menu"')}${cats.map(c=>`<button class="chip ${!q&&S.gcat==c?'on':''}" data-a="gcat" data-id="${esc(c)}">${ic(CATIC[c])}${esc(c)}</button>`).join('')}</div></nav>
+<section class="band"><div class="wrap"><div class="row" style="margin-bottom:20px;align-items:baseline"><h2 style="font-size:32px" class="sp">Menu</h2><span class="mute sm">${q?`${hits} dish${hits==1?'':'es'} match`:'Prices include VAT and service'}</span></div><div class="gmenu" data-k="gm:${q?'q':''}" data-noexit ${q?'data-nofx':''}>${cats.map(c=>{const l=S.menu.filter(x=>x.c==c&&(!q||nq.split(/\s+/).every(t=>norm(x.n+' '+x.c+' '+x.d).includes(t))));return l.length?`<div class="gcat" id="gc-${c.replace(/\W+/g,'')}" style="scroll-margin-top:72px"><h3 style="font-size:18px;margin-bottom:4px;color:var(--pink-d);display:flex;gap:8px;align-items:center">${ic(CATIC[c])}${esc(c)}</h3>${l.map(x=>`<div class="gitem ${x.ok?'':'out'}"><span><b style="font-weight:600">${hlt(x.n,q)}</b>${x.tag?` <span class="tag" style="font-size:11px;font-weight:600;color:var(--pink-d);background:var(--pink-s);border-radius:var(--r-sm);padding:1px 6px">${x.tag}</span>`:''}<p>${esc(x.d)}</p></span><b class="num">${x.ok?ETB(x.p):'Sold out today'}</b></div>`).join('')}</div>`:''}).join('')||`<div class="empty">No dishes match “${esc(q)}”. <button class="btn sm" data-a="fill" data-id="gq|">Clear search</button></div>`}</div></div></section>
+<section class="band" id="g-stay" style="background:var(--pink-s)"><div class="wrap cols" style="align-items:start"><div><h2 style="font-size:32px">Stay or book the lounge</h2><p>Send a request and we call you back to confirm. Nothing is booked until we call.</p>${Object.entries(RT).map(([k2,[n,p,g]])=>`<div class="ln" style="padding:10px 0;border-bottom:1px solid var(--line)"><span><b>${n}</b><br><span class="mute sm">Up to ${g} guests</span></span><b class="num">${ETB(p)} / night</b></div>`).join('')}</div>
+<form class="card" data-f="guestReq" style="display:flex;flex-direction:column;gap:12px"><div class="seg"><button type="button" class="${k=='room'?'on':''}" data-a="gk" data-id="room">Room</button><button type="button" class="${k=='lounge'?'on':''}" data-a="gk" data-id="lounge">Lounge table</button></div>${inp('gn','Your name','Full name')}${inp('gp','Phone','09XX XXX XXX','inputmode="tel"')}${k=='room'?`<label>Room type<select id="gt">${Object.entries(RT).map(([k2,[n]])=>`<option value="${k2}">${n}</option>`).join('')}</select></label><div class="grid2">${inp('gin','Nights from today','3','inputmode="numeric"')}${inp('gfrom','Arrive in how many days','7','inputmode="numeric"')}</div>`:`<div class="grid2">${inp('gtime','Time','21:00')}${inp('gg','Guests','6','inputmode="numeric"')}</div>`}<button class="btn pri">Send request</button></form></div></section>
+<footer class="band foot" id="g-contact"><div class="wrap row" style="justify-content:space-between"><span class="word">Flamingo</span><span>Bole, Addis Ababa · 0116 555 012 · open 16:00 to 02:00</span></div><p class="sm" style="opacity:.85;margin:12px auto 0;max-width:1180px">Sample venue details for this demo.</p></footer></div>`}
+function signinV(){return`<div class="signin" data-k="signin" data-noexit data-fx="view"><div class="scene">${scene("660 0 560 420","xMidYMax")}<span class="word">Flamingo</span></div><div style="padding:clamp(20px,5vw,56px);display:flex;flex-direction:column;gap:16px;justify-content:center"><h1 style="font-size:34px">Staff sign in</h1><p class="mute" style="margin:0">Demo: tap a person to sign in as them. The real system uses email and password, and each person has one role.</p><div class="staffgrid">${S.staff.map(s=>`<button data-a="signin" data-id="${s.id}" ${s.off?'disabled':''}><span class="av">${s.n.split(' ').map(x=>x[0]).join('')}</span><span><b>${esc(s.n)}</b><br><span class="mute sm">${ROLE[s.r]}${s.off?' · deactivated':''}</span></span></button>`).join('')}</div><button class="btn" data-a="asGuest">Open the guest view (table QR)</button></div></div>`}
+/* ---------- shell ---------- */
+function counts(){const pend=S.bills.flatMap(b=>b.rounds).filter(r=>r.st=='pending').length,tx=stn=>S.bills.filter(b=>b.open).flatMap(b=>b.rounds.flatMap(r=>r.tix)).filter(k=>k.stn==stn&&k.st=='preparing').length;
+const r=me()?.r,at=r=='waiter'||r=='bartender'?attn():[],onTab=x=>x.a=='openBill'&&!!billById(x.id)?.tab;
+return{orders:pend,kitchen:tx('kitchen'),bar:tx('bar'),bookings:S.requests.length,rooms:S.stays.filter(s=>s.st=='booked'&&s.in==0).length,hk:S.rooms.filter(r=>r.st=='dirty').length,approvals:S.bills.flatMap(b=>b.disc).filter(d=>d.st=='wait').length,floor:r=='waiter'?at.filter(x=>!onTab(x)).length:0,tabs:at.filter(onTab).length}}
+const PH={waiter:'Tables, bills, menu…',bartender:'Tabs, tickets, menu…',cashier:'Tables, rounds, payments…',kitchen:'Tickets, dishes…',frontdesk:'Guests, rooms, bookings…',housekeeping:'Rooms…',admin:'Search anything…'};
+/* role actions that are not a view: shown in the avatar menu and the search palette */
+const ROLEACT={waiter:[['plus','Open a tab','For guests at the bar or standing','newTab']],bartender:[['plus','Open a tab','Start a tab for a guest at the counter','newTab']],cashier:[['dayclose','Close the day','Close every bill, count the drawer','dayClose']],frontdesk:[['plus','New lounge booking','Table, time and guests','newRes']]};
+const homeOf=()=>{const u=me();return S.v=='order'?(u.r=='bartender'||billById(S.bill)?.tab?'tabs':'floor'):S.v};
+const VIEWS={floor:floorV,order:orderV,tabs:tabsV,bar:()=>stationV('bar'),kitchen:()=>stationV('kitchen'),orders:ordersV,payments:paymentsV,rooms:roomsV,bookings:bookingsV,hk:hkV,dash:dashV,approvals:approvalsV,menu:menuV,staff:staffV,audit:auditV};
+const vkey=()=>S.u+'|'+S.v+'|'+(S.v=='order'?S.bill||S.tbl:'');
+function html(){
+if(S.u=='guest')return guestV();
+if(!S.u)return signinV();
+const u=me();if(ALIAS[S.v])S.v=ALIAS[S.v];if(!VIEWS[S.v])S.v=NAV[u.r][0][0];
+const c=counts(),cur=homeOf(),ini=u.n.split(' ').map(x=>x[0]).join(''),fs=!!FOCUS[u.r];
+const crumb=S.v=='order'?`<button data-a="back">${TITLE[cur]}</button><span class="sep" aria-hidden="true">›</span><h1>${esc(S.bill?label(billById(S.bill)):tableOf(S.tbl).n)}</h1>`:`<h1>${TITLE[S.v]}</h1>`;
+const find=`<button class="find" data-a="palOpen" aria-label="Search" aria-keyshortcuts="${MAC?'Meta':'Control'}+K /">${ic('search')}<span>${PH[u.r]}</span><kbd>${MAC?'⌘':'Ctrl'} K</kbd></button><span class="clock num">${hm(now())}</span><button class="who" data-a="pop" aria-haspopup="menu" aria-expanded="${!!S.pop}"><span class="av">${ini}</span><span><b>${esc(u.n)}</b><span>${ROLE[u.r]}</span></span></button>`;
+const view=`<main class="main" id="main"><div class="view" data-k="v:${esc(vkey())}" data-noexit data-fx="view">${VIEWS[S.v]()}</div></main>`;
+const over=`${S.pop?popV():''}${S.modal?`<div class="scrim" data-a="scrim" data-k="modal" data-fx="fade" role="dialog" aria-modal="true" aria-label="${({pay:'Take payment',disc:'Discount',stay:'Guest stay',ooo:'Report a problem',keys:'Keyboard shortcuts',ord:'Order details',close:'Close the day',res:'New lounge booking'})[S.modal.k]}">${MODALS[S.modal.k]()}</div>`:''}${S.pal?palV():''}`;
+/* focus shell: wordmark, the view switch (a breadcrumb while on a bill), search, person; the view takes the rest of the screen */
+if(fs){const sw=S.v=='order'?`<nav class="crumb" aria-label="Breadcrumb">${crumb}</nav>`:`<nav class="vsw" aria-label="Views">${seg(NAV[u.r].map(([k,l],i)=>[k,`${ic(k)}<span>${l}</span>${c[k]?`<span class="vc" data-pulse aria-label="${c[k]} need attention">${c[k]}</span>`:''}`,null,`aria-keyshortcuts="${i+1}" title="${l} · press ${i+1}"`]),cur,'go','','Views')}</nav>`;
+return`<div class="app fs" data-k="app:fs" data-noexit data-fx="view"><header class="top"><span class="word">Flamingo</span>${sw}${find}</header>${view}</div>${over}`}
+return`<div class="app" data-k="app" data-noexit data-fx="view"><header class="top"><span class="word">Flamingo</span><nav class="crumb" aria-label="Breadcrumb">${crumb}</nav>${find}</header>
+<nav class="rail" data-pill aria-label="Main"><i class="pill" aria-hidden="true"></i>${NAV[u.r].map(([k,l],i)=>`<button class="nav ${cur==k?'on':''}" data-a="go" data-id="${k}" ${cur==k?'aria-current="page"':''} aria-keyshortcuts="${i+1}" title="${l} · press ${i+1}">${ic(k)}${l}${c[k]?`<span class="cnt" data-k="cnt:${k}" data-fx="pop" data-pulse>${c[k]}</span>`:''}</button>`).join('')}</nav>
+${view}</div>${over}`}
+function render(){
+const root=$('#root'),vk=vkey(),same=render.v==vk,prev=render.n?rects(root):null;
+const th=S.theme||'auto';if(th=='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
+const t=document.createElement('template');t.innerHTML=html();kids(root,t.content);
+if(!same&&$('.main'))$('.main').scrollTop=0;
+stackLabels();pills();keepSeg();if(prev&&!render.still)fx(root,prev);render.still=0;render.n=(render.n||0)+1;render.v=vk;
+if(S.pal){const q=$('#pq');if(q&&document.activeElement!==q)q.focus();$('.pal-o.on')?.scrollIntoView({block:'nearest'})}
+const mo=$('#root .scrim');if(mo&&!render.mo)mo.querySelector('[data-a="close"]')?.focus({preventScroll:true});else if(!mo&&render.mo&&LAST?.isConnected&&!S.pal)LAST.focus({preventScroll:true});render.mo=!!mo;
+hlFlash()}
+function popV(){const g={};S.staff.filter(s=>!s.off).forEach(s=>(g[s.r]=g[s.r]||[]).push(s));const th=S.theme||'auto';
+const ra=ROLEACT[me().r];
+return`<div class="menu-pop" role="menu" data-k="pop" data-fx="css">${ra?`<h3>${ROLE[me().r]}</h3>${ra.map(([i,t,s,a])=>`<button role="menuitem" data-a="${a}">${ic(i)}<span class="sp"><b>${t}</b><br><span class="mute sm">${s}</span></span></button>`).join('')}`:''}<h3>Appearance</h3><div style="padding:0 6px 6px">${seg([['auto','Auto'],['light',ic('sun')+' Light'],['dark',ic('moon')+' Dark']],th,'theme')}</div><h3>Switch person (demo)</h3>${Object.entries(g).map(([r,l])=>l.map(s=>`<button role="menuitem" data-a="signin" data-id="${s.id}" ${s.id==S.u?'aria-current="true"':''}><span class="av">${s.n.split(' ').map(x=>x[0]).join('')}</span><span class="sp"><b>${esc(s.n)}</b><br><span class="mute sm">${ROLE[r]}</span></span>${s.id==S.u?ic('check'):''}</button>`).join('')).join('')}<button role="menuitem" data-a="asGuest">${ic('lounge')}<span>Guest at Terrace 1 (QR)</span></button><h3>Session</h3><button role="menuitem" data-a="keys">${ic('key')}<span class="sp">Keyboard shortcuts</span><kbd>?</kbd></button><button role="menuitem" data-a="signout">${ic('out')}Sign out</button><button role="menuitem" data-a="reset">${ic('reset')}Reset demo data</button></div>`}
+/* ---------- search palette (Ctrl/Cmd K or /): everything this role may open, plus actions ---------- */
+function palItems(){const u=me(),r=u.r,L=[],add=(g,i,t,s,a,id,kw='')=>L.push({g,i,t,s,a,id:String(id),kw});
+const ob=S.v=='order'?(S.bill?billById(S.bill):{owner:S.u}):null,inOrder=ob&&ob.owner==S.u,where=S.v=='order'?(S.bill?label(billById(S.bill)):tableOf(S.tbl).n):'';
+NAV[r].forEach(([k,l],i)=>add('Pages',k,TITLE[k],'Page · press '+(i+1),'go',k,l));
+if(r=='waiter'||r=='bartender'){
+S.bills.filter(b=>b.open&&b.owner==u.id).forEach(b=>add('Your bills and tabs',b.tab?'tabs':'floor',label(b),b.id+' · '+ETB(money(b).due)+' due · '+tStatusB(b),'openBill',b.id,b.id+' '+(b.t||'')));
+if(r=='waiter')S.tables.forEach(t=>{const[,st,b]=tStatus(t),as=S.asg[t.id];if(b&&b.owner==u.id)return;add('Tables','floor',t.n,t.id+' · '+st+(as&&as!=u.id?' · '+first(as)+"'s table":''),'table',t.id,t.id+' '+t.s)})}
+if(r=='bartender'||r=='kitchen'){const stn=r=='kitchen'?'kitchen':'bar';S.bills.filter(b=>b.open).forEach(b=>b.rounds.forEach(rd=>rd.tix.filter(k=>k.stn==stn&&k.st!='served').forEach(k=>add('Tickets','ticket',k.id+' · '+label(b),k.items.map(i=>i.q+'× '+M_(i.m).n).join(', '),'goTicket',k.id,k.st))))}
+S.menu.forEach(x=>{const icn=x.stn=='bar'?'glass':'pot';
+if(inOrder)add('Add to '+where,icn,x.n,(x.ok?ETB(x.p):'Sold out')+' · '+x.c,'add',x.id,x.c+' '+x.d);
+else if(r=='admin')add('Menu',icn,x.n,x.c+' · '+ETB(x.p)+(x.ok?'':' · sold out'),'findMenu',x.id,x.c);
+else if((r=='kitchen'&&x.stn=='kitchen')||(r=='bartender'&&x.stn=='bar'))add('Menu',icn,x.n,x.ok?'Available · choose to mark sold out':'Sold out · choose to restock','togItem',x.id,x.c);
+else if(r=='waiter')add('Menu',icn,x.n,(x.ok?ETB(x.p):'Sold out')+' · '+x.c,'peekItem',x.id,x.c+' '+x.d)});
+if(r=='cashier'){const C=board(),PI={pend:'approve',prep:'ticket',ready:'check',pay:'payments',paid:'cash'};OCOL.forEach(([c,t])=>C[c].forEach(x=>add(c=='pend'?'Rounds to approve':'Orders',PI[c],label(x.b)+(x.n?' · round '+x.n:''),t+' · '+isum(x.items),'goRound',x.k,x.b.id+' '+sname(x.b.owner)+' '+x.tix.map(k=>k.id).join(' '))))}
+if(r=='cashier'||r=='admin')S.payments.forEach(p=>add('Payments','payments',p.label+' · '+ETB(p.amt),hm(p.at)+' · '+p.m+(p.ref?' · '+p.ref:'')+' · '+first(p.by),'goPay',p.id,p.ref+' '+p.m));
+if(r=='frontdesk'){S.stays.filter(s=>s.st!='cancelled').forEach(s=>add('Guests','user',s.g,(s.st=='in'?'In house':s.st=='out'?'Checked out':'Booked')+(s.room?' · room '+s.room:'')+' · '+dayName(s.in)+' to '+dayName(s.out),'stay',s.id,s.ph+' '+(s.room||'')+' '+s.idn));
+S.rooms.forEach(rm=>add('Rooms','room','Room '+rm.no,RT[rm.type][0]+' · '+({occ:'occupied',dirty:'dirty',cleaning:'cleaning',ready:'ready',ooo:'out of order'})[rm.st],'room',rm.no,rm.no));
+S.res.forEach(x=>add('Lounge bookings','lounge',x.n,hm(x.at)+' · '+tableOf(x.t).n+' · '+x.g+' guests','goRes',x.id,x.ph));
+S.requests.forEach(q=>add('Requests','requests',q.n,(q.k=='room'?'Room request':'Lounge request')+' · '+q.ph,'goReq',q.id,q.ph))}
+if(r=='housekeeping')S.rooms.forEach(rm=>add('Rooms','room','Room '+rm.no,RT[rm.type][0]+' · '+rm.st,'goRoom',rm.no,rm.no));
+if(r=='admin')S.staff.forEach(s=>add('Staff','user',s.n,ROLE[s.r]+' · '+s.e+(s.off?' · deactivated':''),'goStaff',s.id,s.e+' '+s.r));
+const dark=document.documentElement.dataset.theme=='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+add('Actions',dark?'sun':'moon',dark?'Switch to light mode':'Switch to dark mode','Appearance','theme',dark?'light':'dark','theme night day');
+ROLEACT[r]?.forEach(([i,t,s,a])=>add('Actions',i,t,s,a,'',t));
+add('Actions','key','Keyboard shortcuts','Press ? anywhere','keys','','help');
+add('Actions','lounge','Open the guest view','What a guest sees after scanning the Terrace 1 QR code','asGuest','','qr public website');
+add('Actions','reset','Reset demo data','Start the shift again','reset','');
+S.staff.filter(s=>!s.off&&s.id!=S.u).forEach(s=>add('Switch person (demo)','user',s.n,ROLE[s.r],'signin',s.id,s.r+' '+ROLE[s.r]));
+return L}
+const tStatusB=b=>b.t?tStatus(tableOf(b.t))[1]:'tab';
+function palResults(){const q=norm(F('pq').trim()),L=palItems();
+if(!q){const rec=S.recent.map(x=>L.find(y=>y.a==x.a&&y.id==x.id)).filter(Boolean).map(x=>({...x,g:'Recent'}));return rec.concat(L.filter(x=>x.g=='Pages'||x.g=='Actions'&&x.a!='reset'))}
+const toks=q.split(/\s+/),score=x=>{const t=norm(x.t),h=t+' '+norm(x.s)+' '+norm(x.kw)+' '+norm(x.g);let sc=0;for(const k of toks){if(!h.includes(k))return 0;sc+=t.startsWith(k)?6:(' '+t).includes(' '+k)?4:t.includes(k)?2:1}return sc+(t==q?8:0)};
+const hit=L.map(x=>[x,score(x)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),gs=new Map();
+for(const[x]of hit){if(!gs.has(x.g))gs.set(x.g,[]);const a=gs.get(x.g);if(a.length<6)a.push(x)}return[...gs.values()].flat()}
+function palV(){const res=palResults(),pi=Math.max(0,Math.min(S.pi,res.length-1)),q=F('pq');palV.res=res;let g='';
+const rows=res.map((x,j)=>{const h=x.g!=g?`<div class="pal-g" role="presentation">${esc(x.g)}</div>`:'';g=x.g;return h+`<button class="pal-o ${j==pi?'on':''}" role="option" aria-selected="${j==pi}" id="po-${j}" data-a="palRun" data-id="${j}"><span class="pi">${ic(x.i)}</span><span class="sp"><b>${hlt(x.t,q)}</b><br><span class="sub">${hlt(x.s,q)}</span></span><span class="go">${x.a=='add'?'Add':'Open'} ↵</span></button>`}).join('');
+return`<div class="pal-scrim" data-a="palScrim" data-k="pal" data-fx="fade"><div class="pal" role="dialog" aria-modal="true" aria-label="Search"><div class="pal-in">${ic('search')}<input id="pq" data-live autocomplete="off" spellcheck="false" placeholder="Search ${esc(PH[me().r].toLowerCase())}" value="${esc(q)}" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="po-${pi}"><button class="btn sm ghost" data-a="palClose">Close</button></div><div class="pal-r" id="pal-list" role="listbox">${rows||`<div class="empty" style="border:0">Nothing matches “${esc(q)}”.<br>Try a table like L2, a bill number, a guest, a room or a dish.</div>`}</div><div class="pal-f"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span><span class="sp"></span><span>Tip: press <kbd>/</kbd> from anywhere</span></div></div></div>`}
+function keysM(){const k=(a,b)=>`<span>${a}</span><span>${b}</span>`;return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Keyboard shortcuts</h2><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b"><div class="keys">${k(`<kbd>${MAC?'⌘':'Ctrl'}</kbd> <kbd>K</kbd> or <kbd>/</kbd>`,'Search tables, bills, guests, rooms, dishes and actions')+(NAV[me().r].length>1?k(`<kbd>1</kbd> to <kbd>${NAV[me().r].length}</kbd>`,FOCUS[me().r]?'Switch view: '+NAV[me().r].map(x=>x[1]).join(', '):'Jump to a page in the side bar'):'')+k('Start typing','On a bill: search the menu. <kbd>↵</kbd> adds the top match')+k('<kbd>Esc</kbd>','Close, clear the search, or go back from a bill')+k('<kbd>?</kbd>','This list')}</div></div></div>`}
+const MODALS={pay:payM,disc:discM,stay:stayM,ooo:oooM,keys:keysM,ord:ordM,close:closeM,res:resM};
+/* ---------- actions ---------- */
+const go=v=>{if(v=='dayclose')return A.dayClose();v=ALIAS[v]||v;S.v=v;S.bill=null;S.pop=false;S.pal=false;S.err=null;S.rj=null;render()};
+const findTix=id=>{for(const b of S.bills)for(const r of b.rounds)for(const k of r.tix)if(k.id==id)return[b,r,k]};
+const findRound=id=>{for(const b of S.bills)for(const r of b.rounds)if(r.id==id)return[b,r]};
+const A={
+nop(){},go,sec:id=>{S.sec=id;render()},cat:id=>{S.cat=id;delete S.f.mq;render()},pane:id=>{S.pane=id;render()},
+pop(){S.pop=!S.pop;render()},scrim(_,el,e){if(e.target===el){S.modal=null;render()}},close(){S.modal=null;S.pay=null;S.err=null;render()},
+signin(id){S.u=id;S.v=NAV[me().r][0][0];S.bill=null;S.pop=false;S.pal=false;S.modal=null;S.err=null;S.rj=null;S.f={};render();toast('Signed in as '+me().n,{k:'info'})},
+signout(){S.u=null;S.pop=false;render()},asGuest(){S.u='guest';S.pop=false;render();document.querySelector('.guest').scrollTop=0},leaveGuest(){S.u='W1';S.v='floor';render()},
+reset(){seed();render();toast('Demo data reset')},
+dismiss(id){S.notes=S.notes.filter(n=>n.id!=id);render()},
+table(id){const t=tableOf(id),as=S.asg[id];if(as&&as!=S.u)return err(t.n+' belongs to '+sname(as));S.calls=S.calls.filter(c=>c.t!=id);const b=openBill(id);S.bill=b?b.id:null;S.tbl=id;S.v='order';S.pane='menu';render()},
+openBill(id){const b=billById(id);if(!b||!b.open)return err('That bill is closed');if(b.owner!=S.u)return err(label(b)+' belongs to '+sname(b.owner));S.bill=id;S.tbl=b.t;S.v='order';S.pane=b.rounds.some(r=>r.st!='draft')?'check':'menu';render()},
+attend(t){A.table(t)},
+add(id){const it=M_(+id);if(!it.ok)return err(it.n+' is sold out');let b=S.bill?billById(S.bill):null;
+if(!b){b={id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:0,t:S.tbl,owner:S.u,opened:now(),rounds:[]};S.bills.push(b);S.bill=b.id}
+if(b.owner!=S.u)return err('Only '+sname(b.owner)+' can add to this bill');
+let r=b.rounds.find(x=>x.st=='draft');if(!r){r={id:'r'+(++S.seq.r),items:[],st:'draft',tix:[]};b.rounds.push(r)}
+const i=r.items.find(x=>x.m==it.id);i?i.q++:r.items.push({m:it.id,q:1});render()},
+qty(id,el){const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft'),i=r.items.find(x=>x.m==+id);i.q+=+el.dataset.d;if(i.q<1)r.items=r.items.filter(x=>x!==i);if(!r.items.length)b.rounds=b.rounds.filter(x=>x!==r);render()},
+send(){snap();const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft');r.st='pending';r.at=r.sent=now();S.pane='check';render();toast('Sent to the cashier for approval',{undo:true})},
+editRound(id){const[,r]=findRound(id);r.st='draft';r.why=null;S.pane='menu';render()},
+serve(id){snap();const k=findTix(id)[2];k.st='served';k.servedAt=now();render();toast(id+' served',{undo:true})},
+approve(id){const[b,r]=findRound(id);if(r.st!='pending')return err('This round was already handled');snap();S.rj=null;r.st='approved';r.at=r.ap=now();
+['bar','kitchen'].forEach(stn=>{const its=r.items.filter(i=>M_(i.m).stn==stn);if(its.length)r.tix.push({id:(stn=='bar'?'B-':'K-')+(stn=='bar'?++S.seq.B:++S.seq.K),stn,st:'preparing',at:now(),items:its.map(i=>({...i}))})});
+render();toast(r.tix.map(k=>k.id).join(' and ')+' sent to '+r.tix.map(k=>k.stn).join(' and '),{undo:true})},
+ready(id){snap();const[b,,k]=findTix(id);k.st='ready';k.readyAt=now();render();toast(k.id+' ready · '+first(b.owner)+' notified',{undo:true})},
+barServe(id){snap();const k=findTix(id)[2];k.st='served';k.servedAt=now();render();toast(id+' served at the counter',{undo:true})},
+togItem(id){snap();const x=M_(+id);x.ok=!x.ok;audit(x.ok?'Back on menu':'Sold out',x.n+(x.ok?' available again':' marked sold out'));render();toast(x.n+(x.ok?' is back on the menu':' marked sold out everywhere'),{undo:true})},
+discount(){S.modal={k:'disc'};S.f.dk='pct';render()},dk(id){S.f.dk=id;render()},
+applyDisc(){const b=billById(S.bill),k=F('dk','pct'),reason=F('dreason').trim(),mo=money(b);if(!reason)return err('A reason is required','dreason');
+let d={id:rid('D'),kind:k,by:S.u,reason};
+if(k=='comp'){d.key=F('dunit')||mo.units.find(u=>u.net)?.key;d.val=mo.units.find(u=>u.key==d.key)?.p||0}else{const v=parseFloat(F('dval'));if(!(v>0))return err('Enter an amount','dval');d.val=k=='pct'?Math.min(100,v):Math.round(v*100)}
+const worth=k=='pct'?Math.round((mo.total)*d.val/100):d.val;d.st=worth>S.limit?'wait':'ok';b.disc.push(d);audit(k=='comp'?'Comp':'Discount',label(b)+': '+(k=='pct'?d.val+'%':ETB(worth)),reason);
+S.modal=null;['dval','dreason'].forEach(x=>delete S.f[x]);toast(d.st=='wait'?'Over the limit: sent to admin for approval':'Discount applied');render()},
+discOk(id){snap();const[bid,did]=id.split('|'),d=billById(bid).disc.find(x=>x.id==did);d.st='ok';audit('Discount approved',label(billById(bid)),d.reason);render();toast('Discount approved',{undo:true})},
+discNo(id){snap();const[bid,did]=id.split('|'),b=billById(bid);b.disc=b.disc.filter(x=>x.id!=did);S.notes.unshift({id:S.seq.n++,to:b.owner,k:'bad',t:label(b),msg:'Discount declined by admin',bill:b.id});render();toast('Discount declined · '+first(b.owner)+' told',{undo:true})},
+pay(){S.pay={bill:S.bill,part:0,m:'Cash',wait:false,manual:false};['ptip','tipp','ptender','pref','pphone','psur','preason'].forEach(x=>delete S.f[x]);S.err=null;S.modal={k:'pay'};render()},
+split(id){const b=billById(S.pay.bill);b.split.mode=id;S.pay.part=0;render()},
+parts(_,el){const b=billById(S.pay.bill);b.split.n=Math.max(2,Math.min(b.split.mode=='item'?4:20,b.split.n+ +el.dataset.d));S.pay.part=0;render()},
+assign(id){const[k,i]=id.split('|');billById(S.pay.bill).split.as[k]=+i;render()},
+part(id){S.pay.part=+id;S.pay.wait=false;render()},meth(id){S.pay.m=id;S.pay.manual=false;render()},manual(){S.pay.manual=true;render()},
+cancelCharge(){S.pay.wait=false;toast('Charge cancelled. Nothing was recorded.');render()},
+simNo(){S.pay.wait=false;toast('Declined by guest. The part is still due.');render()},
+simOk(){record(S.pay.m,(S.pay.m=='Telebirr'?'TLB-':'CBE-')+rid('').slice(0,6),false)},
+charge(){const b=billById(S.pay.bill),mo=money(b),amt=mo.parts[S.pay.part],m=S.pay.m;
+if(m=='Cash'){const t=Math.round(parseFloat(F('ptender'))*100);if(!isNaN(t)&&t<amt+tipv())return err('Cash received is less than the amount','ptender');return record('Cash','')}
+if(m=='Card'){const r=F('pref').trim();if(!/^\d{6}$/.test(r))return err('Enter the 6-digit approval code from the POS slip','pref');return record('Card','POS '+r)}
+if(m=='Room'){const s=S.stays.find(x=>x.id==(F('proom')||S.stays.find(y=>y.st=='in').id));if(F('psur').trim().toLowerCase()!=s.sur.toLowerCase())return err('Surname does not match the guest in room '+s.room+'. Nothing posted.','psur');
+s.folio.push({d:0,k:'charge',desc:label(b)+' bill '+b.id,amt});audit('Folio posting','Room '+s.room+': '+label(b)+' '+ETB(amt));return record('Room '+s.room,'Folio')}
+if(!/^0?9\d{8}$/.test(F('pphone').replace(/\s/g,'')))return err('Enter the guest\'s phone, for example 0911 555 014','pphone');
+if(S.pay.manual){const r=F('pref').trim(),why=F('preason').trim();if(!r||!why)return err('Manual payments need a reference and a reason',F('pref').trim()?'preason':'pref');return record(m,r,true,why)}
+S.pay.wait=true;render()},
+closeDay(){const open=S.bills.filter(b=>b.open);if(open.length)return err(open.length+' bills and tabs are still open');const c=parseFloat(F('counted'));if(isNaN(c))return err('Enter the counted cash','counted');S.modal=null;render();toast('Day closed');},
+stay(id){S.modal={k:'stay',id};render()},
+checkin(){const s=S.stays.find(x=>x.id==S.modal.id),no=F('ciroom')||freeRooms(s.type,s.in,s.out).find(r=>r.st=='ready')?.no,r=S.rooms.find(x=>x.no==no);
+if(!r||r.st!='ready')return err('Room is not ready');if(!F('ciid').trim())return err('Record the guest\'s ID or passport number','ciid');
+s.room=no;s.st='in';s.idn=F('ciid').trim();r.st='occ';s.folio.push({d:0,k:'night',desc:'Night, '+RT[s.type][0],amt:RT[s.type][1]});audit('Check-in',s.g+' to room '+no);delete S.f.ciid;delete S.f.ciroom;toast(s.g+' checked in to room '+no);render()},
+folioPay(){const s=S.stays.find(x=>x.id==S.modal.id),a=Math.round(parseFloat(F('famt',String(bal(s)/100)))*100),m=F('fm','Cash');if(!(a>0))return err('Enter an amount','famt');
+s.folio.push({d:0,k:'pay',desc:'Payment, '+m+(m=='Telebirr'?' (TLB-'+rid('').slice(0,6)+')':m=='CBE Birr'?' (CBE-'+rid('').slice(0,6)+')':''),amt:a});audit('Folio payment','Room '+s.room+': '+ETB(a)+' by '+m);delete S.f.famt;render()},
+checkout(){const s=S.stays.find(x=>x.id==S.modal.id);if(bal(s)>0)return err('Balance must be zero');snap();s.st='out';S.rooms.find(r=>r.no==s.room).st='dirty';audit('Check-out',s.g+' from room '+s.room);S.modal=null;render();toast('Checked out. Room '+s.room+' sent to housekeeping.',{undo:true})},
+clean(no){snap();S.rooms.find(r=>r.no==no).st='cleaning';render();toast('Cleaning room '+no,{undo:true})},readyRoom(no){snap();S.rooms.find(r=>r.no==no).st='ready';render();toast('Room '+no+' is ready for check-in',{undo:true})},
+fixed(no){snap();const r=S.rooms.find(x=>x.no==no);r.st='dirty';r.note='';render();toast('Room '+no+' back in service, needs cleaning',{undo:true})},
+oooForm(no){S.modal={k:'ooo',id:no};render()},ooo(){const r=S.rooms.find(x=>x.no==S.modal.id),n=F('oonote').trim();if(!n)return err('Describe the problem','oonote');r.st='ooo';r.note=n;audit('Out of order','Room '+r.no,n);delete S.f.oonote;S.modal=null;render()},
+confirmReq(id){snap();const q=S.requests.find(x=>x.id==id);if(q.k=='room'){const r=freeRooms(q.type,q.in,q.out)[0];S.stays.push({id:rid('S'),g:q.n,sur:q.n.split(' ').pop(),ph:q.ph,type:q.type,room:r.no,in:q.in,out:q.out,st:'booked',folio:[]});toast('Booked room '+r.no+' for '+q.n,{undo:true})}else{toast('Lounge booking saved for '+q.n,{undo:true})}
+S.requests=S.requests.filter(x=>x!==q);audit('Request confirmed',q.n);render()},
+declineReq(id){const r=F('dr-'+id).trim();if(!r)return err('Add a reason before declining','dr-'+id);snap();S.requests=S.requests.filter(x=>x.id!=id);audit('Request declined',id,r);render();toast('Request declined',{undo:true})},
+seat(id){const r=S.res.find(x=>x.id==id);if(openBill(r.t))return err(tableOf(r.t).n+' is still occupied');snap();r.st='seated';S.bills.push({id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:r.g,t:r.t,owner:S.asg[r.t]||'W1',opened:now(),rounds:[],res:r.id});render();toast(r.n+' seated at '+tableOf(r.t).n,{undo:true})},
+noshow(id){snap();S.res.find(x=>x.id==id).st='noshow';render();toast('Marked as no-show',{undo:true})},
+togStaff(id){snap();const s=S.staff.find(x=>x.id==id);s.off=!s.off;if(s.off)for(const t in S.asg)if(S.asg[t]==id)delete S.asg[t];audit(s.off?'Staff deactivated':'Staff reactivated',s.n);render();toast(s.off?s.n+' signed out everywhere':s.n+' can sign in again',{undo:true})},
+resetPw(id){audit('Password reset',sname(id));toast('Temporary password set. '+first(id)+' must change it at next sign-in.')},
+guestCall(){S.calls.push({t:S.qr,at:now()});render();toast('A waiter is on the way')},
+rjOpen(id){S.rj=id;render();document.getElementById('rn-'+id)?.focus({preventScroll:true})},rjCancel(){S.rj=null;S.err=null;render()},
+rejectWhy(id){const[rid_,why0]=id.split('|'),[b,r]=findRound(rid_),why=why0||F('rn-'+rid_).trim();if(!why)return err('Choose a reason or write one','rn-'+rid_);if(r.st!='pending')return err('This round was already handled');
+snap();r.st='rejected';r.why=why;S.rj=null;S.err=null;delete S.f['rn-'+rid_];audit('Round rejected',label(b),why);render();toast('Sent back to '+first(b.owner)+': '+why,{undo:true})},
+gk(id){S.f.gk=id;render()}
+};
+Object.assign(A,{
+back(){go(homeOf())},
+newTab(){if(S.v!='tabs')go('tabs');else{S.pop=false;S.pal=false;render()}$('#tabname')?.focus()},
+newRes(){S.v='bookings';S.bill=null;S.pop=false;S.pal=false;S.err=null;S.modal={k:'res'};render();$('#rn')?.focus()},
+dayClose(){S.pop=false;S.pal=false;S.err=null;S.modal={k:'close'};render()},
+palOpen(){S.pal=true;S.pop=false;S.pi=0;delete S.f.pq;render()},palClose(){S.pal=false;render()},palScrim(_,el,e){if(e.target===el)A.palClose()},
+palRun(j){const x=palV.res?.[+j];if(!x)return;S.recent=[{a:x.a,id:x.id},...S.recent.filter(y=>!(y.a==x.a&&y.id==x.id))].slice(0,4);S.pal=false;delete S.f.pq;
+if(x.a=='add'){render();return A.add(x.id)}A[x.a](x.id)},
+theme(id){S.theme=id;render()},keys(){S.pop=false;S.pal=false;S.modal={k:'keys'};render()},
+clearMq(){delete S.f.mq;render();$('#mq')?.focus()},
+again(id){const[b,last]=findRound(id),out=[];let r=b.rounds.find(x=>x.st=='draft');if(!r){r={id:'r'+(++S.seq.r),items:[],st:'draft',tix:[]};b.rounds.push(r)}
+last.items.forEach(i=>{if(!M_(i.m).ok)return out.push(M_(i.m).n);const e=r.items.find(x=>x.m==i.m);e?e.q+=i.q:r.items.push({...i})});if(!r.items.length)b.rounds=b.rounds.filter(x=>x!==r);
+render();toast(out.length?'Added the same again, except '+out.join(', ')+' (sold out)':'Same again added. Check it, then send.',{k:out.length?'bad':'ok'})},
+pmf(id){S.pmf=id;render()},mcat(id){S.mcat=id;render()},auf(id){S.auf=id;render()},
+fill(id){const i=id.indexOf('|'),k=id.slice(0,i),v=id.slice(i+1);S.f[k]=v;if(k=='ptip')delete S.f.tipp;if(S.err?.id==k)S.err=null;render()},
+tipP(id){const b=billById(S.pay.bill),mo=money(b),amt=mo.parts[Math.min(S.pay.part,mo.parts.length-1)];S.f.ptip=String(Math.round(amt*+id/10000));S.f.tipp=id;render()},
+gcat(id){S.gcat=id;render();document.getElementById('gc-'+id.replace(/\W+/g,''))?.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})},
+gjump(id,_,e){e.preventDefault();document.getElementById(id)?.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})},
+noteOpen(id){const n=S.notes.find(x=>x.id==+id);S.notes=S.notes.filter(x=>x!==n);if(n?.bill&&billById(n.bill)?.open)A.openBill(n.bill);else render()},
+findMenu(id){S.mcat='All';delete S.f.amq;S.hl='mi:'+id;go('menu')},
+peekItem(id){const x=M_(+id);toast(x.n+': '+(x.ok?ETB(x.p)+', available':'sold out today'),{k:x.ok?'info':'bad'})},
+goTicket(id){S.hl='k:'+id;go(me().r=='kitchen'?'kitchen':'bar')},
+goRound(id){const c=colOf(board(),id);if(c)S.ocol=c;S.ow='All';delete S.f.oq;S.hl='o:'+id;go('orders')},
+osheet(id){S.modal={k:'ord',id};render()},sheetOk(id){S.modal=null;A.approve(id)},sheetRj(id){S.modal=null;S.ocol='pend';S.ow='All';delete S.f.oq;A.rjOpen(id)},
+ow(id){S.ow=id;render.still=1;render()},ocol(id){S.ocol=id;render()},
+goPay(id){S.pmf='All';delete S.f.pmq;S.hl='p:'+id;go('payments')},
+room(no){const s=S.stays.find(x=>x.room==no&&x.st=='in')||S.stays.find(x=>x.room==no&&x.st=='booked');if(s){S.v='rooms';A.stay(s.id)}else{const r=S.rooms.find(x=>x.no==no);toast('Room '+no+' has no guest. Housekeeping status: '+r.st,{k:'info'})}},
+goRes(id){S.hl='res:'+id;go('bookings')},goReq(id){S.hl='q:'+id;go('bookings')},goRoom(no){S.hl='hk:'+no;go('hk')},goStaff(id){S.hl='st:'+id;go('staff')}
+});
+
+function record(m,ref,manual,why){const b=billById(S.pay.bill),mo=money(b),i=S.pay.part,amt=mo.parts[i],tip=m.startsWith('Room')?0:tipv(),gb=mo.gross||1;
+const barG=sum(mo.units.filter(u=>M_(u.m).stn=='bar'),u=>u.net);
+S.payments.unshift({id:rid('P'),bill:b.id,part:i,label:label(b),amt,tip,m,ref,by:S.u,at:now(),bar:Math.round(amt*barG/(sum(mo.units,u=>u.net)||1)),sec:b.tab?'Bar':tableOf(b.t).s,manual});
+audit(manual?'Manual payment':'Payment',label(b)+': '+ETB(amt)+' by '+m+(ref?' ('+ref+')':''),why);
+S.pay.wait=false;S.pay.manual=false;S.err=null;['ptip','tipp','ptender','pref','preason','psur'].forEach(x=>delete S.f[x]);
+const after=money(b);if(after.partPaid.every(Boolean)){b.open=false;b.closed=now();const r=S.res.find(x=>x.id==b.res);if(r)r.st='completed';S.modal=null;S.pay=null;S.bill=null;S.v=b.tab?'tabs':'floor';toast(label(b)+' paid and closed');}
+else{S.pay.part=after.partPaid.findIndex(x=>!x);toast('Part '+(i+1)+' paid')}
+render()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
+if(!el){if(S.pop&&!e.target.closest('.menu-pop')){S.pop=false;render()}return}
+if(S.pop&&!el.closest('.menu-pop')&&el.dataset.a!='pop')S.pop=false;
+if(el.disabled||el.getAttribute('aria-disabled')=='true'&&!['table','add'].includes(el.dataset.a))return;
+const f=A[el.dataset.a];if(!f)return;if(el.tagName=='BUTTON'&&el.closest('form')&&el.type!='button')return;LAST=el;f(el.dataset.id,el,e);if(!S.pop&&$('#root .menu-pop'))render()});
+document.addEventListener('input',e=>{const el=e.target;if(!el.id)return;S.f[el.id]=el.value;if(el.id=='ptip')delete S.f.tipp;if(el.id=='pq')S.pi=0;if(el.id=='oq')render.still=1;let rr=el.dataset.live!==undefined;if(S.err?.id==el.id){S.err=null;rr=true}if(rr)render()});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a2=='price'){const x=M_(+el.dataset.id),v=Math.round(parseFloat(el.value)*100);if(v>0&&v!=x.p){audit('Price change',x.n+' '+ETB(x.p)+' to '+ETB(v));x.p=v;toast('Price updated for new rounds')}return}if(el.tagName=='SELECT'&&el.id){S.f[el.id]=el.value;render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
+if(f=='newTab'){const n=F('tabname').trim();if(!n)return err('Enter a guest name','tabname');const b={id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:0,tab:n,owner:S.u,opened:now(),rounds:[]};S.bills.push(b);delete S.f.tabname;S.bill=b.id;S.v='order';S.pane='menu';render()}
+if(f=='newRes'){const n=F('rn').trim(),tm=F('rtime').trim(),g=parseInt(F('rg')),t=F('rt')||S.tables[0].id;if(!n||!/^\d{1,2}:\d{2}$/.test(tm)||!(g>0))return err('Enter a name, a time like 21:30 and guests');const[h,mi]=tm.split(':').map(Number),at=new Date(DAY0).setHours(h,mi);
+if(S.res.some(r=>r.t==t&&r.st=='booked'&&Math.abs(r.at-at)<120*MIN))return err(tableOf(t).n+' is already booked within 2 hours of '+tm);const tb=tableOf(t);S.res.push({id:rid('R'),n,ph:F('rp'),g,t,at,st:'booked'});['rn','rp','rtime','rg'].forEach(x=>delete S.f[x]);if(S.modal?.k=='res')S.modal=null;S.hl='res:'+S.res[S.res.length-1].id;toast(g>tb.seats?'Saved. Note: '+g+' guests at a '+tb.seats+'-seat table':'Booking saved');render()}
+if(f=='guestReq'){const n=F('gn').trim(),p=F('gp').trim();if(!n||!/^0?9\d{8}$/.test(p.replace(/\s/g,'')))return err('Enter your name and a phone like 0911 555 014');
+const k=F('gk','room');if(k=='room'){const a=parseInt(F('gfrom','7'))||7,nn=parseInt(F('gin','3'))||3;S.requests.unshift({id:rid('Q'),k:'room',n,ph:p,type:F('gt','std'),in:a,out:a+nn,g:2,note:'',at:now()})}else S.requests.unshift({id:rid('Q'),k:'lounge',n,ph:p,day:0,time:F('gtime','21:00'),g:parseInt(F('gg'))||4,sec:'Lounge',note:'',at:now()});
+['gn','gp'].forEach(x=>delete S.f[x]);render();toast('Request received. We will call you to confirm.')}});
+document.addEventListener('keydown',e=>{
+const t=e.target,typing=!!t.matches?.('input,select,textarea'),k=e.key,staff=S.u&&S.u!='guest';
+if((e.metaKey||e.ctrlKey)&&k.toLowerCase()=='k'&&staff){e.preventDefault();S.pal?A.palClose():A.palOpen();return}
+if(S.pal){const n=palV.res?.length||0;
+if(k=='ArrowDown'||k=='ArrowUp'){e.preventDefault();if(n){S.pi=(Math.min(S.pi,n-1)+(k=='ArrowDown'?1:-1)+n)%n;render()}return}
+if(k=='Enter'){e.preventDefault();if(n)A.palRun(Math.min(S.pi,n-1));return}
+if(k=='Escape'||k=='Tab'){e.preventDefault();if(k=='Escape')A.palClose();return}
+return}
+if(k=='Escape'){if(S.modal||S.pop){S.modal=null;S.pop=false;S.pay=null;S.err=null;render();return}
+if(t.id=='mq'&&t.value){delete S.f.mq;render();return}
+if(t.id=='oq'&&t.value){delete S.f.oq;render.still=1;render();return}
+if(S.rj){A.rjCancel();return}
+if(typing){t.blur();return}
+if(S.v=='order')A.back();return}
+if(t.id=='mq'&&k=='Enter'){e.preventDefault();const raw=t.value.trim(),q=norm(raw);if(!q)return;const x=S.menu.find(x=>x.ok&&q.split(/\s+/).every(w=>norm(x.n+' '+x.c+' '+x.d).includes(w)));if(!x)return err('Nothing available matches “'+raw+'”');S.f.mq='';A.add(x.id);toast('Added '+x.n+'. Keep typing to add more.',{k:'info'});return}
+if(t.id?.startsWith('rn-')&&k=='Enter'){e.preventDefault();A.rejectWhy(t.id.slice(3)+'|');return}
+if(k=='Tab'&&S.modal){const f=[...document.querySelectorAll('#root .scrim :is(button,input,select,textarea):not(:disabled)')].filter(x=>x.offsetParent);if(f.length&&(e.shiftKey?t===f[0]:t===f[f.length-1])){e.preventDefault();(e.shiftKey?f[f.length-1]:f[0]).focus()}return}
+if(typing||e.metaKey||e.ctrlKey||e.altKey||!staff||S.modal)return;
+if(k=='/'){e.preventDefault();A.palOpen();return}
+if(k=='?'){e.preventDefault();A.keys();return}
+if(S.v=='order'&&k.length==1&&/\S/.test(k)){const m=$('#mq');if(m&&m.offsetParent)m.focus();return}
+if(/^[1-9]$/.test(k)){const nv=NAV[me().r][+k-1];if(nv)go(nv[0]);return}
+if(S.v=='floor'&&(k=='ArrowRight'||k=='ArrowLeft')){const i=SECS.indexOf(S.sec);S.sec=SECS[(i+(k=='ArrowRight'?1:SECS.length-1))%SECS.length];render()}});
+document.addEventListener('scroll',e=>{const g=e.target;if(!g.classList?.contains('guest'))return;const bar=g.querySelector('.gchips');if(!bar||F('gq'))return;const top=bar.getBoundingClientRect().bottom+16;let cur=null;
+for(const c of g.querySelectorAll('.gcat'))if(c.getBoundingClientRect().top<=top)cur=c.id;
+g.querySelectorAll('.gchips .chip').forEach(b=>{const on='gc-'+b.dataset.id.replace(/\W+/g,'')==cur;if(on&&!b.classList.contains('on'))chipInView(b);b.classList.toggle('on',on);if(on)S.gcat=b.dataset.id});if(!cur)S.gcat=null},{capture:true,passive:true});
+function chipInView(b){const w=b.parentElement,d=b.getBoundingClientRect().left-w.getBoundingClientRect().left-(w.clientWidth-b.offsetWidth)/2;w.scrollBy({left:d,behavior:RM.matches?'auto':'smooth'})}
+const repill=()=>{document.querySelectorAll('.pill').forEach(p=>p.style.width='');pills()};addEventListener('resize',repill);document.fonts?.ready?.then(repill);
+setInterval(()=>{if(!S||S.u=='guest'||!S.u||S.pal)return;render()},15000);
+PHONE.addEventListener?.('change',()=>{if(S?.u&&S.u!='guest')render()});
+const start=d=>{if(d&&d.bills){S=d;if(S.v=='approve')S.v='orders';if(S.v=='dayclose')S.v='orders';if(ALIAS[S.v])S.v=ALIAS[S.v]}else seed();render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body></html>
