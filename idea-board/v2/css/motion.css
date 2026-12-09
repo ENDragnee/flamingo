@@ -1,0 +1,66 @@
+/* Flamingo motion
+   One ease-out curve for things arriving, a steeper ease-in for things leaving, exits faster than entries.
+   Durations: 120ms press, 220ms enter, 320ms move. js/motion.js reads the same tokens.
+   Keyed elements (data-k) slide to new places (FLIP), new ones rise in, removed ones fade out in place.
+   No motion on typing, filtering or keyboard moves. prefers-reduced-motion keeps fades only. */
+:root{
+--ease:cubic-bezier(.2,.8,.2,1);
+--ease-in:cubic-bezier(.4,0,1,1);
+--spring:cubic-bezier(.34,1.4,.64,1);
+--d-press:120ms;--d-in:220ms;--d-move:320ms;--d-out:160ms;
+--stagger:35ms}
+
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+button,a,[data-a],input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn,.it,.part,.meth button,.chip,.nav,.qty button,.chips button,.staffgrid button,.att,.kpi-b,.pal-o{transition:transform .12s var(--ease),background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.btn:active:not(:disabled),.it:active:not(.out),.part:active:not(.paid),.meth button:active,.chip:active,.qty button:active,.chips button:active:not(:disabled),.att:active,.kpi-b:active,.staffgrid button:active{transform:scale(.97)}
+.tb{transition:transform .15s var(--ease),background-color .35s,border-color .35s,opacity .3s}.tb:active:not(.lock){transform:scale(.97)}
+@media(hover:none){.tb:hover{transform:none}}
+[data-pill]{position:relative}
+.pill{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;border-radius:var(--r-sm);background:var(--panel);box-shadow:0 1px 3px #0002;transition:transform .3s var(--ease),width .3s var(--ease),height .3s var(--ease)}
+.pill.np{transition:none}
+[data-pill]>button{position:relative;z-index:1}
+.seg[data-pill] button.on{background:none;box-shadow:none}
+.rail>.pill{background:var(--pink-s);border-radius:var(--r);box-shadow:none}.rail .nav.on,.rail .nav.on:hover{background:none}
+.cats>.pill{background:var(--ink);border-radius:var(--r);box-shadow:none}.cats .cat.on{background:none}.cat{transition:color .2s;display:flex;align-items:center;gap:9px}
+.cat .ic{width:18px;height:18px}.cat small{margin-left:auto;background:var(--pink);color:#fff;border-radius:999px;font:600 11px var(--ft);padding:1px 7px}
+.scrim{animation:fadeIn .2s var(--ease)}.sheet{animation:sheetIn .28s var(--ease)}
+.menu-pop{transform-origin:top right;animation:popIn .16s var(--ease)}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@keyframes popIn{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+@keyframes palIn{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+
+/* view headline: the words settle in, the action follows a beat later */
+.hero h1{animation:riseIn var(--d-in) var(--ease) both}
+.hero-sub{animation:riseIn var(--d-in) var(--ease) 40ms both}
+.hero-r{animation:riseIn var(--d-in) var(--ease) 80ms both}
+.att{animation:riseIn var(--d-in) var(--ease) both}
+.att:nth-child(2){animation-delay:var(--stagger)}.att:nth-child(3){animation-delay:calc(var(--stagger)*2)}.att:nth-child(n+4){animation-delay:calc(var(--stagger)*3)}
+
+/* hover lift only where a pointer can hover */
+@media(hover:hover){
+.cta.pri:hover,.cta.ok:hover{transform:translateY(-1px)}
+button.card:hover,.att:hover{transform:translateY(-1px)}}
+.cta{transition:transform var(--d-press) var(--ease),background-color .2s,box-shadow .2s}
+
+/* the Needs-you dot breathes while something waits */
+.att i{animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+
+/* staggered children of a fresh view (motion.js sets --i) */
+.stg{animation:riseIn var(--d-in) var(--ease) calc(var(--i,0)*var(--stagger)) both}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(6px)}}
+
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+.guest{scroll-behavior:auto}}
+
+/* waiter: a calling table's bell rings, the call toast's icon rings once */
+.wt-bell{animation:bellRing 1.6s var(--ease) infinite;transform-origin:50% 10%}
+.toast.t-call .ti{animation:bellRing .9s var(--ease) 2}
+@keyframes bellRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}50%{transform:rotate(2deg)}}
+.wt{transition:transform var(--d-press) var(--ease),background-color .2s}
+.wt:active{transform:scale(.98)}
+@media(hover:hover){.wt:hover{transform:translateY(-1px)}}
