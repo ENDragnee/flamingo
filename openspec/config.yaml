@@ -1,0 +1,54 @@
+schema: spec-driven
+
+context: |
+  Flamingo is one venue in Ethiopia that runs a bar, a lounge and an inn (guest rooms).
+  Currency is ETB; amounts are stored as integer santim (1 ETB = 100 santim), never floats.
+  Payment methods: Cash, Card, Telebirr, CBE Birr, and Charge to room. Telebirr and CBE Birr
+  are charged through a payment provider (Chapa or YaGout direct charge, not yet chosen);
+  cards go through a POS terminal (YaGout). Specs must stay provider-neutral.
+  Staff roles: admin, waiter, cashier, kitchen, bartender, front desk, housekeeping.
+  One account has exactly one role; the server enforces every permission.
+  Every round of items is approved by a cashier before the bar or kitchen sees it.
+  The v0 prototype in idea-board/v0/ is the reference for floor-service behavior.
+  Epic order and open questions live in openspec/roadmap.md.
+
+rules:
+  proposal:
+    - State which epics (changes) this one depends on
+    - List unresolved product questions under an "Open Questions" heading instead of guessing
+  specs:
+    - Use the role names above exactly
+    - State money amounts in ETB
+  tasks:
+    - Waiter screens must be checked at phone width; station screens at tablet width
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

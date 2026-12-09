@@ -1,0 +1,59 @@
+# Tasks
+
+## 1. Foundation
+
+- [ ] 1.1 Add `docker-compose.yml` with PostgreSQL 17 for local development and tests; verify `docker compose up -d` and that `psql` can connect
+- [ ] 1.2 Add Drizzle ORM, drizzle-kit and the Postgres driver, plus `src/server/db/` with the client and migration scripts (`pnpm db:generate`, `pnpm db:migrate`); verify an empty migration runs against the local database
+- [ ] 1.3 Add `src/env.ts`, which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
+- [ ] 1.4 Set up Vitest with a test database that is reset before each run, and Playwright with phone (375px) and tablet (768px) projects; verify a sample test passes with `pnpm test` and `pnpm test:e2e`
+
+## 2. Sign-in and sessions (staff-access)
+
+- [ ] 2.1 Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
+- [ ] 2.2 Configure Better Auth: Drizzle adapter, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
+- [ ] 2.3 Add the auth Route Handler and the `nextCookies` plugin, plus the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
+- [ ] 2.4 Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
+- [ ] 2.5 Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
+
+## 3. Roles and authorization (staff-access)
+
+- [ ] 3.1 Add `src/server/auth/permissions.ts`, mapping each role to its screens and actions; verify with a unit test that every role has at least one screen and that admin-only actions belong only to admin
+- [ ] 3.2 Add the Data Access Layer (`getStaff`, `requireStaff`, `requireRole`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a wrong role is refused
+- [ ] 3.3 Add `src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
+- [ ] 3.4 Add the `(staff)` layout: role navigation drawn from the permission map and read inside `<Suspense>`, with placeholder landing pages for each role; verify with Playwright that kitchen staff see only the kitchen screen
+- [ ] 3.5 Add the forced password change: users with `mustChangePassword` set are sent to `/change-password` from every staff screen and action until they set a new password; verify the scenario with a temporary password
+- [ ] 3.6 Add a test that calls an admin-only Server Action directly with a waiter's session and checks that it is refused and nothing changes
+
+## 4. Staff management (staff-access)
+
+- [ ] 4.1 Add the conditional-write helper from design.md D7 (conditional update plus a version check) with a test showing that the second of two concurrent writes returns "This record was already handled"
+- [ ] 4.2 Add the admin staff list (name, email, role, status) with no password data; verify at desktop width
+- [ ] 4.3 Add "add staff" (name, email, one role) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
+- [ ] 4.4 Add editing a staff member's name and role, using the version check; verify a role change takes effect on that person's next request
+- [ ] 4.5 Add deactivate (ban plus revoke sessions) and reactivate, with no deactivate action on the admin's own row; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
+- [ ] 4.6 Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member must change it at next sign-in
+
+## 5. Audit log (audit-log)
+
+- [ ] 5.1 Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
+- [ ] 5.2 Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, inside the same transaction; verify each writes an entry with the values before and after
+- [ ] 5.3 Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
+- [ ] 5.4 Document in `docs/audit.md` which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
+
+## 6. Live updates (live-updates)
+
+- [ ] 6.1 Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
+- [ ] 6.2 Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its role may see; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
+- [ ] 6.3 Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
+- [ ] 6.4 Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
+- [ ] 6.5 Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
+
+## 7. Deployment readiness
+
+- [ ] 7.1 Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
+- [ ] 7.2 Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive add-staff-access` after review, so its specs move into `openspec/specs/`.
+- Update the epic 1 status in `openspec/roadmap.md`.

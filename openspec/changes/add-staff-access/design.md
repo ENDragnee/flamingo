@@ -1,0 +1,118 @@
+# Design
+
+## Context
+
+- The app is Next.js 16.5 with React 19.3, Tailwind 4 and Biome. `next.config.ts` turns on `cacheComponents`, `partialPrefetching` and the React Compiler. With Cache Components, any read of `cookies()` must sit inside a `<Suspense>` boundary or a `use cache: private` scope. In Next 16, Middleware is now called **Proxy** (`src/proxy.ts`) and is meant for quick redirect checks only.
+- No database, sign-in or server code exists yet. `src/app/page.tsx` is still the starter page.
+- **Hosting is not decided** and depends on what the client pays for: a VPS, Ethiopian shared hosting (for example Yegara), or Vercel with managed services. This design has to work on all three. That means no long-lived server connections, nothing written to the local filesystem, and all settings from environment variables.
+- The requirements are in `specs/staff-access`, `specs/audit-log` and `specs/live-updates`. Two of them shape the technical choices most: deactivation must end sessions immediately, and screens must update within 3 seconds.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Provide sign-in, roles and the authorization pattern that all later epics reuse: every Server Action and Route Handler checks the role through one Data Access Layer.
+- Provide an audit log that the database itself keeps append-only.
+- Provide a live-update channel that works the same on a VPS, shared hosting or Vercel.
+- Provide a conflict-safe way to write data that later epics copy (for example a cashier approving a round).
+
+**Non-Goals:**
+- Self-service password reset, email sending, two-factor login, signing in with Google or other outside accounts.
+- Any business data model (menu, bills, rooms). Those belong to later epics.
+- Offline use of the app. The offline notice and catch-up on reconnect are the only offline behavior.
+
+## Decisions
+
+### D1. PostgreSQL with Drizzle ORM
+PostgreSQL gives safe transactions for money, row locks for conflicts, and database triggers for an append-only audit log. Drizzle handles the schema in TypeScript, produces SQL migration files that can be reviewed, and has an adapter for Better Auth.
+- **Connection per host:** a normal Postgres connection on a VPS. On Vercel, a managed Postgres (Neon or Supabase) through its connection pooler, with the same driver and only a different `DATABASE_URL`.
+- **Alternatives:**
+  - Prisma: heavier, and needs a generated client at build time.
+  - SQLite: weak when many devices write at once, and has no triggers-plus-roles setup for an append-only log.
+
+### D2. Better Auth for sign-in, sessions and staff accounts
+Chosen by the user. These Better Auth settings meet the spec:
+
+| Spec need | Better Auth setting |
+| --- | --- |
+| Email and password only, no public sign-up | `emailAndPassword` turned on with `disableSignUp`. Admin creates accounts through the admin plugin's create-user call. |
+| Passwords stored as salted hashes | Better Auth's default hashing (scrypt) |
+| Session ends 12 hours after sign-in | `session.expiresIn = 12h` with session refresh turned off, so the 12 hours never extend |
+| Deactivation ends access immediately | Sessions live in the database. Deactivate = the admin plugin's **ban**, which also revokes all of that person's sessions. The cookie cache is turned off so a revoked session fails on the next request. |
+| One role per account | Admin plugin access control defines the 7 roles. Our staff-management code allows exactly one role per account, even though the plugin would accept several. |
+| Same error message for a deactivated account | Set the admin plugin's banned-user message to "Email or password is incorrect". |
+| Admin-set temporary password | Admin plugin's set-password call, plus an extra user field `mustChangePassword` |
+
+- **Alternative:** our own code following the Next.js authentication guide. It is smaller, but the session table, revocation, rate limiting and admin calls would all be ours to write and maintain.
+- **Caveat:** these setting names are from Better Auth 1.7. Task 2.1 checks each one against the installed version before relying on it.
+
+### D3. Authorization through one Data Access Layer
+`src/server/auth/dal.ts` holds three functions:
+- `getStaff()`: reads the session and the user once, wrapped in `use cache: private` so the session lookup isn't repeated during one page render.
+- `requireStaff()`: redirects to sign-in when there is no valid session, and to the change-password screen when `mustChangePassword` is set.
+- `requireRole(...roles)`: refuses the request when the signed-in role is not one of those given.
+
+Rules:
+- Every Server Action and Route Handler calls `requireRole` **before** reading the request input.
+- Server Actions run outside a page render, so in an action each call hits the database again. That is what we want: the deactivation check is always current.
+- A single file, `src/server/auth/permissions.ts`, maps each role to its allowed actions and screens. Navigation and server checks both read from it, so they can't disagree.
+- `src/proxy.ts` does only a quick redirect to `/sign-in` when there is no session cookie. It is never trusted as the real check.
+
+### D4. Route layout by role
+- Staff screens live under `src/app/(staff)/` with one folder per role area.
+- The staff layout reads the user inside `<Suspense>`, following the Cache Components rule, and draws the navigation from the permission map.
+- The public site (epic 8) lives under `src/app/(public)/`.
+- After sign-in, each role lands on the first screen in its permission entry. For example, kitchen staff land on `/kitchen`.
+
+### D5. Audit log enforced by the database
+- `audit_entry` table columns: id, at, actor_id, action, entity_type, entity_id, before (jsonb), after (jsonb), reason.
+- The app's database user may only **insert** into this table. A trigger also raises an error on any UPDATE or DELETE, so the rule holds even if someone uses an admin database connection by mistake.
+- `audit()` takes the current transaction, so an action and its audit entry are saved together or not at all.
+- Failed sign-ins are logged through a Better Auth after-sign-in hook. Only the email is stored, never the password typed.
+
+### D6. Live updates: a "something changed" signal sent through Ably
+- After a write, the server sends a small message on a topic. The message says only what kind of record changed and its id, for example `{ type: "round", id }`. It never carries the data itself.
+- Screens that are listening refetch through the normal server path (`router.refresh()` or a Server Action), so permission checks still apply to everything they see.
+- Topics are per area, for example `staff`, `cashier`, `kitchen`, `bar`, `frontdesk`.
+- A Route Handler gives each browser an Ably token that may **only listen**, and only to the topics its role may see. Browsers never send messages; only the server does.
+- **Why Ably works everywhere:** shared hosting and Vercel cannot reliably keep long-lived connections open from the app. Ably keeps those connections itself, so the same code runs on all three hosts.
+- **Reconnect requirement:** the browser watches the Ably connection state. While disconnected it shows the offline notice. On reconnect it refetches once, which also catches any messages missed during the outage.
+- **Interface:** all of this sits behind a small `realtime` interface with a `publish` side and a `subscribe` side.
+- **Alternatives:**
+  - Server-sent events from the app with Postgres notify/listen: no outside service, but it only works on a VPS. It can be added later behind the same interface if the client picks a VPS.
+  - Polling every 3 seconds: works anywhere, but it sends constant requests from every phone and tablet and is wasteful on mobile data.
+  - Pusher: equivalent to Ably. Ably was chosen for its connection-state events and token scoping.
+
+### D7. Conflicting actions: conditional writes
+- State changes use a conditional update inside a transaction, for example "update … set status = 'approved' where id = $1 and status = 'pending'". If no row changed, someone else got there first, and the action returns "This record was already handled".
+- Edits to a whole record (staff details, and later menu items) carry a `version` number and use the same check.
+- Epic 1 only provides the helper and uses it in staff management. Later epics reuse it.
+
+### D8. Settings checked at start-up
+- One `env.ts` file checks every required setting when the app starts: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ABLY_API_KEY`.
+- A missing or malformed setting stops the app from starting, rather than failing later at runtime.
+- Nothing reads `process.env` anywhere else.
+
+### D9. Tests
+- **Vitest** runs against a real Postgres (Docker Compose locally, a service container in CI). It covers the DAL, the permission map, the audit triggers and the conflict helper.
+- **Playwright** covers the sign-in flows, the role navigation, and the waiter screens at phone width.
+- **Ably** is replaced in tests by an in-memory version of the `realtime` interface.
+
+## Risks / Trade-offs
+
+- **[Ably is an outside dependency that bills by usage]** → The free tier is likely enough for one venue, and it sits behind the `realtime` interface. Check its current limits before launch. The server-sent-events version is the fallback on a VPS.
+- **[Shared hosting may not run Next.js 16 well, or may not offer PostgreSQL]** → Use Next's standalone build. Check the chosen host's Node.js support before committing to it. If it has no Postgres, use a managed Postgres, but test the delay from Ethiopia to that provider's region first.
+- **[Better Auth setting names change between versions]** → Pin the version. Task 2.1 checks each setting in D2 against the installed docs, and tests cover each spec scenario.
+- **[Hosting outside Ethiopia adds delay; local outages stop service]** → This is acceptable for v1, because payment confirmations need the internet anyway. The offline notice makes outages visible to staff.
+- **[`use cache: private` keeps the user in the browser for up to 5 minutes]** → It is used only to draw the navigation. Every action checks the database again, so a deactivated user can't do anything even if a page still shows them as signed in.
+- **[The Ably key leaking would let someone send fake signals]** → The key stays on the server only. Browsers get tokens that can only listen. Signals carry no data and only trigger refetches that check permissions.
+
+## Migration Plan
+
+1. There is no existing data. The first deploy runs the Drizzle migrations, then a one-time script `pnpm seed:admin` that creates the first admin from environment settings and sets `mustChangePassword`.
+2. Each host gets a short guide in `docs/deploy.md`: VPS (Docker Compose with the app and Postgres), shared hosting (standalone Node build), and Vercel (with Neon and Ably).
+3. **Rollback:** deploy the previous build. Migrations only add things in this epic, so the database needs no rollback.
+
+## Open Questions
+
+- **Final host** (VPS, Yegara shared hosting, or Vercel). It doesn't change this design, only which deployment guide is used first.
+- **Ably plan:** confirm the free tier's connection and message limits against the expected number of staff devices (about 15–25).
