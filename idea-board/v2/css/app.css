@@ -85,7 +85,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute)}label>input
 @media(prefers-reduced-motion:reduce){.s-call::after{animation:none;opacity:.6}.tb{transition:none}}
 .legend{display:flex;gap:6px;flex-wrap:wrap}
 /* order */
-.order{display:grid;grid-template-columns:170px minmax(0,1fr) 370px;gap:16px;align-items:start}
+.order{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
 .cats{display:flex;flex-direction:column;gap:4px;position:sticky;top:0}
 .cat{border:0;background:none;text-align:left;padding:11px 14px;border-radius:var(--r);cursor:pointer;font-weight:500;color:var(--mute);min-height:44px}
 .cat.on{background:var(--ink);color:var(--bg)}
@@ -218,8 +218,8 @@ table{font-size:13px}th,td{padding:8px 5px}
    No motion on typing, filtering or keyboard moves. prefers-reduced-motion keeps fades only. */
 /* top bar: breadcrumb and search */
 .crumb{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
-.crumb h1{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.crumb button{background:none;border:0;color:#ffe3eb;font:600 17px var(--fh);cursor:pointer;padding:6px 6px;border-radius:var(--r-sm);white-space:nowrap;min-height:40px}
+.crumb h1{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb button{flex:none;background:none;border:0;color:#ffe3eb;font:600 17px var(--fh);cursor:pointer;padding:6px 6px;border-radius:var(--r-sm);white-space:nowrap;min-height:40px}
 .crumb button:hover{color:#fff;background:#ffffff1f}.crumb .sep{opacity:.6}
 .find{display:flex;align-items:center;gap:10px;background:#ffffff2e;border:0;color:#fff;border-radius:var(--r);padding:0 8px 0 12px;min-height:44px;cursor:pointer;width:min(320px,28vw);font-weight:500}
 .find:hover{background:#ffffff42}.find span{flex:1;text-align:left;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -460,18 +460,6 @@ button.card:hover{background:var(--panel2)}
 
 /* ---------- waiter: my tables ----------
    Only the tables assigned to this waiter, as large tap targets. Status is a coloured edge and a word. */
-.wtables{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.wt{--c:var(--line);display:flex;flex-direction:column;gap:2px;text-align:left;border:0;border-left:4px solid var(--c);background:var(--panel);border-radius:var(--r);padding:14px 16px;min-height:104px;cursor:pointer;color:inherit;font:inherit}
-.wt:hover{background:var(--panel2)}
-.wt-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.wt-h b{font-size:19px}
-.wt-s{font-weight:600;font-size:14.5px;color:var(--c)}
-.wt.s-free .wt-s,.wt.s-res .wt-s{color:var(--mute)}
-.wt-m{font-size:13.5px;color:var(--mute)}.wt-m b{color:var(--pink-d);font-weight:600}
-.wt.s-call{--c:var(--red);background:var(--red-s)}
-.wt.s-ready{--c:var(--lag)}.wt.s-wait{--c:var(--man)}.wt.s-prep{--c:var(--iri)}.wt.s-bad{--c:var(--red)}.wt.s-seat{--c:var(--pink)}
-.wt-bell{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff}
-.wt-bell .ic{width:17px;height:17px}
 .ord-h{margin:0 0 8px}
 .toast.t-call .ti{background:var(--red)}
 /* menu photos: tile header, thumbnails on order lines. The category icon sits under the photo as its fallback. */
@@ -486,3 +474,116 @@ button.card:hover{background:var(--panel2)}
 .li{display:flex;align-items:center;gap:8px;min-width:0}
 .th{width:32px;height:32px;border-radius:var(--r-sm)}
 .oc-l{align-items:center}.oc-l .th{width:26px;height:26px}
+/* waiter order screen: table bar, category cards, one category's dishes */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.cc{position:relative;display:block;border:0;padding:0;border-radius:var(--r-lg);overflow:hidden;aspect-ratio:4/3;cursor:pointer;background:var(--pink-s);color:#fff;text-align:left;isolation:isolate;font:inherit}
+.cc-pic{position:absolute;inset:0}.cc-pic .ic{width:34%;height:34%}
+.cc-pic img{transition:transform .35s var(--ease)}
+@media(hover:hover){.cc:hover .cc-pic img{transform:scale(1.04)}}
+.cc::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,#000000b3,#0000 62%);z-index:1;pointer-events:none}
+.cc-b{position:absolute;inset:auto 0 0 0;z-index:2;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.cc-b b{font:700 18px/1.15 var(--fh)}.cc-b small{font-size:13px;opacity:.88}
+.cc .q{position:absolute;top:8px;right:8px;z-index:2;background:var(--pink);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font:700 13px var(--fh);padding:0 6px}
+.cc:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.cath{display:flex;align-items:center;gap:10px}
+.cath h3{display:flex;align-items:center;gap:8px;font-size:19px}.cath h3 .ic{width:20px;height:20px;color:var(--pink-d)}
+@media(max-width:600px){.cgrid,.items{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cc-b{padding:10px 12px}.cc-b b{font-size:16px}}
+/* notification center: bell in the top bar, list in a popover */
+.bell{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--r);background:#ffffff26;color:#fff;cursor:pointer;flex:none}
+.bell:hover{background:#ffffff3a}.bell .ic{width:21px;height:21px}
+.bell-n{position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fff;color:#B8264D;font:700 11px/18px var(--fh);text-align:center}
+.ibx-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:2px}
+.ibx-h .btn{width:auto;min-height:32px}
+.menu-pop .ibx-i{align-items:center}
+.ibx-i.new{background:var(--pink-s)}.ibx-i.done{opacity:.62}
+.ibx-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--mute);flex:none}
+.ibx-ic .ic{width:16px;height:16px}
+.k-call:not(.done) .ibx-ic{background:var(--red);color:#fff}.k-bad:not(.done) .ibx-ic{background:var(--red-s);color:var(--red)}
+.ibx-go{font-weight:700;font-size:13px;color:var(--pink-d);flex:none}
+/* order screen: Menu / Order switch as a bottom bar on phones and tablets; dish list pages */
+.pbar{display:none}
+.pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.pager .btn{min-width:40px;min-height:40px;justify-content:center}
+.pager .mute{margin-left:auto}
+@media(max-width:900px){
+.pbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:16;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line);box-shadow:0 -8px 24px #1c131714}
+.pbar .panes{display:flex;flex-wrap:nowrap;width:100%;margin:0;background:none;padding:0}
+.pbar .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:16px;font-weight:600;color:var(--mute);transition:color .2s}
+.pbar .seg button.on{background:none;box-shadow:none;color:#fff}
+.pbar .seg button .ic{width:20px;height:20px}
+.pbar .seg small{color:inherit;opacity:.85}
+.pbar .pill{background:var(--pink);border-radius:var(--r);box-shadow:0 4px 12px #e8436e55}
+.fs .main>.view:has(.pbar){padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.obar{bottom:calc(76px + env(safe-area-inset-bottom))}
+body:has(.pbar) .toasts{bottom:calc(84px + env(safe-area-inset-bottom))}
+body:has(.obar) .toasts{bottom:calc(150px + env(safe-area-inset-bottom))}}
+/* order pane: rounds side by side when it has the width; X cancels a round nobody has started */
+.rnds{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+@media(max-width:900px){.rnds{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}}
+.rh{display:inline-flex;align-items:center;gap:6px}
+.rx{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:var(--chip);color:var(--mute);cursor:pointer;flex:none;transition:background-color .15s,color .15s}
+.rx .ic{width:16px;height:16px}
+@media(hover:hover){.rx:hover{background:var(--red-s);color:var(--red)}}
+.rx:active{transform:scale(.94)}
+.obar{padding-left:8px}.obar .rx{background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;width:36px;height:36px}
+@media(hover:hover){.obar .rx:hover{background:var(--red);color:#fff}}
+/* notification center: search, filters, Needs you and Earlier */
+.menu-pop.ibx{width:min(420px,calc(100% - 16px));height:min(640px,calc(100% - 80px));display:flex;flex-direction:column;gap:8px;padding:10px;overflow:hidden}
+.ibx-h h3{font:700 17px var(--fh);color:var(--ink);padding:4px 4px 0;flex:1}
+.ibx-h h3 small{font:500 13px var(--ft);color:var(--pink-d);margin-left:6px}
+.menu-pop .ibx-h .btn{width:auto;min-height:36px;flex:none}
+.ibx-x{padding:0 8px}.ibx-x .ic{width:18px;height:18px}
+.ibx .srch{max-width:none;flex:none;min-width:0}.ibx .chipset{flex:none}
+.ibx .chipset{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ibx .chipset::-webkit-scrollbar{display:none}
+.menu-pop .ibx .chip,.ibx .chipset .chip{width:auto;min-height:34px;flex:none}
+.ibx-l{flex:1;overflow:auto;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.ibx-g{font:600 12px var(--ft);color:var(--mute);text-transform:uppercase;letter-spacing:.04em;padding:10px 8px 4px;margin:0}
+.menu-pop .ibx-i{position:relative;align-items:flex-start;padding:10px 8px}
+.ibx-i .sp{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ibx-s{font-size:14px;color:var(--ink);opacity:.85}
+.ibx-t{font-size:12px;color:var(--mute)}
+.ibx-dot{position:absolute;top:14px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.ibx-go{align-self:center;margin-right:10px}
+.k-ok .ibx-ic,.k-ready .ibx-ic{background:var(--lag-s,var(--chip));color:var(--lag)}
+.k-wait:not(.done) .ibx-ic{background:var(--man-s);color:var(--man)}
+.ibx-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:40px 16px;color:var(--mute)}
+.ibx-empty .ic{width:28px;height:28px}.ibx-empty b{color:var(--ink);font-weight:600}
+@media(max-width:600px){.menu-pop.ibx{left:8px;right:8px;width:auto;top:60px;height:calc(100% - 72px)}}
+/* review sheet */
+.rv .sheet-h h2{display:flex;flex-direction:column;gap:2px}.rv .sheet-h h2 small{font:500 14px var(--ft);color:var(--mute)}
+.rv .sheet-b{padding:8px 20px}
+.rv-l{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rv-l:last-child{border-bottom:0}
+.rv-l .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.rv-l .sp b{font-weight:600}
+.rv-pic{width:48px;height:48px;border-radius:var(--r)}
+.rv-l .qty b{min-width:26px;text-align:center}
+.rv-p{min-width:78px;text-align:right;font:600 14px var(--fh)}
+.sheet-f{display:flex;align-items:center;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:600px){.rv-p{display:none}.sheet-f .btn.pri{flex:1 1 100%;order:3}.rv .sheet-b{padding:4px 16px}}
+/* phones and tablets: the new-items bar stays pinned just above the Menu / Order bar; toasts sit above both */
+@media(max-width:900px){.obar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));margin:0;z-index:16}
+.fs .main>.view:has(.obar){padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+body:has(.obar) .toasts{bottom:calc(152px + env(safe-area-inset-bottom))}}
+body:has(#root .scrim) .toasts{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+/* round cards: same height everywhere; three lines show, the rest open in a sheet */
+.rnd{min-height:0}
+.rnd-h{min-height:28px}
+.rnd-b{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:var(--r-sm);padding:2px;margin:-2px;min-height:calc(3 * 32px + 2 * 6px + 20px)}
+.rnd-b:hover .rnd-more{color:var(--pink-d)}.rnd-b:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.rnd-b .ln{min-height:32px}.rnd-b .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rnd-b .li{min-width:0}
+.rnd-more{margin-top:auto;font-size:13px;font-weight:600;color:var(--mute)}
+.rnd-f{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.rnd-f>.btn{min-height:38px}.rnd-f .btn.sp{flex:1}
+.rnd-tix{display:flex;gap:6px;flex:1;min-width:0;overflow:hidden;flex-wrap:nowrap}.rnd-tix .badge{flex:none}
+.rnd-why{flex:1;min-width:0;color:var(--red);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtools{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.rtools .srch{max-width:none;flex:none;min-width:0}
+.rtools .chipset{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rtools .chipset::-webkit-scrollbar{display:none}.rtools .chip{flex:none}
+.rnds>.empty{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);padding:16px 4px}
+.rv-tot{padding:12px 0 4px;font-weight:600}
+.rv-why{display:flex;gap:8px;align-items:center;color:var(--red);margin:8px 0}
+.rv-tix{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.rv-tix .ln{font-size:14px}
+.rv-tix .stn{width:16px;height:16px;vertical-align:-3px}
+.rv .sheet-h .badge{flex:none}
+.rnd-tix .badge{font-size:12px;padding:2px 6px}.rnd-f>b.num{flex:none}
+.rnds{grid-auto-rows:1fr}

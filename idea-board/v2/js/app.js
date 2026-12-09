@@ -14,9 +14,13 @@ const rid=p=>p+Math.random().toString(36).slice(2,8).toUpperCase();
 const IC={floor:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',tabs:'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h5',calls:'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',bar:'M5 4h14l-7 8zM12 12v8M8 20h8',kitchen:'M4 12h16M5 12a7 7 0 0114 0M3 16h18M12 5V3',approve:'M4 6h10M4 12h10M4 18h7M15 17l2 2 4-4',payments:'M3 6h18v12H3zM3 10h18M7 15h4',dayclose:'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',rooms:'M3 19V7M3 15h18v4M21 15v-3a3 3 0 00-3-3h-8v6M7 12.5a1.5 1.5 0 100-.01',requests:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z',lounge:'M4 12V9a2 2 0 012-2h12a2 2 0 012 2v3M3 12h18v5H3zM5 17v2M19 17v2',hk:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',dash:'M4 20V10M10 20V4M16 20v-7M22 20H2',menu:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',staff:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',audit:'M6 3h9l4 4v14H6zM9 12h7M9 16h5',out:'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',reset:'M4 4v6h6M5 14a8 8 0 100-4',glass:'M7 3h10l-1 9a4 4 0 01-8 0zM12 16v5M9 21h6',pot:'M4 10h16v3a8 8 0 01-16 0zM2 10h20M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2',approvals:'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7zM9 12l2 2 4-4'};
 const ic=(k,c='ic')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 Object.assign(IC,{search:'M11 18a7 7 0 100-14 7 7 0 000 14M20 20l-4-4',beer:'M6 7h9v12a2 2 0 01-2 2H8a2 2 0 01-2-2zM15 10h2a2 2 0 012 2v3a2 2 0 01-2 2h-2M6 7a3 3 0 013-3 3 3 0 015 0 3 3 0 011 3',cup:'M6 8h12l-1.5 12h-9zM9 8V4h6M5 8h14',bite:'M4 13h16a8 8 0 01-16 0zM8 10l1-3M12 10V6M16 10l-1-3',cake:'M4 21h16M5 21v-7h14v7M12 14V9M10 6a2 2 0 104 0c0-1-2-3-2-3s-2 2-2 3M5 17c2 1 3 1 5 0s3-1 5 0 3 1 4 0',check:'M5 12.5l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',undo:'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',moon:'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',sun:'M12 17a5 5 0 100-10 5 5 0 000 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',key:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8',user:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',room:'M4 21V4h12v17M16 8h4v13M2 21h20M12 12v1',cash:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9h.01M18 15h.01',card:'M3 6h18v12H3zM3 10h18M7 15h4',phone:'M8 2h8a1 1 0 011 1v18a1 1 0 01-1 1H8a1 1 0 01-1-1V3a1 1 0 011-1zM11 18h2',ticket:'M4 4h16v16l-2.5-1.5L15 20l-3-1.5L9 20l-2.5-1.5L4 20zM8 9h8M8 13h6',cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',info:'M12 22a10 10 0 100-20 10 10 0 000 20M12 16v-5M12 8h.01'});
-const CATIC={Cocktails:'glass','Beer and wine':'beer','Soft drinks':'cup',Bites:'bite',Mains:'pot',Dessert:'cake'};
+const CATIC={Breakfast:'sun',Dinner:'pot',Lunch:'bite',Drinks:'cup','Alcohol drinks':'glass','Dessert and cakes':'cake'};
+/* drinks go to the bar, everything else to the kitchen */
+const BARC=new Set(['Drinks','Alcohol drinks']);
+/* category cards show the photo of one dish from that category */
+const CATPIC={Breakfast:'Firfir',Dinner:'Doro wat',Lunch:'Beyaynetu',Drinks:'Fresh mango juice','Alcohol drinks':'Flamingo spritz','Dessert and cakes':'Tiramisu'};
 /* menu photos: Wikimedia Commons thumbnails, keyed by dish name. No photo falls back to the category icon. */
-const IMG=(B=>Object.fromEntries(Object.entries({'Flamingo spritz':'5/59/Aperol_Spritz_2014a.jpg','Tej sour':'9/96/Whiskey_sour_in_coupe_glass_with_garnishes.jpg','Mojito':'c/c0/MojitoReydelmojito.jpg','Negroni':'2/22/Negroni_on_the_Rocks.jpg','Passion martini':'2/2d/Pornstar_martini_cocktail_-_own_work.jpg','St. George':'9/95/St%2C_George_Beer.webp','Habesha':'6/61/Ethiopian_beer_-_Flickr_-_Dave_Proffer_%285%29.jpg','Walia':'9/97/Bi%C3%A8res_d%27Ethiopie.jpg','Rift Valley red, glass':'c/c0/Red_Wine_Glass.jpg','Tej, bottle':'5/59/Tej%2C_Honey_Wine%2C_Ethiopia_%2813796990915%29.jpg','Fresh mango juice':'9/9a/Glass_of_Mango_Juice.jpg','Macchiato':'a/ae/Caff%C3%A8_macchiato_in_Hotel_Moskva%2C_Belgrade_01.jpg','Beef sambusa, 3':'0/0b/Samboosa.JPG','Chicken wings':'0/00/Chicken_Wings_with_Montreal_Seasoning.jpg','Loaded fries':'0/09/Loaded_fries_food.jpg','Kitfo sliders':'4/49/Kitfo%2C_Ayib_and_Injera.jpg','Special tibs':'2/20/Tibs_and_Injera.jpg','Doro wat':'6/61/Injera_and_doro_wat.jpg','Beyaynetu':'c/ce/Beyaynetu.JPG','Grilled tilapia':'f/fc/Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg','Tiramisu':'0/0d/Tiramisu_dessert.jpg','Fruit platter':'9/94/20241117_Fruit_Platter_anagoria.jpg'}).map(([n,f])=>[n,`${B}${f}/330px-${f.split('/')[2]}`])))('https://thumb.wikimedia.org/wikipedia/commons/thumb/');
+const IMG=(B=>Object.fromEntries(Object.entries({'Flamingo spritz':'5/59/Aperol_Spritz_2014a.jpg','Tej sour':'9/96/Whiskey_sour_in_coupe_glass_with_garnishes.jpg','Mojito':'c/c0/MojitoReydelmojito.jpg','Negroni':'2/22/Negroni_on_the_Rocks.jpg','Passion martini':'2/2d/Pornstar_martini_cocktail_-_own_work.jpg','St. George':'9/95/St%2C_George_Beer.webp','Habesha':'6/61/Ethiopian_beer_-_Flickr_-_Dave_Proffer_%285%29.jpg','Walia':'9/97/Bi%C3%A8res_d%27Ethiopie.jpg','Rift Valley red, glass':'c/c0/Red_Wine_Glass.jpg','Tej, bottle':'5/59/Tej%2C_Honey_Wine%2C_Ethiopia_%2813796990915%29.jpg','Fresh mango juice':'9/9a/Glass_of_Mango_Juice.jpg','Macchiato':'a/ae/Caff%C3%A8_macchiato_in_Hotel_Moskva%2C_Belgrade_01.jpg','Beef sambusa, 3':'0/0b/Samboosa.JPG','Chicken wings':'0/00/Chicken_Wings_with_Montreal_Seasoning.jpg','Loaded fries':'0/09/Loaded_fries_food.jpg','Kitfo sliders':'4/49/Kitfo%2C_Ayib_and_Injera.jpg','Special tibs':'2/20/Tibs_and_Injera.jpg','Doro wat':'6/61/Injera_and_doro_wat.jpg','Beyaynetu':'c/ce/Beyaynetu.JPG','Grilled tilapia':'f/fc/Grilled_Tilapia_with_salad_and_shito_on_the_side.jpg','Tiramisu':'0/0d/Tiramisu_dessert.jpg','Fruit platter':'9/94/20241117_Fruit_Platter_anagoria.jpg','Firfir':'b/b8/Firfir.JPG','Ful':'e/e5/Ful_medames.jpg','Enkulal firfir':'1/19/Stir_Fried_Tomatoes_with_Scrambled_Eggs.jpg','Shiro':'9/9a/Taita_and_shiro.jpg','Kitfo':'d/d8/Kitfo_%28Ethiopian_Tartar%29.jpg','Chocolate cake':'e/ef/Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg','Cheesecake':'9/9c/Mondays_at_Il_Forno_-_Cheesecake_with_strawberry_sauce.jpg'}).map(([n,f])=>[n,`${B}${f}/330px-${f.split('/')[2]}`])))('https://thumb.wikimedia.org/wikipedia/commons/thumb/');
 const pic=(x,c='')=>`<span class="pic ${c}" aria-hidden="true">${ic(CATIC[x.c])}${IMG[x.n]?`<img src="${IMG[x.n]}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span>`;
 const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -28,29 +32,31 @@ const seg=(opts,cur,a,cls='',lab='')=>`<div class="seg ${cls}" data-pill role="t
 const chips=(opts,cur,a)=>`<div class="chipset">${opts.map(([k,l,sm])=>`<button type="button" class="chip ${cur==k?'on':''}" aria-pressed="${cur==k}" data-a="${a}" data-id="${esc(k)}">${l}${sm!=null?` <small>${sm}</small>`:''}</button>`).join('')}</div>`;
 const srch=(id,ph,extra='')=>`<div class="srch">${ic('search')}<input id="${id}" type="search" value="${esc(F(id))}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false" data-live ${extra}></div>`;
 const ROLE={admin:'Admin',waiter:'Waiter',bartender:'Bartender',cashier:'Cashier',kitchen:'Kitchen',frontdesk:'Front desk',housekeeping:'Housekeeping'};
-IC.orders='M3 3h18v18H3zM8 7v7M12 7v4M16 7v9';IC.bookings=IC.cal;IC.plus='M12 5v14M5 12h14';IC.next='M5 12h14M13 6l6 6-6 6';
+IC.orders='M3 3h18v18H3zM8 7v7M12 7v4M16 7v9';IC.take=IC.orders;IC.list='M4 6h16M4 12h16M4 18h10';IC.bookings=IC.cal;IC.plus='M12 5v14M5 12h14';IC.next='M5 12h14M13 6l6 6-6 6';
 /* front-of-house roles work in the full-screen focus shell with two views each; the rest keep the side rail */
 const FOCUS={waiter:1,bartender:1,cashier:1,frontdesk:1};
-const NAV={waiter:[['floor','My tables']],bartender:[['bar','Bar queue'],['tabs','Tabs']],cashier:[['orders','Orders'],['payments','Payments']],kitchen:[['kitchen','Kitchen']],frontdesk:[['rooms','Rooms'],['bookings','Bookings']],housekeeping:[['hk','Rooms']],admin:[['dash','Today'],['approvals','Approvals'],['menu','Menu'],['staff','Staff'],['audit','Audit log']]};
+/* the search palette is for admins (managers); other roles work from their own screen */
+const PALR={admin:1};
+const NAV={waiter:[['take','Order']],bartender:[['bar','Bar queue'],['tabs','Tabs']],cashier:[['orders','Orders'],['payments','Payments']],kitchen:[['kitchen','Kitchen']],frontdesk:[['rooms','Rooms'],['bookings','Bookings']],housekeeping:[['hk','Rooms']],admin:[['dash','Today'],['approvals','Approvals'],['menu','Menu'],['staff','Staff'],['audit','Audit log']]};
 /* pages folded into another view: guest calls live in the floor's Needs you strip, day close is a sheet, requests and lounge are Bookings */
-const ALIAS={calls:'floor',requests:'bookings',lounge:'bookings'};
-const TITLE={floor:'My tables',tabs:'Open tabs',bar:'Bar queue',kitchen:'Kitchen queue',orders:'Orders',payments:'Payments today',rooms:'Rooms',bookings:'Bookings',hk:'Room status',dash:'Today at Flamingo',approvals:'Discounts to approve',menu:'Menu',staff:'Staff',audit:'Audit log'};
+const ALIAS={calls:'take',floor:'take',requests:'bookings',lounge:'bookings'};
+const TITLE={take:'Order',tabs:'Open tabs',bar:'Bar queue',kitchen:'Kitchen queue',orders:'Orders',payments:'Payments today',rooms:'Rooms',bookings:'Bookings',hk:'Room status',dash:'Today at Flamingo',approvals:'Discounts to approve',menu:'Menu',staff:'Staff',audit:'Audit log'};
 const RT={std:['Standard double',280000,2],dlx:['Deluxe king',380000,2],ste:['Flamingo suite',650000,4]};
 const SECS=['Lounge','VIP','Terrace','Bar'];
 let S;
 function seed(){
 const t=now(),m=n=>t-n*MIN;
-const menu=[['Cocktails',[['Flamingo spritz',42000,'Aperitivo, passion fruit, prosecco, soda','House'],['Tej sour',36000,'Honey wine, lemon, egg white, bitters'],['Mojito',38000,'White rum, lime, mint, soda'],['Negroni',45000,'Gin, Campari, sweet vermouth'],['Passion martini',48000,'Vodka, passion fruit, vanilla, prosecco side']]],['Beer and wine',[['St. George',12000,'Ethiopian lager, 330 ml'],['Habesha',12000,'Ethiopian lager, 330 ml'],['Walia',12000,'Ethiopian lager, 330 ml'],['Rift Valley red, glass',30000,'Ethiopian red, 175 ml'],['Tej, bottle',45000,'Honey wine, 750 ml, to share']]],['Soft drinks',[['Ambo water',6000,'Sparkling mineral water'],['Fresh mango juice',15000,'Pressed to order'],['Macchiato',7000,'Espresso, a little milk'],['Spris',12000,'Layered avocado, mango and papaya juice']]],['Bites',[['Beef sambusa, 3',22000,'Spiced beef, crisp pastry, awaze dip'],['Chicken wings',48000,'Berbere glaze, cooling yogurt','Spicy'],['Loaded fries',26000,'Fries, cheese, mitmita mayo'],['Kitfo sliders',52000,'Spiced minced beef, ayib, gomen, soft buns']]],['Mains',[['Special tibs',65000,'Sautéed beef, onion, rosemary, injera','Spicy'],['Doro wat',72000,'Slow chicken stew, egg, injera','Spicy'],['Beyaynetu',48000,'Fasting platter of seven stews on injera','Vegan'],['Grilled tilapia',60000,'Whole lake fish, lemon, awaze']]],['Dessert',[['Tiramisu',28000,'Ethiopian coffee, mascarpone'],['Fruit platter',35000,'Mango, papaya, pineapple, banana','Vegan']]]];
-let id=0;const M=[];menu.forEach(([c,l],ci)=>l.forEach(([n,p,d,tag])=>M.push({id:++id,n,c,p,d,tag,stn:ci<3?'bar':'kitchen',ok:n!='Kitfo sliders'})));
+const menu=[['Breakfast',[['Chechebsa',28000,'Torn flatbread fried in spiced butter, honey','House'],['Firfir',30000,'Injera tossed in berbere sauce and butter','Spicy'],['Ful',26000,'Mashed fava beans, egg, tomato, warm bread','Vegan'],['Enkulal firfir',32000,'Scrambled eggs, onion, tomato, green pepper'],['Fatira',35000,'Flaky layered pastry, egg, honey']]],['Dinner',[['Special tibs',65000,'Sautéed beef, onion, rosemary, injera','Spicy'],['Doro wat',72000,'Slow chicken stew, egg, injera','Spicy'],['Grilled tilapia',60000,'Whole lake fish, lemon, awaze'],['Kitfo',70000,'Spiced minced beef, ayib, gomen, injera']]],['Lunch',[['Beyaynetu',48000,'Fasting platter of seven stews on injera','Vegan'],['Shiro',38000,'Chickpea stew, garlic, injera','Vegan'],['Beef sambusa, 3',22000,'Spiced beef, crisp pastry, awaze dip'],['Chicken wings',48000,'Berbere glaze, cooling yogurt','Spicy'],['Loaded fries',26000,'Fries, cheese, mitmita mayo'],['Kitfo sliders',52000,'Spiced minced beef, ayib, gomen, soft buns']]],['Drinks',[['Ambo water',6000,'Sparkling mineral water'],['Fresh mango juice',15000,'Pressed to order'],['Macchiato',7000,'Espresso, a little milk'],['Spris',12000,'Layered avocado, mango and papaya juice']]],['Alcohol drinks',[['Flamingo spritz',42000,'Aperitivo, passion fruit, prosecco, soda','House'],['Tej sour',36000,'Honey wine, lemon, egg white, bitters'],['Mojito',38000,'White rum, lime, mint, soda'],['Negroni',45000,'Gin, Campari, sweet vermouth'],['Passion martini',48000,'Vodka, passion fruit, vanilla, prosecco side'],['St. George',12000,'Ethiopian lager, 330 ml'],['Habesha',12000,'Ethiopian lager, 330 ml'],['Walia',12000,'Ethiopian lager, 330 ml'],['Rift Valley red, glass',30000,'Ethiopian red, 175 ml'],['Tej, bottle',45000,'Honey wine, 750 ml, to share']]],['Dessert and cakes',[['Tiramisu',28000,'Ethiopian coffee, mascarpone'],['Chocolate cake',30000,'Dark chocolate layers, ganache'],['Cheesecake',32000,'Baked, passion fruit glaze'],['Fruit platter',35000,'Mango, papaya, pineapple, banana','Vegan']]]];
+let id=0;const M=[];menu.forEach(([c,l],ci)=>l.forEach(([n,p,d,tag])=>M.push({id:++id,n,c,p,d,tag,stn:BARC.has(c)?'bar':'kitchen',ok:n!='Kitfo sliders'})));
 const mi=n=>M.find(x=>x.n==n).id;
 const tables=[['L1','Lounge',4,'round',5,10,19,30],['L2','Lounge',4,'round',29,10,19,30],['L3','Lounge',6,'round',53,10,19,30],['L4','Lounge',4,'round',5,58,19,30],['L5','Lounge',4,'round',29,58,19,30],['L6','Lounge',6,'round',53,58,19,30],['V1','VIP',8,'booth',6,14,40,34],['V2','VIP',10,'booth',54,14,40,34],['T1','Terrace',4,'sq',5,26,17,34],['T2','Terrace',4,'sq',28,26,17,34],['T3','Terrace',4,'sq',51,26,17,34],['T4','Terrace',2,'sq',74,26,17,34],['B1','Bar',2,'round',10,56,15,30],['B2','Bar',2,'round',33,56,15,30],['B3','Bar',2,'round',56,56,15,30]].map(([id,s,seats,sh,x,y,w,h])=>({id,s,seats,sh,x,y,w,h,n:s+' '+id.slice(1)}));
 const R=(items,st,tix,at,why)=>({id:'r'+(++S.seq.r),items:items.map(([n,q])=>({m:mi(n),q})),st,tix:tix||[],at,why});
 const K=(stn,no,st,at,items)=>({id:(stn=='bar'?'B-':'K-')+no,stn,st,at,items:items.map(([n,q])=>({m:mi(n),q}))});
-S={u:'W1',v:'floor',sec:'Lounge',bill:null,tbl:null,cat:'Cocktails',pane:'menu',modal:null,f:{},pay:null,pop:false,qr:'T1',theme:S?.theme||'auto',pal:false,pi:0,recent:[],hl:null,err:null,rj:null,pmf:'All',auf:'All',mcat:'All',gcat:null,ow:'All',ocol:'pend',
+S={u:'W1',v:'take',sec:'Lounge',bill:null,tbl:null,cat:null,pane:'menu',modal:null,f:{},pay:null,pop:false,qr:'L2',theme:S?.theme||'auto',pal:false,pi:0,recent:[],hl:null,err:null,rj:null,pmf:'All',auf:'All',mcat:'All',gcat:null,ow:'All',ocol:'pend',
 seq:{b:2033,r:0,B:47,K:23},limit:20000,
-staff:[['A1','Selam Haile','admin','selam@flamingo.et'],['W1','Abel Tesfaye','waiter','abel@flamingo.et'],['W2','Hana Girma','waiter','hana@flamingo.et'],['X1','Liya Mekonnen','bartender','liya@flamingo.et'],['C1','Dawit Bekele','cashier','dawit@flamingo.et'],['K1','Meron Alemu','kitchen','meron@flamingo.et'],['F1','Ruth Assefa','frontdesk','ruth@flamingo.et'],['H1','Kebede Tadesse','housekeeping','kebede@flamingo.et']].map(([id,n,r,e])=>({id,n,r,e,off:false})),
-menu:M,tables,asg:{L2:'W1',L3:'W1',L4:'W1',T1:'W1',T2:'W2',L1:'W2',L5:'W2',L6:'W2',V1:'W2',V2:'W2',T3:'W2',T4:'W1'},
-bills:[],notes:[],calls:[{t:'L3',at:m(3)}],payments:[],audit:[],
+staff:[['A1','Selam Haile','admin','selam@flamingo.et'],['W1','Abel Tesfaye','waiter','abel@flamingo.et'],['W2','Hana Girma','waiter','hana@flamingo.et'],['W3','Mahlet Asfaw','waiter','mahlet@flamingo.et'],['W4','Yonatan Desta','waiter','yonatan@flamingo.et'],['W5','Eden Worku','waiter','eden@flamingo.et'],['W6','Nahom Tefera','waiter','nahom@flamingo.et'],['X1','Liya Mekonnen','bartender','liya@flamingo.et'],['C1','Dawit Bekele','cashier','dawit@flamingo.et'],['K1','Meron Alemu','kitchen','meron@flamingo.et'],['F1','Ruth Assefa','frontdesk','ruth@flamingo.et'],['H1','Kebede Tadesse','housekeeping','kebede@flamingo.et']].map(([id,n,r,e])=>({id,n,r,e,off:false})),
+menu:M,tables,asg:{L2:'W1',L1:'W2',L4:'W3',T2:'W4',T3:'W5',V2:'W6'},
+bills:[],notes:[],calls:[{t:'L2',at:m(1)}],inbox:[],seen:{},nf:'all',payments:[],audit:[],
 day:{opened:t-10*60*MIN,float:200000},
 res:[{id:'R1',n:'Saba Girma',ph:'0911 555 778',g:6,t:'V1',at:t+50*MIN,st:'booked'},{id:'R2',n:'Natnael Desta',ph:'0912 555 402',g:4,t:'L5',at:t+95*MIN,st:'booked'}],
 rooms:[['101','std','occ'],['102','std','dirty'],['103','std','ready'],['104','std','cleaning'],['201','dlx','occ'],['202','dlx','ready'],['203','dlx','ooo','Air conditioning not cooling'],['301','ste','occ']].map(([no,type,st,note])=>({no,type,st,note})),
@@ -73,14 +79,27 @@ PB({t:'L3',owner:'W1',guests:4},70,[['Special tibs',1],['Negroni',2],['Tej sour'
 PB({tab:'Liya G.',owner:'X1'},55,[['Flamingo spritz',1],['Ambo water',1]],'Cash','',0);
 PB({t:'L5',owner:'W2',guests:4},30,[['Chicken wings',2],['Habesha',4],['Rift Valley red, glass',2]],'Telebirr','TLB-9QZ004',20000);
 B({t:'L2',owner:'W1',opened:m(74),guests:4,rounds:[R([['Flamingo spritz',2],['St. George',2],['Chicken wings',1]],'approved',[K('bar',40,'served',m(68),[['Flamingo spritz',2],['St. George',2]]),K('kitchen',19,'served',m(68),[['Chicken wings',1]])],m(68)),R([['Passion martini',2],['Loaded fries',1]],'approved',[K('bar',44,'ready',m(9),[['Passion martini',2]]),K('kitchen',20,'served',m(9),[['Loaded fries',1]])],m(9))]});
-B({t:'L4',owner:'W1',opened:m(22),guests:3,rounds:[R([['Negroni',2],['Chicken wings',1],['Ambo water',2]],'pending',[],m(4))]});
+B({t:'L4',owner:'W3',opened:m(22),guests:3,rounds:[R([['Negroni',2],['Chicken wings',1],['Ambo water',2]],'pending',[],m(4))]});
 B({t:'L1',owner:'W2',opened:m(40),guests:2,rounds:[R([['Special tibs',1],['Doro wat',1],['Tej sour',2]],'approved',[K('kitchen',21,'preparing',m(16),[['Special tibs',1],['Doro wat',1]]),K('bar',45,'preparing',m(3),[['Tej sour',2]])],m(16)),R([['Mojito',2],['Fresh mango juice',1]],'pending',[],m(2))]});
-B({t:'T2',owner:'W2',opened:m(95),guests:4,rounds:[R([['Beyaynetu',2],['Habesha',4],['Fresh mango juice',1]],'approved',[K('kitchen',17,'served',m(88),[['Beyaynetu',2]]),K('bar',38,'served',m(88),[['Habesha',4],['Fresh mango juice',1]])],m(88))]});
+B({t:'T2',owner:'W4',opened:m(95),guests:4,rounds:[R([['Beyaynetu',2],['Habesha',4],['Fresh mango juice',1]],'approved',[K('kitchen',17,'served',m(88),[['Beyaynetu',2]]),K('bar',38,'served',m(88),[['Habesha',4],['Fresh mango juice',1]])],m(88))]});
 B({tab:'Yonas',owner:'X1',opened:m(50),rounds:[R([['St. George',3]],'approved',[K('bar',41,'served',m(48),[['St. George',3]])],m(48)),R([['Negroni',1]],'approved',[K('bar',46,'preparing',m(1),[['Negroni',1]])],m(1))]});
-B({t:'T3',owner:'W2',opened:m(30),guests:4,rounds:[R([['Grilled tilapia',1],['Beef sambusa, 3',2],['Fresh mango juice',2]],'approved',[K('kitchen',22,'preparing',m(10),[['Grilled tilapia',1],['Beef sambusa, 3',2]]),K('bar',47,'ready',m(10),[['Fresh mango juice',2]])],m(10))]});
-B({t:'V2',owner:'W2',opened:m(12),guests:8,rounds:[R([['Special tibs',2],['Loaded fries',2],['Tej, bottle',2]],'approved',[K('kitchen',23,'preparing',m(4),[['Special tibs',2],['Loaded fries',2]]),K('bar',43,'served',m(4),[['Tej, bottle',2]])],m(4))]});
-const tab=B({tab:'Marta and friends',owner:'W1',opened:m(18),rounds:[R([['Kitfo sliders',2],['Mojito',3]],'rejected',[],m(12),'Item unavailable: Kitfo sliders')]});
+B({t:'T3',owner:'W5',opened:m(30),guests:4,rounds:[R([['Grilled tilapia',1],['Beef sambusa, 3',2],['Fresh mango juice',2]],'approved',[K('kitchen',22,'preparing',m(10),[['Grilled tilapia',1],['Beef sambusa, 3',2]]),K('bar',47,'ready',m(10),[['Fresh mango juice',2]])],m(10))]});
+B({t:'V2',owner:'W6',opened:m(12),guests:8,rounds:[R([['Special tibs',2],['Loaded fries',2],['Tej, bottle',2]],'approved',[K('kitchen',23,'preparing',m(4),[['Special tibs',2],['Loaded fries',2]]),K('bar',43,'served',m(4),[['Tej, bottle',2]])],m(4))]});
+const tab=B({tab:'Marta and friends',owner:'X1',opened:m(18),rounds:[R([['Kitfo sliders',2],['Mojito',3]],'rejected',[],m(12),'Item unavailable: Kitfo sliders')]});
 S.notes=[];S.seq.n=1;
+/* notification history from earlier in the shift, so the center has something to look back on */
+S.seq.i=0;const NH=(to,kind,t,s,ago,a,id)=>S.inbox.push({n:++S.seq.i,to,key:'h:'+S.seq.i,kind,t,s,a:a||null,id:id||null,at:m(ago),read:true,info:true});
+NH('W1','ready','Lounge 2','B-44 ready · 2× Passion martini',3,'openBill','F-2042');
+NH('W1','ok','Lounge 2','Round 2 approved · B-44 and K-20 to bar and kitchen',9,'openBill','F-2042');
+NH('W1','ready','Lounge 2','K-19 ready · 1× Chicken wings',61,'openBill','F-2042');
+NH('W1','ready','Lounge 2','B-40 ready · 2× Flamingo spritz, 2× St. George',64,'openBill','F-2042');
+NH('W1','ok','Lounge 2','Round 1 approved · B-40 and K-19 to bar and kitchen',68,'openBill','F-2042');
+NH('W1','call','Lounge 2','Attended · guests seated',75);
+NH('W1','ok','Terrace 1','Bill paid · Cash, 50 ETB tip',120);
+NH('W1','bad','Terrace 1','Round sent back · Walia out of the fridge, swapped for Habesha',160);
+NH('C1','ok','Lounge 5','Bill paid · Telebirr TLB-9QZ004',30);
+NH('C1','bad','Tab Marta and friends','You sent back the round · Item unavailable: Kitfo sliders',12);
+
 /* when each seeded ticket became ready and was served, so the order board can age them */
 const cap=x=>Math.min(x,t-MIN/2);S.bills.forEach(b=>b.rounds.forEach(r=>r.tix.forEach(k=>{if(k.st!='preparing'&&!k.readyAt)k.readyAt=cap(k.at+(k.stn=='bar'?4:7)*MIN);if(k.st=='served'&&!k.servedAt)k.servedAt=cap(k.readyAt+MIN)})));
 const ST=(o,f)=>{const s=Object.assign({id:rid('S'),ph:'0911 555 '+String(100+S.stays.length*37).slice(-3),folio:[]},o);(f||[]).forEach(x=>s.folio.push(x));S.stays.push(s);return s};
@@ -103,6 +122,14 @@ const billById=id=>S.bills.find(b=>b.id==id);
 const openBill=tid=>S.bills.find(b=>b.open&&b.t==tid);
 const label=b=>b.tab?'Tab '+b.tab:tableOf(b.t).n;
 const rSt=r=>r.st!='approved'?r.st:r.tix.every(k=>k.st=='served')?'served':r.tix.some(k=>k.st=='ready')?'ready':'preparing';
+/* rounds the bar and kitchen have not seen yet can be cancelled: not sent, waiting for the cashier, or sent back */
+const CANX=new Set(['draft','pending','rejected']);
+const ORDST=['draft','pending','rejected','preparing','ready','served'];
+const STL={draft:'Not sent',pending:'Awaiting cashier',rejected:'Sent back',preparing:'Preparing',ready:'Ready',served:'Served'};
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]==b[j-1]?0:1));p=c}return p[b.length]};
+/* every typed word must hit: as a substring, as letters in order inside one word ("tbs" finds tibs), or within a typo of a word ("negorni") */
+const fuzzy=(q,text)=>{const t=norm(text),ws=t.split(/[^a-z0-9]+/).filter(Boolean);
+return norm(q).split(/\s+/).filter(Boolean).every(k=>t.includes(k)||k.length>=3&&ws.some(w=>{let i=0;for(const ch of w)if(ch==k[i])i++;return i==k.length})||k.length>=4&&ws.some(w=>Math.min(lev(k,w),lev(k,w.slice(0,k.length)))<=(k.length>=7?2:1)))};
 const BADGE={draft:['b-n','Draft'],pending:['b-wait','Awaiting cashier'],rejected:['b-bad','Rejected'],preparing:['b-prep','Preparing'],ready:['b-ready','Ready'],served:['b-n','Served'],booked:['b-ready','Booked'],seated:['b-pink','Seated'],noshow:['b-bad','No-show'],cancelled:['b-n','Cancelled'],completed:['b-n','Completed']};
 const bd=s=>`<span class="badge ${BADGE[s][0]}">${BADGE[s][1]}</span>`;
 const itemsSum=items=>sum(items,i=>M_(i.m).p*i.q);
@@ -181,18 +208,19 @@ function kill(d){if(!d.isConnected||d.dataset.out)return;d.dataset.out=1;toastOu
 function err(msg,fid){if(fid&&document.getElementById(fid)){S.err={id:fid,msg};render();document.getElementById(fid)?.focus();return}
 toast(msg,{k:'bad'});const b=LAST;if(b&&b.isConnected)shake(b)}
 const snap=()=>{UNDO=structuredClone(S)};
-function restore(o){const cur=S.bill,keep={u:S.u,v:S.v,pop:false,pal:false,modal:null,pay:null,f:{},theme:S.theme,err:null};S=Object.assign(o,keep);S.bill=cur&&billById(cur)?.open?cur:null;if(S.v=='order'&&!S.bill&&!S.tbl)S.v=NAV[me().r][0][0];render();toast('Undone',{k:'info',i:'undo'})}
+function restore(o){const cur=S.bill,keep={u:S.u,v:S.v,pop:false,ibx:false,pal:false,modal:null,pay:null,f:{},theme:S.theme,err:null,inbox:S.inbox,seen:S.seen};S=Object.assign(o,keep);S.bill=cur&&billById(cur)?.open?cur:null;if(S.v=='order'&&!S.bill&&!S.tbl)S.v=NAV[me().r][0][0];render();toast('Undone',{k:'info',i:'undo'})}
 const F=(id,v='')=>S.f[id]??v;
 const inp=(id,lab,ph='',extra='')=>{const e=S.err?.id==id;return`<label>${lab}<input id="${id}" value="${esc(F(id))}" placeholder="${esc(ph)}" ${extra}${e?` aria-invalid="true" aria-describedby="e-${id}"`:''}>${e?`<div class="ferr" id="e-${id}">${esc(S.err.msg)}</div>`:''}</label>`};
 /* ---------- views ---------- */
 /* "Needs you": live state, not messages, so it clears itself when the work is done */
 function attn(){const u=me(),L=[];if(!u)return L;
-S.calls.forEach(c=>{if(u.r=='waiter'&&S.asg[c.t]==u.id)L.push({k:'call',t:tableOf(c.t).n,s:'Calling · '+dur(c.at),at:c.at,a:'table',id:c.t,sec:tableOf(c.t).s})});
-if(u.r=='waiter')return L.sort((a,b)=>a.at-b.at);
+S.calls.forEach(c=>{if(u.r=='waiter'&&S.asg[c.t]==u.id)L.push({k:'call',t:tableOf(c.t).n,s:'Calling · '+dur(c.at),at:c.at,a:'attend',id:c.t,sec:tableOf(c.t).s})});
+const W=u.r=='waiter';
 S.bills.filter(b=>b.open&&b.owner==u.id).forEach(b=>{const st=b.rounds.map(rSt),sec=b.t?tableOf(b.t).s:null;
-if(st.includes('ready'))L.push({k:'ready',t:label(b),s:b.rounds.flatMap(r=>r.tix).filter(k=>k.st=='ready').map(k=>k.id).join(' and ')+' ready to serve',a:'openBill',id:b.id,sec});
-if(st.includes('rejected'))L.push({k:'bad',t:label(b),s:'Round rejected · fix and resend',a:'openBill',id:b.id,sec});
-if(b.disc.some(d=>d.st=='wait'))L.push({k:'wait',t:label(b),s:'Discount waiting for admin',a:'openBill',id:b.id,sec})});
+if(!W&&st.includes('ready'))L.push({k:'ready',t:label(b),s:b.rounds.flatMap(r=>r.tix).filter(k=>k.st=='ready').map(k=>k.id).join(' and ')+' ready to serve',a:'openBill',id:b.id,sec});
+if(st.includes('rejected'))L.push({k:'bad',key:'bad:'+b.rounds.filter(r=>r.st=='rejected').map(r=>r.id).join(','),t:label(b),s:'Round sent back · '+b.rounds.find(r=>r.st=='rejected').why,a:'openBill',id:b.id,sec});
+if(!W&&b.disc.some(d=>d.st=='wait'))L.push({k:'wait',t:label(b),s:'Discount waiting for admin',a:'openBill',id:b.id,sec})});
+if(u.r=='cashier')S.bills.filter(b=>b.open).forEach(b=>b.rounds.forEach((r,i)=>{if(r.st=='pending')L.push({k:'wait',key:'pend:'+r.id,t:label(b),s:'Round '+(i+1)+' to approve · '+first(b.owner)+' · '+ETB(itemsSum(r.items)),a:'goRound',id:r.id})}));
 S.notes.filter(n=>n.to==u.id).forEach(n=>L.push({k:'bad',t:n.t||'Notice',s:n.msg,a:'noteOpen',id:n.id}));
 return L}
 function attnV(){const L=attn();if(!L.length)return'';return`<div class="attn" role="region" aria-label="Needs you">${L.map(x=>`<button class="att k-${x.k}" data-k="at:${x.k}:${x.id}" data-a="${x.a}" data-id="${x.id}"><i></i><span><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></button>`).join('')}</div>`}
@@ -203,30 +231,34 @@ const hi=()=>{const h=new Date().getHours();return(h>=5&&h<12?'Good morning':h>=
 const pl=(n,one,many)=>n+' '+(n==1?one:many||one+'s');
 function heroV(k,o){return`<section class="hero" data-k="hero:${k}" data-noexit aria-label="${esc(TITLE[k]||k)} summary"><div class="hero-l"><h1>${o.h}</h1>${o.sub?`<span class="hero-sub">${o.sub}</span>`:''}</div>${o.act?`<div class="hero-r">${o.act}</div>`:''}</section>`}
 const cta=(a,id,icon,t,sub,cls='pri',dis,short)=>short&&cls==''?'':`<button type="button" class="btn cta ${cls}" data-a="${a}"${id!=null?` data-id="${esc(id)}"`:''} data-k="cta:${a}:${esc(id??'')}"${dis?' disabled':''}${short?` aria-label="${t}"`:''}>${ic(icon)}<span class="cta-t"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${short?`<span class="cta-s" aria-hidden="true">${short}</span>`:''}</button>`;
-const VERB={call:['Attend','calls'],ready:['Serve','check'],bad:['Fix','x'],wait:['Open','info']};
-/* waiter home: the tables assigned to this waiter, nothing else. A calling table rings and goes first. */
-function floorV(){const u=me(),L=attn(),x=L[0],calling=new Set(L.map(c=>c.id)),
-mine=S.tables.filter(t=>S.asg[t.id]==u.id).sort((a,b)=>calling.has(b.id)-calling.has(a.id));
-/* the waiter's words: whether the guests need them, not what the bar or cashier is doing */
-const WST={wait:'Order sent',prep:'Order sent',ready:'Order sent',bad:'Order sent back',seat:'Taking order'};
-const tile=t=>{const[k0,st0,b]=tStatus(t),k=k0=='ready'||k0=='prep'?'wait':k0,st=WST[k0]||st0,d=b?.rounds.find(r=>r.st=='draft'),n=d?sum(d.items,i=>i.q):0;
-const meta=b?`${b.guests?b.guests+' guests · ':''}${dur(b.opened)}`:t.s;
-return`<button class="wt s-${k}" data-k="t:${t.id}" data-a="table" data-id="${t.id}" aria-label="${t.n}, ${esc(st)}${n?', '+n+' not sent':''}"><span class="wt-h"><b>${t.n}</b>${k=='call'?`<span class="wt-bell">${ic('calls')}</span>`:''}</span><span class="wt-s">${esc(st)}</span><span class="wt-m">${esc(meta)}${n?` · <b>${n} not sent</b>`:''}</span></button>`};
-return heroV('floor',{h:x?`${esc(x.t)} is calling`:'Your tables',sub:L.length>1?pl(L.length,'table')+' calling':pl(mine.length,'table')+' assigned to you',act:x?cta('table',x.id,'calls','Attend '+esc(x.t),esc(x.s)):''})
-+`<div class="wtables">${mine.map(tile).join('')||'<div class="empty">No tables are assigned to you yet. Ask the manager.</div>'}</div>`}
 function orderV(){
-const b=S.bill?billById(S.bill):null,u=me(),W=u.r=='waiter';
-const cats=[...new Set(S.menu.map(x=>x.c))],draft=b?.rounds.find(r=>r.st=='draft'),q=F('mq').trim(),nq=norm(q);
+const b=S.bill?billById(S.bill):null,u=me(),W=u.r=='waiter',home=S.v=='take',t=tableOf(S.tbl);
+const cats=[...new Set(S.menu.map(x=>x.c))],cat=cats.includes(S.cat)?S.cat:null,draft=b?.rounds.find(r=>r.st=='draft'),q=F('mq').trim(),nq=norm(q);
 const inDraft=id=>draft?.items.find(i=>i.m==id)?.q||0,catDraft=c=>sum(draft?.items.filter(i=>M_(i.m).c==c)||[],i=>i.q);
-const list=q?S.menu.filter(x=>nq.split(/\s+/).every(t=>norm(x.n+' '+x.c+' '+x.d).includes(t))).sort((a,c)=>c.ok-a.ok):S.menu.filter(x=>x.c==S.cat);
+const list=q?S.menu.filter(x=>nq.split(/\s+/).every(t=>norm(x.n+' '+x.c+' '+x.d).includes(t))).sort((a,c)=>c.ok-a.ok):cat?S.menu.filter(x=>x.c==cat):[];
 const tile=(x,i)=>`<button class="it ${x.ok?'':'out'}" data-k="m:${x.id}" data-a="add" data-id="${x.id}" ${x.ok?'':'aria-disabled="true"'} aria-label="${esc(x.n)}, ${x.ok?ETB(x.p):'sold out'}${inDraft(x.id)?', '+inDraft(x.id)+' in this round':''}">${pic(x,'it-pic')}<span class="it-b"><span><b>${q?hlt(x.n,q):esc(x.n)}</b>${x.tag?`<br><span class="tag">${x.tag}</span>`:''}</span><span class="p"><span class="num">${x.ok?ETB(x.p):'Sold out'}</span>${ic(x.stn=='bar'?'glass':'pot','ic stn')}</span></span>${inDraft(x.id)?`<span class="q" data-k="q:${x.id}" data-fx="pop" data-pulse>${inDraft(x.id)}</span>`:''}</button>`;
+/* dish lists come in pages: 6 on a phone (2 × 3), 8 on wider screens */
+const per=PHONE.matches?6:8,pages=Math.max(1,Math.ceil(list.length/per)),pg=Math.min(S.pg||0,pages-1),shown=list.slice(pg*per,pg*per+per);
+const pager=pages>1?`<nav class="pager" aria-label="Pages" data-k="pager"><button class="btn sm" data-a="pg" data-id="${pg-1}" ${pg?'':'disabled'} aria-label="Previous page">‹</button>${Array.from({length:pages},(_,i)=>`<button class="btn sm${i==pg?' pri':''}" data-a="pg" data-id="${i}"${i==pg?' aria-current="page"':''} aria-label="Page ${i+1}">${i+1}</button>`).join('')}<button class="btn sm" data-a="pg" data-id="${pg+1}" ${pg<pages-1?'':'disabled'} aria-label="Next page">›</button><span class="mute sm">${pg*per+1}–${pg*per+shown.length} of ${list.length}</span></nav>`:'';
+const card=c=>{const n=S.menu.filter(x=>x.c==c).length,d=catDraft(c);
+return`<button class="cc" data-k="cc:${esc(c)}" data-a="cat" data-id="${esc(c)}" aria-label="${esc(c)}, ${pl(n,'item')}${d?', '+d+' in this round':''}">${pic({n:CATPIC[c],c},'cc-pic')}<span class="cc-b"><b>${esc(c)}</b><small>${pl(n,'item')}</small></span>${d?`<span class="q" data-k="cd:${esc(c)}" data-fx="pop" data-pulse>${d}</span>`:''}</button>`};
+const browse=q?`<div class="items" data-k="items:q:${pg}" data-noexit data-nofx>${shown.map(tile).join('')||`<div class="empty">Nothing on the menu matches “${esc(q)}”. <button class="btn sm" data-a="clearMq">Clear search</button></div>`}</div>${pager}`
+:cat?`<div class="cath" data-k="cath:${esc(cat)}"><button class="btn" data-a="cats" aria-label="Back to all categories">←</button><h3 class="sp">${ic(CATIC[cat])}${esc(cat)}</h3><span class="mute sm">${pl(list.length,'item')}</span></div><div class="items" data-k="items:${esc(cat)}:${pg}" data-noexit data-fx="view">${shown.map(tile).join('')}</div>${pager}`
+:`<div class="cgrid" data-k="cgrid" data-noexit data-fx="view">${cats.map(card).join('')}</div>`;
 const can=!b||b.owner==u.id;
-const rnd=(r,i)=>{const st=rSt(r),dr=r.st=='draft';
-return`<div class="rnd ${dr?'draft':''}" data-k="r:${r.id}"><div class="ln"><b>${dr?(W?'Not sent yet':'New round'):(W?'Sent ':'Round ')+(i+1)}</b>${W&&dr?'':`<span data-k="rs:${r.id}:${st}" data-fx="pop">${bd(st)}</span>`}</div>${r.items.map(it=>`<div class="ln" ${dr?`data-k="l:${r.id}:${it.m}"`:''}><span class="li">${pic(M_(it.m),'th')}<span>${dr?'':it.q+'× '}${esc(M_(it.m).n)}</span></span>${dr?`<span class="qty"><button data-a="qty" data-id="${it.m}" data-d="-1" aria-label="One less ${esc(M_(it.m).n)}">−</button><b class="num" style="min-width:22px;text-align:center" data-pulse>${it.q}</b><button data-a="qty" data-id="${it.m}" data-d="1" aria-label="One more ${esc(M_(it.m).n)}">+</button></span>`:`<span class="num mute">${ETB(M_(it.m).p*it.q)}</span>`}</div>`).join('')}
-${r.st=='rejected'?`<p style="color:var(--red);margin:4px 0">${esc(r.why)}</p>${can?`<button class="btn" data-a="editRound" data-id="${r.id}">Edit and resend</button>`:''}`:''}
-${r.tix.length?`<div class="tix">${r.tix.map(k=>`<span class="badge ${k.st=='ready'?'b-ready':k.st=='served'?'b-n':'b-prep'}">${k.id} ${k.st}</span>${k.st=='ready'&&can&&!W?`<button class="btn sm ok" data-a="serve" data-id="${k.id}" data-k="sv:${k.id}" data-fx="pop">${ic('check')}Mark ${k.id} served</button>`:''}`).join('')}</div>`:''}
-${r.st=='pending'?`<span class="mute sm">Sent ${hm(r.at)}. The cashier checks every round before the bar or kitchen sees it.</span>`:''}
-${dr&&can?`<button class="btn pri" data-a="send">${W?'Send order':'Send to cashier'} · <span class="num" data-pulse>${ETB(itemsSum(r.items))}</span></button>`:''}</div>`};
+/* round cards are all the same height: three lines, then "+N more · See all" opens the whole round in a sheet */
+const RL=3,keyOf=r=>r.st=='draft'?'draft':rSt(r),rq=F('rq').trim();
+const rnd=(r,i)=>{const st=rSt(r),dr=r.st=='draft',tl=dr?(W?'Not sent yet':'New round'):(W?'Sent ':'Round ')+(i+1),more=r.items.length-RL,n=sum(r.items,x=>x.q);
+const x=can&&CANX.has(r.st)?`<button class="rx" data-a="cancelRound" data-id="${r.id}" aria-label="Cancel ${dr?'this order':'this round'}" title="${dr?'Clear this order':'Cancel this round'}">${ic('x')}</button>`:'';
+const foot=dr?(can?`<div class="rnd-f"><button class="btn" data-a="review">Review</button><button class="btn pri sp" data-a="send">${W?'Send':'Send to cashier'} · <span class="num" data-pulse>${ETB(itemsSum(r.items))}</span></button></div>`:'')
+:r.st=='rejected'?`<div class="rnd-f"><span class="rnd-why" title="${esc(r.why)}">${esc(r.why)}</span>${can?`<button class="btn sm" data-a="editRound" data-id="${r.id}">Edit and resend</button>`:''}</div>`
+:`<div class="rnd-f"><span class="rnd-tix">${r.st=='pending'?`<span class="mute sm">Sent ${hm(r.sent||r.at)}</span>`:r.tix.map(k=>`<span class="badge ${k.st=='ready'?'b-ready':k.st=='served'?'b-n':'b-prep'}">${k.id} ${k.st}</span>`).join('')}</span><b class="num">${ETB(itemsSum(r.items))}</b></div>`;
+return`<article class="rnd${dr?' draft':''}" data-k="r:${r.id}"><div class="ln rnd-h"><b>${tl}</b><span class="rh">${W&&dr?'':`<span data-k="rs:${r.id}:${st}" data-fx="pop">${bd(st)}</span>`}${x}</span></div>
+<button class="rnd-b" data-a="${dr?'review':'rndOpen'}" data-id="${r.id}" aria-label="See all ${pl(n,'item')} in ${tl}">${r.items.slice(0,RL).map(it=>{const m=M_(it.m);return`<span class="ln"><span class="li">${pic(m,'th')}<span class="nm">${it.q}× ${hlt(m.n,rq)}</span></span><span class="num mute">${ETB(m.p*it.q)}</span></span>`}).join('')}<span class="rnd-more">${more>0?`+${more} more · `:''}See all</span></button>${foot}</article>`};
+/* find a round by the dishes in it (forgiving: letters in order, or a typo or two) and filter by where it is */
+const RS=b?b.rounds.map((r,i)=>[r,i]):[],present=[...new Set(RS.map(([r])=>keyOf(r)))],rf=present.includes(S.rf)?S.rf:'all';
+const vis=RS.filter(([r])=>(rf=='all'||keyOf(r)==rf)&&(!rq||fuzzy(rq,r.items.map(x=>M_(x.m).n+' '+M_(x.m).c).join(' '))));
+const tools=RS.length>1?`<div class="rtools">${srch('rq','Search orders by dish','aria-label="Search orders by dish"')}${chips([['all','All',RS.length],...ORDST.filter(k=>present.includes(k)).map(k=>[k,STL[k],RS.filter(([r])=>keyOf(r)==k).length])],rf,'rf')}</div>`:'';
 const last=b&&[...b.rounds].reverse().find(r=>r.st=='approved');
 let foot='';
 if(b&&!W){const mo=money(b),wait=b.disc.some(d=>d.st=='wait'),ready=allServed(b)&&!wait;
@@ -234,12 +266,14 @@ foot=`${can&&last&&!b.rounds.some(r=>r.st=='pending')?`<button class="btn again"
 ${wait?'<span class="badge b-wait">Discount waiting for admin approval</span>':''}
 ${can?`<div class="row"><button class="btn" data-a="discount" ${mo.total?'':'disabled'}>Discount</button><button class="btn pri sp" data-a="pay" ${ready?'':'disabled'}>Take payment</button></div>${ready?'':`<span class="mute sm">${wait?'Payment unlocks once admin decides on the discount.':'Payment unlocks once every round is served.'}</span>`}`:''}</div>`}
 const dn=draft?sum(draft.items,i=>i.q):0;
-return`<div class="row" style="margin-bottom:14px"><button class="btn" data-a="back" aria-label="Back">←</button><div class="sp"><h2>${esc(b?label(b):tableOf(S.tbl).n)}</h2><span class="mute sm">${b?`${b.id} · opened ${hm(b.opened)} by ${esc(sname(b.owner))}`:'New bill opens with the first item'}</span></div></div>
-${seg([['menu','Menu'],W?['check','Order',dn?String(dn):'']:['check','Bill',b?ETB(money(b).due+(draft?itemsSum(draft.items):0)):'']],S.pane,'pane','panes')}
-<div class="order" data-p="${S.pane}"><nav class="cats" data-pill aria-label="Menu categories"><i class="pill" aria-hidden="true"></i>${cats.map(c=>`<button class="cat ${!q&&S.cat==c?'on':''}" data-a="cat" data-id="${esc(c)}">${ic(CATIC[c])}<span>${esc(c)}</span>${catDraft(c)?`<small data-k="cd:${esc(c)}" data-fx="pop" data-pulse>${catDraft(c)}</small>`:''}</button>`).join('')}</nav>
-<div class="mcol">${srch('mq','Search the menu','enterkeyhint="done" aria-label="Search the menu. Enter adds the top match"')}<div class="items" data-k="items:${q?'q':esc(S.cat)}" data-noexit data-fx="view" ${q?'data-nofx':''}>${list.map(tile).join('')||`<div class="empty">Nothing on the menu matches “${esc(q)}”. <button class="btn sm" data-a="clearMq">Clear search</button></div>`}</div></div>
-<aside class="check card" aria-label="${W?'Order':'Bill'}">${W?'<h3 class="ord-h">Order</h3>':''}${b?b.rounds.map(rnd).join(''):`<p class="mute">${W?'Tap dishes to add them to the order.':'Tap items to start this bill. Drinks go to the bar, food to the kitchen, after the cashier approves.'}</p>`}${foot}</aside></div>
-${draft&&can&&S.pane=='menu'?`<div class="obar" data-k="obar" data-fx="css"><span class="sp"><b><span data-pulse>${dn}</span> new item${dn>1?'s':''}</b><br><span class="sm" style="opacity:.75">${ETB(itemsSum(draft.items))} · not sent</span></span><button class="btn" data-a="pane" data-id="check">Review</button><button class="btn pri" data-a="send">Send</button></div>`:''}`}
+/* the waiter's screen has no header: calls arrive as toasts and in the notification center */
+const head=home?''
+:`<div class="row" style="margin-bottom:14px"><button class="btn" data-a="back" aria-label="Back">←</button><div class="sp"><h2>${esc(b?label(b):t.n)}</h2><span class="mute sm">${b?`${b.id} · opened ${hm(b.opened)} by ${esc(sname(b.owner))}`:'New bill opens with the first item'}</span></div></div>`;
+return`${head}
+<div class="order" data-p="${S.pane}"><div class="mcol">${srch('mq','Search to add a dish or drink','enterkeyhint="done" aria-label="Search the menu. Enter adds the top match"')}${browse}</div>
+<aside class="check card" aria-label="${W?'Order':'Bill'}">${b?`${tools}<div class="rnds" data-k="rnds:${rf}" data-noexit>${vis.map(([r,i])=>rnd(r,i)).join('')||`<div class="empty">No orders match${rq?` “${esc(rq)}”`:''}. <button class="btn sm" data-a="rqClear">Show all</button></div>`}</div>`:`<p class="mute">${W?'Tap dishes to add them to the order.':'Tap items to start this bill. Drinks go to the bar, food to the kitchen, after the cashier approves.'}</p>`}${foot}</aside></div>
+${draft&&can&&S.pane=='menu'?`<div class="obar" data-k="obar" data-fx="css"><button class="rx" data-a="cancelRound" data-id="${draft.id}" aria-label="Clear the items not sent yet" title="Clear">${ic('x')}</button><span class="sp"><b><span data-pulse>${dn}</span> new item${dn>1?'s':''}</b><br><span class="sm" style="opacity:.75">${ETB(itemsSum(draft.items))} · not sent</span></span><button class="btn" data-a="review">Review</button><button class="btn pri" data-a="send">Send</button></div>`:''}
+<nav class="pbar" aria-label="Menu or ${W?'order':'bill'}">${seg([['menu',ic('list')+'<span>Menu</span>'],W?['check',ic('ticket')+'<span>Order</span>',dn?String(dn):'']:['check',ic('ticket')+'<span>Bill</span>',b?ETB(money(b).due+(draft?itemsSum(draft.items):0)):'']],S.pane,'pane','panes')}</nav>`}
 function tabsV(){const u=me(),ts=S.bills.filter(b=>b.open&&b.tab),mt=ts.filter(b=>b.owner==u.id),rs=mt.flatMap(b=>b.rounds),e=S.err?.id=='tabname';
 const form=`<form class="newtab" data-f="newTab"><div class="fld"><input id="tabname" value="${esc(F('tabname'))}" placeholder="Guest name for a new tab" aria-label="Guest name for a new tab" autocomplete="off" enterkeyhint="go"${e?' aria-invalid="true" aria-describedby="e-tabname"':''}>${e?`<div class="ferr" id="e-tabname">${esc(S.err.msg)}</div>`:''}</div><button class="btn pri cta">${ic('plus')}<span class="cta-t"><b>Open tab</b><small>Then add the first round</small></span></button></form>`;
 return heroV('tabs',{sub:pl(ts.length,'tab')+' open across the venue',h:mt.length?`${pl(mt.length,'open tab')} on you`:'No open tabs on you',
@@ -307,6 +341,22 @@ act:(nx?cta('osheet',nx.k,'approve','Review next round',esc(`${label(nx.b)} · $
 const col=([c,t,,h])=>{let l=V[c],more=0;if(c=='paid'&&!nq&&l.length>6){more=l.length-6;l=l.slice(0,6)}
 return`<section class="kc kc-${c}" data-k="kc:${c}" data-noexit data-fx="view" aria-label="${t}"><header><h3>${t}<span class="kc-n num${c=='pend'&&V[c].length?' hot':''}" data-pulse>${V[c].length}</span></h3><span class="kc-h">${h}</span></header><div class="kc-b">${l.map(x=>ocard(x,q)).join('')||`<p class="kc-e">${nq||ow!='All'?'No matches here.':EMP[c]}</p>`}${more?`<button class="btn sm ghost kc-more" data-a="go" data-id="payments">${more} earlier · see Payments</button>`:''}</div></section>`};
 return hero+`<div class="fbar">${srch('oq','Table, waiter, dish or ticket')}${chips([['All','All',all.length],...ws.map(s=>[s.id,first(s.id),all.filter(x=>x.b.owner==s.id).length])],ow,'ow')}</div>${phone?`<div class="kseg">${seg(OCOL.map(([c,,s])=>[c,`${s}<small data-pulse>${V[c].length}</small>`]),cur,'ocol','','Order stages')}</div>`:''}<div class="kb" data-k="kb" data-noexit>${(phone?OCOL.filter(([c])=>c==cur):OCOL).map(col).join('')}</div>`}
+/* review sheet: fix the unsent items (quantity, remove one, clear all) and send, without leaving the menu */
+function reviewM(){const b=billById(S.bill),r=b?.rounds.find(x=>x.st=='draft'),W=me().r=='waiter',x=`<button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button>`;
+if(!r)return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Nothing to review</h2>${x}</div></div>`;
+const n=sum(r.items,i=>i.q);
+return`<div class="sheet narrow rv"><div class="sheet-h"><h2 class="sp">Review order<small>${esc(label(b))} · ${pl(n,'item')}</small></h2>${x}</div>
+<div class="sheet-b">${r.items.map(it=>{const m=M_(it.m);return`<div class="rv-l" data-k="rv:${it.m}">${pic(m,'rv-pic')}<span class="sp"><b>${esc(m.n)}</b><span class="mute sm num">${ETB(m.p)} each</span></span><span class="qty"><button data-a="qty" data-id="${it.m}" data-d="-1" aria-label="One less ${esc(m.n)}">−</button><b class="num" data-pulse>${it.q}</b><button data-a="qty" data-id="${it.m}" data-d="1" aria-label="One more ${esc(m.n)}">+</button></span><b class="num rv-p" data-pulse>${ETB(m.p*it.q)}</b><button class="rx" data-a="lineDel" data-id="${it.m}" aria-label="Remove ${esc(m.n)}">${ic('x')}</button></div>`}).join('')}</div>
+<div class="sheet-f"><button class="btn ghost" data-a="cancelRound" data-id="${r.id}">Clear all</button><span class="sp"></span><button class="btn" data-a="close">Add more</button><button class="btn pri" data-a="send">${W?'Send order':'Send to cashier'} · <span class="num" data-pulse>${ETB(itemsSum(r.items))}</span></button></div></div>`}
+function rndM(){const f=findRound(S.modal.id),x=`<button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button>`;if(!f)return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Order not found</h2>${x}</div></div>`;
+const[b,r]=f,i=b.rounds.indexOf(r),W=me().r=='waiter',can=b.owner==S.u,st=rSt(r),n=sum(r.items,y=>y.q);
+return`<div class="sheet narrow rv"><div class="sheet-h"><h2 class="sp">${W?'Sent ':'Round '}${i+1}<small>${esc(label(b))} · ${pl(n,'item')} · sent ${hm(r.sent||r.at)}${r.ap?' · approved '+hm(r.ap):''}</small></h2>${bd(st)}${x}</div>
+<div class="sheet-b">${r.items.map(it=>{const m=M_(it.m);return`<div class="rv-l">${pic(m,'rv-pic')}<span class="sp"><b>${it.q}× ${esc(m.n)}</b><span class="mute sm num">${ETB(m.p)} each · ${m.stn=='bar'?'Bar':'Kitchen'}</span></span><b class="num rv-p">${ETB(m.p*it.q)}</b></div>`}).join('')}
+<div class="ln rv-tot"><span>Total</span><b class="num">${ETB(itemsSum(r.items))}</b></div>
+${r.st=='rejected'?`<p class="rv-why">${ic('x')}${esc(r.why)}</p>`:''}
+${r.tix.length?`<div class="rv-tix">${r.tix.map(k=>`<div class="ln"><span>${ic(k.stn=='bar'?'glass':'pot','ic stn')} ${k.id} · ${k.items.map(y=>y.q+'× '+M_(y.m).n).join(', ')}</span>${k.st=='ready'&&can&&!W?`<button class="btn sm ok" data-a="serve" data-id="${k.id}">${ic('check')}Served</button>`:`<span class="badge ${k.st=='ready'?'b-ready':k.st=='served'?'b-n':'b-prep'}">${k.st}</span>`}</div>`).join('')}</div>`:''}
+${r.st=='pending'?'<p class="mute sm">The cashier checks every round before the bar or kitchen sees it.</p>':''}</div>
+<div class="sheet-f">${can&&CANX.has(r.st)?`<button class="btn ghost" data-a="cancelRound" data-id="${r.id}">Cancel round</button>`:''}<span class="sp"></span>${can&&r.st=='rejected'?`<button class="btn pri" data-a="editRound" data-id="${r.id}">Edit and resend</button>`:'<button class="btn" data-a="close">Close</button>'}</div></div>`}
 function ordM(){const f=findRound(S.modal.id),x=`<button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button>`;if(!f)return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Order not found</h2>${x}</div></div>`;
 const[b,fr]=f,mo=money(b),c=colOf(board(),fr.id),who=esc(first(b.owner)),BC={pend:'b-wait',prep:'b-prep',ready:'b-ready',pay:'b-pink',paid:'b-n'};
 const tl=k=>k.st=='preparing'?`Preparing · ${mins(k.at)} min`:k.st=='ready'?`Ready ${hm(k.readyAt||k.at)} · waiting for ${who}`:`Served ${hm(k.servedAt||k.readyAt||k.at)}`;
@@ -375,7 +425,7 @@ return`<p class="mute" style="margin-top:0">Discounts above ${ETB(S.limit)} need
 function menuV(){const cats=[...new Set(S.menu.map(x=>x.c))],f=S.mcat,q=norm(F('amq').trim()),l=S.menu.filter(x=>(f=='All'||(f=='Sold out'?!x.ok:x.c==f))&&(!q||norm(x.n+' '+x.c).includes(q))),out=S.menu.filter(x=>!x.ok).length;
 return`<div class="fbar">${srch('amq','Search items')}${chips([['All','All',S.menu.length],...cats.map(c=>[c,c,S.menu.filter(x=>x.c==c).length]),...(out?[['Sold out','Sold out',out]]:[])],f,'mcat')}</div><div class="card scroll"><table class="stack"><thead><tr><th>Item</th><th>Category</th><th>Station</th><th>Price (ETB)</th><th>Status</th></tr></thead><tbody>${l.map(x=>`<tr data-k="mi:${x.id}"><td><b>${hlt(x.n,q)}</b>${x.d?`<div class="mute sm">${esc(x.d)}</div>`:''}</td><td>${esc(x.c)}</td><td>${ic(x.stn=='bar'?'glass':'pot','ic stn')} ${x.stn=='bar'?'Bar':'Kitchen'}</td><td><input id="pr-${x.id}" value="${x.p/100}" inputmode="numeric" style="max-width:110px" data-a2="price" data-id="${x.id}" aria-label="Price of ${esc(x.n)} in ETB"></td><td><button class="btn sm ${x.ok?'':'pri'}" data-a="togItem" data-id="${x.id}">${x.ok?'Mark sold out':'Sold out · restock'}</button></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty" style="border:0">No items match.</div></td></tr>`}</tbody></table></div><p class="mute sm">New prices apply to rounds approved after the change. Press Enter or leave the field to save.</p>`}
 function staffV(){return`<div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr data-k="st:${s.id}"><td><b>${esc(s.n)}</b></td><td class="mute">${esc(s.e)}</td><td>${ROLE[s.r]}</td><td>${s.off?'<span class="badge b-n">Deactivated</span>':'<span class="badge b-ready">Active</span>'}</td><td class="r">${s.id==S.u?'':`<button class="btn sm" data-a="togStaff" data-id="${s.id}">${s.off?'Reactivate':'Deactivate'}</button> <button class="btn sm ghost" data-a="resetPw" data-id="${s.id}">Reset password</button>`}</td></tr>`).join('')}</tbody></table></div>`}
-const AUG={Money:['Payment','Manual payment','Discount','Comp','Discount approved','Folio posting','Folio payment'],Orders:['Round rejected','Sold out','Back on menu','Price change'],Rooms:['Check-in','Check-out','Out of order','Request confirmed','Request declined'],Staff:['Staff deactivated','Staff reactivated','Password reset']};
+const AUG={Money:['Payment','Manual payment','Discount','Comp','Discount approved','Folio posting','Folio payment'],Orders:['Round rejected','Round cancelled','Sold out','Back on menu','Price change'],Rooms:['Check-in','Check-out','Out of order','Request confirmed','Request declined'],Staff:['Staff deactivated','Staff reactivated','Password reset']};
 function auditV(){const f=S.auf,q=norm(F('auq').trim()),l=S.audit.filter(a=>(f=='All'||AUG[f]?.includes(a.a))&&(!q||norm(a.a+' '+a.d+' '+(a.r||'')+' '+sname(a.by)).includes(q)));
 return`<div class="fbar">${srch('auq','Search actions, staff, details')}${chips([['All','All',S.audit.length],...Object.keys(AUG).map(k=>[k,k,S.audit.filter(a=>AUG[k].includes(a.a)).length])],f,'auf')}</div><div class="card scroll"><table class="stack"><thead><tr><th>Time</th><th>Staff</th><th>Action</th><th>Detail</th><th>Reason</th></tr></thead><tbody>${l.map(a=>`<tr><td class="num">${hm(a.at)}</td><td>${esc(sname(a.by))}</td><td><b>${hlt(a.a,q)}</b></td><td>${hlt(a.d,q)}</td><td class="mute">${a.r?hlt(a.r,q):'—'}</td></tr>`).join('')||`<tr><td colspan="5"><div class="empty" style="border:0">No entries match.</div></td></tr>`}</tbody></table></div><p class="mute sm">Entries can't be edited or deleted.</p>`}
 /* ---------- modals ---------- */
@@ -426,29 +476,58 @@ const PH={waiter:'Tables, bills, menu…',bartender:'Tabs, tickets, menu…',cas
 /* role actions that are not a view: shown in the avatar menu and the search palette */
 /* a waiter only takes orders: no tabs, payment or discounts */
 const ROLEACT={bartender:[['plus','Open a tab','Start a tab for a guest at the counter','newTab']],cashier:[['dayclose','Close the day','Close every bill, count the drawer','dayClose']],frontdesk:[['plus','New lounge booking','Table, time and guests','newRes']]};
-const homeOf=()=>{const u=me();return S.v=='order'?(u.r=='bartender'||billById(S.bill)?.tab?'tabs':'floor'):S.v};
-const VIEWS={floor:floorV,order:orderV,tabs:tabsV,bar:()=>stationV('bar'),kitchen:()=>stationV('kitchen'),orders:ordersV,payments:paymentsV,rooms:roomsV,bookings:bookingsV,hk:hkV,dash:dashV,approvals:approvalsV,menu:menuV,staff:staffV,audit:auditV};
+const homeOf=()=>{const u=me();return S.v=='order'?(u.r=='bartender'||billById(S.bill)?.tab?'tabs':'take'):S.v};
+/* the waiter's one screen: the order for the table they are assigned to */
+function takeV(){const u=me(),t=Object.keys(S.asg).find(k=>S.asg[k]==u.id);if(!t)return'<div class="empty">No table is assigned to you yet. Ask the manager.</div>';
+S.tbl=t;const b=openBill(t);S.bill=b&&b.owner==u.id?b.id:null;return orderV()}
+const VIEWS={take:takeV,order:orderV,tabs:tabsV,bar:()=>stationV('bar'),kitchen:()=>stationV('kitchen'),orders:ordersV,payments:paymentsV,rooms:roomsV,bookings:bookingsV,hk:hkV,dash:dashV,approvals:approvalsV,menu:menuV,staff:staffV,audit:auditV};
 const vkey=()=>S.u+'|'+S.v+'|'+(S.v=='order'?S.bill||S.tbl:'');
 function html(){
 if(S.u=='guest')return guestV();
 if(!S.u)return signinV();
-const u=me();if(ALIAS[S.v])S.v=ALIAS[S.v];if(!VIEWS[S.v])S.v=NAV[u.r][0][0];
+const u=me();if(ALIAS[S.v])S.v=ALIAS[S.v];if(!VIEWS[S.v])S.v=NAV[u.r][0][0];if(u.r=='waiter')S.v='take';
 const c=counts(),cur=homeOf(),ini=u.n.split(' ').map(x=>x[0]).join(''),fs=!!FOCUS[u.r];
 const crumb=S.v=='order'?`<button data-a="back">${TITLE[cur]}</button><span class="sep" aria-hidden="true">›</span><h1>${esc(S.bill?label(billById(S.bill)):tableOf(S.tbl).n)}</h1>`:`<h1>${TITLE[S.v]}</h1>`;
-const find=`<button class="find" data-a="palOpen" aria-label="Search" aria-keyshortcuts="${MAC?'Meta':'Control'}+K /">${ic('search')}<span>${PH[u.r]}</span><kbd>${MAC?'⌘':'Ctrl'} K</kbd></button><button class="who" data-a="pop" aria-haspopup="menu" aria-expanded="${!!S.pop}"><span class="av">${ini}</span><span><b>${esc(u.n)}</b><span>${ROLE[u.r]}</span></span></button>`;
+const find=`${PALR[u.r]?`<button class="find" data-a="palOpen" aria-label="Search" aria-keyshortcuts="${MAC?'Meta':'Control'}+K /">${ic('search')}<span>${PH[u.r]}</span><kbd>${MAC?'⌘':'Ctrl'} K</kbd></button>`:''}${bellV()}<button class="who" data-a="pop" aria-haspopup="menu" aria-expanded="${!!S.pop}"><span class="av">${ini}</span><span><b>${esc(u.n)}</b><span>${ROLE[u.r]}</span></span></button>`;
 const view=`<main class="main" id="main"><div class="view" data-k="v:${esc(vkey())}" data-noexit data-fx="view">${VIEWS[S.v]()}</div></main>`;
-const over=`${S.pop?popV():''}${S.modal?`<div class="scrim" data-a="scrim" data-k="modal" data-fx="fade" role="dialog" aria-modal="true" aria-label="${({pay:'Take payment',disc:'Discount',stay:'Guest stay',ooo:'Report a problem',keys:'Keyboard shortcuts',ord:'Order details',close:'Close the day',res:'New lounge booking'})[S.modal.k]}">${MODALS[S.modal.k]()}</div>`:''}${S.pal?palV():''}`;
+const over=`${S.pop?popV():''}${S.ibx?inboxV():''}${S.modal?`<div class="scrim" data-a="scrim" data-k="modal" data-fx="fade" role="dialog" aria-modal="true" aria-label="${({review:'Review order',rnd:'Order details',pay:'Take payment',disc:'Discount',stay:'Guest stay',ooo:'Report a problem',keys:'Keyboard shortcuts',ord:'Order details',close:'Close the day',res:'New lounge booking'})[S.modal.k]}">${MODALS[S.modal.k]()}</div>`:''}${S.pal?palV():''}`;
 /* focus shell: wordmark, the view switch (a breadcrumb while on a bill), search, person; the view takes the rest of the screen */
 if(fs){const sw=S.v=='order'?`<nav class="crumb" aria-label="Breadcrumb">${crumb}</nav>`:NAV[u.r].length<2?'<span class="sp"></span>':S.v=='order'?`<nav class="crumb" aria-label="Breadcrumb">${crumb}</nav>`:`<nav class="vsw" aria-label="Views">${seg(NAV[u.r].map(([k,l],i)=>[k,`${ic(k)}<span>${l}</span>${c[k]?`<span class="vc" data-pulse aria-label="${c[k]} need attention">${c[k]}</span>`:''}`,null,`aria-keyshortcuts="${i+1}" title="${l} · press ${i+1}"`]),cur,'go','','Views')}</nav>`;
 return`<div class="app fs" data-k="app:fs" data-noexit data-fx="view"><header class="top"><span class="word">Flamingo</span>${sw}${find}</header>${view}</div>${over}`}
 return`<div class="app" data-k="app" data-noexit data-fx="view"><header class="top"><span class="word">Flamingo</span><nav class="crumb" aria-label="Breadcrumb">${crumb}</nav>${find}</header>
 <nav class="rail" data-pill aria-label="Main"><i class="pill" aria-hidden="true"></i>${NAV[u.r].map(([k,l],i)=>`<button class="nav ${cur==k?'on':''}" data-a="go" data-id="${k}" ${cur==k?'aria-current="page"':''} aria-keyshortcuts="${i+1}" title="${l} · press ${i+1}">${ic(k)}${l}${c[k]?`<span class="cnt" data-k="cnt:${k}" data-fx="pop" data-pulse>${c[k]}</span>`:''}</button>`).join('')}</nav>
 ${view}</div>${over}`}
-/* waiter notifications: a guest at one of your tables pressed Call a waiter */
-function callAlerts(){const u=me();if(!u||u.r!='waiter')return;const seen=callAlerts.s||(callAlerts.s=new Set(S.calls.map(c=>c.t+'@'+c.at)));
-for(const c of S.calls){const k=c.t+'@'+c.at;if(seen.has(k))continue;seen.add(k);if(S.asg[c.t]!=u.id)continue;
-const n=tableOf(c.t).n;toast(n+' is calling you',{k:'call',i:'calls',act:['Attend',()=>A.table(c.t)]});if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.([80,60,80])}}
+/* ---------- notification center ----------
+   Every new "needs you" item becomes an entry (kept as history) and a toast. A call always toasts; other items found at sign-in only go in the list.
+   An entry whose work is done stays, marked done. */
+const akey=x=>x.key||x.k+':'+x.id+(x.at?'@'+x.at:'');
+function syncInbox(){const u=me();if(!u)return;S.inbox=S.inbox||[];S.seen=S.seen||{};const fresh=!S.seen[u.id],seen=new Set(S.seen[u.id]||[]);
+for(const x of attn()){const k=akey(x);if(seen.has(k))continue;seen.add(k);
+S.inbox.unshift({n:S.seq.i=(S.seq.i||0)+1,to:u.id,key:k,kind:x.k,t:x.t,s:x.k=='call'?'Asked for a waiter':x.s,a:x.a,id:x.id,at:x.at||now(),read:false});
+if(x.k=='call'){toast(x.t+' is calling you',{k:'call',i:'calls',act:['Attend',()=>A.attend(x.id)]});if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.([80,60,80])}
+else if(!fresh)toast(x.t+': '+x.s,{k:x.k=='bad'?'bad':'info',act:['Open',()=>A[x.a](x.id)]})}
+S.seen[u.id]=[...seen]}
+const unread=()=>(S.inbox||[]).filter(e=>e.to==S.u&&!e.read).length;
+function bellV(){const n=unread();return`<button class="bell" data-a="ibx" aria-haspopup="dialog" aria-expanded="${!!S.ibx}" aria-label="Notifications${n?', '+n+' unread':''}">${ic('calls')}${n?`<span class="bell-n" data-k="bn" data-fx="pop" data-pulse>${n}</span>`:''}</button>`}
+const KIC={call:'calls',bad:'x',wait:'approve',ready:'check',ok:'check'};
+const KLAB={call:'Calls',bad:'Sent back',wait:'To approve',ready:'Ready',ok:'Approved'};
+/* entries that are only news (approved, ready, paid) never go stale; the rest are live while their work is open */
+function notify(to,kind,t,s,a,id){S.inbox=S.inbox||[];const n=S.seq.i=(S.seq.i||0)+1;S.inbox.unshift({n,to,key:'n:'+n,kind,t,s,a:a||null,id:id??null,at:now(),read:false,info:true})}
+const ago=t=>{const m=mins(t);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h ago'};
+const NF=[['all','All'],['unread','Unread'],['call','Calls'],['order','Orders']];
+function inboxV(){const all=S.inbox.filter(e=>e.to==S.u),live=new Set(attn().map(akey)),q=F('nq').trim(),nq=norm(q),f=S.nf||'all',un=all.filter(e=>!e.read).length;
+const on=e=>!e.info&&live.has(e.key);
+const L=all.filter(e=>(f=='all'||f=='unread'&&!e.read||f=='call'&&e.kind=='call'||f=='order'&&e.kind!='call')&&(!nq||nq.split(/\s+/).every(w=>norm(e.t+' '+e.s+' '+(KLAB[e.kind]||'')+' '+(e.kind=='call'?'calling attended':'')).includes(w))));
+const row=e=>{const lv=on(e),stale=!e.info&&!lv,sub=lv||e.info?e.s:e.kind=='call'?'Attended':'Done · '+e.s;
+return`<button class="ibx-i k-${e.kind}${e.read?'':' new'}${stale?' done':''}" data-k="ib:${e.n}" data-a="ibxGo" data-id="${e.n}"><span class="ibx-ic">${ic(stale?'check':KIC[e.kind]||'info')}</span><span class="sp"><b>${hlt(e.kind=='call'?e.t+' is calling':e.t,q)}</b><span class="ibx-s">${hlt(sub,q)}</span><span class="ibx-t">${ago(e.at)} · ${hm(e.at)}</span></span>${lv?`<span class="ibx-go">${e.kind=='call'?'Attend':'Open'}</span>`:''}${e.read?'':'<i class="ibx-dot" aria-label="Unread"></i>'}</button>`};
+const now_=L.filter(on),past=L.filter(e=>!on(e));
+const list=L.length?`${now_.length?`<h4 class="ibx-g">Needs you</h4>${now_.map(row).join('')}`:''}${past.length?`<h4 class="ibx-g">Earlier</h4>${past.map(row).join('')}`:''}`
+:`<div class="ibx-empty">${ic(q?'search':'calls')}<b>${q?`Nothing matches “${esc(q)}”`:f=='unread'?'No unread notifications':'Nothing here yet'}</b>${q?'<button class="btn sm" data-a="nqClear">Clear search</button>':''}</div>`;
+return`<div class="menu-pop ibx" role="dialog" aria-label="Notifications" data-k="ibx" data-fx="css"><div class="ibx-h"><h3>Notifications${un?` <small>${un} unread</small>`:''}</h3>${un?'<button class="btn sm ghost" data-a="ibxRead">Mark all read</button>':''}<button class="btn sm ghost ibx-x" data-a="ibx" aria-label="Close notifications">${ic('x')}</button></div>
+${srch('nq','Search notifications','aria-label="Search notifications"')}${chips(NF.map(([k,l])=>[k,l,k=='all'?all.length:k=='unread'?un:all.filter(e=>k=='call'?e.kind=='call':e.kind!='call').length]),f,'nf')}
+<div class="ibx-l" data-k="ibxl:${f}" data-noexit data-nofx>${list}</div></div>`}
 function render(){
+if(S.u&&S.u!='guest')syncInbox();
 const root=$('#root'),vk=vkey(),same=render.v==vk,prev=render.n?rects(root):null;
 const th=S.theme||'auto';if(th=='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
 const t=document.createElement('template');t.innerHTML=html();kids(root,t.content);
@@ -456,16 +535,16 @@ if(!same&&$('.main'))$('.main').scrollTop=0;
 stackLabels();pills();keepSeg();if(prev&&!render.still)fx(root,prev);render.still=0;render.n=(render.n||0)+1;render.v=vk;
 if(S.pal){const q=$('#pq');if(q&&document.activeElement!==q)q.focus();$('.pal-o.on')?.scrollIntoView({block:'nearest'})}
 const mo=$('#root .scrim');if(mo&&!render.mo)mo.querySelector('[data-a="close"]')?.focus({preventScroll:true});else if(!mo&&render.mo&&LAST?.isConnected&&!S.pal)LAST.focus({preventScroll:true});render.mo=!!mo;
-hlFlash();callAlerts()}
+hlFlash()}
 function popV(){const g={};S.staff.filter(s=>!s.off).forEach(s=>(g[s.r]=g[s.r]||[]).push(s));const th=S.theme||'auto';
 const ra=ROLEACT[me().r];
-return`<div class="menu-pop" role="menu" data-k="pop" data-fx="css">${ra?`<h3>${ROLE[me().r]}</h3>${ra.map(([i,t,s,a])=>`<button role="menuitem" data-a="${a}">${ic(i)}<span class="sp"><b>${t}</b><br><span class="mute sm">${s}</span></span></button>`).join('')}`:''}<h3>Appearance</h3><div style="padding:0 6px 6px">${seg([['auto','Auto'],['light',ic('sun')+' Light'],['dark',ic('moon')+' Dark']],th,'theme')}</div><h3>Switch person (demo)</h3>${Object.entries(g).map(([r,l])=>l.map(s=>`<button role="menuitem" data-a="signin" data-id="${s.id}" ${s.id==S.u?'aria-current="true"':''}><span class="av">${s.n.split(' ').map(x=>x[0]).join('')}</span><span class="sp"><b>${esc(s.n)}</b><br><span class="mute sm">${ROLE[r]}</span></span>${s.id==S.u?ic('check'):''}</button>`).join('')).join('')}<button role="menuitem" data-a="asGuest">${ic('lounge')}<span>Guest at Terrace 1 (QR)</span></button><h3>Session</h3><button role="menuitem" data-a="keys">${ic('key')}<span class="sp">Keyboard shortcuts</span><kbd>?</kbd></button><button role="menuitem" data-a="signout">${ic('out')}Sign out</button><button role="menuitem" data-a="reset">${ic('reset')}Reset demo data</button></div>`}
+return`<div class="menu-pop" role="menu" data-k="pop" data-fx="css">${ra?`<h3>${ROLE[me().r]}</h3>${ra.map(([i,t,s,a])=>`<button role="menuitem" data-a="${a}">${ic(i)}<span class="sp"><b>${t}</b><br><span class="mute sm">${s}</span></span></button>`).join('')}`:''}<h3>Appearance</h3><div style="padding:0 6px 6px">${seg([['auto','Auto'],['light',ic('sun')+' Light'],['dark',ic('moon')+' Dark']],th,'theme')}</div><h3>Switch person (demo)</h3>${Object.entries(g).map(([r,l])=>l.map(s=>`<button role="menuitem" data-a="signin" data-id="${s.id}" ${s.id==S.u?'aria-current="true"':''}><span class="av">${s.n.split(' ').map(x=>x[0]).join('')}</span><span class="sp"><b>${esc(s.n)}</b><br><span class="mute sm">${ROLE[r]}</span></span>${s.id==S.u?ic('check'):''}</button>`).join('')).join('')}<button role="menuitem" data-a="asGuest">${ic('lounge')}<span>Guest at ${tableOf(S.qr).n} (QR)</span></button><h3>Session</h3><button role="menuitem" data-a="keys">${ic('key')}<span class="sp">Keyboard shortcuts</span><kbd>?</kbd></button><button role="menuitem" data-a="signout">${ic('out')}Sign out</button><button role="menuitem" data-a="reset">${ic('reset')}Reset demo data</button></div>`}
 /* ---------- search palette (Ctrl/Cmd K or /): everything this role may open, plus actions ---------- */
 function palItems(){const u=me(),r=u.r,L=[],add=(g,i,t,s,a,id,kw='')=>L.push({g,i,t,s,a,id:String(id),kw});
-const ob=S.v=='order'?(S.bill?billById(S.bill):{owner:S.u}):null,inOrder=ob&&ob.owner==S.u,where=S.v=='order'?(S.bill?label(billById(S.bill)):tableOf(S.tbl).n):'';
+const onO=S.v=='order'||S.v=='take',ob=onO?(S.bill?billById(S.bill):{owner:S.u}):null,inOrder=ob&&ob.owner==S.u,where=onO?(S.bill?label(billById(S.bill)):tableOf(S.tbl).n):'';
 NAV[r].forEach(([k,l],i)=>add('Pages',k,TITLE[k],'Page · press '+(i+1),'go',k,l));
 if(r=='waiter'||r=='bartender'){
-S.bills.filter(b=>b.open&&b.owner==u.id&&(r!='waiter'||b.t)).forEach(b=>add(r=='waiter'?'Your tables':'Your bills and tabs',b.tab?'tabs':'floor',label(b),b.id+' · '+ETB(money(b).due)+' due · '+tStatusB(b),'openBill',b.id,b.id+' '+(b.t||'')));
+S.bills.filter(b=>b.open&&b.owner==u.id&&(r!='waiter'||b.t)).forEach(b=>add(r=='waiter'?'Your table':'Your bills and tabs',b.tab?'tabs':'floor',label(b),b.id+' · '+ETB(money(b).due)+' due · '+tStatusB(b),'openBill',b.id,b.id+' '+(b.t||'')));
 if(r=='waiter')S.tables.filter(t=>S.asg[t.id]==u.id).forEach(t=>{const[,st,b]=tStatus(t),as=S.asg[t.id];if(b&&b.owner==u.id)return;add('Tables','floor',t.n,t.id+' · '+st+(as&&as!=u.id?' · '+first(as)+"'s table":''),'table',t.id,t.id+' '+t.s)})}
 if(r=='bartender'||r=='kitchen'){const stn=r=='kitchen'?'kitchen':'bar';S.bills.filter(b=>b.open).forEach(b=>b.rounds.forEach(rd=>rd.tix.filter(k=>k.stn==stn&&k.st!='served').forEach(k=>add('Tickets','ticket',k.id+' · '+label(b),k.items.map(i=>i.q+'× '+M_(i.m).n).join(', '),'goTicket',k.id,k.st))))}
 S.menu.forEach(x=>{const icn=x.stn=='bar'?'glass':'pot';
@@ -485,7 +564,7 @@ const dark=document.documentElement.dataset.theme=='dark'||(!document.documentEl
 add('Actions',dark?'sun':'moon',dark?'Switch to light mode':'Switch to dark mode','Appearance','theme',dark?'light':'dark','theme night day');
 ROLEACT[r]?.forEach(([i,t,s,a])=>add('Actions',i,t,s,a,'',t));
 add('Actions','key','Keyboard shortcuts','Press ? anywhere','keys','','help');
-add('Actions','lounge','Open the guest view','What a guest sees after scanning the Terrace 1 QR code','asGuest','','qr public website');
+add('Actions','lounge','Open the guest view','What a guest sees after scanning the '+tableOf(S.qr).n+' QR code','asGuest','','qr public website');
 add('Actions','reset','Reset demo data','Start the shift again','reset','');
 S.staff.filter(s=>!s.off&&s.id!=S.u).forEach(s=>add('Switch person (demo)','user',s.n,ROLE[s.r],'signin',s.id,s.r+' '+ROLE[s.r]));
 return L}
@@ -498,35 +577,49 @@ for(const[x]of hit){if(!gs.has(x.g))gs.set(x.g,[]);const a=gs.get(x.g);if(a.leng
 function palV(){const res=palResults(),pi=Math.max(0,Math.min(S.pi,res.length-1)),q=F('pq');palV.res=res;let g='';
 const rows=res.map((x,j)=>{const h=x.g!=g?`<div class="pal-g" role="presentation">${esc(x.g)}</div>`:'';g=x.g;return h+`<button class="pal-o ${j==pi?'on':''}" role="option" aria-selected="${j==pi}" id="po-${j}" data-a="palRun" data-id="${j}"><span class="pi">${ic(x.i)}</span><span class="sp"><b>${hlt(x.t,q)}</b><br><span class="sub">${hlt(x.s,q)}</span></span><span class="go">${x.a=='add'?'Add':'Open'} ↵</span></button>`}).join('');
 return`<div class="pal-scrim" data-a="palScrim" data-k="pal" data-fx="fade"><div class="pal" role="dialog" aria-modal="true" aria-label="Search"><div class="pal-in">${ic('search')}<input id="pq" data-live autocomplete="off" spellcheck="false" placeholder="Search ${esc(PH[me().r].toLowerCase())}" value="${esc(q)}" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="po-${pi}"><button class="btn sm ghost" data-a="palClose">Close</button></div><div class="pal-r" id="pal-list" role="listbox">${rows||`<div class="empty" style="border:0">Nothing matches “${esc(q)}”.<br>Try a table like L2, a bill number, a guest, a room or a dish.</div>`}</div><div class="pal-f"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span><span class="sp"></span><span>Tip: press <kbd>/</kbd> from anywhere</span></div></div></div>`}
-function keysM(){const k=(a,b)=>`<span>${a}</span><span>${b}</span>`;return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Keyboard shortcuts</h2><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b"><div class="keys">${k(`<kbd>${MAC?'⌘':'Ctrl'}</kbd> <kbd>K</kbd> or <kbd>/</kbd>`,'Search tables, bills, guests, rooms, dishes and actions')+(NAV[me().r].length>1?k(`<kbd>1</kbd> to <kbd>${NAV[me().r].length}</kbd>`,FOCUS[me().r]?'Switch view: '+NAV[me().r].map(x=>x[1]).join(', '):'Jump to a page in the side bar'):'')+k('Start typing','On a bill: search the menu. <kbd>↵</kbd> adds the top match')+k('<kbd>Esc</kbd>','Close, clear the search, or go back from a bill')+k('<kbd>?</kbd>','This list')}</div></div></div>`}
-const MODALS={pay:payM,disc:discM,stay:stayM,ooo:oooM,keys:keysM,ord:ordM,close:closeM,res:resM};
+function keysM(){const k=(a,b)=>`<span>${a}</span><span>${b}</span>`;return`<div class="sheet narrow"><div class="sheet-h"><h2 class="sp">Keyboard shortcuts</h2><button class="btn ghost" data-a="close" aria-label="Close">${ic('x')}</button></div><div class="sheet-b"><div class="keys">${(PALR[me().r]?k(`<kbd>${MAC?'⌘':'Ctrl'}</kbd> <kbd>K</kbd> or <kbd>/</kbd>`,'Search tables, bills, guests, rooms, dishes and actions'):'')+(NAV[me().r].length>1?k(`<kbd>1</kbd> to <kbd>${NAV[me().r].length}</kbd>`,FOCUS[me().r]?'Switch view: '+NAV[me().r].map(x=>x[1]).join(', '):'Jump to a page in the side bar'):'')+k('Start typing','On a bill: search the menu. <kbd>↵</kbd> adds the top match')+k('<kbd>Esc</kbd>','Close, clear the search, or go back from a bill')+k('<kbd>?</kbd>','This list')}</div></div></div>`}
+const MODALS={review:reviewM,rnd:rndM,pay:payM,disc:discM,stay:stayM,ooo:oooM,keys:keysM,ord:ordM,close:closeM,res:resM};
 /* ---------- actions ---------- */
 const go=v=>{if(v=='dayclose')return A.dayClose();v=ALIAS[v]||v;S.v=v;S.bill=null;S.pop=false;S.pal=false;S.err=null;S.rj=null;render()};
 const findTix=id=>{for(const b of S.bills)for(const r of b.rounds)for(const k of r.tix)if(k.id==id)return[b,r,k]};
 const findRound=id=>{for(const b of S.bills)for(const r of b.rounds)if(r.id==id)return[b,r]};
 const A={
-nop(){},go,sec:id=>{S.sec=id;render()},cat:id=>{S.cat=id;delete S.f.mq;render()},pane:id=>{S.pane=id;render()},
-pop(){S.pop=!S.pop;render()},scrim(_,el,e){if(e.target===el){S.modal=null;render()}},close(){S.modal=null;S.pay=null;S.err=null;render()},
+nop(){},go,sec:id=>{S.sec=id;render()},cat:id=>{S.cat=id;S.pg=0;delete S.f.mq;render()},pg:id=>{S.pg=+id;render();$('.main')?.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'})},pane:id=>{S.pane=id;render()},
+pop(){S.pop=!S.pop;S.ibx=false;render()},ibx(){S.ibx=!S.ibx;S.pop=false;if(!S.ibx){delete S.f.nq;S.nf='all'}render()},
+ibxRead(){S.inbox.forEach(e=>{if(e.to==S.u)e.read=true});render()},
+ibxGo(n){const e=S.inbox.find(x=>x.n==+n);if(!e)return;e.read=true;const go=e.info?e.a=='openBill'&&billById(e.id)?.open:attn().some(x=>akey(x)==e.key);if(go){S.ibx=false;A[e.a](e.id)}else render()},
+nf(id){S.nf=id;render()},nqClear(){delete S.f.nq;render();$('#nq')?.focus()},
+cats(){S.cat=null;S.pg=0;delete S.f.mq;render()},scrim(_,el,e){if(e.target===el){S.modal=null;render()}},close(){S.modal=null;S.pay=null;S.err=null;render()},
 signin(id){S.u=id;S.v=NAV[me().r][0][0];S.bill=null;S.pop=false;S.pal=false;S.modal=null;S.err=null;S.rj=null;S.f={};render();toast('Signed in as '+me().n,{k:'info'})},
-signout(){S.u=null;S.pop=false;render()},asGuest(){S.u='guest';S.pop=false;render();document.querySelector('.guest').scrollTop=0},leaveGuest(){S.u='W1';S.v='floor';render()},
+signout(){S.u=null;S.pop=false;render()},asGuest(){S.u='guest';S.pop=false;render();document.querySelector('.guest').scrollTop=0},leaveGuest(){S.u='W1';S.v='take';render()},
 reset(){seed();render();toast('Demo data reset')},
 dismiss(id){S.notes=S.notes.filter(n=>n.id!=id);render()},
-table(id){const t=tableOf(id),as=S.asg[id];if(me().r=='waiter'&&as!=S.u)return err(t.n+' is not one of your tables');if(as&&as!=S.u)return err(t.n+' belongs to '+sname(as));S.calls=S.calls.filter(c=>c.t!=id);const b=openBill(id);S.bill=b?b.id:null;S.tbl=id;S.v='order';S.pane='menu';render()},
-openBill(id){const b=billById(id);if(!b||!b.open)return err('That bill is closed');if(b.owner!=S.u)return err(label(b)+' belongs to '+sname(b.owner));S.bill=id;S.tbl=b.t;S.v='order';S.pane=b.rounds.some(r=>r.st!='draft')?'check':'menu';render()},
-attend(t){A.table(t)},
+table(id){const t=tableOf(id),as=S.asg[id];if(me().r=='waiter'&&as!=S.u)return err(t.n+' is not one of your tables');if(me().r=='waiter')return A.attend(id);if(as&&as!=S.u)return err(t.n+' belongs to '+sname(as));S.calls=S.calls.filter(c=>c.t!=id);const b=openBill(id);S.bill=b?b.id:null;S.tbl=id;S.v='order';S.pane='menu';render()},
+openBill(id){const b=billById(id);if(!b||!b.open)return err('That bill is closed');if(b.owner!=S.u)return err(label(b)+' belongs to '+sname(b.owner));S.bill=id;S.tbl=b.t;S.v=me().r=='waiter'?'take':'order';S.pane=b.rounds.some(r=>r.st!='draft')?'check':'menu';render()},
+/* answering a guest call: the call clears and the waiter is on their table's order */
+attend(t){const had=S.calls.some(c=>c.t==t);S.calls=S.calls.filter(c=>c.t!=t);(S.inbox||[]).forEach(e=>{if(e.to==S.u&&e.kind=='call'&&e.id==t)e.read=true});
+if(me().r=='waiter'){S.v='take';S.ibx=false;S.pop=false;S.pal=false}render();if(had)toast('On your way to '+tableOf(t).n,{k:'info',i:'calls'})},
 add(id){const it=M_(+id);if(!it.ok)return err(it.n+' is sold out');let b=S.bill?billById(S.bill):null;
 if(!b){b={id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:0,t:S.tbl,owner:S.u,opened:now(),rounds:[]};S.bills.push(b);S.bill=b.id}
 if(b.owner!=S.u)return err('Only '+sname(b.owner)+' can add to this bill');
 let r=b.rounds.find(x=>x.st=='draft');if(!r){r={id:'r'+(++S.seq.r),items:[],st:'draft',tix:[]};b.rounds.push(r)}
 const i=r.items.find(x=>x.m==it.id);i?i.q++:r.items.push({m:it.id,q:1});render()},
-qty(id,el){const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft'),i=r.items.find(x=>x.m==+id);i.q+=+el.dataset.d;if(i.q<1)r.items=r.items.filter(x=>x!==i);if(!r.items.length)b.rounds=b.rounds.filter(x=>x!==r);render()},
-send(){snap();const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft');r.st='pending';r.at=r.sent=now();S.pane='check';render();toast(me().r=='waiter'?'Order sent':'Sent to the cashier for approval',{undo:true})},
-editRound(id){const[,r]=findRound(id);r.st='draft';r.why=null;S.pane='menu';render()},
+qty(id,el){const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft'),i=r.items.find(x=>x.m==+id);i.q+=+el.dataset.d;if(i.q<1)r.items=r.items.filter(x=>x!==i);if(!r.items.length){b.rounds=b.rounds.filter(x=>x!==r);if(S.modal?.k=='review')S.modal=null}render()},
+lineDel(id){const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft'),it=r.items.find(x=>x.m==+id);if(!it)return;snap();r.items=r.items.filter(x=>x!==it);if(!r.items.length){b.rounds=b.rounds.filter(x=>x!==r);S.modal=null}render();toast(M_(+id).n+' removed',{undo:true})},
+review(){S.modal={k:'review'};render()},rndOpen(id){S.modal={k:'rnd',id};render()},rf(id){S.rf=id;render()},rqClear(){delete S.f.rq;S.rf='all';render()},
+send(){snap();const b=billById(S.bill),r=b.rounds.find(x=>x.st=='draft');r.st='pending';r.at=r.sent=now();if(S.modal?.k=='review')S.modal=null;else S.pane='check';render();toast(me().r=='waiter'?'Order sent':'Sent to the cashier for approval',{undo:true})},
+cancelRound(id){const f=findRound(id);if(!f)return;const[b,r]=f;if(!CANX.has(r.st))return err('The bar or kitchen already has this round');if(b.owner!=S.u)return err('Only '+sname(b.owner)+' can cancel this');
+snap();const dr=r.st=='draft';b.rounds=b.rounds.filter(x=>x!==r);if(!dr)audit('Round cancelled',label(b));
+/* a table bill with nothing left on it goes away; the next item opens a new one */
+if(b.t&&!b.rounds.length&&!b.disc.length&&!S.payments.some(p=>p.bill==b.id)){S.bills=S.bills.filter(x=>x!==b);if(S.bill==b.id)S.bill=null}
+if(S.rj==id)S.rj=null;if(dr&&S.modal?.k=='review'||S.modal?.k=='rnd')S.modal=null;render();toast(dr?'Order cleared':'Round cancelled · '+label(b),{undo:true})},
+editRound(id){const[,r]=findRound(id);r.st='draft';r.why=null;S.pane='menu';if(S.modal?.k=='rnd')S.modal=null;render()},
 serve(id){snap();const k=findTix(id)[2];k.st='served';k.servedAt=now();render();toast(id+' served',{undo:true})},
 approve(id){const[b,r]=findRound(id);if(r.st!='pending')return err('This round was already handled');snap();S.rj=null;r.st='approved';r.at=r.ap=now();
 ['bar','kitchen'].forEach(stn=>{const its=r.items.filter(i=>M_(i.m).stn==stn);if(its.length)r.tix.push({id:(stn=='bar'?'B-':'K-')+(stn=='bar'?++S.seq.B:++S.seq.K),stn,st:'preparing',at:now(),items:its.map(i=>({...i}))})});
+notify(b.owner,'ok',label(b),'Round '+(b.rounds.indexOf(r)+1)+' approved · '+r.tix.map(k=>k.id).join(' and ')+' to '+r.tix.map(k=>k.stn).join(' and '),'openBill',b.id);
 render();toast(r.tix.map(k=>k.id).join(' and ')+' sent to '+r.tix.map(k=>k.stn).join(' and '),{undo:true})},
-ready(id){snap();const[b,,k]=findTix(id);k.st='ready';k.readyAt=now();render();toast(k.id+' ready · '+first(b.owner)+' notified',{undo:true})},
+ready(id){snap();const[b,,k]=findTix(id);k.st='ready';k.readyAt=now();notify(b.owner,'ready',label(b),k.id+' ready · '+k.items.map(i=>i.q+'× '+M_(i.m).n).join(', '),'openBill',b.id);render();toast(k.id+' ready · '+first(b.owner)+' notified',{undo:true})},
 barServe(id){snap();const k=findTix(id)[2];k.st='served';k.servedAt=now();render();toast(id+' served at the counter',{undo:true})},
 togItem(id){snap();const x=M_(+id);x.ok=!x.ok;audit(x.ok?'Back on menu':'Sold out',x.n+(x.ok?' available again':' marked sold out'));render();toast(x.n+(x.ok?' is back on the menu':' marked sold out everywhere'),{undo:true})},
 discount(){S.modal={k:'disc'};S.f.dk='pct';render()},dk(id){S.f.dk=id;render()},
@@ -586,7 +679,7 @@ palOpen(){S.pal=true;S.pop=false;S.pi=0;delete S.f.pq;render()},palClose(){S.pal
 palRun(j){const x=palV.res?.[+j];if(!x)return;S.recent=[{a:x.a,id:x.id},...S.recent.filter(y=>!(y.a==x.a&&y.id==x.id))].slice(0,4);S.pal=false;delete S.f.pq;
 if(x.a=='add'){render();return A.add(x.id)}A[x.a](x.id)},
 theme(id){S.theme=id;render()},keys(){S.pop=false;S.pal=false;S.modal={k:'keys'};render()},
-clearMq(){delete S.f.mq;render();$('#mq')?.focus()},
+clearMq(){delete S.f.mq;S.pg=0;render();$('#mq')?.focus()},
 again(id){const[b,last]=findRound(id),out=[];let r=b.rounds.find(x=>x.st=='draft');if(!r){r={id:'r'+(++S.seq.r),items:[],st:'draft',tix:[]};b.rounds.push(r)}
 last.items.forEach(i=>{if(!M_(i.m).ok)return out.push(M_(i.m).n);const e=r.items.find(x=>x.m==i.m);e?e.q+=i.q:r.items.push({...i})});if(!r.items.length)b.rounds=b.rounds.filter(x=>x!==r);
 render();toast(out.length?'Added the same again, except '+out.join(', ')+' (sold out)':'Same again added. Check it, then send.',{k:out.length?'bad':'ok'})},
@@ -612,15 +705,16 @@ const barG=sum(mo.units.filter(u=>M_(u.m).stn=='bar'),u=>u.net);
 S.payments.unshift({id:rid('P'),bill:b.id,part:i,label:label(b),amt,tip,m,ref,by:S.u,at:now(),bar:Math.round(amt*barG/(sum(mo.units,u=>u.net)||1)),sec:b.tab?'Bar':tableOf(b.t).s,manual});
 audit(manual?'Manual payment':'Payment',label(b)+': '+ETB(amt)+' by '+m+(ref?' ('+ref+')':''),why);
 S.pay.wait=false;S.pay.manual=false;S.err=null;['ptip','tipp','ptender','pref','preason','psur'].forEach(x=>delete S.f[x]);
-const after=money(b);if(after.partPaid.every(Boolean)){b.open=false;b.closed=now();const r=S.res.find(x=>x.id==b.res);if(r)r.st='completed';S.modal=null;S.pay=null;S.bill=null;S.v=b.tab?'tabs':'floor';toast(label(b)+' paid and closed');}
+const after=money(b);if(after.partPaid.every(Boolean)){b.open=false;b.closed=now();const r=S.res.find(x=>x.id==b.res);if(r)r.st='completed';S.modal=null;S.pay=null;S.bill=null;S.v=b.tab?'tabs':NAV[me().r][0][0];toast(label(b)+' paid and closed');}
 else{S.pay.part=after.partPaid.findIndex(x=>!x);toast('Part '+(i+1)+' paid')}
 render()}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
-if(!el){if(S.pop&&!e.target.closest('.menu-pop')){S.pop=false;render()}return}
+if(!el){if((S.pop||S.ibx)&&!e.target.closest('.menu-pop')){S.pop=false;S.ibx=false;render()}return}
 if(S.pop&&!el.closest('.menu-pop')&&el.dataset.a!='pop')S.pop=false;
+if(S.ibx&&!el.closest('.menu-pop')&&el.dataset.a!='ibx')S.ibx=false;
 if(el.disabled||el.getAttribute('aria-disabled')=='true'&&!['table','add'].includes(el.dataset.a))return;
-const f=A[el.dataset.a];if(!f)return;if(el.tagName=='BUTTON'&&el.closest('form')&&el.type!='button')return;LAST=el;f(el.dataset.id,el,e);if(!S.pop&&$('#root .menu-pop'))render()});
-document.addEventListener('input',e=>{const el=e.target;if(!el.id)return;S.f[el.id]=el.value;if(el.id=='ptip')delete S.f.tipp;if(el.id=='pq')S.pi=0;if(el.id=='oq')render.still=1;let rr=el.dataset.live!==undefined;if(S.err?.id==el.id){S.err=null;rr=true}if(rr)render()});
+const f=A[el.dataset.a];if(!f)return;if(el.tagName=='BUTTON'&&el.closest('form')&&el.type!='button')return;LAST=el;f(el.dataset.id,el,e);if(!S.pop&&!S.ibx&&$('#root .menu-pop'))render()});
+document.addEventListener('input',e=>{const el=e.target;if(!el.id)return;S.f[el.id]=el.value;if(el.id=='ptip')delete S.f.tipp;if(el.id=='pq')S.pi=0;if(el.id=='mq')S.pg=0;if(el.id=='oq')render.still=1;let rr=el.dataset.live!==undefined;if(S.err?.id==el.id){S.err=null;rr=true}if(rr)render()});
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.a2=='price'){const x=M_(+el.dataset.id),v=Math.round(parseFloat(el.value)*100);if(v>0&&v!=x.p){audit('Price change',x.n+' '+ETB(x.p)+' to '+ETB(v));x.p=v;toast('Price updated for new rounds')}return}if(el.tagName=='SELECT'&&el.id){S.f[el.id]=el.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
 if(f=='newTab'){const n=F('tabname').trim();if(!n)return err('Enter a guest name','tabname');const b={id:'F-'+(++S.seq.b),open:true,disc:[],split:{mode:'whole',n:2,as:{}},guests:0,tab:n,owner:S.u,opened:now(),rounds:[]};S.bills.push(b);delete S.f.tabname;S.bill=b.id;S.v='order';S.pane='menu';render()}
@@ -631,25 +725,27 @@ const k=F('gk','room');if(k=='room'){const a=parseInt(F('gfrom','7'))||7,nn=pars
 ['gn','gp'].forEach(x=>delete S.f[x]);render();toast('Request received. We will call you to confirm.')}});
 document.addEventListener('keydown',e=>{
 const t=e.target,typing=!!t.matches?.('input,select,textarea'),k=e.key,staff=S.u&&S.u!='guest';
-if((e.metaKey||e.ctrlKey)&&k.toLowerCase()=='k'&&staff){e.preventDefault();S.pal?A.palClose():A.palOpen();return}
+if((e.metaKey||e.ctrlKey)&&k.toLowerCase()=='k'&&staff&&PALR[me().r]){e.preventDefault();S.pal?A.palClose():A.palOpen();return}
 if(S.pal){const n=palV.res?.length||0;
 if(k=='ArrowDown'||k=='ArrowUp'){e.preventDefault();if(n){S.pi=(Math.min(S.pi,n-1)+(k=='ArrowDown'?1:-1)+n)%n;render()}return}
 if(k=='Enter'){e.preventDefault();if(n)A.palRun(Math.min(S.pi,n-1));return}
 if(k=='Escape'||k=='Tab'){e.preventDefault();if(k=='Escape')A.palClose();return}
 return}
-if(k=='Escape'){if(S.modal||S.pop){S.modal=null;S.pop=false;S.pay=null;S.err=null;render();return}
+if(k=='Escape'){if(t.id=='nq'&&t.value){delete S.f.nq;render();return}if(S.modal||S.pop||S.ibx){S.modal=null;S.pop=false;S.ibx=false;S.pay=null;S.err=null;render();return}
+if(t.id=='nq'&&t.value){delete S.f.nq;render();return}
+if(t.id=='rq'&&t.value){delete S.f.rq;render();return}
 if(t.id=='mq'&&t.value){delete S.f.mq;render();return}
 if(t.id=='oq'&&t.value){delete S.f.oq;render.still=1;render();return}
 if(S.rj){A.rjCancel();return}
 if(typing){t.blur();return}
-if(S.v=='order')A.back();return}
+if(S.v=='order')A.back();else if(S.v=='take'&&S.cat)A.cats();return}
 if(t.id=='mq'&&k=='Enter'){e.preventDefault();const raw=t.value.trim(),q=norm(raw);if(!q)return;const x=S.menu.find(x=>x.ok&&q.split(/\s+/).every(w=>norm(x.n+' '+x.c+' '+x.d).includes(w)));if(!x)return err('Nothing available matches “'+raw+'”');S.f.mq='';A.add(x.id);toast('Added '+x.n+'. Keep typing to add more.',{k:'info'});return}
 if(t.id?.startsWith('rn-')&&k=='Enter'){e.preventDefault();A.rejectWhy(t.id.slice(3)+'|');return}
 if(k=='Tab'&&S.modal){const f=[...document.querySelectorAll('#root .scrim :is(button,input,select,textarea):not(:disabled)')].filter(x=>x.offsetParent);if(f.length&&(e.shiftKey?t===f[0]:t===f[f.length-1])){e.preventDefault();(e.shiftKey?f[f.length-1]:f[0]).focus()}return}
 if(typing||e.metaKey||e.ctrlKey||e.altKey||!staff||S.modal)return;
-if(k=='/'){e.preventDefault();A.palOpen();return}
+if(k=='/'&&PALR[me().r]){e.preventDefault();A.palOpen();return}
 if(k=='?'){e.preventDefault();A.keys();return}
-if(S.v=='order'&&k.length==1&&/\S/.test(k)){const m=$('#mq');if(m&&m.offsetParent)m.focus();return}
+if((S.v=='order'||S.v=='take')&&k.length==1&&/\S/.test(k)){const m=$('#mq');if(m&&m.offsetParent)m.focus();return}
 if(/^[1-9]$/.test(k)){const nv=NAV[me().r][+k-1];if(nv)go(nv[0]);return}
 if(S.v=='floor'&&me().r!='waiter'&&(k=='ArrowRight'||k=='ArrowLeft')){const i=SECS.indexOf(S.sec);S.sec=SECS[(i+(k=='ArrowRight'?1:SECS.length-1))%SECS.length];render()}});
 document.addEventListener('scroll',e=>{const g=e.target;if(!g.classList?.contains('guest'))return;const bar=g.querySelector('.gchips');if(!bar||F('gq'))return;const top=bar.getBoundingClientRect().bottom+16;let cur=null;
