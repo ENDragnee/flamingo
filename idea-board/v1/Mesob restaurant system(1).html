@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesob restaurant system</title>
+<meta name="claude:search" content="A working demo of a restaurant management system called Mesob, with role-based access for admin, waiter, cashier and kitchen staff plus a public menu that guests open without signing in. Staff sign in with demo accounts to take orders by table, validate tickets, cook and mark food ready, take payment, and manage tables, staff, menu items and reports. Styled with a deep berbere-red sidebar, saffron highlights and woven-basket ring motifs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident working tool for a busy Ethiopian restaurant; calm surfaces, warm decisive colour.
+   IDEA: the mesob, the woven basket table the food is served on; its coloured rings mark the brand.
+   PICTURE: large woven-ring illustrations on the sign-in and guest menu; the working screens themselves elsewhere.
+   COLOUR and TYPE: berbere red field, saffron accent, teal for "ready"; Familjen Grotesk heads, Onest body.
+   LAYOUT: red sidebar + light workspace on desktop, bottom tab bar on phones; split sign-in; single-column guest menu. */
+:root{color-scheme:light;--bg:light-dark(#f3f2ef,#141110);--sf:light-dark(#fff,#1e1a18);--sf2:light-dark(#f8f7f5,#25201d);--ink:light-dark(#1f1a17,#f0eae4);--mute:light-dark(#6d655e,#a99e95);--line:light-dark(#e3ded8,#352f2b);
+--red:#4a120d;--act:#1e7b4c;--actH:#16603b;--saf:#f0b429;
+--gb:light-dark(#e1f2ea,#16302a);--gt:light-dark(#12664a,#7fd6b0);--ab:light-dark(#fdf0d6,#3a2c10);--at:light-dark(#8a5300,#f3c46a);--bb:light-dark(#e3edf9,#162638);--bt:light-dark(#1d5ba0,#8fbcf0);--rb:light-dark(#fbe6e3,#3c1a16);--rt:light-dark(#a82a22,#f19385);--nb:light-dark(#eeece9,#2b2623);--nt:light-dark(#6d655e,#b3a99f)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Familjen Grotesk',sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* controls and shared pieces */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--line);background:var(--sf);border-radius:10px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--act);border-color:var(--act);color:#fff}.pri:hover{background:var(--actH);border-color:var(--actH)}
+.ghost{background:transparent;border-color:transparent}.ghost:hover{background:var(--sf2);border-color:var(--line)}
+.wide{width:100%}.btn svg{width:20px;height:20px;flex:none}
+input,select{min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sf);width:100%;font-size:16px}
+input:focus,select:focus{border-color:var(--act);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--act) 25%,transparent)}
+label{display:block;font-weight:500;margin-bottom:14px}label input{margin-top:6px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;width:fit-content}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.g{background:var(--gb);color:var(--gt)}.a{background:var(--ab);color:var(--at)}.b{background:var(--bb);color:var(--bt)}.r{background:var(--rb);color:var(--rt)}.n{background:var(--nb);color:var(--nt)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ln:last-of-type{border-bottom:0}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{grid-column:1/-1;text-align:center;padding:40px 20px;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+.empty svg{width:40px;height:40px;display:block;margin:0 auto 8px;opacity:.7}
+.tbl{overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--mute);font-size:13px;background:var(--sf2)}
+tr:last-child td{border-bottom:0}td b{white-space:nowrap}.rt{text-align:right}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--act);padding:11px 18px;border-radius:12px;z-index:50;font-weight:500;box-shadow:0 10px 30px -8px rgba(0,0,0,.18);animation:up .25s ease-out;max-width:calc(100vw - 32px)}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px 'Familjen Grotesk',sans-serif}
+.brand svg{width:30px;height:30px;flex:none}
+.sec{font-size:17px;margin:26px 0 12px;display:flex;align-items:center;gap:8px}.sec:first-child{margin-top:0}
+.sec .c{font:600 13px Onest;background:var(--nb);color:var(--nt);border-radius:999px;padding:1px 9px}
+</style>
+
+<style>
+/* sign in */
+.login{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100%}
+.lh{background:#e6f2ea;color:var(--ink);padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden;isolation:isolate}
+.lh .art{position:absolute;right:-16%;top:-14%;width:min(62%,460px);z-index:-1}
+.lh h1{font-size:clamp(34px,4.4vw,50px);max-width:13ch;margin-top:auto}
+.lh p{max-width:44ch;color:var(--mute);margin:0;font-size:16.5px}
+.lh .btn{background:var(--act);border-color:var(--act);color:#fff;width:fit-content;min-height:46px;font-weight:600}
+.lb{padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:center;background:var(--sf)}
+.lb>*{max-width:440px;width:100%;margin-inline:auto}
+.lb h2{font-size:30px;margin-bottom:6px}
+.err{color:var(--rt);min-height:22px;margin:0 0 10px;font-size:14px}
+.demos{display:grid;gap:8px;margin-top:6px}
+.demo{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sf);cursor:pointer;width:100%}
+.demo:hover{border-color:var(--act);background:var(--sf2)}
+.demo .av{width:38px;height:38px}.demo div{flex:1}.demo small{display:block;color:var(--mute);font-size:13px}
+.demo .go{font-weight:600;color:var(--act);font-size:14px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin-top:26px;font-weight:600}
+.dh span{font-weight:400;font-size:13.5px;color:var(--mute)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 13px Onest,sans-serif;flex:none}
+.ro-admin{background:#e1f2ea;color:#12664a}.ro-waiter{background:#e3edf9;color:#1d5ba0}.ro-cashier{background:#ede7f8;color:#5a3d9a}.ro-kitchen{background:#fdebd8;color:#9a5311}
+@media(max-width:820px){.login{grid-template-columns:1fr}.lh{min-height:340px}.lh .art{width:260px;right:-90px;top:-90px;opacity:.5}}
+</style>
+
+<style>
+/* public menu */
+.pub{min-height:100%}
+.ph{background:#e6f2ea;color:var(--ink);padding:20px max(5vw,16px) 92px;position:relative;overflow:hidden;isolation:isolate}
+.ph .art{position:absolute;right:-60px;top:-70px;width:300px;z-index:-1;opacity:.95}
+.ph .pt{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto}
+.ph .btn{background:#fff}.ph .btn:hover{border-color:var(--act)}
+.ph h1{font-size:clamp(34px,6vw,48px);max-width:760px;margin:42px auto 6px}
+.ph p{max-width:760px;margin:0 auto;color:var(--mute)}
+.pb{max-width:760px;margin:-60px auto 0;padding:0 16px 48px;position:relative}
+.callc{display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 18px 40px -20px rgba(40,10,5,.45)}
+.callc b{flex:1 1 200px;font-size:16px}.callc select{width:140px}
+.pcat{font-size:22px;margin:32px 0 10px;display:flex;align-items:center;gap:12px}
+.pcat::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--saf) 0 10px,var(--act) 10px 20px,transparent 20px 26px);opacity:.6}
+.pi{display:flex;align-items:baseline;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16.5px}
+.pi:last-child{border-bottom:0}.pi .dots{flex:1;border-bottom:2px dotted var(--line);transform:translateY(-4px)}
+.pi.out span:first-child{text-decoration:line-through;color:var(--mute)}.pi b{white-space:nowrap}
+</style>
+
+<style>
+/* app shell */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+.side{background:#fff;color:var(--ink);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side .brand{color:var(--ink);padding:2px 10px 22px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;background:none;border-radius:10px;color:var(--mute);cursor:pointer;text-align:left;font-weight:500}
+.nav:hover{background:var(--sf2);color:var(--ink)}
+.nav.on{background:var(--gb);color:var(--gt);font-weight:600}
+.nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cnt{margin-left:auto;background:var(--act);color:#fff;font-size:12px;font-weight:700;min-width:22px;text-align:center;padding:1px 7px;border-radius:999px}
+.nav.on .cnt{background:var(--gt);color:#fff}
+.sp{flex:1;min-height:16px}
+.me{display:flex;gap:10px;align-items:center;padding:14px 10px;margin-top:6px;border-top:1px solid var(--line)}
+.me b{color:var(--ink);display:block;font-weight:600}.me small{text-transform:capitalize}
+.mainc{min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 32px;border-bottom:1px solid var(--line);background:var(--sf);position:sticky;top:0;z-index:5}
+.top h1{font-size:24px}.top .sub{font-size:14px;color:var(--mute);margin-top:2px}
+.rolep{text-transform:capitalize}
+.body{padding:28px 32px 48px;max-width:1180px}
+@media(max-width:860px){
+ .shell{grid-template-columns:1fr}
+ .side{border-right:0;border-top:1px solid var(--line);box-shadow:0 -6px 20px -12px rgba(0,0,0,.2);position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:20;overflow-x:auto;gap:0}
+ .side .brand,.side .sp,.side .me{display:none}
+ .nav{flex:1 0 68px;flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;font-size:11.5px;text-align:center;min-height:56px;position:relative;line-height:1.15}
+ .cnt{position:absolute;top:3px;left:calc(50% + 6px);margin:0;font-size:10.5px;min-width:18px;padding:0 5px}
+ .top{padding:14px 16px}.top h1{font-size:20px}.body{padding:18px 16px 110px}
+ .toast{bottom:92px}
+}
+</style>
+
+<style>
+/* role screens */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.gl{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tb{position:relative;text-align:left;cursor:pointer;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:150px;transition:border-color .15s,transform .15s}
+.tb:hover:not(:disabled){border-color:var(--act);transform:translateY(-2px)}
+.tb .no{font:700 34px/1 'Familjen Grotesk',sans-serif}.tb .no small{font:500 13px Onest;color:var(--mute);display:block;margin-bottom:4px}
+.tb.occ{background:linear-gradient(var(--sf),var(--sf)) padding-box,linear-gradient(135deg,var(--saf),var(--act)) border-box;border:2px solid transparent}
+.tb:disabled{opacity:.5;cursor:not-allowed}
+.tb .as{font-size:13px;color:var(--mute);margin-top:auto}
+.note{display:flex;align-items:center;gap:12px;background:var(--ab);color:var(--at);border-radius:12px;padding:10px 12px 10px 16px;margin-bottom:12px;font-weight:500}
+.note svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}.note span{flex:1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.op{position:sticky;top:96px}
+.mt{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.mi{display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:72px;position:relative}
+.mi:hover:not(:disabled){border-color:var(--act)}.mi b{font-weight:600}.mi span{color:var(--mute);font-size:14px}
+.mi:not(:disabled)::after{content:"+";position:absolute;right:10px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--gb);color:var(--act);display:grid;place-items:center;font-weight:700}
+.mi:disabled{opacity:.5;cursor:not-allowed}
+.bt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--sf2)}
+.bt .h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.bt .h b{font-family:'Familjen Grotesk',sans-serif;font-size:16px}
+.bt .btn{margin-top:8px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sf)}
+.step button{width:36px;height:34px;border:0;background:none;cursor:pointer;font-size:17px}.step button:hover{background:var(--sf2)}
+.step span{min-width:24px;text-align:center;font-weight:600}
+.why{color:var(--rt);font-size:14px;margin:6px 0 0}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;margin-top:4px;border-top:2px solid var(--ink)}
+.tot b{font:700 24px 'Familjen Grotesk',sans-serif}
+.hint{font-size:13.5px;color:var(--mute);margin:8px 0 0;text-align:center}
+.list{display:grid;gap:12px}
+.call{display:flex;align-items:center;gap:14px}
+.bell{width:46px;height:46px;border-radius:50%;background:var(--ab);color:var(--at);display:grid;place-items:center;flex:none}
+.bell svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.call div{flex:1}.call b{font-size:17px;display:block}
+.kt{background:var(--sf);border:1px solid var(--line);border-top:6px solid var(--bt);border-radius:6px 6px 14px 14px;padding:16px}
+.kt.rd{border-top-color:var(--gt)}
+.kt .tk{font:700 26px 'Familjen Grotesk',sans-serif}
+.kt .ln span:first-child{font-size:16px}.q{font-weight:700;margin-right:6px}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.stat{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat .v{font:700 30px/1.1 'Familjen Grotesk',sans-serif;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat.hl{background:var(--gb);border-color:#bfe0cd;color:var(--gt)}.stat.hl .v{color:var(--gt)}
+.form{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.form>*{flex:1 1 160px}.form .btn{flex:0 0 auto}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tools p{margin:0;color:var(--mute);max-width:60ch}
+.cell-in{width:110px}
+.tog{border-radius:999px;min-height:34px;padding:0 14px}
+.tog.on{background:var(--gb);color:var(--gt);border-color:transparent}
+.tog.off{background:var(--nb);color:var(--nt);border-color:transparent}
+.stf .op{top:170px}
+@media(min-width:861px){
+ .stf{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .stf .side{border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;height:68px;flex-direction:row;align-items:center;padding:0 28px;gap:4px;overflow:visible}
+ .stf .brand{padding:0 24px 0 0}.stf .nav{width:auto;min-height:42px;padding:0 14px}
+ .stf .sp{min-height:0}.stf .me{border:0;margin:0;padding:0 10px}
+ .stf .top{top:68px}
+}
+@media(min-width:861px) and (max-width:1150px){.stf .me div,.stf [data-a=out] span,.stf [data-a=reset] span{display:none}}
+.mob,.dropup,.scrim,.cartb,.xb{display:none}
+.cartb{position:relative;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;place-items:center;color:var(--gt)}
+.cartb svg{width:24px;height:24px}
+.cc{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--act);color:#fff;font:700 12px/22px Onest,sans-serif;text-align:center;border:2px solid #fff}
+.cc.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.45)}}
+.scrim.open{display:block;position:fixed;inset:0;background:rgba(243,242,239,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+@media(max-width:1000px){
+ .cartb{display:grid}.xb{display:inline-flex;padding:0 8px;min-height:36px}
+ .shell .op{position:fixed;inset:auto 0 0 0;top:auto;max-height:86vh;overflow-y:auto;border-radius:20px 20px 0 0;z-index:41;transform:translateY(105%);visibility:hidden;transition:transform .28s ease,visibility .28s;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 40px -10px rgba(0,0,0,.3)}
+ .shell .op.open{transform:none;visibility:visible}
+ .scrim.sh{z-index:40}
+}
+@media(max-width:860px){
+ .adm .side .xtra{display:none}.mob{display:flex}
+ .scrim.dz{z-index:19}
+ .rolep{display:none}.top .sub{font-size:13px}.toast{z-index:60}
+ .dropup.open{display:grid;position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:30;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;min-width:220px;box-shadow:0 18px 40px -12px rgba(0,0,0,.3);animation:pop .18s ease-out}
+ .dropup .nav{flex:none;flex-direction:row;justify-content:flex-start;font-size:15px;min-height:48px;padding:0 14px;gap:12px;text-align:left}
+ @keyframes pop{from{opacity:0;transform:translateY(8px)}}
+}
+@media(max-width:1000px){.two{grid-template-columns:1fr}.op{position:static}}
+@media(max-width:600px){th,td{padding:10px 12px}.mt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<div id="app"></div>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MENU=[[1,'Doro wat','Mains',420],[2,'Tibs','Mains',380],[3,'Kitfo','Mains',450],[4,'Shiro','Mains',220],[5,'Injera combo','Mains',320],[6,'Firfir','Breakfast',200],[7,'Macchiato','Drinks',55],[8,'Spris juice','Drinks',90],[9,'Ethiopian tea','Drinks',40],[10,'Tiramisu','Dessert',150]].map(a=>({id:a[0],n:a[1],c:a[2],p:a[3],a:1}));
+const USERS=[{e:'admin@mesob.demo',n:'Selam Haile',r:'admin',id:'A1'},{e:'abel@mesob.demo',n:'Abel Tesfaye',r:'waiter',id:'W1'},{e:'hana@mesob.demo',n:'Hana Girma',r:'waiter',id:'W2'},{e:'dawit@mesob.demo',n:'Dawit Bekele',r:'cashier',id:'C1'},{e:'meron@mesob.demo',n:'Meron Alemu',r:'kitchen',id:'K1'}];
+const NAV={admin:[['dash','Dashboard'],['assign','Tables and waiters'],['staff','Staff'],['mmenu','Menu items'],['aorders','All orders'],['rep','Reports']],waiter:[['tables','Tables'],['calls','Customer calls']],cashier:[['tickets','Tickets'],['pay','Payments']],kitchen:[['kq','Kitchen queue']]};
+const SUB={dash:'Today at a glance',assign:'Who serves which table',staff:'Accounts and access',mmenu:'Dishes, prices and availability',aorders:'Every order, newest first',rep:'Revenue breakdown',tables:'Tap a table to open its order',calls:'Guests waiting for a waiter',tickets:'Orders waiting for validation',pay:'Payments recorded today',kq:'Tickets to cook and hand over'};
+const IC={dash:'M4 20V10M10 20V4M16 20v-7M22 20H2',staff:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',assign:'M3 5h18M3 12h18M3 19h18M8 3v4M16 10v4M8 17v4',mmenu:'M4 20h4L19 9l-4-4L4 16z',aorders:'M4 4h16v16l-3-2-3 2-3-2-3 2-4-2zM8 9h8M8 13h6',rep:'M3 6h18v12H3zM3 10h18',tables:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',calls:'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',tickets:'M4 4h16v16l-3-2-3 2-3-2-3 2-4-2zM8 9h8M8 13h6',pay:'M3 6h18v12H3zM3 10h18',kq:'M4 11h16M5 11a7 7 0 0114 0M3 15h18',menu:'M4 5h16M4 12h16M4 19h10',out:'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',reset:'M4 4v6h6M5 14a8 8 0 100-4',back:'M15 18l-6-6 6-6',dome:'M3 18h18M5 18a7 7 0 0114 0M12 8V6M10 6h4M4 21h16',more:'M4 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M10.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M17 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0',x:'M6 6l12 12M18 6L6 18'};
+const ic=k=>`<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const icS=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+/* woven mesob rings */
+const ring=(big)=>{const cols=['#f0b429','#c2402f','#0f6b5c','#f6d27a','#b0306a','#f0b429','#0f6b5c','#c2402f'];let s='';const R=big?8:5;for(let i=0;i<R;i++){const r=100-i*(big?11.5:18),w=big?9:12;s+=`<circle cx="110" cy="110" r="${r}" fill="none" stroke="${cols[i%cols.length]}" stroke-width="${w}" ${big?`stroke-dasharray="${6+i%3*4} ${3+i%2*3}"`:''}/>`}return `<svg viewBox="0 0 220 220" aria-hidden="true">${big?'<circle cx="110" cy="110" r="108" fill="#fff"/>':''}${s}<circle cx="110" cy="110" r="${big?10:12}" fill="#f0b429"/></svg>`};
+const ST={draft:['n','Draft'],pending:['a','Awaiting cashier'],rejected:['r','Rejected'],cooking:['b','In kitchen'],ready:['g','Ready to serve'],served:['n','Served']};
+const bd=s=>`<span class="badge ${ST[s][0]}">${ST[s][1]}</span>`;
+const S={u:null,v:'',pub:0,tb:null};
+const m=id=>MENU.find(x=>x.id==id),now=()=>new Date().toTimeString().slice(0,5),fmt=n=>n.toLocaleString('en-US')+' ETB';
+const sub=b=>b.items.reduce((s,i)=>s+m(i.m).p*i.q,0),tot=o=>o.batches.reduce((a,b)=>a+sub(b),0);
+const wn=id=>{const u=USERS.find(u=>u.id==id);return u?u.n:'Unknown'},fb=id=>{for(const o of S.orders)for(const b of o.batches)if(b.id==id)return[o,b]};
+const cur=()=>S.orders.find(o=>o.table==S.tb&&o.open),all=()=>S.orders.filter(o=>o.open).flatMap(o=>o.batches.map(b=>[o,b]));
+const empty=(t,k='menu')=>`<div class="empty">${icS(k)}${t}</div>`;
+const ini=n=>esc(n.split(' ').map(x=>x[0]).join('').slice(0,2));
+const items=b=>b.items.map(i=>`<div class="ln"><span><span class="q">${i.q}×</span>${esc(m(i.m).n)}</span><span class="mute num">${fmt(m(i.m).p*i.q)}</span></div>`).join('');
+const cats=()=>[...new Set(MENU.map(x=>x.c))];
+let tt;function toast(t){document.querySelectorAll('.toast').forEach(d=>d.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);$('#live').textContent=t;clearTimeout(tt);tt=setTimeout(()=>d.remove(),2400)}
+function seed(){S.orders=[{id:'ORD-1001',table:2,waiter:'W1',open:1,batches:[{id:1,items:[{m:1,q:2},{m:5,q:1}],st:'cooking',tk:'T-101'}]},{id:'ORD-1002',table:5,waiter:'W2',open:1,batches:[{id:2,items:[{m:3,q:1},{m:7,q:2}],st:'pending'}]}];S.seq=1002;S.tk=101;S.bid=2;S.nid=0;S.uid=10;S.notes=[];S.calls=[{t:7,at:'12:40'}];S.pay=[{o:'ORD-0999',t:4,amt:690,m:'Telebirr',w:'W1',at:'12:10'}];S.tables=[1,2,3,4,5,6,7,8];S.asg={1:'W1',2:'W1',3:'W1',4:'W2',5:'W2',6:'W2'}}
+function note(to,msg){S.notes.unshift({id:++S.nid,to,msg})}
+
+/* actions: return false to skip re-render */
+const A={
+ login(e,p){const u=USERS.find(x=>x.e==String(e).trim().toLowerCase());if(!u||u.off||p!='demo123'){const er=$('#err');if(er)er.textContent=u&&u.off?'This account is inactive. Ask an admin to activate it.':'Email or password is incorrect. Use one of the demo accounts below.';return false}S.u=u;S.v=NAV[u.r][0][0];S.pub=0},
+ pubOn(){S.pub=1;scrollTo(0,0)},pubOff(){S.pub=0},
+ go(v){S.v=v;S.pub=0;S.cart=0;scrollTo(0,0)},
+ more(){S.more=!S.more},closeX(){S.more=0;S.cart=0},cartOpen(){S.cart=1},
+ openT(n){S.tb=+n;S.v='order';S.cart=0;S.lastN=null;scrollTo(0,0)},
+ add(id){let o=cur();if(!o){o={id:'ORD-'+(++S.seq),table:S.tb,waiter:S.u.id,open:1,batches:[]};S.orders.push(o)}let b=o.batches.find(x=>x.st=='draft');if(!b){b={id:++S.bid,items:[],st:'draft'};o.batches.push(b)}const i=b.items.find(x=>x.m==id);i?i.q++:b.items.push({m:+id,q:1})},
+ qty(x){const[bid,mid,d]=x.split(',').map(Number),[o,b]=fb(bid),i=b.items.find(y=>y.m==mid);i.q+=d;if(i.q<1)b.items=b.items.filter(y=>y!=i);if(!b.items.length)o.batches=o.batches.filter(y=>y!=b)},
+ send(bid){fb(bid)[1].st='pending';toast('Sent to cashier')},
+ edit(bid){const b=fb(bid)[1];b.st='draft';delete b.why},
+ approve(bid){const b=fb(bid)[1];b.tk='T-'+(++S.tk);b.st='cooking';toast('Ticket '+b.tk+' sent to kitchen')},
+ reject(bid){const[o,b]=fb(bid);b.st='rejected';b.why=$('#rs'+bid).value;note(o.waiter,`Table ${o.table}: order rejected (${b.why})`);toast('Order sent back to '+wn(o.waiter))},
+ ready(bid){const[o,b]=fb(bid);b.st='ready';note(o.waiter,`Table ${o.table}: ${b.tk} is ready for pickup`);toast('Notified '+wn(o.waiter))},
+ serve(bid){fb(bid)[1].st='served';toast('Marked served')},
+ pay(){const o=cur();o.open=0;S.pay.unshift({o:o.id,t:o.table,amt:tot(o),m:$('#pm').value,w:S.u.id,at:now()});toast('Payment recorded. Table '+o.table+' is clear');S.v='tables';S.cart=0},
+ dis(id){S.notes=S.notes.filter(n=>n.id!=id)},
+ attend(t){S.calls=S.calls.filter(c=>c.t!=t);A.openT(t)},
+ call(){const t=+$('#ct').value;if(S.calls.some(c=>c.t==t)){toast('Table '+t+' is already calling');return false}S.calls.push({t,at:now()});toast('A waiter has been called to table '+t);return false},
+ out(){S.u=null;S.pub=0},
+ reset(){seed();toast('Demo data reset')},
+ auto(){const ws=USERS.filter(u=>u.r=='waiter'&&!u.off);if(!ws.length)return false;S.tables.forEach((t,i)=>S.asg[t]=ws[i%ws.length].id);toast('Tables shared evenly')},
+ addT(){const n=Math.max(...S.tables,0)+1;S.tables.push(n);toast('Table '+n+' added')},
+ rmT(t){S.tables=S.tables.filter(x=>x!=t);delete S.asg[t];toast('Table '+t+' removed')},
+ addS(){const n=$('#sn').value.trim(),e=$('#se').value.trim().toLowerCase(),r=$('#sr').value;if(!n||!e){toast('Enter a name and an email');return false}if(USERS.some(u=>u.e==e)){toast('That email already exists');return false}USERS.push({e,n,r,id:r[0].toUpperCase()+(++S.uid)});toast(n+' added')},
+ togS(i){const u=USERS[i];u.off=!u.off;if(u.off)for(const t in S.asg)if(S.asg[t]==u.id)delete S.asg[t];toast(u.n+(u.off?' deactivated':' activated'))},
+ addI(){const n=$('#mn').value.trim(),p=+$('#mp').value;if(!n||!p){toast('Enter a name and a price');return false}MENU.push({id:Math.max(...MENU.map(x=>x.id))+1,n,c:$('#mc').value,p,a:1});toast(n+' added to the menu')},
+ togI(id){m(id).a=!m(id).a},
+ delI(id){if(S.orders.some(o=>o.batches.some(b=>b.items.some(i=>i.m==id)))){toast('This item is on an order. Mark it sold out instead.');return false}MENU.splice(MENU.findIndex(x=>x.id==id),1);toast('Item deleted')},
+ voidO(i){const o=S.orders[i];o.open=0;o.void=1;toast(o.id+' voided. Table '+o.table+' is free')}
+};
+const CH={
+ asg(t,w){w?S.asg[t]=w:delete S.asg[t];toast('Table '+t+(w?' assigned to '+wn(w):' unassigned'))},
+ setP(id,v){if(+v>0){m(id).p=+v;toast('Price updated')}}
+};
+
+/* views */
+function loginV(){return `<div class="login"><section class="lh"><div class="brand">${ring()}Mesob</div><h1>One order, passed cleanly from table to kitchen to payment</h1><p>Sign in as a waiter, cashier, kitchen cook or admin. Changes you make carry over when you switch accounts.</p><button class="btn" data-a="pubOn">${icS('menu')}Open the public menu</button><div class="art">${ring(1)}</div></section>
+<section class="lb"><div><h2>Staff sign in</h2><p class="mute" style="margin:0 0 22px">Guests don’t need an account to see the menu.</p>
+<form id="lf"><label>Email<input id="em" type="email" autocomplete="off" placeholder="name@mesob.demo"></label><label>Password<input id="pw" type="password" placeholder="demo123"></label><p id="err" class="err" role="alert"></p><button class="btn pri wide" style="min-height:46px">Sign in</button></form>
+<div class="dh">Demo accounts<span>Password demo123</span></div><div class="demos">${USERS.map(u=>`<button class="demo" data-a="login" data-x="${esc(u.e)}"><span class="av ro-${u.r}">${ini(u.n)}</span><div><b>${esc(u.n)}</b><small>${esc(u.e)}</small></div><span class="badge n" style="text-transform:capitalize">${u.r}${u.off?', inactive':''}</span></button>`).join('')}</div></div></section></div>`}
+
+function pubV(){return `<div class="pub"><header class="ph"><div class="pt"><div class="brand">${ring()}Mesob</div><button class="btn" data-a="pubOff">${S.u?'Back to app':'Staff sign in'}</button></div><h1>Our menu</h1><p>Prices in Ethiopian birr. Call a waiter when you’re ready to order.</p><div class="art">${ring(1)}</div></header>
+<div class="pb"><div class="card callc"><b>Need help? Pick your table.</b><select id="ct" aria-label="Your table">${S.tables.map(n=>`<option value="${n}">Table ${n}</option>`).join('')}</select><button class="btn pri" data-a="call">${icS('calls')}Call waiter</button></div>
+${cats().map(c=>`<h2 class="pcat">${esc(c)}</h2><div>${MENU.filter(x=>x.c==c).map(x=>`<div class="pi ${x.a?'':'out'}"><span>${esc(x.n)}</span><span class="dots"></span><b class="num">${x.a?fmt(x.p):'Sold out'}</b></div>`).join('')}</div>`).join('')}</div></div>`}
+
+function tablesV(){const me=S.u.id,ns=S.notes.filter(n=>n.to==me);
+ return ns.map(n=>`<div class="note">${icS('calls')}<span>${esc(n.msg)}</span><button class="btn ghost" data-a="dis" data-x="${n.id}">Dismiss</button></div>`).join('')+
+ `<div class="grid">${S.tables.map(n=>{const o=S.orders.find(x=>x.table==n&&x.open),bs=o?o.batches:[],as=S.asg[n],lock=as&&as!=me;
+ const f=bs.some(b=>b.st=='ready')?bd('ready'):bs.some(b=>b.st=='rejected')?bd('rejected'):bs.some(b=>b.st=='pending')?bd('pending'):bs.some(b=>b.st=='cooking')?bd('cooking'):'';
+ return `<button class="tb ${o?'occ':''}" ${lock?'disabled':''} data-a="openT" data-x="${n}"><div class="row" style="align-items:flex-start"><span class="no"><small>Table</small>${n}</span>${f}</div><span class="${o?'':'mute'}">${o?esc(o.id)+'<br><b class="num">'+fmt(tot(o))+'</b>':'Free'}</span><span class="as">${as?(as==me?'Assigned to you':'Assigned to '+esc(wn(as).split(' ')[0])):'Unassigned'}</span></button>`}).join('')}</div>`}
+
+const act=b=>({draft:`<button class="btn pri wide" data-a="send" data-x="${b.id}">Send to cashier</button>`,rejected:`<button class="btn wide" data-a="edit" data-x="${b.id}">Edit and resend</button>`,ready:`<button class="btn pri wide" data-a="serve" data-x="${b.id}">Mark served</button>`,pending:'<p class="hint">Waiting for cashier</p>',cooking:'<p class="hint">Kitchen is preparing</p>',served:''})[b.st];
+const bt=b=>`<div class="bt"><div class="h"><b>${b.tk||'New items'}</b>${bd(b.st)}</div>${b.items.map(i=>`<div class="ln"><span>${b.st=='draft'?'':`<span class="q">${i.q}×</span>`}${esc(m(i.m).n)}</span>${b.st=='draft'?`<span class="step"><button data-a="qty" data-x="${b.id},${i.m},-1" aria-label="Remove one">−</button><span>${i.q}</span><button data-a="qty" data-x="${b.id},${i.m},1" aria-label="Add one">+</button></span>`:`<span class="mute num">${fmt(m(i.m).p*i.q)}</span>`}</div>`).join('')}${b.why?`<p class="why">Rejected: ${esc(b.why)}</p>`:''}${act(b)}</div>`;
+
+function orderV(){const o=cur(),can=o&&o.batches.length&&o.batches.every(b=>b.st=='served');
+ return `<div class="two"><div>${cats().map(c=>`<h3 class="sec">${esc(c)}</h3><div class="mt">${MENU.filter(x=>x.c==c).map(x=>`<button class="mi" ${x.a?'':'disabled'} data-a="add" data-x="${x.id}"><b>${esc(x.n)}</b><span class="num">${x.a?fmt(x.p):'Sold out'}</span></button>`).join('')}</div>`).join('')}</div>
+ <div class="scrim sh ${S.cart?'open':''}" data-a="closeX"></div><aside class="card op ${S.cart?'open':''}" aria-label="Order"><div class="row"><h3 style="font-size:20px">${o?esc(o.id):'New order'}</h3><span style="display:flex;gap:8px;align-items:center"><span class="badge n">Table ${S.tb}</span><button class="btn ghost xb" data-a="closeX" aria-label="Close order">${icS('x')}</button></span></div>
+ ${o?`<p class="mute" style="margin:4px 0 0;font-size:14px">Opened by ${esc(wn(o.waiter))}</p>${o.batches.map(bt).join('')||'<p class="hint">No items yet</p>'}<div class="tot"><span>Total</span><b class="num">${fmt(tot(o))}</b></div>
+ <label style="margin:14px 0 10px">Payment method<select id="pm" style="margin-top:6px"><option>Cash</option><option>Card</option><option>Telebirr</option><option>CBE Birr</option></select></label>
+ <button class="btn pri wide" style="min-height:46px" ${can?'':'disabled'} data-a="pay">Take payment</button>${can?'':'<p class="hint">Payment unlocks once every item is served.</p>'}`:'<div class="empty" style="margin-top:14px">Tap a menu item to open this order.</div>'}</aside></div>`}
+
+const callsV=()=>`<div class="list">${S.calls.map(c=>`<div class="card call"><span class="bell">${icS('calls')}</span><div><b>Table ${c.t}</b><span class="mute">Called at ${c.at}</span></div><button class="btn pri" data-a="attend" data-x="${c.t}">Attend table</button></div>`).join('')||empty('No customers are calling','calls')}</div>`;
+
+const ticketsV=()=>{const l=all().filter(x=>x[1].st=='pending');return `<div class="gl">${l.map(([o,b])=>`<div class="card"><div class="row"><h3 style="font-size:19px">${esc(o.id)}</h3><span class="badge n">Table ${o.table}</span></div><p class="mute" style="margin:2px 0 8px;font-size:14px">Waiter ${esc(wn(o.waiter))}</p>${items(b)}<div class="tot" style="border-top-width:1px"><span>Subtotal</span><b class="num" style="font-size:20px">${fmt(sub(b))}</b></div>
+ <label style="margin:14px 0 10px">Reason if rejecting<select id="rs${b.id}" style="margin-top:6px"><option>Item unavailable</option><option>Wrong table</option><option>Needs clarification</option></select></label><div class="row" style="flex-wrap:nowrap"><button class="btn" data-a="reject" data-x="${b.id}">Reject</button><button class="btn pri" style="flex:1" data-a="approve" data-x="${b.id}">Validate and send to kitchen</button></div></div>`).join('')||empty('No orders are waiting for validation','tickets')}</div>`};
+
+const payV=()=>`<div class="stats" style="margin-bottom:16px"><div class="stat hl"><div>Collected today</div><div class="v">${fmt(S.pay.reduce((a,p)=>a+p.amt,0))}</div></div><div class="stat"><div class="mute">Payments</div><div class="v">${S.pay.length}</div></div></div><div class="card tbl"><table><tr><th>Order</th><th>Table</th><th>Method</th><th>Waiter</th><th>Time</th><th class="rt">Amount</th></tr>${S.pay.map(p=>`<tr><td><b>${esc(p.o)}</b></td><td>${p.t}</td><td>${esc(p.m)}</td><td>${esc(wn(p.w))}</td><td class="num">${p.at}</td><td class="rt num">${fmt(p.amt)}</td></tr>`).join('')}</table></div>`;
+
+function kqV(){const a=all(),card=([o,b])=>`<div class="kt ${b.st=='ready'?'rd':''}"><div class="row"><span class="tk">${b.tk}</span>${bd(b.st)}</div><p class="mute" style="margin:2px 0 8px">Table ${o.table}, ${esc(wn(o.waiter))}</p>${b.items.map(i=>`<div class="ln"><span><span class="q">${i.q}×</span>${esc(m(i.m).n)}</span></div>`).join('')}<div style="margin-top:12px">${b.st=='cooking'?`<button class="btn pri wide" data-a="ready" data-x="${b.id}">Mark ready, notify ${esc(wn(o.waiter).split(' ')[0])}</button>`:`<p class="hint" style="text-align:left">Waiting for ${esc(wn(o.waiter))} to pick up</p>`}</div></div>`,c=a.filter(x=>x[1].st=='cooking'),r=a.filter(x=>x[1].st=='ready');
+ return `<h3 class="sec">Cooking <span class="c">${c.length}</span></h3><div class="gl">${c.map(card).join('')||empty('Nothing is cooking','kq')}</div><h3 class="sec">Ready for pickup <span class="c">${r.length}</span></h3><div class="gl">${r.map(card).join('')||empty('No dishes are waiting','kq')}</div>`}
+
+function ordT(l){return `<div class="card tbl"><table><tr><th>Order</th><th>Table</th><th>Waiter</th><th>Status</th><th class="rt">Total</th><th></th></tr>${l.map(o=>`<tr><td><b>${esc(o.id)}</b></td><td>${o.table}</td><td>${esc(wn(o.waiter))}</td><td>${o.open?(o.batches.length?bd(o.batches[o.batches.length-1].st):'<span class="mute">No items</span>'):o.void?'<span class="badge r">Voided</span>':'<span class="badge g">Paid</span>'}</td><td class="rt num">${fmt(tot(o))}</td><td class="rt">${o.open?`<button class="btn" data-a="voidO" data-x="${S.orders.indexOf(o)}">Void</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">No orders yet</td></tr>'}</table></div>`}
+function dashV(){const op=S.orders.filter(o=>o.open),a=all(),sc=(l,v,h)=>`<div class="stat ${h?'hl':''}"><div class="${h?'':'mute'}">${l}</div><div class="v">${v}</div></div>`;
+ return `<div class="stats">${sc('Revenue today',fmt(S.pay.reduce((s,p)=>s+p.amt,0)),1)}${sc('Open orders',op.length)}${sc('Occupied tables',op.length+' of '+S.tables.length)}${sc('Customers calling',S.calls.length)}${sc('Awaiting cashier',a.filter(x=>x[1].st=='pending').length)}${sc('In kitchen',a.filter(x=>x[1].st=='cooking').length)}</div><h3 class="sec" style="margin-top:28px">Open orders</h3>${ordT(op)}`}
+function assignV(){const ws=USERS.filter(u=>u.r=='waiter'&&!u.off);return `<div class="tools"><p>Waiters can open only the tables assigned to them, or unassigned tables.</p><div class="row"><button class="btn" data-a="auto">Share evenly</button><button class="btn pri" data-a="addT">Add table</button></div></div><div class="card tbl"><table><tr><th>Table</th><th>Order</th><th>Assigned waiter</th><th></th></tr>${S.tables.map(t=>{const o=S.orders.find(x=>x.table==t&&x.open);return `<tr><td><b>Table ${t}</b></td><td>${o?esc(o.id):'<span class="mute">Free</span>'}</td><td><select style="max-width:240px" data-ch="asg" data-x="${t}" aria-label="Waiter for table ${t}"><option value="">Unassigned</option>${ws.map(w=>`<option value="${w.id}" ${S.asg[t]==w.id?'selected':''}>${esc(w.n)}</option>`).join('')}</select></td><td class="rt"><button class="btn" ${o?'disabled title="Table has an open order"':''} data-a="rmT" data-x="${t}">Remove</button></td></tr>`}).join('')}</table></div>`}
+function staffV(){return `<div class="card" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:12px">Add staff</h3><div class="form"><input id="sn" placeholder="Full name" aria-label="Full name"><input id="se" type="email" placeholder="email@mesob.demo" aria-label="Email"><select id="sr" aria-label="Role"><option value="waiter">Waiter</option><option value="cashier">Cashier</option><option value="kitchen">Kitchen</option></select><button class="btn pri" data-a="addS">Add staff</button></div><p class="mute" style="margin:10px 0 0;font-size:13.5px">New accounts use the password demo123.</p></div>
+ <div class="card tbl"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>${USERS.map((u,i)=>`<tr><td><div style="display:flex;align-items:center;gap:10px"><span class="av ro-${u.r}" style="width:32px;height:32px;font-size:12px">${ini(u.n)}</span><b>${esc(u.n)}</b></div></td><td>${esc(u.e)}</td><td style="text-transform:capitalize">${u.r}</td><td>${u.off?'<span class="badge n">Inactive</span>':'<span class="badge g">Active</span>'}</td><td class="rt">${u.id==S.u.id?'<span class="mute">You</span>':`<button class="btn" data-a="togS" data-x="${i}">${u.off?'Activate':'Deactivate'}</button>`}</td></tr>`).join('')}</table></div>`}
+function mmenuV(){return `<div class="card" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:12px">Add menu item</h3><div class="form"><input id="mn" placeholder="Item name" aria-label="Item name" style="flex-grow:2"><select id="mc" aria-label="Category">${cats().map(c=>`<option>${esc(c)}</option>`).join('')}</select><input id="mp" type="number" min="1" placeholder="Price (ETB)" aria-label="Price"><button class="btn pri" data-a="addI">Add item</button></div></div>
+ <div class="card tbl"><table><tr><th>Item</th><th>Category</th><th>Price (ETB)</th><th>Availability</th><th></th></tr>${MENU.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.c)}</td><td><input class="cell-in" type="number" min="1" value="${x.p}" data-ch="setP" data-x="${x.id}" aria-label="Price of ${esc(x.n)}"></td><td><button class="btn tog ${x.a?'on':'off'}" data-a="togI" data-x="${x.id}">${x.a?'Available':'Sold out'}</button></td><td class="rt"><button class="btn ghost" data-a="delI" data-x="${x.id}">Delete</button></td></tr>`).join('')}</table></div>`}
+const aordV=()=>ordT([...S.orders].reverse());
+function repV(){const by=k=>{const r={};S.pay.forEach(p=>r[k(p)]=(r[k(p)]||0)+p.amt);return Object.entries(r).sort((a,b)=>b[1]-a[1])},T=S.pay.reduce((s,p)=>s+p.amt,0)||1,
+ bl=(t,l)=>`<div class="card"><h3 style="font-size:17px;margin-bottom:8px">${t}</h3>${l.map(([k,v])=>`<div style="padding:8px 0"><div class="row"><span>${esc(k)}</span><b class="num">${fmt(v)}</b></div><div style="height:8px;background:var(--nb);border-radius:4px;margin-top:6px"><div style="height:100%;width:${v/T*100}%;background:var(--act);border-radius:4px"></div></div></div>`).join('')||'<p class="mute">No data</p>'}</div>`;
+ return `<div class="gl">${bl('Revenue by method',by(p=>p.m))}${bl('Revenue by waiter',by(p=>wn(p.w)))}</div><h3 class="sec" style="margin-top:28px">Payments</h3>${payV()}`}
+
+function render(){const a=$('#app');
+ if(S.pub){a.innerHTML=pubV();return}
+ if(!S.u){a.innerHTML=loginV();$('#lf').onsubmit=e=>{e.preventDefault();if(A.login($('#em').value,$('#pw').value)!==false)render()};return}
+ const u=S.u,nav=NAV[u.r],cnt={calls:S.calls.length,tickets:all().filter(x=>x[1].st=='pending').length,kq:all().filter(x=>x[1].st=='cooking').length};
+ const ord=S.v=='order',title=ord?'Table '+S.tb:nav.find(n=>n[0]==S.v)[1];
+ const V={tables:tablesV,order:orderV,calls:callsV,tickets:ticketsV,pay:payV,kq:kqV,dash:dashV,assign:assignV,staff:staffV,mmenu:mmenuV,aorders:aordV,rep:repV}[S.v]();
+ const adm=u.r=='admin',MAIN=['dash','aorders','mmenu','assign'],xc=k=>adm&&!MAIN.includes(k)?'xtra':'';
+ const nb=([k,l])=>`<button class="nav ${xc(k)} ${S.v==k||(ord&&k=='tables')?'on':''}" data-a="go" data-x="${k}">${ic(k)}<span>${l}</span>${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`;
+ const extras=[...nav.filter(([k])=>!MAIN.includes(k)).map(([k,l])=>`<button class="nav ${S.v==k?'on':''}" data-a="go" data-x="${k}">${ic(k)}<span>${l}</span></button>`),`<button class="nav" data-a="pubOn">${ic('menu')}<span>Public menu</span></button>`,`<button class="nav" data-a="reset">${ic('reset')}<span>Reset demo</span></button>`,`<button class="nav" data-a="out">${ic('out')}<span>Sign out (${esc(u.n.split(' ')[0])})</span></button>`].join('');
+ const xOn=adm&&!MAIN.includes(S.v);
+ let n=0;if(ord){const o=cur();n=o?o.batches.reduce((a,b)=>a+b.items.reduce((x,i)=>x+i.q,0),0):0}
+ const bump=ord&&S.lastN!=null&&n>S.lastN;S.lastN=ord?n:null;
+ a.innerHTML=`<div class="shell ${adm?'adm':'stf'}"><aside class="side"><div class="brand">${ring()}Mesob</div>${nav.map(nb).join('')}<button class="nav ${xc('pub')}" data-a="pubOn">${ic('menu')}<span>Public menu</span></button>${adm?`<button class="nav mob ${xOn||S.more?'on':''}" data-a="more" aria-expanded="${S.more?'true':'false'}">${ic('more')}<span>More</span></button>`:''}<div class="sp"></div><div class="me"><span class="av ro-${u.r}">${ini(u.n)}</span><div><b>${esc(u.n)}</b><small>${u.r}</small></div></div><button class="nav ${xc('out')}" data-a="out">${ic('out')}<span>Sign out</span></button><button class="nav ${xc('reset')}" data-a="reset">${ic('reset')}<span>Reset demo</span></button></aside>
+ ${adm?`<div class="scrim dz ${S.more?'open':''}" data-a="closeX"></div><div class="dropup ${S.more?'open':''}" role="menu">${extras}</div>`:''}
+ <main class="mainc"><div class="top"><div style="display:flex;align-items:center;gap:12px">${ord?`<button class="btn ghost" style="padding:0 10px" data-a="go" data-x="tables" aria-label="Back to tables">${icS('back')}</button>`:''}<div><h1>${title}</h1><div class="sub">${ord?'Add items, send to the cashier, serve and take payment':SUB[S.v]}</div></div></div><span style="display:flex;gap:8px;align-items:center"><span class="badge n rolep">${u.r}</span>${ord?`<button class="cartb" data-a="cartOpen" aria-label="View order, ${n} items">${icS('dome')}<span class="cc ${bump?'bump':''}">${n}</span></button>`:''}</span></div><div class="body">${V}</div></main></div>`}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();if(el.dataset.a!='more')S.more=0;
+ const x=el.dataset.x,r=el.dataset.a=='login'?f(x,'demo123'):f(x);if(r!==false)render()});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-ch]');if(!el)return;CH[el.dataset.ch](el.dataset.x,el.value);render()});
+seed();render();
+}
+</script>
+</body>
+</html>
