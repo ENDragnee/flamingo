@@ -587,3 +587,42 @@ body:has(#root .scrim) .toasts{bottom:auto;top:calc(12px + env(safe-area-inset-t
 .rv .sheet-h .badge{flex:none}
 .rnd-tix .badge{font-size:12px;padding:2px 6px}.rnd-f>b.num{flex:none}
 .rnds{grid-auto-rows:1fr}
+/* ---------- bar: pour strip, tabs, serves, stock ---------- */
+.it .left{font:600 12px var(--ft);color:var(--man);background:var(--man-s);border-radius:999px;padding:2px 8px}
+.bt{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.bt-h{display:flex;align-items:baseline;gap:10px}.bt-h b{font:700 16px var(--fh)}
+.pqs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin}
+.pq{flex:0 0 min(260px,78%);scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+.pq .ln b{font:700 15px var(--fh)}
+.pq-i{display:flex;flex-direction:column;gap:2px;font-size:14px;flex:1}.pq-i small{color:var(--mute);font-size:12px}
+.pq .btn{align-self:stretch;justify-content:center}
+.pq.rush,.tk.rush{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink) inset}
+.pq-w{display:flex;align-items:center;gap:6px;font:600 13px var(--ft);color:var(--pink-d)}.pq-w .ic{width:16px;height:16px}
+.sv-l.out{opacity:.5}
+.sv-b{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}.sv-b:focus-visible{outline:2px solid var(--pink);outline-offset:2px;border-radius:4px}
+.sv .rv-p{display:block}
+.sv .sheet-h h2 small{white-space:normal}
+.sk-top{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}.sk-top .srch{max-width:none;flex:none;min-width:0}
+.sk-top .chipset{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sk-top .chip{flex:none}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;grid-auto-rows:1fr}
+.sk{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+.sk.low{border-color:color-mix(in srgb,var(--man) 55%,var(--line))}
+.sk .ln b{font-weight:600}
+.lvl{height:8px;border-radius:999px;background:var(--line);overflow:hidden}.lvl i{display:block;height:100%;background:var(--lag);border-radius:inherit}
+.sk.low .lvl i{background:var(--man)}
+.sk-n{display:flex;align-items:baseline;gap:8px}.sk-n .big{font:700 22px var(--fh)}
+.sk-a{margin-top:auto;padding-top:6px}
+.k-rush .ibx-ic{background:color-mix(in srgb,var(--pink) 18%,transparent);color:var(--pink-d)}
+.k-pick .ibx-ic{background:var(--lag-s);color:var(--lag)}
+.k-low .ibx-ic{background:var(--man-s);color:var(--man)}
+@media(max-width:820px){.fs .vsw button>span:not(.vc){display:none}.fs .vsw button{padding:8px 12px}}
+/* phones: the bartender's three views stay in the top bar as icons, so the Menu / Bill bar keeps the bottom */
+@media(max-width:600px){.fs .vsw:has(button:nth-of-type(3)){position:static;translate:none;flex:1;width:auto;max-width:none;justify-content:flex-start}
+.fs .vsw:has(button:nth-of-type(3)) .seg{background:#ffffff24;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px}
+.fs .vsw:has(button:nth-of-type(3)) .seg button{color:#fff;min-height:40px;padding:6px 9px}
+.fs .vsw:has(button:nth-of-type(3)) .pill{background:#fff;box-shadow:none}
+.fs .vsw:has(button:nth-of-type(3)) .seg[data-pill] button.on{color:#B8264D}
+.fs .vsw:has(button:nth-of-type(3)) .vc{background:#fff;color:#B8264D}
+.fs .top:has(.vsw button:nth-of-type(3)) .word{display:none}
+}
+.bt-o{display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
