@@ -12,16 +12,17 @@ Source brief: `idea-board/requirements.md`. Reference prototype: `idea-board/v0/
 
 | # | Change | Capabilities | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `add-staff-access` | staff-access, audit-log, live-updates | — | in progress: task group 0 (monorepo foundation) done |
-| 2 | `add-menu-and-venue` | menu-catalog, venue-layout | 1 | specs drafted |
-| 3 | `add-table-service` | table-service, cashier-approval, station-tickets, customer-calls | 1, 2 | specs drafted |
-| 4 | `add-bill-payment` | bill-payment, day-close, payment-gateway | 3 | specs drafted |
-| 5 | `add-lounge-reservations` | lounge-reservations | 2, 3 | specs drafted |
-| 6 | `add-inn-stays` | room-inventory, room-bookings, guest-folio, housekeeping | 1, 4 | specs drafted |
-| 7 | `add-reporting` | reporting | 1, 4, 5, 6 | specs drafted |
-| 8 | `add-public-site` | public-site, booking-requests | 2, 3, 5, 6 | specs drafted |
+| 1 | [`add-staff-access`](changes/add-staff-access/) | staff-access, audit-log, live-updates | — | in progress: task groups 0 (monorepo foundation) and 1 (foundation) done |
+| 2 | [`add-menu-and-venue`](changes/add-menu-and-venue/) | menu-catalog, venue-layout | 1 | design and tasks written |
+| 3 | [`add-table-service`](changes/add-table-service/) | table-service, cashier-approval, station-tickets, customer-calls | 1, 2 | design and tasks written |
+| 4 | [`add-bill-payment`](changes/add-bill-payment/) | bill-payment, day-close, payment-gateway | 3 | specs drafted |
+| 5 | [`add-lounge-reservations`](changes/add-lounge-reservations/) | lounge-reservations | 2, 3 | specs drafted |
+| 6 | [`add-inn-stays`](changes/add-inn-stays/) | room-inventory, room-bookings, guest-folio, housekeeping | 1, 4 | specs drafted |
+| 7 | [`add-reporting`](changes/add-reporting/) | reporting | 1, 4, 5, 6 | specs drafted |
+| 8 | [`add-public-site`](changes/add-public-site/) | public-site, booking-requests | 2, 3, 5, 6 | specs drafted |
+| 9 | [`add-stock`](changes/add-stock/) | stock-control, stock-usage | 1, 2, 3 | design and tasks written; behind the `stock` flag |
 
-Epic 5 can run in parallel with 4 once 3 is done.
+Epic 5 can run in parallel with 4 once 3 is done. Epic 9 (stock, from the v2 prototype) is numbered last because it was added later; it can also start once 3 is done.
 
 ## Decisions
 
@@ -46,6 +47,9 @@ Epic 5 can run in parallel with 4 once 3 is done.
 | OPEN-9 | Default lounge reservation length for overlap checks (proposed 2 hours) | 5 |
 | OPEN-10 | Check-in and check-out times (proposed 14:00 / 11:00) | 6 |
 | OPEN-11 | SMS to guests when a request is confirmed or declined? | 8 |
+| OPEN-12 | Stock tracking in v1, or switched on after opening? The brief said not in v1; it ships behind the `stock` flag either way | 9 |
+| OPEN-13 | Do ticket numbers restart at B-1 / K-1 each business day? | 3 |
+| OPEN-14 | Ticket hold, chase, remake and cancel (v2 prototype): add to `station-tickets` now or in a later change? | 3, 9 |
 
 ## Tech decisions
 

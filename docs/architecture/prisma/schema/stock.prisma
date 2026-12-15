@@ -1,5 +1,5 @@
-// Bar and kitchen stock, from the v2 prototype. Not in any OpenSpec epic yet:
-// needs its own change (proposed: add-stock) before it is built.
+// Bar and kitchen stock, from the v2 prototype. Specified by the OpenSpec
+// change add-stock (epic 9), behind the `stock` feature flag.
 
 enum StockUnit {
   ml

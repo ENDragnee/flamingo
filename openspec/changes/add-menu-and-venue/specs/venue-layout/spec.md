@@ -28,11 +28,15 @@ Admin SHALL be able to remove a table only when it has no open bill and no futur
 - **THEN** the table stays and the remove action is disabled
 
 ### Requirement: Waiter assignment
-Admin SHALL be able to assign one active waiter to each table, or leave it unassigned. Deactivating a waiter SHALL unassign all their tables.
+Admin SHALL be able to assign one active waiter to each table, or leave it unassigned. Deactivating a waiter, or changing their role away from waiter, SHALL unassign all their tables.
 
 #### Scenario: Waiter deactivated
 - **WHEN** admin deactivates a waiter assigned to tables 3 and 4
 - **THEN** tables 3 and 4 become unassigned
+
+#### Scenario: Waiter becomes a cashier
+- **WHEN** admin changes a waiter assigned to table 5 to the cashier role
+- **THEN** table 5 becomes unassigned
 
 ### Requirement: Share tables evenly
 Admin SHALL be able to share all tables evenly across active waiters in one action.

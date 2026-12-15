@@ -31,9 +31,16 @@ This is the core of service: getting an order from the guest to the bar or kitch
 
 ## Impact
 
-- New tables for bills, rounds, round items, tickets, notifications and calls.
+- Uses the tables already in the schema (`Bill`, `Round`, `RoundItem`, `Ticket`, `TicketCounter`, `TableCall`, `Notification`, `BusinessDay`) and adds two database rules: one draft round per bill, and no ticket without an approved round.
 - Waiter (phone), bartender, cashier, kitchen and bar (tablet) screens.
 
 ## Decisions
 
 - Tabs must be closed before the business day is closed (OPEN-4). Day close is specified in `add-bill-payment`.
+- Every bill belongs to a business day, so this epic builds the cashier's "Open the day" step (the "Opening float" requirement of `add-bill-payment`'s day-close spec) ahead of the rest of day close.
+- The guest's "Call waiter" request arrives through the table's QR code. This epic builds the call and its routing; the public table page that shows the button is built in `add-public-site`.
+
+## Open Questions
+
+- Do ticket numbers start again at B-1 and K-1 each business day, or count up forever? The specs only say they count up.
+- The v2 prototype's station board also has "on hold", "chase" (the waiter asks for a ticket now), "remake" and "cancel". The schema supports them, but the specs do not. Add them to `station-tickets` before build, or leave them for a later change?

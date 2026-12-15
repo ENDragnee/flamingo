@@ -151,19 +151,19 @@ The arrows show allowed imports. `.dependency-cruiser.cjs` enforces them, with r
 
 ## 5. Domain modules (`packages/core`)
 
-| Module      | OpenSpec epic               | Owns (Prisma models)                                                      |
-| ----------- | --------------------------- | ------------------------------------------------------------------------- |
-| `staff`     | 1 add-staff-access          | User (via Better Auth admin API), Notification                            |
-| `settings`  | 1, 4                        | VenueSettings, BusinessDay, DayMethodTotal                                |
-| `menu`      | 2 add-menu-and-venue        | MenuCategory, MenuItem, MenuServe, ServeComponent                         |
-| `venue`     | 2                           | Section, DiningTable                                                      |
-| `service`   | 3 add-table-service         | Bill, Round, RoundItem, Ticket, TicketCounter, TableCall                  |
-| `billing`   | 4 add-bill-payment          | Adjustment, BillPart, BillPartLine, Payment, GatewayCharge, GatewayEvent  |
-| `lounge`    | 5 add-lounge-reservations   | Reservation                                                               |
-| `inn`       | 6 add-inn-stays             | RoomType, Room, RoomStatusLog, Guest, Booking, RoomMove, Folio, FolioLine |
-| `stock`     | v2 prototype; needs an epic | StockItem, StockMovement                                                  |
-| `requests`  | 8 add-public-site           | BookingRequest                                                            |
-| `reporting` | 7 add-reporting             | read-only queries over all of the above                                   |
+| Module      | OpenSpec epic             | Owns (Prisma models)                                                      |
+| ----------- | ------------------------- | ------------------------------------------------------------------------- |
+| `staff`     | 1 add-staff-access        | User (via Better Auth admin API), Notification                            |
+| `settings`  | 1, 4                      | VenueSettings, BusinessDay, DayMethodTotal                                |
+| `menu`      | 2 add-menu-and-venue      | MenuCategory, MenuItem, MenuServe, ServeComponent                         |
+| `venue`     | 2                         | Section, DiningTable                                                      |
+| `service`   | 3 add-table-service       | Bill, Round, RoundItem, Ticket, TicketCounter, TableCall                  |
+| `billing`   | 4 add-bill-payment        | Adjustment, BillPart, BillPartLine, Payment, GatewayCharge, GatewayEvent  |
+| `lounge`    | 5 add-lounge-reservations | Reservation                                                               |
+| `inn`       | 6 add-inn-stays           | RoomType, Room, RoomStatusLog, Guest, Booking, RoomMove, Folio, FolioLine |
+| `stock`     | 9 add-stock               | StockItem, StockMovement                                                  |
+| `requests`  | 8 add-public-site         | BookingRequest                                                            |
+| `reporting` | 7 add-reporting           | read-only queries over all of the above                                   |
 
 Each module has the same shape:
 
@@ -496,7 +496,7 @@ Each host needs only a different `.env`. Nothing in `core` knows which host it i
 
 ## 14. Open questions
 
-- **Stock and recipes** (v2 prototype: measured pours, keg loss, kitchen ingredients, auto sold-out) have no OpenSpec epic. Proposed: `add-stock` after epic 3. The schema already has StockItem, StockMovement and ServeComponent.
+- **Stock and recipes** (v2 prototype: measured pours, keg loss, kitchen ingredients, auto sold-out) are now epic 9, `add-stock`, behind the `stock` flag. Whether it is in v1 is OPEN-12 in `openspec/roadmap.md`.
 - **M-Pesa** appears in the v2 prototype but not in `openspec/config.yaml`'s payment methods. It is in the `PaymentMethod` enum behind the `mpesa` flag. Confirm.
 - **Deposits on website room requests** (v2 prototype) conflict with OPEN-2 ("request form, front desk confirms by phone"). Not modelled yet. Confirm.
 - **Refunds** (OPEN-6c): Payment has no refund path yet. Likely a `Refund` model linked to Payment and GatewayCharge.
