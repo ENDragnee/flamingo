@@ -39,7 +39,7 @@ flowchart LR
     hooks --> core
   end
 
-  pg[("PostgreSQL 17+")]
+  pg[("PostgreSQL 18")]
   redis[("Redis (optional)")]
   ably["Ably (or Redis SSE on a VPS)"]
   psp["Payment provider<br/>(Chapa or YaGout)"]
@@ -387,7 +387,7 @@ Each job takes an advisory lock, so overlapping calls do nothing. If the client 
 
 ### 8.8 Env (`@waldo/env`)
 
-All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`:
+All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`. The generic package holds only the helpers; Flamingo's schema is `apps/web/src/env-schema.ts`, which `next.config.ts` runs at start-up after layering the repository root's `.env` under the app's (template: `.env.example`):
 
 `DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
 
@@ -439,7 +439,10 @@ the way they do.
 - `@waldo/api#spec:generate` depends on the api's own build and writes `openapi.json`;
   `@waldo/api-client#codegen` depends on it. `pnpm api:contract` runs that chain.
 - `dev` builds the packages once, then runs `next dev`. `PORT` is passed through.
-- Task 1.2 adds `@waldo/db#generate` (Prisma client) as a dependency of `build`.
+- `@waldo/db#generate` (Prisma client into the git-ignored `src/generated/`) runs before the db
+  package's `build`, `typecheck` and `test`.
+- `test:e2e` depends on `^build` (the `@waldo/e2e` package lists `@waldo/web`), so the app is
+  built before Playwright starts `next start`.
 
 ### 11.2 oxlint (`.oxlintrc.json`)
 

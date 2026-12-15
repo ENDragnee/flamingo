@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createClientEnv } from "./client";
 import { findRepoRoot, loadHierarchicalEnv } from "./hierarchy";
-import { createServerEnv } from "./server";
+import { createServerEnv, envProblemsFrom, InvalidEnvError } from "./server";
 
 describe("createServerEnv", () => {
   it("returns typed values when every setting is valid", () => {
@@ -53,5 +53,34 @@ describe("loadHierarchicalEnv", () => {
     expect(env).toMatchObject({ A: "root", B: "app", C: "root-x", FLAMINGO_ENV_TEST: "real" });
     expect(findRepoRoot(app)).toBe(root);
     delete process.env.FLAMINGO_ENV_TEST;
+  });
+});
+
+describe("InvalidEnvError", () => {
+  it("names every failing setting without echoing values", () => {
+    const thrown = (() => {
+      try {
+        createServerEnv({
+          server: { DATABASE_URL: z.url(), SECRET: z.string().min(32) },
+          runtimeEnv: { SECRET: "short-secret-value" },
+          onValidationError: (issues) => {
+            throw new InvalidEnvError(
+              envProblemsFrom(issues, { SECRET: "short-secret-value" }),
+              "Copy .env.example to .env.",
+            );
+          },
+        });
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(thrown).toBeInstanceOf(InvalidEnvError);
+    const message = (thrown as InvalidEnvError).message;
+    expect(message).toMatch(
+      /^Invalid environment settings:\n {2}- DATABASE_URL: not set\n {2}- SECRET: .+/,
+    );
+    expect(message).not.toContain("SECRET: not set");
+    expect(message).toContain("Copy .env.example to .env.");
+    expect(message).not.toContain("short-secret-value");
   });
 });

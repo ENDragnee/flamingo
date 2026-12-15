@@ -1,0 +1,111 @@
+// Better Auth tables (core + admin plugin), owned by packages/auth.
+// Regenerate the shape with `pnpm --filter @waldo/auth auth:generate` and
+// keep the Flamingo-specific fields below when merging.
+
+/// The seven staff roles. Better Auth's admin plugin stores the role as text;
+/// the values here match the access-control role names exactly.
+enum StaffRole {
+  admin
+  waiter
+  cashier
+  kitchen
+  bartender
+  front_desk
+  housekeeping
+}
+
+model User {
+  id            String   @id @db.Uuid
+  name          String
+  email         String   @unique @db.Citext
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  // Admin plugin. `banned` is how an account is deactivated: banning also
+  // revokes every session of that user.
+  role       StaffRole
+  banned     Boolean   @default(false)
+  banReason  String?
+  banExpires DateTime? @db.Timestamptz(3)
+
+  // Flamingo fields.
+  mustChangePassword Boolean @default(false)
+  version            Int     @default(0)
+
+  sessions Session[]
+  accounts Account[]
+
+  assignedTables    DiningTable[]    @relation("TableWaiter")
+  ownedBills        Bill[]           @relation("BillOwner")
+  notifications     Notification[]
+  auditEntries      AuditEntry[]
+  payments          Payment[]        @relation("PaymentTaker")
+  createdRounds     Round[]          @relation("RoundCreator")
+  decidedRounds     Round[]          @relation("RoundDecider")
+  attendedCalls     TableCall[]
+  requestedAdjusts  Adjustment[]     @relation("AdjustmentRequester")
+  decidedAdjusts    Adjustment[]     @relation("AdjustmentDecider")
+  stockMovements    StockMovement[]
+  folioLines        FolioLine[]
+  openedDays        BusinessDay[]    @relation("DayOpener")
+  closedDays        BusinessDay[]    @relation("DayCloser")
+  gatewayCharges    GatewayCharge[]
+  reviewedPayments  Payment[]        @relation("PaymentReviewer")
+  voidedBills       Bill[]           @relation("BillVoider")
+  servedTickets     Ticket[]         @relation("TicketServer")
+  reservations      Reservation[]
+  bookings          Booking[]
+  roomMoves         RoomMove[]
+  roomStatusChanges RoomStatusLog[]
+  decidedRequests   BookingRequest[]
+}
+
+model Session {
+  id             String   @id @db.Uuid
+  userId         String   @db.Uuid
+  token          String   @unique
+  expiresAt      DateTime @db.Timestamptz(3)
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?  @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Holds the password hash for email-and-password sign-in.
+model Account {
+  id                    String    @id @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}

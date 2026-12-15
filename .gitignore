@@ -24,6 +24,9 @@ build/
 dist/
 .turbo/
 
+# generated Prisma client (`pnpm db:generate`)
+packages/db/src/generated/
+
 # misc
 .DS_Store
 *.pem
