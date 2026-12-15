@@ -1,0 +1,88 @@
+// What Flamingo sells (epic 2), plus serves and recipes from the v2
+// prototype: a drink can be sold as a single, double or bottle, and each serve
+// takes a measured amount off stock.
+
+/// One level of nesting: "Alcohol drinks" > "Cocktails". Menus list
+/// top-level categories by sortOrder, then their children.
+model MenuCategory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique @db.Citext
+  parentId  String?  @db.Uuid
+  sortOrder Int
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  parent   MenuCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children MenuCategory[] @relation("CategoryTree")
+  items    MenuItem[]
+
+  @@index([parentId, sortOrder])
+}
+
+enum SoldOutReason {
+  /// Marked by admin, cashier, kitchen or bartender.
+  manual
+  /// Set by the system when a serve's stock runs out.
+  out_of_stock
+}
+
+/// A dish or drink. Prices live on its serves. An item that was ever on a bill
+/// cannot be deleted (RoundItem holds a Restrict FK); it is hidden instead.
+model MenuItem {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  categoryId    String         @db.Uuid
+  name          String
+  description   String?
+  station       Station
+  /// Free labels shown on the menu: "Spicy", "Vegan", "House".
+  tags          String[]
+  imageKey      String?
+  sortOrder     Int            @default(0)
+  soldOutReason SoldOutReason?
+  hiddenAt      DateTime?      @db.Timestamptz(3)
+  version       Int            @default(0)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  category   MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  serves     MenuServe[]
+  roundItems RoundItem[]
+
+  @@unique([categoryId, name])
+  @@index([categoryId, sortOrder])
+}
+
+/// A way an item is sold, with its own price. Simple items have one serve
+/// named "Regular". Price changes apply only to items added afterwards,
+/// because RoundItem copies the price when the item is added.
+model MenuServe {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  itemId    String    @db.Uuid
+  name      String
+  /// santim, > 0 (CHECK).
+  price     Int
+  sortOrder Int       @default(0)
+  retiredAt DateTime? @db.Timestamptz(3)
+  version   Int       @default(0)
+
+  item       MenuItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  components ServeComponent[]
+  roundItems RoundItem[]
+
+  @@unique([itemId, name])
+}
+
+/// Recipe line: selling one of this serve uses `quantity` base units of a
+/// stock item. A single whisky is 40 ml of the bottle; Firfir is 2 injera,
+/// 10 g berbere and 20 g niter kibbeh.
+model ServeComponent {
+  serveId     String @db.Uuid
+  stockItemId String @db.Uuid
+  quantity    Int
+
+  serve     MenuServe @relation(fields: [serveId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+
+  @@id([serveId, stockItemId])
+  @@index([stockItemId])
+}

@@ -1,25 +1,35 @@
 # Tasks
 
+## 0. Monorepo foundation (docs/architecture/README.md)
+
+- [ ] 0.1 Move the Next app to `apps/web`, add `pnpm-workspace.yaml` (`apps/*`, `packages/*`, `tests`) and `turbo.json` as in architecture §11.1; verify `pnpm build` and `pnpm dev` run through turbo
+- [ ] 0.2 Replace Biome with oxlint and oxfmt (double quotes) and add `.oxlintrc.json`, `.oxfmtrc.json`, `.oxfmtignore`; verify `pnpm lint` and `pnpm format:check` pass on the whole repo
+- [ ] 0.3 Add `.dependency-cruiser.cjs` with the rules in architecture §4 and `pnpm lint:depcruise`; verify a deliberate `packages/` → `apps/` import fails
+- [ ] 0.4 Add `.syncpackrc.json` (§11.4) and the `zod@^4` override; verify `pnpm syncpack:lint` passes
+- [ ] 0.5 Add `packages/typescript-config`, `env`, `shared`, `contracts`, `capabilities` and `redis`, copying from maya-flix where §3.1 says so and renaming to `@flamingo/*`; verify `pnpm typecheck` and each package's tests pass
+- [ ] 0.6 Add `packages/api` (Hono + `@hono/zod-openapi`, mounted at `apps/web/src/app/api/[[...route]]/route.ts`) and `packages/api-client` (hey-api config from maya-flix) with one `GET /api/v1/health` route; verify `pnpm api:contract` generates the client and `pnpm api:contract:check` passes
+- [ ] 0.7 Add `packages/ui` (theme tokens from the v2 prototype, shadcn on Base UI) and `packages/testing`; verify a component test renders with `renderWithProviders`
+
 ## 1. Foundation
 
 - [ ] 1.1 Add `docker-compose.yml` with PostgreSQL 17 for local development and tests; verify `docker compose up -d` and that `psql` can connect
-- [ ] 1.2 Add Drizzle ORM, drizzle-kit and the Postgres driver, plus `src/server/db/` with the client and migration scripts (`pnpm db:generate`, `pnpm db:migrate`); verify an empty migration runs against the local database
-- [ ] 1.3 Add `src/env.ts`, which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
-- [ ] 1.4 Set up Vitest with a test database that is reset before each run, and Playwright with phone (375px) and tablet (768px) projects; verify a sample test passes with `pnpm test` and `pnpm test:e2e`
+- [ ] 1.2 Add `packages/db` with Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`), `prisma.config.ts`, the client, `withTx` and `conditionalUpdate` helpers, and scripts `pnpm db:generate`, `pnpm db:migrate`; verify an empty migration runs against the local database
+- [ ] 1.3 Add the server schema in `@flamingo/env`, which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
+- [ ] 1.4 Set up Vitest with a test database cloned per worker from a migrated template (`@flamingo/testing/db`), and Playwright with phone (375px) and tablet (768px) projects; verify a sample test passes with `pnpm test` and `pnpm test:e2e`
 
 ## 2. Sign-in and sessions (staff-access)
 
 - [ ] 2.1 Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
-- [ ] 2.2 Configure Better Auth: Drizzle adapter, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
+- [ ] 2.2 Configure Better Auth in `@flamingo/auth`: Prisma adapter, UUID ids, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
 - [ ] 2.3 Add the auth Route Handler and the `nextCookies` plugin, plus the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
 - [ ] 2.4 Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
 - [ ] 2.5 Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
 
 ## 3. Roles and authorization (staff-access)
 
-- [ ] 3.1 Add `src/server/auth/permissions.ts`, mapping each role to its screens and actions; verify with a unit test that every role has at least one screen and that admin-only actions belong only to admin
+- [ ] 3.1 Add `CAPABILITY_CATALOG` and `ROLE_GRANTS` to `@flamingo/capabilities`, mapping each role to its screens and actions; verify with a unit test that every role has at least one screen and that admin-only actions belong only to admin
 - [ ] 3.2 Add the Data Access Layer (`getStaff`, `requireStaff`, `requireRole`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a wrong role is refused
-- [ ] 3.3 Add `src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
+- [ ] 3.3 Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
 - [ ] 3.4 Add the `(staff)` layout: role navigation drawn from the permission map and read inside `<Suspense>`, with placeholder landing pages for each role; verify with Playwright that kitchen staff see only the kitchen screen
 - [ ] 3.5 Add the forced password change: users with `mustChangePassword` set are sent to `/change-password` from every staff screen and action until they set a new password; verify the scenario with a temporary password
 - [ ] 3.6 Add a test that calls an admin-only Server Action directly with a waiter's session and checks that it is refused and nothing changes

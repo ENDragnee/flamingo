@@ -1,0 +1,292 @@
+# Flamingo data model
+
+Status: draft 1, 2026-12-15. The schema itself is in [prisma/schema/](prisma/schema/) (39 models, 9 files). The SQL-only rules are in [prisma/constraints.sql](prisma/constraints.sql). Both were checked against PostgreSQL 18: `prisma validate` passes, the generated DDL and `constraints.sql` apply cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger.
+
+## 1. Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Money | `Int` santim (1 ETB = 100 santim). No floats or decimals. One row holds up to 21,474,836.47 ETB; totals are summed in SQL as `bigint`. Formatting lives in `@flamingo/shared` (`formatEtb`). |
+| Percentages | Basis points (`1000` = 10%). |
+| Stock quantities | `Int` in the item's base unit: `ml`, `g` or `piece`. |
+| Ids | UUID v7 (`@default(uuid(7)) @db.Uuid`), so they sort by time. Append-heavy ledgers (AuditEntry, StockMovement, RoomStatusLog) use `BigInt` autoincrement. |
+| Human numbers | `Bill.number`, `BusinessDay.number` (sequences); `Ticket.number` per station from `TicketCounter`. |
+| Time | Every instant is `timestamptz`. Nights and business dates are `date`. Business time zone: `Africa/Addis_Ababa` (VenueSettings). |
+| Names | Prisma defaults: PascalCase tables, camelCase columns (quoted in raw SQL). Case-insensitive names use `citext`. |
+| Concurrency | State changes: `UPDATE … WHERE status = <expected>`. Whole-record edits: `version` column. Zero rows updated → `record_changed`. |
+| Snapshots | A bill line copies item name, serve name, station and price when it is added. Menu edits never rewrite history. |
+| Deletion | Hard delete only for things never referenced (FK `Restrict` refuses the rest). Tables, rooms and menu items use `removedAt` / `hiddenAt`. Ledgers are append-only. |
+
+## 2. Entity map
+
+### 2.1 Floor, service and billing
+
+```mermaid
+erDiagram
+  Section ||--o{ DiningTable : has
+  User |o--o{ DiningTable : "assigned waiter"
+  DiningTable ||--o{ Bill : "table bills"
+  DiningTable ||--o{ TableCall : "guest calls"
+  User ||--o{ Bill : owns
+  BusinessDay ||--o{ Bill : "opened in"
+  Bill ||--o{ Round : "items in rounds"
+  Round ||--o{ RoundItem : lines
+  Round ||--o{ Ticket : "one per station"
+  Ticket ||--o{ RoundItem : prepares
+  MenuServe ||--o{ RoundItem : "sold as"
+  Bill ||--o{ Adjustment : "discounts, comps"
+  RoundItem |o--o{ Adjustment : "item-level"
+  Bill ||--o{ BillPart : "split into"
+  BillPart ||--o{ BillPartLine : "by-item split"
+  RoundItem ||--o{ BillPartLine : assigned
+  BillPart ||--o{ Payment : "paid by"
+  BillPart ||--o{ GatewayCharge : "push charges"
+  GatewayCharge |o--o| Payment : "confirmed as"
+  GatewayCharge ||--o{ GatewayEvent : "webhooks, checks"
+  BusinessDay ||--o{ Payment : "belongs to"
+  BusinessDay ||--o{ DayMethodTotal : "frozen at close"
+```
+
+### 2.2 Menu and stock
+
+```mermaid
+erDiagram
+  MenuCategory |o--o{ MenuCategory : "sub-categories"
+  MenuCategory ||--o{ MenuItem : groups
+  MenuItem ||--|{ MenuServe : "sold as (Single, Double, Bottle…)"
+  MenuServe ||--o{ ServeComponent : recipe
+  StockItem ||--o{ ServeComponent : "used in"
+  StockItem ||--o{ StockMovement : ledger
+  Ticket |o--o{ StockMovement : "consumes"
+```
+
+### 2.3 Inn, lounge and public requests
+
+```mermaid
+erDiagram
+  RoomType ||--o{ Room : "rooms of type"
+  RoomType ||--o{ Booking : "booked as"
+  Room |o--o{ Booking : "assigned room"
+  Guest ||--o{ Booking : stays
+  Booking ||--o| Folio : "opened at check-in"
+  Folio ||--o{ FolioLine : "append-only lines"
+  Folio ||--o{ Payment : "folio payments"
+  Payment |o--o| FolioLine : "room charge / payment line"
+  FolioLine |o--o| FolioLine : reverses
+  Booking ||--o{ RoomMove : moves
+  Room ||--o{ RoomStatusLog : "status history"
+  Section |o--o{ Reservation : "section booking"
+  DiningTable |o--o{ Reservation : "table booking"
+  Reservation |o--o| Bill : "seated as"
+  BookingRequest |o--o| Booking : "confirmed as"
+  BookingRequest |o--o| Reservation : "confirmed as"
+```
+
+User (staff) is linked to almost everything as an actor. Those edges are left out of the diagrams.
+
+## 3. Models by area
+
+### 3.1 Staff and operations
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **User** | `email` (citext, unique), `role: StaffRole`, `banned`, `mustChangePassword`, `version` | Better Auth core + admin plugin. Deactivate = ban, which revokes sessions. |
+| Session, Account, Verification | Better Auth | Account holds the scrypt hash. |
+| **VenueSettings** | `discountLimit`, `lateTicketMinutes`, `reservationDefaultMinutes`, `checkInTime`, `checkOutTime`, `publicRequestsPerPhoneDay` | Single row (`CHECK id = 1`). OPEN-9 and OPEN-10 defaults live here. |
+| **BusinessDay** | `status`, `openingFloat`, `expectedCash`, `countedCash`, `cashDifference`, `closeNote` | One open at a time. Closing needs zero open bills, and a note when the difference is not zero. Never reopened. |
+| DayMethodTotal | `(businessDayId, method)`, `amount`, `tips`, `count` | Frozen totals for the read-only day-close record. |
+| **AuditEntry** | `actorId?`, `actorLabel`, `action`, `entityType/Id`, `before`, `after`, `reason` | Append-only (trigger + grants). |
+| Notification | `recipientId`, `kind`, `href`, `dismissedAt` | Waiter alerts stay until dismissed. |
+
+### 3.2 Menu
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **MenuCategory** | `name`, `parentId?`, `sortOrder` | One nesting level ("Alcohol drinks" › "Cocktails"), as in the v2 bar screen. |
+| **MenuItem** | `station`, `tags[]`, `soldOutReason?`, `hiddenAt?` | Sold out = `soldOutReason` set (`manual` or `out_of_stock`). Hidden = `hiddenAt` set. Deletable only if no RoundItem refers to it. |
+| **MenuServe** | `name`, `price > 0` | Each item has 1 or more serves. Simple items have "Regular"; spirits have Single 40 ml, Double 80 ml and Bottle. |
+| ServeComponent | `(serveId, stockItemId)`, `quantity` | Recipe: base units used per serve. |
+
+### 3.3 Floor and service
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **Section** | `name`, `sortOrder` | Removal refused while it has tables (FK Restrict). |
+| **DiningTable** | `label` (unique among live tables), `seats`, `waiterId?`, floor-plan box, `qrCode` (unique, random) | Replacing `qrCode` disables the old QR. Soft-removed. |
+| **Bill** | `kind: table or tab`, `tableId?`, `tabName?`, `ownerId`, `status`, `businessDayId` | One open bill per table (partial unique). Moving a tab to a table sets `tableId` and `kind = table`. |
+| **Round** | `seq`, `status`, `rejectReason`, `rejectNote` | `rejectNote` is required for `other`. |
+| **RoundItem** | snapshot `itemName`, `serveName`, `station`, `unitPrice`; `quantity`; `ticketId?` | `ticketId` is set at approval. |
+| **Ticket** | `station`, `number` (unique per station), `status`, `holdReason?`, `chasedAt?`, `remakeOfId?`, timestamps | Shown as `B-12` or `K-104`. "Late" = `now - approvedAt > lateTicketMinutes`, computed, not stored. |
+| TicketCounter | `station`, `last` | `UPDATE … SET last = last + 1 RETURNING last` inside the approval transaction. |
+| **TableCall** | `tableId`, `status` | One open call per table (partial unique). |
+
+### 3.4 Billing
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **Adjustment** | `kind` (`discount_percent`, `discount_amount`, `comp`), `value`, `amount`, `reason`, `status` | Above `discountLimit` → `pending_approval` and totals unchanged until an admin decides. `amount` is clamped so no total goes negative. |
+| **BillPart** | `index`, `mode` (`whole`, `even`, `by_item`), `amountDue`, `status` | An unsplit bill has one `whole` part. Even split puts leftover santim in part 1. The set can be replaced while no part is paid. |
+| BillPartLine | `(partId, roundItemId)`, `quantity` | For `by_item`: each line's quantities across parts must add up to the line quantity, checked in the domain before payment. |
+| **Payment** | `billPartId` xor `folioId`, `method`, `entry`, `amount`, `tip`, `reference`, `manualReason`, `isOverpayment`, `businessDayId` | Immutable. `entry` says how it was confirmed (`counter`, `gateway`, `pos`, `manual`, `room_charge`); CHECKs enforce the reference rules. |
+| **GatewayCharge** | `provider`, `method`, target, `amount`, `phoneMasked`, `txRef` (unique), `providerRef`, `status`, `expiresAt` | One pending charge per part or folio (partial unique). The full phone number is not stored. |
+| GatewayEvent | `(provider, eventKey)` unique, `payload` | Raw webhook or verify answer, stored before it is acted on. Replays are ignored. |
+
+### 3.5 Lounge and requests
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **Reservation** | `guestName`, `phone`, `partySize`, `startsAt`, `endsAt`, `sectionId?`, `tableId?`, `status`, `overCapacityOk`, `billId?` | Exclusion constraint: live reservations on one table never overlap (`[start, end)`, so back-to-back slots are allowed). Seating sets `tableId` and `billId`. |
+| **BookingRequest** | `kind` (`room` or `lounge`), guest fields, dates or `startsAt`, preferred `roomTypeId` or `sectionId`, `status`, `bookingId?`, `reservationId?` | Holds nothing. Confirmed only when the linked booking or reservation is saved. Per-phone limit via the `(phone, createdAt)` index. |
+
+### 3.6 Inn
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **RoomType** | `name`, `maxGuests`, `nightlyRate` | The rate is read when a night is posted; posted nights keep their amount. |
+| **Room** | `number` (unique among live rooms), `floor`, `roomTypeId`, `status`, `outOfOrderNote` | Status values: `ready`, `occupied`, `dirty`, `cleaning`, `out_of_order` (a note is required). |
+| RoomStatusLog | `from`, `to`, `note`, `actorId`, `at` | Append-only history for the housekeeping board and reports. |
+| **Guest** | `fullName`, `surname` (citext), `phone`, `idDocumentType`, `idNumber` | PII: only front desk and admin contracts include phone and ID. |
+| **Booking** | `guestId`, `roomTypeId`, `roomId?`, `checkInDate`, `checkOutDate`, `status` | Nights are `[checkIn, checkOut)`. An exclusion constraint stops a room from being in two live bookings on one night. |
+| RoomMove | `fromRoomId`, `toRoomId`, `reason` | The folio stays on the booking. |
+| **Folio** | `bookingId` (1:1), `status` | Balance = `SUM(FolioLine.amount)`. Check-out needs balance 0. |
+| **FolioLine** | `kind` (`night`, `room_charge`, `payment`, `reversal`), `amount` (signed), `nightDate?`, `paymentId?`, `reversesId?`, `reason` | Append-only. `(folioId, nightDate)` is unique, so the nightly job can rerun safely. Corrections are reversal lines. |
+
+### 3.7 Stock (from the v2 prototype; no epic yet)
+
+| Model | Key fields | Notes |
+| --- | --- | --- |
+| **StockItem** | `station`, `unit`, `packSize`, `packLabel`, `onHand`, `lowAt`, `lossBp` | `onHand` is a cache of the ledger, updated in the same transaction. `lossBp = 1200` models the 12% foam and line loss on draft. |
+| **StockMovement** | `kind` (`receive`, `consume`, `waste`, `count_adjust`, `reverse`), signed `quantity`, `ticketId?`, `reason` | Append-only. Consumption happens when a ticket reaches ready, or served directly at the bar counter: Σ(component × quantity × (1 + loss)). |
+
+When a serve's servings-left reaches 0, its item gets `soldOutReason = out_of_stock`. A delivery that restores it clears only that reason, never a manual one.
+
+## 4. State machines
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Round" as R {
+    [*] --> draft
+    draft --> pending: owner sends
+    draft --> [*]: last item removed
+    pending --> approved: cashier approves → tickets
+    pending --> rejected: cashier rejects (reason)
+    rejected --> draft: owner edits
+    approved --> served: every ticket served
+  }
+```
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Ticket" as T {
+    [*] --> queued: round approved
+    queued --> preparing
+    preparing --> on_hold: reason
+    on_hold --> preparing
+    queued --> on_hold
+    preparing --> ready: stock consumed
+    queued --> ready
+    ready --> served: owner picks up
+    queued --> served: bartender serves own tab (one step)
+    ready --> preparing: recall / remake
+    queued --> cancelled
+  }
+```
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Bill" as B {
+    [*] --> open
+    open --> paid: every part paid
+    open --> voided: admin, no payments, reason
+  }
+  state "GatewayCharge" as G {
+    [*] --> pending
+    pending --> succeeded: provider verified
+    pending --> declined
+    pending --> failed
+    pending --> expired: past expiresAt
+    pending --> cancelled: staff cancel
+    cancelled --> succeeded: late confirm → overpayment
+  }
+```
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Booking" as K {
+    [*] --> booked
+    booked --> checked_in: ready room assigned, folio opened
+    booked --> cancelled
+    booked --> no_show: after check-in date
+    checked_in --> checked_out: balance 0, room → dirty
+  }
+  state "Room" as M {
+    ready --> occupied: check-in
+    occupied --> dirty: check-out / move
+    dirty --> cleaning
+    cleaning --> ready
+    ready --> out_of_order: note
+    dirty --> out_of_order: note
+    out_of_order --> dirty: fixed
+  }
+```
+
+`GatewayCharge` moves from `cancelled` to `succeeded` only when the provider confirms after staff cancelled. That records a payment flagged `isOverpayment` and alerts the cashier (spec "Late confirmation").
+
+## 5. Where each rule is enforced
+
+The database enforces what must never be wrong, even after a bug. The domain enforces everything that needs a message or a choice.
+
+| Spec rule | Enforced by |
+| --- | --- |
+| One open business day | partial unique `business_day_one_open` |
+| Day close note when cash differs | CHECK `business_day_note_on_difference` + domain message |
+| Day close needs no open bills/tabs | domain (lists what is open) |
+| Table labels unique | partial unique `dining_table_label_live` (citext) |
+| One open bill per table | partial unique `bill_one_open_per_table` |
+| Table bill has a table, tab has a name | CHECK `bill_kind_shape` |
+| Round "other" rejection needs a note | CHECK `round_reject_note` + domain message |
+| Ticket numbers count up per station | `TicketCounter` row lock + unique `(station, number)` |
+| One open guest call per table | partial unique `table_call_one_open` |
+| Price changes don't touch past rounds | RoundItem price snapshot |
+| Item on a past bill can't be deleted | FK `Restrict` from RoundItem → domain offers "Hide" |
+| Payment unlocks only when all served | domain (round statuses) |
+| Every item in exactly one split part | domain, before any payment |
+| Discount never makes a total negative | domain clamp + CHECK `amount >= 0` |
+| Card needs POS approval ref; manual needs ref and reason | CHECK `payment_reference_rules` |
+| One waiting charge per part | partial unique `gateway_charge_one_pending_part` |
+| Paid only when the provider confirms | domain: `settleCharge` calls `verify()` before any Payment insert |
+| Webhook replays ignored | unique `(provider, eventKey)` |
+| No overlapping table reservations | exclusion `reservation_no_overlap` (btree_gist) |
+| Room not double-booked | exclusion `booking_room_no_overlap`; by-type bookings: `SELECT … FOR UPDATE` on the RoomType row, then count free rooms per night |
+| Nightly charge posted once | unique `(folioId, nightDate)` |
+| Folio lines never edited | trigger `folio_line_append_only` |
+| Audit never edited | trigger + `REVOKE UPDATE, DELETE` from the app role |
+| Out-of-order room has a note | CHECK `room_ooo_note` |
+| Guest ID and phone only for front desk/admin | API response schemas per role (contracts) |
+| Five public requests per phone per 24 h | domain count on index `(phone, createdAt)` |
+
+## 6. Money definitions (reporting)
+
+- **Bill total** = Σ line (`unitPrice × quantity`) − Σ applied item adjustments − applied bill adjustments.
+- **Revenue** (spec "Revenue rules"):
+  - Σ `Payment.amount` on bill parts, for every method including `room`, excluding `isOverpayment`. Room charges therefore count once, when charged.
+  - plus Σ folio `night` lines, minus their reversals (room-night revenue).
+  - Folio `payment` lines are **not** revenue: they settle a balance whose charges were already counted.
+  - Tips (`Payment.tip`) are never revenue. They are reported per `Bill.ownerId`.
+  - Voided bills have no payments, so they drop out on their own.
+- **Expected cash** at day close = `openingFloat` + Σ cash `Payment.amount` + Σ cash `Payment.tip` (tips are in the drawer) for the day, on bills and folios alike. Whether cash tips go into the drawer is an assumption to confirm.
+- **By station / section / owner**: each bill's paid amount is allocated to lines in proportion to their net amount. Each line's `station` and the bill's table `section` then attribute it.
+
+## 7. Privacy
+
+- Guest phone and ID numbers are stored in plain columns, readable only through front desk and admin contracts. Encrypting `Guest.idNumber` at the column level is cheap to add later if the client asks.
+- GatewayCharge keeps only a masked phone. Payment provider payloads in GatewayEvent are stored with the phone redacted.
+- Audit `before`/`after` pass through redaction (no password hashes, no ID numbers).
+
+## 8. Not modelled yet
+
+- Refunds (OPEN-6c), deposits on room requests, a shift roster, multiple venues, staff tip payouts. See the open questions in [README.md §14](README.md#14-open-questions).
