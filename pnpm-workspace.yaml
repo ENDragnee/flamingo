@@ -1,3 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests
+
 allowBuilds:
-  sharp: false
+  "@prisma/engines": true
+  esbuild: true
+  msw: true
+  prisma: true
+  sharp: true
   unrs-resolver: false
+
+overrides:
+  "@types/react": "^19"
+  "@types/react-dom": "^19"
+  # One zod 4 build for every workspace package: a schema built with one zod
+  # build is not a `ZodType` of another. Scoped to ^4 so tools that bundle
+  # zod 3 keep it. Move together with the zod group in .syncpackrc.json.
+  "zod@^4": "4.6.5"

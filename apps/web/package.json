@@ -1,0 +1,30 @@
+{
+  "name": "@waldo/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@waldo/api": "workspace:*",
+    "@waldo/shared": "workspace:*",
+    "@waldo/ui": "workspace:*",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^25.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@waldo/typescript-config": "workspace:*",
+    "babel-plugin-react-compiler": "1.0.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^6.0.3"
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Context
 
-- The app is Next.js 16.5 with React 19.3 and Tailwind 4, inside a pnpm + Turborepo monorepo (`apps/web` plus `@flamingo/*` packages; see `docs/architecture/README.md`). Linting is oxlint, formatting oxfmt with double quotes. `next.config.ts` turns on `cacheComponents`, `partialPrefetching` and the React Compiler. With Cache Components, any read of `cookies()` must sit inside a `<Suspense>` boundary or a `use cache: private` scope. In Next 16, Middleware is now called **Proxy** (`apps/web/src/proxy.ts`) and is meant for quick redirect checks only.
+- The app is Next.js 16.5 with React 19.3 and Tailwind 4, inside a pnpm + Turborepo monorepo (`apps/web` plus `@waldo/*` packages; see `docs/architecture/README.md`). Linting is oxlint, formatting oxfmt with double quotes. `next.config.ts` turns on `cacheComponents`, `partialPrefetching` and the React Compiler. With Cache Components, any read of `cookies()` must sit inside a `<Suspense>` boundary or a `use cache: private` scope. In Next 16, Middleware is now called **Proxy** (`apps/web/src/proxy.ts`) and is meant for quick redirect checks only.
 - No database, sign-in or server code exists yet. `src/app/page.tsx` is still the starter page.
 - **Hosting is not decided** and depends on what the client pays for: a VPS, Ethiopian shared hosting (for example Yegara), or Vercel with managed services. This design has to work on all three. That means no long-lived server connections, nothing written to the local filesystem, and all settings from environment variables.
 - The requirements are in `specs/staff-access`, `specs/audit-log` and `specs/live-updates`. Two of them shape the technical choices most: deactivation must end sessions immediately, and screens must update within 3 seconds.
@@ -27,7 +27,7 @@ PostgreSQL gives safe transactions for money, row locks for conflicts, and datab
 - **Connection per host:** a normal Postgres connection on a VPS. On Vercel, a managed Postgres (Neon or Supabase) through its connection pooler, with the same driver and only a different `DATABASE_URL`.
 - **Changed 2026-12-15:** this decision was Drizzle. The user chose Prisma, which their other projects use; Prisma 7 removed the engine binary that was the main objection.
 - **Alternatives:**
-  - Drizzle: lighter, and used by the maya-flix `db` package that other modules come from, but the user chose Prisma for this project. Only `@flamingo/db` and `@flamingo/auth` change because of it.
+  - Drizzle: lighter, and used by the maya-flix `db` package that other modules come from, but the user chose Prisma for this project. Only `@waldo/db` and `@waldo/auth` change because of it.
   - SQLite: weak when many devices write at once, and has no triggers-plus-roles setup for an append-only log.
 
 ### D2. Better Auth for sign-in, sessions and staff accounts
@@ -47,15 +47,15 @@ Chosen by the user. These Better Auth settings meet the spec:
 - **Caveat:** these setting names are from Better Auth 1.7. Task 2.1 checks each one against the installed version before relying on it.
 
 ### D3. Authorization through one Data Access Layer
-`@flamingo/auth` (`packages/auth/src/server.ts`) holds three functions:
+`@waldo/auth` (`packages/auth/src/server.ts`) holds three functions:
 - `getStaff()`: reads the session and the user once, wrapped in `use cache: private` so the session lookup isn't repeated during one page render.
 - `requireStaff()`: redirects to sign-in when there is no valid session, and to the change-password screen when `mustChangePassword` is set.
 - `requireRole(...roles)`: refuses the request when the signed-in role is not one of those given.
 
 Rules:
-- Domain writes go through the `/api/v1` Hono API, not Server Actions (see `docs/architecture/README.md` §6). Every use case in `@flamingo/core` checks the actor's capability before it reads input, so pages, API routes, webhooks and cron cannot skip the check.
+- Domain writes go through the `/api/v1` Hono API, not Server Actions (see `docs/architecture/README.md` §6). Every use case in `@waldo/core` checks the actor's capability before it reads input, so pages, API routes, webhooks and cron cannot skip the check.
 - API requests read the session from the database on every call. That is what we want: the deactivation check is always current.
-- One package, `@flamingo/capabilities` (`CAPABILITY_CATALOG` and `ROLE_GRANTS`), maps each role to its allowed actions and screens. Navigation and server checks both read from it, so they can't disagree.
+- One package, `@waldo/capabilities` (`CAPABILITY_CATALOG` and `ROLE_GRANTS`), maps each role to its allowed actions and screens. Navigation and server checks both read from it, so they can't disagree.
 - `apps/web/src/proxy.ts` does only a quick redirect to `/sign-in` when there is no session cookie. It is never trusted as the real check.
 
 ### D4. Route layout by role

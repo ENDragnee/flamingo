@@ -1,5 +1,5 @@
 // Better Auth tables (core + admin plugin), owned by packages/auth.
-// Regenerate the shape with `pnpm --filter @flamingo/auth auth:generate` and
+// Regenerate the shape with `pnpm --filter @waldo/auth auth:generate` and
 // keep the Flamingo-specific fields below when merging.
 
 /// The seven staff roles. Better Auth's admin plugin stores the role as text;

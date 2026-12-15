@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/syncpack/schema.json",
+  "versionGroups": [
+    {
+      "label": "Internal packages always come from the workspace",
+      "dependencies": ["@waldo/*"],
+      "dependencyTypes": ["dev", "prod", "peer"],
+      "pinVersion": "workspace:*"
+    },
+    {
+      "label": "One zod build everywhere: schemas from two zod copies are not interchangeable. Move together with the `zod@^4` override in pnpm-workspace.yaml.",
+      "dependencies": ["zod"],
+      "dependencyTypes": ["dev", "prod", "peer"],
+      "pinVersion": "^4.6.5"
+    },
+    {
+      "label": "Prisma moves as one",
+      "dependencies": ["prisma", "@prisma/*"],
+      "policy": "sameRange"
+    },
+    {
+      "label": "Better Auth pinned exactly (design D2 settings are checked per version)",
+      "dependencies": ["better-auth", "@better-auth/*"],
+      "policy": "sameRange"
+    }
+  ]
+}
