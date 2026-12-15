@@ -151,7 +151,7 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 | **Folio**     | `bookingId` (1:1), `status`                                                                                                    | Balance = `SUM(FolioLine.amount)`. Check-out needs balance 0.                                                        |
 | **FolioLine** | `kind` (`night`, `room_charge`, `payment`, `reversal`), `amount` (signed), `nightDate?`, `paymentId?`, `reversesId?`, `reason` | Append-only. `(folioId, nightDate)` is unique, so the nightly job can rerun safely. Corrections are reversal lines.  |
 
-### 3.7 Stock (from the v2 prototype; no epic yet)
+### 3.7 Stock (from the v2 prototype; epic 9, `add-stock`)
 
 | Model             | Key fields                                                                                                  | Notes                                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -6,10 +6,10 @@ Orders need a menu that knows which station makes each item, and a floor plan th
 
 ## What Changes
 
-- Menu items have a category, a price in ETB, availability, and a station: bar or kitchen.
-- Admin manages menu items, categories and sold-out status (carried over from v0).
+- Menu items have a category, availability, a station (bar or kitchen), and one or more serves with their own price in ETB: a whisky sells as Single, Double or Bottle (from the v2 prototype).
+- Admin manages menu items, serves, categories (one level of sub-categories) and sold-out status (carried over from v0). Kitchen staff and bartenders mark their own station's items sold out.
 - Admin manages sections (for example Bar, Lounge, VIP, Terrace, Restaurant) and the tables in each.
-- Admin assigns waiters to tables, with "share evenly" (carried over from v0).
+- Admin assigns waiters to tables, with "share evenly" (carried over from v0). A waiter who is deactivated or given another role loses their tables.
 
 ## Capabilities
 
@@ -26,5 +26,7 @@ Orders need a menu that knows which station makes each item, and a floor plan th
 
 ## Impact
 
-- New tables for categories, menu items, sections, tables and assignments.
-- Admin screens: Menu, Tables and sections.
+- Uses the menu and floor tables already in the schema (`MenuCategory`, `MenuItem`, `MenuServe`, `Section`, `DiningTable`).
+- Admin screens: Menu, Tables and sections. A read-only menu for every staff role that orders.
+- Hooks into epic 1's staff management: deactivating a waiter or changing their role unassigns their tables.
+- Each table gets its QR code value when it is created; epic 8 prints and replaces it.

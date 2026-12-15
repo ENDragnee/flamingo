@@ -6,6 +6,13 @@ Lets waiters and bartenders open bills for guests, add items in rounds, follow e
 
 ## ADDED Requirements
 
+### Requirement: Bills need an open business day
+Bills and tabs SHALL be opened only while a business day is open. When no day is open, the system SHALL tell the waiter or bartender that the cashier must open the day first.
+
+#### Scenario: First waiter in before the cashier
+- **WHEN** a waiter tries to open a bill before the cashier has opened the business day
+- **THEN** no bill is opened and the waiter sees "The day has not been opened yet. Ask the cashier."
+
 ### Requirement: Open a table bill
 A waiter SHALL be able to open a bill on a table assigned to them or on an unassigned table. A table SHALL have at most one open bill.
 
