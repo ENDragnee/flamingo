@@ -12,7 +12,7 @@ Source brief: `idea-board/requirements.md`. Reference prototype: `idea-board/v0/
 
 | # | Change | Capabilities | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `add-staff-access` | staff-access, audit-log, live-updates | — | ready to build (design + tasks) |
+| 1 | `add-staff-access` | staff-access, audit-log, live-updates | — | in progress: task group 0 (monorepo foundation) done |
 | 2 | `add-menu-and-venue` | menu-catalog, venue-layout | 1 | specs drafted |
 | 3 | `add-table-service` | table-service, cashier-approval, station-tickets, customer-calls | 1, 2 | specs drafted |
 | 4 | `add-bill-payment` | bill-payment, day-close, payment-gateway | 3 | specs drafted |
