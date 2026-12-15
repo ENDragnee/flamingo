@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "@waldo/api": "workspace:*",
+    "@waldo/env": "workspace:*",
     "@waldo/shared": "workspace:*",
     "@waldo/ui": "workspace:*",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

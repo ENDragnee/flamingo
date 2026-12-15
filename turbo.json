@@ -2,11 +2,31 @@
   "$schema": "https://turbo.build/schema.json",
   "ui": "stream",
   "globalEnv": ["NODE_ENV", "CI", "DATABASE_URL", "REDIS_URL", "NEXT_PUBLIC_APP_URL"],
+  "globalPassThroughEnv": [
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "ABLY_API_KEY",
+    "REALTIME_DRIVER",
+    "REDIS_KEY_PREFIX",
+    "VENUE_TIME_ZONE",
+    "DATABASE_POOL_MAX",
+    "TEST_DATABASE_URL"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "@waldo/db#generate": {
+      "dependsOn": ["^build"],
+      "inputs": ["prisma/schema/**", "prisma.config.ts"],
+      "outputs": ["src/generated/**"],
+      "passThroughEnv": ["PRISMA_*"]
+    },
+    "@waldo/db#build": {
+      "dependsOn": ["^build", "@waldo/db#generate"],
+      "outputs": ["dist/**"]
     },
     "@waldo/api#spec:generate": {
       "dependsOn": ["build"],
@@ -23,14 +43,21 @@
       "dependsOn": ["^build"]
     },
     "test:e2e": {
-      "dependsOn": ["build"],
-      "cache": false
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": ["PLAYWRIGHT_*", "E2E_PORT", "HOME", "DISPLAY"]
     },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["PORT"]
+    },
+    "@waldo/db#typecheck": {
+      "dependsOn": ["^build", "@waldo/db#generate"]
+    },
+    "@waldo/db#test": {
+      "dependsOn": ["^build", "@waldo/db#generate"]
     }
   }
 }

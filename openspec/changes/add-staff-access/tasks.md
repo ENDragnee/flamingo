@@ -12,10 +12,10 @@
 
 ## 1. Foundation
 
-- [ ] 1.1 Add `docker-compose.yml` with PostgreSQL 17 for local development and tests; verify `docker compose up -d` and that `psql` can connect
-- [ ] 1.2 Add `packages/db` with Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`), `prisma.config.ts`, the client, `withTx` and `conditionalUpdate` helpers, and scripts `pnpm db:generate`, `pnpm db:migrate`; verify an empty migration runs against the local database
-- [ ] 1.3 Add the server schema in `@waldo/env`, which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
-- [ ] 1.4 Set up Vitest with a test database cloned per worker from a migrated template (`@waldo/testing/db`), and Playwright with phone (375px) and tablet (768px) projects; verify a sample test passes with `pnpm test` and `pnpm test:e2e`
+- [x] 1.1 Add `docker-compose.yml` with PostgreSQL 18 (`postgres` for development, `postgres-test` for tests) and Redis; verify `docker compose up -d` and that `psql` can connect
+- [x] 1.2 Add `packages/db` with Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`), `prisma.config.ts`, the client, `withTx` and `conditionalUpdate` helpers, and scripts `pnpm db:generate`, `pnpm db:migrate`; verify an empty migration runs against the local database
+- [x] 1.3 Add the server env schema in `apps/web/src/env-schema.ts` (built on `@waldo/env`; the generic package holds no Flamingo settings), which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
+- [x] 1.4 Set up Vitest with a test database cloned per worker from a migrated template (`@waldo/testing/db`), and Playwright with phone (375px) and tablet (768px) projects (plus desktop, 1280px, per architecture §10); verify a sample test passes with `pnpm test` and `pnpm test:e2e`
 
 ## 2. Sign-in and sessions (staff-access)
 

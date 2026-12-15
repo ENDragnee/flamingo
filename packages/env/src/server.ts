@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core";
+import { createEnv, type StandardSchemaV1 } from "@t3-oss/env-core";
 import type { ZodType } from "zod";
 
 /**
@@ -16,6 +16,11 @@ export function createServerEnv<TServer extends Record<string, ZodType>>(config:
   server: TServer;
   runtimeEnv?: Record<string, string | undefined>;
   emptyStringAsUndefined?: boolean;
+  /**
+   * Called with every failing setting instead of the default report, which
+   * logs the raw issues and throws "Invalid environment variables". Must throw.
+   */
+  onValidationError?: (issues: readonly StandardSchemaV1.Issue[]) => never;
 }) {
   // Explicit type arguments (rather than letting createEnv re-infer TServer
   // from `config.server`) are what keep the RETURN type precise — same
@@ -27,5 +32,8 @@ export function createServerEnv<TServer extends Record<string, ZodType>>(config:
     runtimeEnv: config.runtimeEnv ?? process.env,
     emptyStringAsUndefined: config.emptyStringAsUndefined ?? true,
     isServer: true,
+    ...(config.onValidationError ? { onValidationError: config.onValidationError } : {}),
   });
 }
+
+export { envProblemsFrom, InvalidEnvError, type EnvProblem } from "./issues";
