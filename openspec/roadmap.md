@@ -49,4 +49,6 @@ Epic 5 can run in parallel with 4 once 3 is done.
 
 ## Tech decisions
 
-Decided in `add-staff-access/design.md`: PostgreSQL + Drizzle, Better Auth, Ably live updates.
+Decided in `add-staff-access/design.md`: PostgreSQL + Prisma 7 (changed from Drizzle on 2026-12-15), Better Auth, Ably live updates.
+
+System architecture (monorepo layout, packages, API and contract pipeline, tooling) and the full data model: `docs/architecture/`.

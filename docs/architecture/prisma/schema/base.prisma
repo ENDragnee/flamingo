@@ -1,0 +1,45 @@
+// Flamingo data model, draft 1 (2026-12-15).
+//
+// Target home: packages/db/prisma/schema/. Prisma 7 reads every .prisma file
+// in this folder as one schema. Constraints Prisma cannot express (partial
+// unique indexes, exclusion constraints, CHECKs, append-only triggers) live in
+// ../constraints.sql and go into the first migration by hand.
+//
+// Conventions
+// - Money is integer santim (1 ETB = 100 santim) in Int columns. Never Float
+//   or Decimal. An Int column holds up to 21,474,836.47 ETB per row; totals are
+//   summed in SQL as bigint.
+// - Quantities of stock are integers in the item's base unit (ml, g, piece).
+// - Ids are UUID v7 strings, so they sort by creation time.
+// - Every DateTime is timestamptz. Business dates (nights, business days) are
+//   plain dates.
+// - Records people edit as a whole carry `version` for the conflict check.
+//   State changes use "update ... where status = <expected>" instead.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../../src/generated/prisma"
+  moduleFormat    = "esm"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [btree_gist, citext]
+}
+
+/// Where a menu item is prepared, and which queue its tickets go to.
+enum Station {
+  bar
+  kitchen
+}
+
+/// How money arrived. `room` means the amount was posted to a guest folio.
+enum PaymentMethod {
+  cash
+  card
+  telebirr
+  cbe_birr
+  mpesa
+  room
+}
