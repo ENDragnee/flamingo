@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetHealthData, GetHealthErrors, GetHealthResponses } from './types.gen';
+import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,3 +22,8 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Check that the API is up
  */
 export const getHealth = <ThrowOnError extends boolean = true>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, GetHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, GetHealthErrors, ThrowOnError>({ url: '/health', ...options });
+
+/**
+ * The feature flags as they apply to the signed-in staff member
+ */
+export const getEffectiveFeatureFlags = <ThrowOnError extends boolean = true>(options?: Options<GetEffectiveFeatureFlagsData, ThrowOnError>): RequestResult<GetEffectiveFeatureFlagsResponses, GetEffectiveFeatureFlagsErrors, ThrowOnError> => (options?.client ?? client).get<GetEffectiveFeatureFlagsResponses, GetEffectiveFeatureFlagsErrors, ThrowOnError>({ url: '/feature-flags/effective', ...options });

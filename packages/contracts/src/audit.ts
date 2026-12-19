@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+/**
+ * Flamingo's audit vocabulary (EPIC-01 audit-log spec, ARCH-006 §7). Every
+ * entry's `action` and `entityType` is one of these, so the Exceptions view
+ * can filter on them and a typo cannot start a second history. Add a value
+ * here in the change that first records it.
+ */
+export const AUDIT_ACTIONS = [
+  // Sign-in and access
+  "auth.sign-in-failed",
+  "auth.denied",
+  // Staff accounts
+  "staff.created",
+  "staff.updated",
+  "staff.role-changed",
+  "staff.deactivated",
+  "staff.reactivated",
+  "staff.password-reset",
+  // Service and billing
+  "round.rejected",
+  "bill.voided",
+  "adjustment.applied",
+  "payment.recorded",
+  "payment.manual",
+  "payment.refunded",
+  // Lodging
+  "folio.posted",
+  "folio.reversed",
+  // Menu and venue
+  "menu.price-changed",
+  "menu.sold-out",
+  "menu.recipe-changed",
+  "venue.tables-shared",
+  // Stock
+  "stock.wasted",
+  // Settings
+  "feature-flag.changed",
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** What an entry is about. */
+export const AUDIT_ENTITY_TYPES = [
+  "staff",
+  "session",
+  "bill",
+  "round",
+  "payment",
+  "folio",
+  "menu-item",
+  "venue",
+  "table",
+  "stock-item",
+  "feature-flag",
+  /** A refused request: the entity is the resource kind the caller asked for. */
+  "request",
+] as const;
+export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
+
+export const auditActionSchema = z.enum(AUDIT_ACTIONS).meta({ id: "AuditAction" });
+export const auditEntityTypeSchema = z.enum(AUDIT_ENTITY_TYPES).meta({ id: "AuditEntityType" });
+
+/** Keys redacted from `before` and `after` on top of passwords, secrets and tokens (ARCH-009). */
+export const AUDIT_REDACTED_KEYS = ["idNumber", "passportNumber", "documentNumber"] as const;

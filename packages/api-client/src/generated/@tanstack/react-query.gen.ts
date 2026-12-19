@@ -3,8 +3,8 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getHealth, type Options } from '../sdk.gen';
-import type { GetHealthData, GetHealthError, GetHealthResponse } from '../types.gen';
+import { getEffectiveFeatureFlags, getHealth, type Options } from '../sdk.gen';
+import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -55,4 +55,22 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => queryOptio
         return data;
     },
     queryKey: getHealthQueryKey(options)
+});
+
+export const getEffectiveFeatureFlagsQueryKey = (options?: Options<GetEffectiveFeatureFlagsData>) => createQueryKey('getEffectiveFeatureFlags', options);
+
+/**
+ * The feature flags as they apply to the signed-in staff member
+ */
+export const getEffectiveFeatureFlagsOptions = (options?: Options<GetEffectiveFeatureFlagsData>) => queryOptions<GetEffectiveFeatureFlagsResponse, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, ReturnType<typeof getEffectiveFeatureFlagsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEffectiveFeatureFlags({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEffectiveFeatureFlagsQueryKey(options)
 });

@@ -1,4 +1,5 @@
 import type { Guard, Principal } from "@waldo/authz";
+import type { EffectiveFlag } from "@waldo/feature-flags";
 import { systemClock, type Clock } from "@waldo/shared";
 
 /**
@@ -16,6 +17,8 @@ export interface ApiDeps {
   authHandler?: (request: Request) => Promise<Response>;
   /** Authenticates and authorizes `/api/v1` requests (`@waldo/authz`). */
   guard?: Guard<Principal>;
+  /** Evaluates every declared flag for a principal (`@waldo/feature-flags`). */
+  featureFlags?: { effective(principal: Principal): Promise<EffectiveFlag[]> };
 }
 
 export const defaultDeps: ApiDeps = { clock: systemClock };

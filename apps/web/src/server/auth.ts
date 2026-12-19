@@ -1,11 +1,14 @@
 import { createAuth, createSessionAuthenticator, type AccountPrincipal } from "@waldo/auth/server";
 import { createGuard } from "@waldo/authz";
 import { createCapabilityAuthorizer } from "@waldo/capabilities";
-import { STAFF_ROLES, type StaffRole } from "@waldo/contracts";
+import { STAFF_ROLES, type FeatureFlagKey, type StaffRole } from "@waldo/contracts";
 import { newId } from "@waldo/shared";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "@/env";
+import { audit } from "./audit";
 import { db } from "./db";
+import { enabledFlags } from "./feature-flags";
+import { auditRequestFrom } from "./request";
 
 /**
  * Flamingo's staff sign-in (DEC-0015, EPIC-01/D2): Better Auth through
@@ -38,16 +41,63 @@ export const auth = createAuth<StaffRole>({
     mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
   },
   plugins: [nextCookies()],
+  onSignInFailed: ({ email, reason, headers }) =>
+    audit.record({
+      action: "auth.sign-in-failed",
+      target: { type: "session" },
+      actor: { label: email },
+      category: "security",
+      outcome: "denied",
+      severity: "warning",
+      metadata: { reason },
+      request: auditRequestFrom(headers),
+      delivery: "buffered",
+    }),
 });
 
-export type StaffPrincipal = AccountPrincipal<StaffRole>;
+/** A signed-in staff member, with the feature flags that are on for them. */
+export type StaffPrincipal = AccountPrincipal<StaffRole> & { flags: ReadonlySet<FeatureFlagKey> };
+
+const sessionPrincipal = createSessionAuthenticator(auth, STAFF_ROLES);
 
 /**
  * The one authentication and authorization handler (`@waldo/authz`): reads
- * the session from the database on every call, then checks the capability
- * policies. It runs in this process; there is no policy server beside the app.
+ * the session from the database on every call, evaluates the caller's
+ * feature flags, then checks the capability policies, where a flag that is
+ * off refuses its capabilities. It runs in this process; there is no policy
+ * server beside the app. Every refusal is written to the audit log.
  */
 export const guard = createGuard<StaffPrincipal>({
-  authenticate: createSessionAuthenticator(auth, STAFF_ROLES),
-  authorizer: createCapabilityAuthorizer(),
+  authenticate: async (headers) => {
+    const principal = await sessionPrincipal(headers);
+    if (!principal) return null;
+    return {
+      ...principal,
+      flags: await enabledFlags({ userId: principal.id, roles: principal.roles }),
+    };
+  },
+  authorizer: createCapabilityAuthorizer({
+    flagsOf: (principal) => (principal as StaffPrincipal).flags,
+  }),
+  onDenied: ({ principal, resource, decision, headers }) =>
+    audit.record({
+      action: "auth.denied",
+      target: {
+        type: "request",
+        id: resource.id ?? null,
+        label: `${decision.kind}.${decision.action}`,
+      },
+      actor: { id: principal.id, label: principal.name },
+      category: "security",
+      outcome: "denied",
+      severity: "warning",
+      metadata: {
+        kind: decision.kind,
+        action: decision.action,
+        reason: decision.reason,
+        rule: decision.rule ?? null,
+      },
+      request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
+      delivery: "buffered",
+    }),
 });

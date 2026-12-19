@@ -71,10 +71,10 @@ model DayMethodTotal {
 /// Append-only. The app's database role may only INSERT and SELECT; a trigger
 /// rejects UPDATE and DELETE for every role (constraints.sql).
 model AuditEntry {
-  id         BigInt   @id @default(autoincrement())
-  at         DateTime @default(now()) @db.Timestamptz(3)
+  id         BigInt        @id @default(autoincrement())
+  at         DateTime      @default(now()) @db.Timestamptz(3)
   /// Null for failed sign-ins, where `actorLabel` holds the email typed.
-  actorId    String?  @db.Uuid
+  actorId    String?       @db.Uuid
   actorLabel String?
   /// From the vocabulary in packages/audit, for example "round.rejected".
   action     String
@@ -85,6 +85,13 @@ model AuditEntry {
   reason     String?
   requestId  String?
   ipAddress  String?
+  userAgent  String?
+  /// Why the entry exists: a change, a refusal or failure, or the system.
+  category   AuditCategory @default(mutation)
+  outcome    AuditOutcome  @default(success)
+  severity   AuditSeverity @default(info)
+  /// Extra facts that are not a before/after value (the refused action, a batch size).
+  metadata   Json?
 
   actor User? @relation(fields: [actorId], references: [id])
 
@@ -92,6 +99,64 @@ model AuditEntry {
   @@index([actorId, at])
   @@index([action, at])
   @@index([entityType, entityId])
+  @@index([category, at])
+}
+
+/// The vocabulary is in `@waldo/audit/vocabulary`; these enums must match it.
+enum AuditCategory {
+  mutation
+  security
+  system
+}
+
+enum AuditOutcome {
+  success
+  denied
+  failure
+}
+
+enum AuditSeverity {
+  info
+  warning
+  error
+  critical
+}
+
+enum FeatureFlagTargetType {
+  user
+  role
+}
+
+/// A stored feature flag (ARCH-006 §9). Flamingo declares its flags in
+/// `@waldo/contracts`; a key with no row answers its declared default.
+model FeatureFlag {
+  key          String    @id
+  /// Off: every evaluation answers `defaultValue`, targets ignored.
+  enabled      Boolean   @default(true)
+  defaultValue Boolean   @default(false)
+  /// Targets apply only from `startsAt` and before `endsAt`, when set.
+  startsAt     DateTime? @db.Timestamptz(3)
+  endsAt       DateTime? @db.Timestamptz(3)
+  version      Int       @default(0)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  updatedById  String?   @db.Uuid
+
+  updatedBy User?               @relation(fields: [updatedById], references: [id])
+  targets   FeatureFlagTarget[]
+}
+
+/// One user, or everyone with a role, for whom a flag answers `value`.
+model FeatureFlagTarget {
+  id         String                @id @default(uuid(7)) @db.Uuid
+  flagKey    String
+  targetType FeatureFlagTargetType
+  /// A user id or a role name.
+  subjectId  String
+  value      Boolean
+
+  flag FeatureFlag @relation(fields: [flagKey], references: [key], onDelete: Cascade)
+
+  @@unique([flagKey, targetType, subjectId])
 }
 
 enum NotificationKind {

@@ -22,6 +22,8 @@
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@waldo/audit": "workspace:*",
+    "@waldo/feature-flags": "workspace:*",
     "@waldo/shared": "workspace:*",
     "pg": "^8.23.1"
   },

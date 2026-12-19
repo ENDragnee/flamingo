@@ -28,6 +28,7 @@ const config: AuthConfig = {
 
 let db: Db;
 let auth: ReturnType<typeof makeAuth>;
+const failures: { email: string; reason: string }[] = [];
 
 function makeAuth() {
   return createAuth({
@@ -39,6 +40,10 @@ function makeAuth() {
     generateId: newId,
     userFields: {
       mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
+    },
+    onSignInFailed: ({ email, reason }) => {
+      failures.push({ email, reason });
+      throw new Error("a failing audit must not change the response");
     },
   });
 }
@@ -113,6 +118,15 @@ describe("createAuth", () => {
     expect(banned.response.status).toBe(wrong.response.status);
     expect(banned.body).toBe(wrong.body);
     expect(JSON.parse(wrong.body)).toEqual(INVALID_CREDENTIALS);
+    expect(failures.filter((f) => f.email === "bo@example.com")).toEqual([
+      { email: "bo@example.com", reason: "invalid-credentials" },
+      { email: "bo@example.com", reason: "deactivated" },
+    ]);
+  });
+
+  it("reports an unknown email as a failed sign-in, lowercased", async () => {
+    await signIn("Nobody@Example.com", "whatever-password");
+    expect(failures).toContainEqual({ email: "nobody@example.com", reason: "invalid-credentials" });
   });
 
   it("lets an account sign in once its ban has expired", async () => {

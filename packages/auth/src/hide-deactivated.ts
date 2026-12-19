@@ -1,5 +1,6 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { safely, type OnSignInFailed } from "./sign-in-failures";
 
 /**
  * Better Auth's response to a wrong email or password. A deactivated account
@@ -19,7 +20,7 @@ export const INVALID_CREDENTIALS = {
  * response. It hashes the typed password first, as Better Auth does for an
  * unknown email, so the reply takes about as long as a real wrong password.
  */
-export function hideDeactivatedAccounts(): BetterAuthPlugin {
+export function hideDeactivatedAccounts(onFailed?: OnSignInFailed): BetterAuthPlugin {
   return {
     id: "hide-deactivated-accounts",
     hooks: {
@@ -39,6 +40,11 @@ export function hideDeactivatedAccounts(): BetterAuthPlugin {
               user?.banned === true && (!user.banExpires || user.banExpires.getTime() > Date.now());
             if (!banned) return;
             await context.context.password.hash(body.password);
+            await safely(onFailed, {
+              email: body.email.toLowerCase(),
+              reason: "deactivated",
+              headers: context.headers ?? new Headers(),
+            });
             throw new APIError("UNAUTHORIZED", { ...INVALID_CREDENTIALS });
           }),
         },

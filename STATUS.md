@@ -9,6 +9,8 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **Active epic:** EPIC-01 (`add-staff-access`).
 - **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
 - **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the sign-in page, its scenario tests and `pnpm seed:admin` (2.3 to 2.5).
+- **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). Staff changes are audited when FEATURE-0104 lands (5.2).
+- **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables and per-caller evaluation are done (8.1 to 8.3). Next are the admin screen and the browser provider (8.4, 8.5).
 
 ## Epics
 

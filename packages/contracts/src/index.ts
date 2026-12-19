@@ -11,3 +11,19 @@ export {
 } from "./errors";
 export { healthSchema, type Health } from "./health";
 export { STAFF_ROLES, staffRoleSchema, type StaffRole } from "./staff";
+export {
+  AUDIT_ACTIONS,
+  AUDIT_ENTITY_TYPES,
+  AUDIT_REDACTED_KEYS,
+  auditActionSchema,
+  auditEntityTypeSchema,
+  type AuditAction,
+  type AuditEntityType,
+} from "./audit";
+export {
+  effectiveFlagSchema,
+  FEATURE_FLAG_KEYS,
+  FEATURE_FLAGS,
+  featureFlagKeyEnum,
+  type FeatureFlagKey,
+} from "./feature-flags";
