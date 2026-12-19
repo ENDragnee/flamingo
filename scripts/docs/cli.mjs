@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { renderBoard } from "./board.mjs";
 import {
+  TRACK_VIEWS,
   buildGraph,
   graphData,
   renderBrief,
@@ -23,7 +24,29 @@ import {
 import { check, collect, find, nextId, renderIndex, slugify } from "./lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const [command, ...args] = process.argv.slice(2);
+const [command, ...rawArgs] = process.argv.slice(2);
+
+/**
+ * `--track backend|frontend` (or `-t`, or `--track=…`) picks one person's view;
+ * DOCS_TRACK sets a default, and `--track all` clears it.
+ */
+function takeTrack(list) {
+  let track = process.env.DOCS_TRACK || undefined;
+  const rest = [];
+  for (let i = 0; i < list.length; i++) {
+    const arg = list[i];
+    if (arg === "--track" || arg === "-t") track = list[++i];
+    else if (arg.startsWith("--track=")) track = arg.slice(8);
+    else rest.push(arg);
+  }
+  if (track === "all") track = undefined;
+  if (track !== undefined && !TRACK_VIEWS.includes(track)) {
+    console.error(`--track must be ${TRACK_VIEWS.join(", ")} or all, not "${track}"`);
+    process.exit(1);
+  }
+  return { track, args: rest };
+}
+const { track, args } = takeTrack(rawArgs);
 
 const NEW_KINDS = {
   dec: { kind: "DEC", dir: "docs/decisions", template: "docs/templates/DECISION.md" },
@@ -45,6 +68,7 @@ function usage(code = 1) {
       "  pnpm docs:check               check IDs, links, dependencies, the package list and the index",
       "  pnpm docs:graph [ID]          the dependency chain of every epic and feature, or of one ID",
       "  pnpm docs:next [FEATURE-NNMM] features in progress, ready and blocked, or one feature's brief",
+      "                                --track backend|frontend for one person's view (default: $DOCS_TRACK)",
       "  pnpm docs:board               write .board/index.html, the feature board",
     ].join("\n"),
   );
@@ -123,7 +147,7 @@ switch (command) {
     const { entries } = collect(root);
     const graph = buildGraph(entries);
     if (!args[0]) {
-      process.stdout.write(renderNext(graph));
+      process.stdout.write(renderNext(graph, { track }));
       break;
     }
     const id = args[0].toUpperCase();
@@ -132,6 +156,7 @@ switch (command) {
     const text = renderBrief(graph, id, {
       resolve: (cited) => byId.get(cited),
       epicDir: node ? dirname(graph.get(node.epic).file) : undefined,
+      track,
     });
     if (text === null) {
       console.error(`${args[0]} is not a feature. pnpm docs:next lists them.`);
@@ -139,7 +164,8 @@ switch (command) {
     }
     process.stdout.write(text);
     if (node.state === "done") console.error(`\n${id} is already done.`);
-    if (node.waiting.length) process.exit(2);
+    if (node.state !== "done" && (track ? node.tracks[track] : node).waiting.length)
+      process.exit(2);
     break;
   }
   case "board": {

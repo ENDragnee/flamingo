@@ -13,6 +13,12 @@
  */
 export const STATES = ["done", "active", "ready", "blocked", "planned"];
 
+/**
+ * The two people's views. A track's tasks are its own plus `shared` ones; its
+ * state is "none" when a feature has no tasks for it.
+ */
+export const TRACK_VIEWS = ["backend", "frontend"];
+
 const byNumber = (a, b) => a.localeCompare(b, "en", { numeric: true });
 
 /**
@@ -52,44 +58,89 @@ export function buildGraph(entries) {
   }
   for (const node of nodes.values()) node.blocks.sort(byNumber);
 
+  // What must be done before a track may build on a feature: backend builds
+  // on its backend tasks, frontend on its backend and frontend tasks (the API
+  // and screens it uses), and the whole view on every task.
+  const NEEDED = {
+    all: () => true,
+    backend: (task) => task.track === "backend",
+    frontend: (task) => task.track !== "shared",
+  };
   const done = new Map();
-  const isDone = (id, seen = new Set()) => {
-    if (done.has(id)) return done.get(id);
+  const isDone = (id, track = "all", seen = new Set()) => {
+    const key = `${id} ${track}`;
+    if (done.has(key)) return done.get(key);
     const node = nodes.get(id);
     if (!node || seen.has(id)) return false;
     seen.add(id);
     const result =
       node.kind === "EPIC"
-        ? node.archived || (node.features.length > 0 && node.features.every((f) => isDone(f, seen)))
-        : node.tasks.length > 0 && node.tasks.every((task) => task.done);
-    done.set(id, result);
+        ? node.archived ||
+          (node.features.length > 0 && node.features.every((f) => isDone(f, track, seen)))
+        : track === "all"
+          ? node.tasks.length > 0 && node.tasks.every((task) => task.done)
+          : node.tasks.filter(NEEDED[track]).every((task) => task.done);
+    done.set(key, result);
     return result;
   };
-  const satisfied = (dep) => {
+  const satisfied = (dep, track) => {
     const target = nodes.get(dep.id);
     if (!target) return false;
-    if (!dep.tasks.length) return isDone(dep.id);
+    if (!dep.tasks.length) return isDone(dep.id, track);
     if (target.kind === "EPIC" && target.archived) return true;
     return dep.tasks.every((number) => target.tasks.find((task) => task.number === number)?.done);
   };
+  const stateOf = ({ isComplete, ticked, waiting, planned }) =>
+    isComplete
+      ? "done"
+      : ticked
+        ? "active"
+        : waiting.length
+          ? "blocked"
+          : planned
+            ? "planned"
+            : "ready";
 
   for (const node of nodes.values()) {
-    node.waiting = [...node.inherited, ...node.depends].filter((dep) => !satisfied(dep));
+    const deps = [...node.inherited, ...node.depends];
+    node.waiting = deps.filter((dep) => !satisfied(dep, "all"));
     const ticked =
       node.kind === "EPIC" ? node.features.some((f) => started(nodes.get(f))) : started(node);
     node.progress =
       node.kind === "EPIC"
         ? { done: node.features.filter((f) => isDone(f)).length, total: node.features.length }
         : { done: node.tasks.filter((task) => task.done).length, total: node.tasks.length };
-    node.state = isDone(node.id)
-      ? "done"
-      : ticked
-        ? "active"
-        : node.waiting.length
-          ? "blocked"
-          : node.kind === "EPIC" && !node.features.length
-            ? "planned"
-            : "ready";
+    node.state = stateOf({
+      isComplete: isDone(node.id),
+      ticked,
+      waiting: node.waiting,
+      planned: node.kind === "EPIC" && !node.features.length,
+    });
+    node.tracks = {};
+    for (const track of TRACK_VIEWS) {
+      const own = (task) => task.track === track || task.track === "shared";
+      const tasks =
+        node.kind === "EPIC"
+          ? node.features.flatMap((f) => nodes.get(f).tasks.filter(own))
+          : node.tasks.filter(own);
+      const waiting = deps.filter((dep) => !satisfied(dep, track));
+      const doneCount = tasks.filter((task) => task.done).length;
+      node.tracks[track] = {
+        done: doneCount,
+        total: tasks.length,
+        waiting,
+        state: !tasks.length
+          ? node.kind === "EPIC" && !node.features.length
+            ? node.state
+            : "none"
+          : stateOf({
+              isComplete: doneCount === tasks.length,
+              ticked: doneCount > 0,
+              waiting,
+              planned: false,
+            }),
+      };
+    }
   }
   return nodes;
 }
@@ -165,16 +216,39 @@ function depLabel(dep) {
   return dep.tasks.length ? `${dep.id} (${dep.tasks.join(", ")})` : dep.id;
 }
 
-function stateLabel(node) {
-  const { done, total } = node.progress;
+/** A node seen whole (no track) or from one track: state, counts and what it waits for. */
+export function view(node, track) {
+  if (!track) return { state: node.state, ...node.progress, waiting: node.waiting };
+  return node.tracks[track];
+}
+
+function stateLabel(node, track) {
+  const { state, done, total } = view(node, track);
   const count = total ? ` ${done}/${total}` : "";
-  return `[${node.state}${count}]`;
+  return `[${state}${count}]`;
+}
+
+/** Backend and frontend task counts of a feature, as "be 2/5 · fe 0/1". */
+export function trackCounts(node) {
+  return TRACK_VIEWS.map((track) => {
+    const { done, total } = node.tracks[track];
+    return `${track === "backend" ? "be" : "fe"} ${done}/${total}`;
+  }).join(" · ");
 }
 
 /** One line per node: ID, state, title, and what it waits for. */
-function nodeLine(node) {
-  const waiting = node.waiting.length ? `  waits for ${node.waiting.map(depLabel).join(", ")}` : "";
-  return `${node.id} ${stateLabel(node)} ${node.title}${waiting}`;
+function nodeLine(node, track) {
+  const { waiting } = view(node, track);
+  const other = track && node.kind === "FEATURE" ? otherTrack(node, track) : "";
+  const wait = waiting.length ? `  waits for ${waiting.map(depLabel).join(", ")}` : "";
+  return `${node.id} ${stateLabel(node, track)} ${node.title}${other}${wait}`;
+}
+
+/** For one track, how far the other track of the same feature is. */
+function otherTrack(node, track) {
+  const other = track === "backend" ? "frontend" : "backend";
+  const { done, total } = node.tracks[other];
+  return total ? ` (${other} ${done}/${total})` : "";
 }
 
 /**
@@ -197,7 +271,7 @@ export function renderGraph(nodes, id) {
         if (feature.depends.length) parts.push(`needs ${feature.depends.map(depLabel).join(", ")}`);
         if (feature.blocks.length) parts.push(`blocks ${feature.blocks.join(", ")}`);
         lines.push(
-          `  ${feature.id} ${stateLabel(feature)} ${feature.title}${parts.length ? `\n      ${parts.join("; ")}` : ""}`,
+          `  ${feature.id} ${stateLabel(feature)} ${feature.title} (${trackCounts(feature)})${parts.length ? `\n      ${parts.join("; ")}` : ""}`,
         );
       }
       lines.push("");
@@ -254,23 +328,28 @@ export function renderGraph(nodes, id) {
   return `${lines.join("\n")}\n`;
 }
 
-/** Text for `pnpm docs:next`: what is in progress, what can start, what is waiting. */
-export function renderNext(nodes) {
+/**
+ * Text for `pnpm docs:next`: what is in progress, what can start, what is
+ * waiting; with a track, only that track's work, counted and blocked its way.
+ */
+export function renderNext(nodes, { track } = {}) {
   const features = [...nodes.values()]
     .filter((n) => n.kind === "FEATURE")
     .toSorted((a, b) => byNumber(a.id, b.id));
-  const group = (state) => features.filter((n) => n.state === state);
-  const lines = [];
+  const group = (state) => features.filter((n) => view(n, track).state === state);
+  const lines = track ? [`Track: ${track} (its own and shared tasks)`, ""] : [];
   const section = (title, items) => {
     lines.push(`${title}:`);
     if (!items.length) lines.push("  none");
-    for (const node of items) lines.push(`  ${nodeLine(node)}`);
+    for (const node of items) lines.push(`  ${nodeLine(node, track)}`);
     lines.push("");
   };
   section("In progress", group("active"));
   section("Ready to start", group("ready"));
   section("Blocked", group("blocked"));
-  lines.push("Brief for one feature: pnpm docs:next FEATURE-NNMM");
+  lines.push(
+    `Brief for one feature: pnpm docs:next FEATURE-NNMM${track ? ` --track ${track}` : " [--track backend|frontend]"}`,
+  );
   return `${lines.join("\n")}\n`;
 }
 
@@ -278,13 +357,18 @@ export function renderNext(nodes) {
  * Text for `pnpm docs:next FEATURE-NNMM`: everything a session needs to pick
  * the feature up. `resolve(id)` gives a cited ID's title and file:line.
  */
-export function renderBrief(nodes, id, { resolve, epicDir } = {}) {
+export function renderBrief(nodes, id, { resolve, epicDir, track } = {}) {
   const node = nodes.get(id);
   if (!node || node.kind !== "FEATURE") return null;
   const epic = nodes.get(node.epic);
-  const lines = [`${node.id} · ${node.title}  ${stateLabel(node)}`, `  ${node.file}:${node.line}`];
-  if (node.waiting.length) {
-    lines.push("", `Blocked: waits for ${node.waiting.map(depLabel).join(", ")}.`);
+  const seen = view(node, track);
+  const lines = [
+    `${node.id} · ${node.title}  ${stateLabel(node, track)}${track ? ` ${track}` : ""}`,
+    `  ${node.file}:${node.line}`,
+    `  ${trackCounts(node)}`,
+  ];
+  if (seen.waiting.length) {
+    lines.push("", `Blocked: waits for ${seen.waiting.map(depLabel).join(", ")}.`);
   }
   lines.push("", `Epic: ${epic.id} ${epic.title} (${epic.change})`);
   if (epicDir) lines.push(`  Read first: ${epicDir}/proposal.md, design.md and specs/`);
@@ -300,15 +384,30 @@ export function renderBrief(nodes, id, { resolve, epicDir } = {}) {
           .map((n) => `${n}${target.tasks.find((t) => t.number === n)?.done ? " ✓" : ""}`)
           .join(", ")}`
       : "";
-    lines.push(`  ${target.id} ${stateLabel(target)} ${target.title}${need}${from}`);
+    const counts = target.kind === "FEATURE" ? ` (${trackCounts(target)})` : "";
+    lines.push(
+      `  ${target.id} ${stateLabel(target, track)} ${target.title}${counts}${need}${from}`,
+    );
   }
   lines.push("", "Blocks:");
   if (!node.blocks.length) lines.push("  nothing");
-  for (const blocked of node.blocks) lines.push(`  ${nodeLine(nodes.get(blocked))}`);
+  for (const blocked of node.blocks) lines.push(`  ${nodeLine(nodes.get(blocked), track)}`);
 
-  const open = node.tasks.filter((task) => !task.done);
-  lines.push("", `Open tasks (${open.length} of ${node.tasks.length}):`);
-  for (const task of open) lines.push(`  - [ ] ${task.number} ${task.text}`);
+  const mine = (task) => !track || task.track === track || task.track === "shared";
+  const open = node.tasks.filter((task) => !task.done && mine(task));
+  const scope = track ? `${track} and shared, ` : "";
+  lines.push("", `Open tasks (${scope}${open.length} of ${node.tasks.filter(mine).length}):`);
+  for (const task of open) lines.push(`  - [ ] ${task.number} [${task.track}] ${task.text}`);
+  if (track) {
+    const others = node.tasks.filter((task) => !task.done && !mine(task));
+    if (others.length) {
+      lines.push("", `Open on the other track (${others.length}):`);
+      for (const task of others)
+        lines.push(
+          `  - [ ] ${task.number} [${task.track}] ${task.text.length > 90 ? `${task.text.slice(0, 90)}…` : task.text}`,
+        );
+    }
+  }
 
   if (resolve) {
     const text = [node.intro ?? "", ...open.map((t) => t.text)].join("\n");
@@ -408,7 +507,7 @@ export function renderFeaturesPage(nodes) {
         const { done, total } = feature.progress;
         return nodeDef(
           feature,
-          `${feature.id}<br/>${feature.title}<br/>${feature.state}${total ? ` ${done}/${total}` : ""}`,
+          `${feature.id}<br/>${feature.title}<br/>${feature.state}${total ? ` ${done}/${total}` : ""}<br/>${trackCounts(feature)}`,
         );
       }),
       ...arrows,
@@ -437,8 +536,9 @@ export function graphData(nodes) {
       depends: node.depends,
       inherited: node.inherited,
       waiting: node.waiting,
+      tracks: node.tracks,
       blocks: node.blocks,
       features: node.features,
-      tasks: node.tasks.map(({ number, done, text }) => ({ number, done, text })),
+      tasks: node.tasks.map(({ number, done, track, text }) => ({ number, done, track, text })),
     }));
 }

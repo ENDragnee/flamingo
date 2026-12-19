@@ -6,7 +6,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { buildGraph, checkGraph } from "./graph.mjs";
+import { buildGraph, checkGraph, trackCounts } from "./graph.mjs";
+
+/**
+ * Who does a task: `backend` (data, use cases, API, jobs), `frontend`
+ * (screens, components, browser behaviour) or `shared` (both, such as a final
+ * all-green run). Written as `- [ ] 2.3 [backend] …`; every task needs one.
+ */
+export const TRACKS = ["backend", "frontend", "shared"];
 
 export const STATUSES = {
   DEC: ["proposed", "accepted", "superseded", "rejected"],
@@ -265,12 +272,21 @@ export function collect(root) {
           );
         }
         const body = text.slice(match.index).split(/\n## /)[0];
-        const tasks = [...body.matchAll(/^- \[([ x])\] (\d+\.\d+) (.*)$/gm)].map((task) => ({
-          number: task[2],
-          done: task[1] === "x",
-          text: task[3],
-          line: line + lineOf(body, task.index) - 1,
-        }));
+        const tasks = [];
+        for (const task of body.matchAll(/^- \[([ x])\] (\d+\.\d+) (?:\[([a-z-]+)\] )?(.*)$/gm)) {
+          const [, box, number, track, text] = task;
+          const taskLine = line + lineOf(body, task.index) - 1;
+          if (track && !TRACKS.includes(track)) {
+            problems.push(
+              `${rel(tasksFile)}:${taskLine}: track [${track}] is not one of ${TRACKS.join(", ")}`,
+            );
+          } else if (!track) {
+            problems.push(
+              `${rel(tasksFile)}:${taskLine}: task ${number} needs a track: [${TRACKS.join("], [")}]`,
+            );
+          }
+          tasks.push({ number, done: box === "x", track: track ?? "", text, line: taskLine });
+        }
         const total = (body.match(/^- \[[ x]\]/gm) ?? []).length;
         const done = (body.match(/^- \[x\]/gm) ?? []).length;
         let depends = [];
@@ -525,7 +541,7 @@ export function renderIndex(entries) {
     ...section(
       "Features (FEATURE)",
       "FEATURE",
-      ["ID", "Title", "Epic", "Tasks", "State", "Depends on", "Blocks"],
+      ["ID", "Title", "Epic", "Tasks", "Backend · frontend", "State", "Depends on", "Blocks"],
       (item) => {
         const node = graph.get(item.id);
         const deps = node.depends.map((dep) =>
@@ -536,12 +552,13 @@ export function renderIndex(entries) {
           item.title,
           item.epic,
           item.status,
+          trackCounts(node),
           node.state,
           deps.join(", ") || "—",
           node.blocks.join(", ") || "—",
         ];
       },
-      "A feature is one numbered task group in an epic's `tasks.md`.",
+      "A feature is one numbered task group in an epic's `tasks.md`. Backend and frontend count each track's own tasks plus shared ones.",
     ),
     ...section("Decisions (DEC)", "DEC", ["ID", "Decision", "Status", "Date", "Epics"], (item) => [
       link(item),

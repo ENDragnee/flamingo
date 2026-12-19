@@ -76,6 +76,9 @@ export function renderBoard(data, { generated, root } = {}) {
   .card .title { display: block; margin: 2px 0 6px; }
   .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--c); }
+  .card .tracks { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .card.none { opacity: .12; }
+  .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
   .card .state { font-size: 11px; color: var(--c); text-transform: uppercase; letter-spacing: .04em; }
   .card.dim { opacity: .25; }
   .card.selected { outline: 3px solid var(--c); outline-offset: 2px; }
@@ -105,6 +108,7 @@ export function renderBoard(data, { generated, root } = {}) {
 <header>
   <h1>Flamingo features</h1>
   <input id="search" type="search" placeholder="Filter by ID or title" aria-label="Filter">
+  <span id="tracks"></span>
   <span id="chips"></span>
   <span class="meta" id="meta"></span>
 </header>
@@ -118,26 +122,47 @@ const nodes = new Map(DATA.nodes.map((n) => [n.id, n]));
 const STATES = ["done", "active", "ready", "blocked", "planned"];
 const shown = new Set(STATES);
 let selected = null;
+// One person's view: "" (all), "backend" or "frontend"; kept in the URL hash.
+// Some browsers refuse storage on file:// pages; the hash still works there.
+const store = { get: () => { try { return localStorage.getItem("track"); } catch { return null; } },
+  set: (t) => { try { localStorage.setItem("track", t); } catch {} } };
+let track = ["backend", "frontend"].includes(location.hash.slice(1)) ? location.hash.slice(1) : (store.get() ?? "");
+const view = (n) => track ? n.tracks[track] : { state: n.state, ...n.progress, waiting: n.waiting };
+const mine = (t) => !track || t.track === track || t.track === "shared";
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const count = (n) => (n.progress.total ? n.progress.done + "/" + n.progress.total : "");
+const count = (n) => { const v = view(n); return v.total ? v.done + "/" + v.total : ""; };
+const both = (n) => "be " + n.tracks.backend.done + "/" + n.tracks.backend.total + " · fe " + n.tracks.frontend.done + "/" + n.tracks.frontend.total;
 const depText = (d) => d.tasks.length ? d.id + " (" + d.tasks.join(", ") + ")" : d.id;
 
 $("meta").textContent = "Generated " + DATA.generated + " · rerun pnpm docs:board, then reload";
-$("chips").innerHTML = STATES.map((s) => '<button class="chip" aria-pressed="true" data-state="' + s + '">' + s + " " +
-  DATA.nodes.filter((n) => n.kind === "FEATURE" && n.state === s).length + "</button>").join(" ");
+function chips() {
+  $("tracks").innerHTML = [["", "All"], ["backend", "Backend"], ["frontend", "Frontend"]].map(([t, label]) =>
+    '<button class="chip" aria-pressed="' + (track === t) + '" data-track="' + t + '">' + label + "</button>").join(" ");
+  $("chips").innerHTML = STATES.map((s) => '<button class="chip" aria-pressed="' + shown.has(s) + '" data-state="' + s + '">' + s + " " +
+    DATA.nodes.filter((n) => n.kind === "FEATURE" && view(n).state === s).length + "</button>").join(" ");
+}
+chips();
+$("tracks").addEventListener("click", (e) => {
+  const t = e.target.dataset.track; if (t === undefined) return;
+  track = t; store.set(t); try { history.replaceState(null, "", "#" + t); } catch {}
+  chips(); if (selected) detail(selected); draw();
+});
 $("chips").addEventListener("click", (e) => {
   const s = e.target.dataset.state; if (!s) return;
   shown.has(s) ? shown.delete(s) : shown.add(s);
-  e.target.setAttribute("aria-pressed", shown.has(s)); draw();
+  chips(); draw();
 });
 $("search").addEventListener("input", draw);
 
 function card(n) {
-  const pct = n.progress.total ? Math.round(100 * n.progress.done / n.progress.total) : 0;
+  const v = view(n);
+  const pct = v.total ? Math.round(100 * v.done / v.total) : 0;
   const ext = n.depends.filter((d) => nodes.get(d.id)?.epic !== n.epic).map(depText);
-  return '<button class="card s-' + n.state + '" data-id="' + n.id + '"><span class="id">' + n.id + '</span> <span class="state">' +
-    n.state + " " + count(n) + '</span><span class="title">' + esc(n.title) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+  const state = v.state === "none" ? "planned none" : v.state;
+  return '<button class="card s-' + state + '" data-id="' + n.id + '"><span class="id">' + n.id + '</span> <span class="state">' +
+    (v.state === "none" ? "no " + track + " work" : v.state + " " + count(n)) + '</span><span class="title">' + esc(n.title) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div>' +
+    (n.tracks.backend.total + n.tracks.frontend.total ? '<span class="tracks">' + both(n) + "</span>" : "") +
     (ext.length ? '<div class="ext">needs ' + esc(ext.join(", ")) + "</div>" : "") + "</button>";
 }
 
@@ -151,14 +176,14 @@ function related(id) {
 
 function draw() {
   const q = $("search").value.trim().toLowerCase();
-  const match = (n) => shown.has(n.state) && (!q || (n.id + " " + n.title).toLowerCase().includes(q));
+  const match = (n) => (view(n).state === "none" || shown.has(view(n).state)) && (!q || (n.id + " " + n.title).toLowerCase().includes(q));
   const epics = DATA.nodes.filter((n) => n.kind === "EPIC");
   $("epics").innerHTML = epics.map((e) => card({ ...e, title: e.change + (e.depends.length ? " · after " + e.depends.map((d) => d.id).join(", ") : "") , depends: [] })).join("");
   $("board").innerHTML = epics.filter((e) => e.features.length).map((e) => {
     const feats = e.features.map((id) => nodes.get(id));
     const cols = [];
     for (const f of feats) (cols[f.column] ??= []).push(f);
-    return '<div class="lane"><h2>' + e.id + " · " + e.change + " <small>" + e.state + " " + count(e) + '</small></h2><div class="columns">' +
+    return '<div class="lane"><h2>' + e.id + " · " + e.change + " <small>" + view(e).state + " " + count(e) + '</small></h2><div class="columns">' +
       cols.map((c) => '<div class="column">' + (c ?? []).map(card).join("") + "</div>").join("") + "</div></div>";
   }).join("");
   const rel = selected ? related(selected) : null;
@@ -201,20 +226,22 @@ function link(id) {
   return n ? '<a data-go="' + id + '">' + id + "</a> <span class=\\"s-" + n.state + '" style="color:var(--c)">' + n.state + " " + count(n) + "</span> " + esc(n.title) : id;
 }
 
+const command = (n) => "pnpm docs:next " + n.id + (track ? " --track " + track : "");
+
 function detail(id) {
   const n = nodes.get(id);
   const deps = [...n.inherited.map((d) => ({ ...d, inherited: true })), ...n.depends];
-  const open = n.tasks.filter((t) => !t.done);
+  const v = view(n);
   $("detail").innerHTML =
     "<h3>" + n.id + " · " + esc(n.title) + '</h3><div class="path">' + esc(n.file) + ":" + n.line + "</div>" +
-    "<h4>State</h4>" + '<span class="s-' + n.state + '" style="color:var(--c)">' + n.state + " " + count(n) + "</span>" +
-    (n.waiting.length ? " · waits for " + n.waiting.map(depText).join(", ") : "") +
+    "<h4>State" + (track ? " · " + track : "") + "</h4>" + '<span class="s-' + v.state + '" style="color:var(--c)">' + v.state + " " + count(n) + "</span>" +
+    (v.waiting.length ? " · waits for " + v.waiting.map(depText).join(", ") : "") + '<div class="path">' + both(n) + "</div>" +
     "<h4>Depends on</h4><ul>" + (deps.length ? deps.map((d) => "<li>" + link(d.id) + (d.tasks.length ? " · tasks " + d.tasks.join(", ") : "") + (d.inherited ? " · from the epic" : "") + "</li>").join("") : '<li class="empty">nothing</li>') + "</ul>" +
     "<h4>Blocks</h4><ul>" + (n.blocks.length ? n.blocks.map((b) => "<li>" + link(b) + "</li>").join("") : '<li class="empty">nothing</li>') + "</ul>" +
     (n.kind === "EPIC" ? "<h4>Features</h4><ul>" + n.features.map((f) => "<li>" + link(f) + "</li>").join("") + "</ul>" :
-      "<h4>Tasks</h4><ul>" + n.tasks.map((t) => '<li class="task' + (t.done ? " done" : "") + '"><span>' + (t.done ? "☑" : "☐") + "</span><span><b>" + t.number + "</b> " + esc(t.text) + "</span></li>").join("") + "</ul>" +
-      '<div class="copy"><h4>Pick it up</h4><code>pnpm docs:next ' + n.id + '</code> <button id="copy">Copy</button></div>');
-  $("copy")?.addEventListener("click", () => navigator.clipboard.writeText("pnpm docs:next " + n.id));
+      "<h4>Tasks</h4><ul>" + n.tasks.map((t) => '<li class="task' + (t.done ? " done" : "") + '"' + (mine(t) ? "" : ' style="opacity:.45"') + '><span>' + (t.done ? "☑" : "☐") + "</span><span><b>" + t.number + '</b> <span class="tag">' + t.track + "</span> " + esc(t.text) + "</span></li>").join("") + "</ul>" +
+      '<div class="copy"><h4>Pick it up</h4><code>' + command(n) + '</code> <button id="copy">Copy</button></div>');
+  $("copy")?.addEventListener("click", () => navigator.clipboard.writeText(command(n)));
 }
 
 document.addEventListener("click", (e) => {

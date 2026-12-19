@@ -47,16 +47,16 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0100["FEATURE-0100<br/>Monorepo foundation (ARCH-002)<br/>done 7/7"]:::done
-  FEATURE_0101["FEATURE-0101<br/>Foundation<br/>done 4/4"]:::done
-  FEATURE_0102["FEATURE-0102<br/>Sign-in and sessions (staff-access)<br/>active 2/5"]:::active
-  FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>blocked 0/11"]:::blocked
-  FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>blocked 0/6"]:::blocked
-  FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>active 2/4"]:::active
-  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>blocked 0/5"]:::blocked
-  FEATURE_0107["FEATURE-0107<br/>Deployment readiness<br/>blocked 0/2"]:::blocked
-  FEATURE_0108["FEATURE-0108<br/>Feature flags (DEC-0026)<br/>active 3/5"]:::active
-  FEATURE_0109["FEATURE-0109<br/>Roles and modules admin (staff-access)<br/>blocked 0/4"]:::blocked
+  FEATURE_0100["FEATURE-0100<br/>Monorepo foundation (ARCH-002)<br/>done 7/7<br/>be 6/6 · fe 5/5"]:::done
+  FEATURE_0101["FEATURE-0101<br/>Foundation<br/>done 4/4<br/>be 4/4 · fe 1/1"]:::done
+  FEATURE_0102["FEATURE-0102<br/>Sign-in and sessions (staff-access)<br/>active 2/6<br/>be 2/5 · fe 0/1"]:::active
+  FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>blocked 0/12<br/>be 0/10 · fe 0/2"]:::blocked
+  FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>blocked 0/7<br/>be 0/6 · fe 0/1"]:::blocked
+  FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>active 2/4<br/>be 2/4 · fe 0/0"]:::active
+  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>blocked 0/5<br/>be 0/3 · fe 0/2"]:::blocked
+  FEATURE_0107["FEATURE-0107<br/>Deployment readiness<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0108["FEATURE-0108<br/>Feature flags (DEC-0026)<br/>active 3/6<br/>be 3/4 · fe 0/2"]:::active
+  FEATURE_0109["FEATURE-0109<br/>Roles and modules admin (staff-access)<br/>blocked 0/6<br/>be 0/3 · fe 0/3"]:::blocked
   FEATURE_0100 --> FEATURE_0101
   FEATURE_0101 --> FEATURE_0102
   FEATURE_0102 --> FEATURE_0103
@@ -88,15 +88,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0201["FEATURE-0201<br/>Schema and capabilities<br/>blocked 0/4"]:::blocked
-  FEATURE_0202["FEATURE-0202<br/>Categories (menu-catalog)<br/>blocked 0/3"]:::blocked
-  FEATURE_0203["FEATURE-0203<br/>Items, serves and prices (menu-catalog)<br/>blocked 0/4"]:::blocked
-  FEATURE_0204["FEATURE-0204<br/>Sold out, hide and delete (menu-catalog)<br/>blocked 0/3"]:::blocked
-  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>blocked 0/3"]:::blocked
-  FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>blocked 0/3"]:::blocked
-  FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>blocked 0/3"]:::blocked
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked 0/3"]:::blocked
-  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>blocked 0/2"]:::blocked
+  FEATURE_0201["FEATURE-0201<br/>Schema and capabilities<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0202["FEATURE-0202<br/>Categories (menu-catalog)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0203["FEATURE-0203<br/>Items, serves and prices (menu-catalog)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0204["FEATURE-0204<br/>Sold out, hide and delete (menu-catalog)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked 0/3<br/>be 0/0 · fe 0/3"]:::blocked
+  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0201 --> FEATURE_0202
   FEATURE_0202 --> FEATURE_0203
   FEATURE_0203 --> FEATURE_0204
@@ -117,15 +117,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0301["FEATURE-0301<br/>Schema, capabilities and contracts<br/>blocked 0/4"]:::blocked
-  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>blocked 0/4"]:::blocked
-  FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>blocked 0/4"]:::blocked
-  FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>blocked 0/4"]:::blocked
-  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>blocked 0/5"]:::blocked
-  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>blocked 0/4"]:::blocked
-  FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>blocked 0/4"]:::blocked
-  FEATURE_0308["FEATURE-0308<br/>Live updates<br/>blocked 0/2"]:::blocked
-  FEATURE_0309["FEATURE-0309<br/>Seed data and finish<br/>blocked 0/3"]:::blocked
+  FEATURE_0301["FEATURE-0301<br/>Schema, capabilities and contracts<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>blocked 0/6<br/>be 0/4 · fe 0/2"]:::blocked
+  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>blocked 0/5<br/>be 0/3 · fe 0/2"]:::blocked
+  FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0308["FEATURE-0308<br/>Live updates<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0309["FEATURE-0309<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/1"]:::blocked
   FEATURE_0301 --> FEATURE_0302
   FEATURE_0302 --> FEATURE_0303
   FEATURE_0303 --> FEATURE_0304
@@ -145,15 +145,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0901["FEATURE-0901<br/>Schema and flag<br/>blocked 0/3"]:::blocked
-  FEATURE_0902["FEATURE-0902<br/>Stock ledger (stock-control)<br/>blocked 0/3"]:::blocked
-  FEATURE_0903["FEATURE-0903<br/>Stock items (stock-control)<br/>blocked 0/3"]:::blocked
-  FEATURE_0904["FEATURE-0904<br/>Recipes (stock-usage)<br/>blocked 0/3"]:::blocked
-  FEATURE_0905["FEATURE-0905<br/>Stock use by tickets (stock-usage)<br/>blocked 0/4"]:::blocked
-  FEATURE_0906["FEATURE-0906<br/>Servings left and sold out (stock-usage)<br/>blocked 0/4"]:::blocked
-  FEATURE_0907["FEATURE-0907<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/4"]:::blocked
-  FEATURE_0908["FEATURE-0908<br/>Stock screen<br/>blocked 0/3"]:::blocked
-  FEATURE_0909["FEATURE-0909<br/>Seed data and finish<br/>blocked 0/3"]:::blocked
+  FEATURE_0901["FEATURE-0901<br/>Schema and flag<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0902["FEATURE-0902<br/>Stock ledger (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0903["FEATURE-0903<br/>Stock items (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0904["FEATURE-0904<br/>Recipes (stock-usage)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0905["FEATURE-0905<br/>Stock use by tickets (stock-usage)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0906["FEATURE-0906<br/>Servings left and sold out (stock-usage)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0907["FEATURE-0907<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0908["FEATURE-0908<br/>Stock screen<br/>blocked 0/4<br/>be 0/1 · fe 0/3"]:::blocked
+  FEATURE_0909["FEATURE-0909<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/1"]:::blocked
   FEATURE_0901 --> FEATURE_0902
   FEATURE_0902 --> FEATURE_0903
   FEATURE_0903 --> FEATURE_0904
