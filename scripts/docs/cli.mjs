@@ -2,12 +2,24 @@
 // pnpm docs <ID or words>     find a document by ID, or by words in its title
 // pnpm docs:new dec|arch "…"  create the next decision or architecture document
 // pnpm docs:index             rewrite docs/INDEX.md
-// pnpm docs:check             check IDs, links, the package list and the index
+// pnpm docs:check             check IDs, links, dependencies, the package list and the index
+// pnpm docs:graph [ID]        print the dependency chain of everything, or of one ID
+// pnpm docs:next [FEATURE]    list ready and blocked features, or print one feature's brief
+// pnpm docs:board             write .board/index.html, the feature board
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { renderBoard } from "./board.mjs";
+import {
+  buildGraph,
+  graphData,
+  renderBrief,
+  renderFeaturesPage,
+  renderGraph,
+  renderNext,
+} from "./graph.mjs";
 import { check, collect, find, nextId, renderIndex, slugify } from "./lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -30,7 +42,10 @@ function usage(code = 1) {
       '  pnpm docs:new dec "Title"     create docs/decisions/DEC-NNNN-<slug>.md',
       '  pnpm docs:new arch "Title"    create docs/architecture/ARCH-NNN-<slug>.md',
       "  pnpm docs:index               rewrite docs/INDEX.md",
-      "  pnpm docs:check               check IDs, links, the package list and the index",
+      "  pnpm docs:check               check IDs, links, dependencies, the package list and the index",
+      "  pnpm docs:graph [ID]          the dependency chain of every epic and feature, or of one ID",
+      "  pnpm docs:next [FEATURE-NNMM] features in progress, ready and blocked, or one feature's brief",
+      "  pnpm docs:board               write .board/index.html, the feature board",
     ].join("\n"),
   );
   process.exit(code);
@@ -75,18 +90,69 @@ switch (command) {
   case "index": {
     const { entries } = collect(root);
     writeFileSync(join(root, "docs/INDEX.md"), renderIndex(entries));
-    console.log(`docs/INDEX.md: ${entries.length} entries`);
+    writeFileSync(join(root, "docs/FEATURES.md"), renderFeaturesPage(buildGraph(entries)));
+    console.log(`docs/INDEX.md: ${entries.length} entries; docs/FEATURES.md rewritten`);
     break;
   }
   case "check": {
     const { entries } = collect(root);
-    const { problems } = check(root, { index: renderIndex(entries) });
+    const { problems } = check(root, {
+      index: renderIndex(entries),
+      features: renderFeaturesPage(buildGraph(entries)),
+    });
     if (problems.length) {
       for (const problem of problems) console.error(problem);
       console.error(`\n${problems.length} documentation problem(s).`);
       process.exit(1);
     }
     console.log(`Documentation OK: ${entries.length} entries.`);
+    break;
+  }
+  case "graph": {
+    const { entries } = collect(root);
+    const id = args[0]?.toUpperCase();
+    const text = renderGraph(buildGraph(entries), id);
+    if (text === null) {
+      console.error(`${args[0]} is not an epic or a feature. Try pnpm docs ${args[0]}.`);
+      process.exit(1);
+    }
+    process.stdout.write(text);
+    break;
+  }
+  case "next": {
+    const { entries } = collect(root);
+    const graph = buildGraph(entries);
+    if (!args[0]) {
+      process.stdout.write(renderNext(graph));
+      break;
+    }
+    const id = args[0].toUpperCase();
+    const byId = new Map(entries.map((entry) => [entry.id, entry]));
+    const node = graph.get(id);
+    const text = renderBrief(graph, id, {
+      resolve: (cited) => byId.get(cited),
+      epicDir: node ? dirname(graph.get(node.epic).file) : undefined,
+    });
+    if (text === null) {
+      console.error(`${args[0]} is not a feature. pnpm docs:next lists them.`);
+      process.exit(1);
+    }
+    process.stdout.write(text);
+    if (node.state === "done") console.error(`\n${id} is already done.`);
+    if (node.waiting.length) process.exit(2);
+    break;
+  }
+  case "board": {
+    const { entries } = collect(root);
+    const out = join(root, ".board/index.html");
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(
+      out,
+      renderBoard(graphData(buildGraph(entries)), {
+        generated: new Date().toISOString().slice(0, 16).replace("T", " "),
+      }),
+    );
+    console.log(`Open ${out}`);
     break;
   }
   case "help":

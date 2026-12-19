@@ -8,11 +8,15 @@
 
 ## 2. FEATURE-0902 · Stock ledger (stock-control)
 
+Depends on: FEATURE-0901.
+
 - [ ] 2.1 Add the `stock` module in `@waldo/core` with `recordMovement(tx, …)` as in design.md D1; verify with a DB test that after a mix of movements `onHand` equals the sum of the item's movements
 - [ ] 2.2 Set `businessDayId` from the open business day on every movement; verify a movement made after midnight but before day close belongs to the open day
 - [ ] 2.3 Add the low-stock crossing from design.md D8 (notifications to admin and the station's active staff, `user:{id}` signal); verify one alert on the downward crossing, none on a further drop, and a new alert after a delivery and a second crossing
 
 ## 3. FEATURE-0903 · Stock items (stock-control)
+
+Depends on: FEATURE-0902.
 
 - [ ] 3.1 Add the use cases and API routes to add and edit stock items (name, station, unit, pack size and name, low level, loss %), with the version check and a unique name; verify the duplicate-name scenario
 - [ ] 3.2 Add archive, refused while any live serve's recipe uses the item; verify both archive scenarios
@@ -20,11 +24,15 @@
 
 ## 4. FEATURE-0904 · Recipes (stock-usage)
 
+Depends on: FEATURE-0903.
+
 - [ ] 4.1 Add `PUT /api/v1/menu/serves/{id}/recipe` replacing the serve's components, with the version check, the same-station rule and the archived-item rule; verify the station-mismatch scenario
 - [ ] 4.2 Add the recipe section to the admin menu item form, shown only when the flag is on; verify at desktop width with Playwright that a whisky with Single 40 ml and Double 80 ml saves
 - [ ] 4.3 Audit recipe changes (`menu.recipe-changed`) with before and after; verify a changed pour size records both values
 
 ## 5. FEATURE-0905 · Stock use by tickets (stock-usage)
+
+Depends on: FEATURE-0904.
 
 - [ ] 5.1 Add `stock.useForTicket(ctx, { ticketId, lines })` with the integer amounts from design.md D3, one `consume` row per stock item; verify the pint-with-loss (560 ml) and two-Firfir scenarios with unit tests on the domain function
 - [ ] 5.2 Call it from epic 3's ready and counter-serve use cases inside their transaction; verify with a DB test that two concurrent ready actions on one ticket give one success, one "This record was already handled", and one set of `consume` rows
@@ -33,12 +41,16 @@
 
 ## 6. FEATURE-0906 · Servings left and sold out (stock-usage)
 
+Depends on: FEATURE-0905.
+
 - [ ] 6.1 Add the servings-left query from design.md D4 and join it into the menu read model when the flag is on; verify the "5 left / 2 left" scenario
 - [ ] 6.2 Refuse adding a serve with 0 left in epic 3's add-to-round use case; verify by calling the API directly with a stale screen's request
 - [ ] 6.3 Add the automatic sold out and its reversal from design.md D5, with audit entries and the `menu` signal and cache tag; verify the Campari scenarios, including that a manual sold out stays after a delivery
 - [ ] 6.4 Show servings left on the waiter (375 px) and bartender menus; verify at phone width that a serve with none left has its add button disabled
 
 ## 7. FEATURE-0907 · Deliveries, waste and counts (stock-control)
+
+Depends on: FEATURE-0903.
 
 - [ ] 7.1 Add receive (admin), in packs or base units; verify the case-of-24 scenario
 - [ ] 7.2 Add waste (admin any item, bartender bar, kitchen kitchen), reason required; verify the dropped-glass and missing-reason scenarios and that a bartender cannot log kitchen waste
@@ -47,11 +59,15 @@
 
 ## 8. FEATURE-0908 · Stock screen
 
+Depends on: FEATURE-0906, FEATURE-0907.
+
 - [ ] 8.1 Add `/stock` for admin, bartender and kitchen: search, All / Low / kind chips, low items first, packs plus remainder, "used today · waste today"; verify at tablet width (768 px) and that kitchen staff see only kitchen items
 - [ ] 8.2 Show a warning on the stock screen when tracked items have never been counted; verify it disappears after an opening count
 - [ ] 8.3 Publish the `stock` signal after each movement and refresh the screen with `useLive`; verify with two browser contexts that a pour shows on another stock screen within 3 seconds
 
 ## 9. FEATURE-0909 · Seed data and finish
+
+Depends on: FEATURE-0908.
 
 - [ ] 9.1 Extend `pnpm db:seed` with the v2 prototype's bar and kitchen stock items and recipes (`S.stock`, `KRX` in `idea-board/v2/js/app.js`); verify the seeded menu shows servings left for whisky, draft and Firfir
 - [ ] 9.2 Add the flag and the opening-count step to `docs/deploy.md`; verify by following it on a fresh database
