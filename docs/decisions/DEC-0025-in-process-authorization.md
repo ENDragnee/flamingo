@@ -1,13 +1,13 @@
 ---
 id: DEC-0025
 title: Authorization runs in-process from typed policies, with no policy sidecar
-status: accepted
+status: superseded
 date: 2026-12-19
 decided-by: user (asked for a standard authentication and authorization handler that needs no sidecars)
 epics: [EPIC-01]
 answers: —
 supersedes: []
-superseded-by: []
+superseded-by: [DEC-0028]
 ---
 
 # DEC-0025 · Authorization runs in-process from typed policies, with no policy sidecar

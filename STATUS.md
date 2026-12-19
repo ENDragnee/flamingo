@@ -11,6 +11,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the sign-in page, its scenario tests and `pnpm seed:admin` (2.3 to 2.5).
 - **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). Staff changes are audited when FEATURE-0104 lands (5.2).
 - **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables and per-caller evaluation are done (8.1 to 8.3). Next are the admin screen and the browser provider (8.4, 8.5).
+- **Planned:** rule-based access (DEC-0028, superseding DEC-0025) rewrote FEATURE-0103 and added FEATURE-0109 (roles admin and module switches). FEATURE-0103 is next after FEATURE-0102.
 
 ## Epics
 

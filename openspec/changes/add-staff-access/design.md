@@ -64,12 +64,12 @@ Recorded as [DEC-0017](../../../docs/decisions/DEC-0017-authorization-in-use-cas
 `@waldo/auth` (`packages/auth/src/server.ts`) holds three functions:
 - `getStaff()`: reads the session and the user once, wrapped in `use cache: private` so the session lookup isn't repeated during one page render.
 - `requireStaff()`: redirects to sign-in when there is no valid session, and to the change-password screen when `mustChangePassword` is set.
-- `requireRole(...roles)`: refuses the request when the signed-in role is not one of those given.
+- `requirePermission(key)`: refuses the request when the signed-in staff member may not use that permission (D10).
 
 Rules:
 - Domain writes go through the `/api/v1` Hono API, not Server Actions (see ARCH-004). Every use case in `@waldo/core` checks the actor's capability before it reads input, so pages, API routes, webhooks and cron cannot skip the check.
 - API requests read the session from the database on every call. That is what we want: the deactivation check is always current.
-- One package, `@waldo/capabilities` (`CAPABILITY_CATALOG` and `ROLE_GRANTS`), maps each role to its allowed actions and screens. Navigation and server checks both read from it, so they can't disagree.
+- One package, `@waldo/capabilities` (modules and permissions), with the role tables (D10), decides each staff member's actions and screens. Navigation and server checks both read from it, so they can't disagree.
 - `apps/web/src/proxy.ts` does only a quick redirect to `/sign-in` when there is no session cookie. It is never trusted as the real check.
 
 ### D4. Route layout by role
@@ -120,6 +120,17 @@ Recorded as [DEC-0020](../../../docs/decisions/DEC-0020-conditional-writes.md), 
 - **Vitest** runs against a real Postgres (Docker Compose locally, a service container in CI). It covers the DAL, the permission map, the audit triggers and the conflict helper.
 - **Playwright** covers the sign-in flows, the role navigation, and the waiter screens at phone width.
 - **Ably** is replaced in tests by an in-memory version of the `realtime` interface.
+
+### D10. Rule-based access: modules, permissions, roles and rules
+
+Recorded as [DEC-0028](../../../docs/decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md), which supersedes DEC-0025. The detail below is how epic 1 applies it.
+
+- Modules are the ARCH-003 core modules. `staff`, `settings`, `menu`, `venue`, `service` and `billing` are required; `lounge`, `inn`, `stock`, `requests` and `reporting` each name a flag in `FEATURE_FLAGS` and are switched in the feature-flag admin.
+- Permissions are keyed `module.resource.action` (`service.round.approve`); `service.ticket.advance` has scopes `bar` and `kitchen`.
+- `Role` and `RolePermission` hold the roles; the 7 system roles are seeded from `SYSTEM_ROLES`. `User.role` holds a role key.
+- The session authenticator loads the role and its permissions on every request; flags are evaluated per user and role and carried on the principal, so a change applies on the next request on every instance.
+- Rules in this epic: the forced password change (3.9), the last active admin (4.4, 4.5) and one's own account (4.5). Later epics add theirs in `core/<module>/domain/access-rules.ts`.
+- The guard's `onDenied` writes `auth.denied` with the permission key, module, reason and rule.
 
 ## Risks / Trade-offs
 

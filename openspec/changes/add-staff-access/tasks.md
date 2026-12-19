@@ -27,33 +27,40 @@
 
 ## 3. FEATURE-0103 · Roles and authorization (staff-access)
 
-- [ ] 3.1 Add `CAPABILITY_CATALOG` and `ROLE_GRANTS` to `@waldo/capabilities`, mapping each role to its screens and actions; verify with a unit test that every role has at least one screen and that admin-only actions belong only to admin
-- [ ] 3.2 Add the Data Access Layer (`getStaff`, `requireStaff`, `requireRole`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a wrong role is refused
-- [ ] 3.3 Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
-- [ ] 3.4 Add the `(staff)` layout: role navigation drawn from the permission map and read inside `<Suspense>`, with placeholder landing pages for each role; verify with Playwright that kitchen staff see only the kitchen screen
-- [ ] 3.5 Add the forced password change: users with `mustChangePassword` set are sent to `/change-password` from every staff screen and action until they set a new password; verify the scenario with a temporary password
-- [ ] 3.6 Add a test that calls an admin-only Server Action directly with a waiter's session and checks that it is refused and nothing changes
+Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DEC-0027), the database feature flags (DEC-0026, FEATURE-0108) and `onDenied` on `createGuard`.
+
+- [ ] 3.1 Check that the Better Auth admin plugin works with roles held outside its `roles` option: staff use cases call create user, set role, ban and set password server-side, and the browser cannot reach the admin endpoints. Record the result in design.md D2
+- [ ] 3.2 Rebuild `@waldo/authz` as modules, permissions and rules (`createAccess`), with flags read from the principal (`flagsOf`) and the guard (with `onDenied`) kept; verify by porting `authz.test.ts`: default deny, deny wins, a throwing rule fails closed, module off, scope match, allow rule
+- [ ] 3.3 Add `Role` and `RolePermission` in a migration after the flag and audit one, move `User.role` to a role key that references `Role.key`, drop the `StaffRole` enum and seed the 7 system roles with their permissions; verify the migration on a database that already holds users
+- [ ] 3.4 Replace the catalog in `@waldo/capabilities` with `MODULES`, `PERMISSIONS` (`module.resource.action`, with screens and scopes) and `SYSTEM_ROLES`, and add the `lounge`, `inn`, `requests` and `reporting` flags to `FEATURE_FLAGS`; `can()` and `screensFor()` take a principal. Verify with a unit test that every system role has a screen and that admin-only permissions belong only to admin
+- [ ] 3.5 Load the role and its permissions in the session authenticator (`resolve`), add the `requirePermission` middleware, and change the `onDenied` entry in `apps/web/src/server/auth.ts` to the permission key and `{ permission, module, reason, rule }`; verify that a role edit and a module flag switch each apply on the next request
+- [ ] 3.6 Add the Data Access Layer (`getStaff`, `requireStaff`, `requirePermission`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a missing permission is refused
+- [ ] 3.7 Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
+- [ ] 3.8 Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
+- [ ] 3.9 Add the forced password change as a deny rule: users with `mustChangePassword` set are refused every permission except changing their own password and are sent to `/change-password`; verify the scenario with a temporary password
+- [ ] 3.10 Add a test that calls an admin-only action directly with a waiter's session and checks that it is refused, nothing changes and an `auth.denied` entry is written
+- [ ] 3.11 Rewrite ARCH-005 for modules, permissions, roles and rules, and correct ARCH-003 (required and switchable modules), ARCH-009 (role tables), `docs/mappings/packages.md` and `packages/authz/README.md`
 
 ## 4. FEATURE-0104 · Staff management (staff-access)
 
 - [ ] 4.1 Add the conditional-write helper from design.md D7 (conditional update plus a version check) with a test showing that the second of two concurrent writes returns "This record was already handled"
 - [ ] 4.2 Add the admin staff list (name, email, role, status) with no password data; verify at desktop width
-- [ ] 4.3 Add "add staff" (name, email, one role) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
-- [ ] 4.4 Add editing a staff member's name and role, using the version check; verify a role change takes effect on that person's next request
-- [ ] 4.5 Add deactivate (ban plus revoke sessions) and reactivate, with no deactivate action on the admin's own row; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
+- [ ] 4.3 Add "add staff" (name, email, one role picked from `Role`) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
+- [ ] 4.4 Add editing a staff member's name and role, using the version check, with a deny rule that keeps the last active admin in the admin role; verify a role change takes effect on that person's next request
+- [ ] 4.5 Add deactivate (ban plus revoke sessions) and reactivate, refused by rule on one's own account and on the last active admin; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
 - [ ] 4.6 Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member must change it at next sign-in
 
 ## 5. FEATURE-0105 · Audit log (audit-log)
 
 - [ ] 5.1 Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
-- [ ] 5.2 Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, inside the same transaction; verify each writes an entry with the values before and after
+- [ ] 5.2 Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
 - [x] 5.3 Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
 - [x] 5.4 Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
 
 ## 6. FEATURE-0106 · Live updates (live-updates)
 
 - [ ] 6.1 Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
-- [ ] 6.2 Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its role may see; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
+- [ ] 6.2 Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
 - [ ] 6.3 Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
 - [ ] 6.4 Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
 - [ ] 6.5 Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
@@ -70,6 +77,15 @@
 - [x] 8.3 Evaluate the caller's flags in the guard, refuse a flagged capability that is off for them, and add `GET /api/v1/feature-flags/effective`; verify with the capability and API tests
 - [ ] 8.4 Add `PUT /api/v1/feature-flags/{key}` and an admin flags screen (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
 - [ ] 8.5 Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
+
+## 9. FEATURE-0109 · Roles and modules admin (staff-access)
+
+After FEATURE-0104, FEATURE-0105 and FEATURE-0108.
+
+- [ ] 9.1 Add the roles list (name, system or custom, number of staff) and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
+- [ ] 9.2 Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
+- [ ] 9.3 Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
+- [ ] 9.4 Publish a `staff` event on every role change so open screens refresh; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
 
 ## Workflow follow-up
 
