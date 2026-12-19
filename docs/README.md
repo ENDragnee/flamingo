@@ -64,14 +64,16 @@ Dependencies are declared where the work is, and states are worked out from the 
 
 - **A feature's dependencies** are one line right under its heading in `tasks.md`: `Depends on: FEATURE-0102, FEATURE-0108 (8.1–8.3).` Task numbers in brackets mean only those tasks must be done. A feature without the line depends on nothing inside its epic.
 - **An epic's dependencies** are `depends: [EPIC-01, EPIC-02]` in its `README.md` frontmatter. Every feature of the epic waits for them, so a feature lists only what it needs inside or beyond that.
+- **Tracks:** every task names who does it, right after its number: `- [ ] 2.3 [backend] …`, `[frontend]` or `[shared]` (both, such as the final all-green run). Backend is data, use cases, API routes and jobs; frontend is screens, components and browser behaviour. A task that needs both is split in two, the frontend half added at the end of its group with the next number, so backend and frontend can be built side by side.
 - **States:** `done` (every task ticked, or the epic archived), `active` (some ticked), `ready` (none ticked and everything it depends on done), `blocked` (none ticked and something it depends on not done) and `planned` (an epic with no `tasks.md` yet).
+- **A track's view:** `--track backend` or `--track frontend` on `pnpm docs:next` (or `DOCS_TRACK=backend` in your shell) counts and lists only that track's tasks and shared ones. Backend work waits only for the backend tasks of what it depends on; frontend work waits for the backend and frontend tasks of what it depends on, since it uses both. A feature's own backend is not a blocker for its frontend (build against the contract in `@waldo/contracts`); the view shows how far it is. The board has the same switch.
 - **Views:** `pnpm docs:graph`, `pnpm docs:next` and `pnpm docs:board`, plus the generated [FEATURES.md](FEATURES.md) (Mermaid) and the State, Depends on and Blocks columns in [INDEX.md](INDEX.md).
 - **Picking one up:** `pnpm docs:next FEATURE-NNMM` prints the open tasks, what it depends on and blocks, and every ID its tasks cite with file and line; hand that to the session doing the work.
-- `pnpm docs:check` fails on an unknown ID or task number in a dependency, an epic depending on a feature, a feature depending on its own epic, and any cycle.
+- `pnpm docs:check` fails on a task without a track, an unknown ID or task number in a dependency, an epic depending on a feature, a feature depending on its own epic, and any cycle.
 
 ## Lifecycle
 
 1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`.
-2. **Picked up for build:** write `design.md` (decisions as `### Dn.`) and `tasks.md` (groups as `## n. FEATURE-NNMM · Title`, each with its `Depends on:` line). A decision that reaches past the epic is written as a DEC instead and linked from the design.
+2. **Picked up for build:** write `design.md` (decisions as `### Dn.`) and `tasks.md` (groups as `## n. FEATURE-NNMM · Title`, each with its `Depends on:` line, and each task with its track). A decision that reaches past the epic is written as a DEC instead and linked from the design.
 3. **While building:** tick tasks, update `STATUS.md`, correct the ARCH documents the work changes, and add a pattern the second time a kind of change is made.
 4. **Shipped:** `openspec archive add-<name>` moves its requirements into `openspec/specs/`. Write `docs/features/<capability>/README.md` for each capability it shipped, from [`templates/CAPABILITY.md`](templates/CAPABILITY.md).

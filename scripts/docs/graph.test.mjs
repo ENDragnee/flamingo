@@ -44,26 +44,26 @@ function seed() {
       "",
       "## 1. FEATURE-0101 · Base",
       "",
-      "- [x] 1.1 Lay it",
+      "- [x] 1.1 [backend] Lay it",
       "",
       "## 2. FEATURE-0102 · Walls",
       "",
       "Depends on: FEATURE-0101.",
       "",
-      "- [x] 2.1 North wall",
-      "- [ ] 2.2 South wall as in design.md D1 and DEC-0001",
+      "- [x] 2.1 [backend] North wall",
+      "- [ ] 2.2 [frontend] South wall as in design.md D1 and DEC-0001",
       "",
       "## 3. FEATURE-0103 · Door",
       "",
       "Depends on: FEATURE-0102 (2.1).",
       "",
-      "- [ ] 3.1 Hang it",
+      "- [ ] 3.1 [backend] Hang it",
       "",
       "## 4. FEATURE-0104 · Roof",
       "",
       "Depends on: FEATURE-0102, FEATURE-0103.",
       "",
-      "- [ ] 4.1 Tile it",
+      "- [ ] 4.1 [frontend] Tile it",
       "",
     ].join("\n"),
   );
@@ -75,7 +75,7 @@ function seed() {
   epic("add-two", "EPIC-02", "EPIC-01");
   write(
     "openspec/changes/add-two/tasks.md",
-    "# Tasks\n\n## 1. FEATURE-0201 · Garden\n\n- [ ] 1.1 Plant\n",
+    "# Tasks\n\n## 1. FEATURE-0201 · Garden\n\n- [ ] 1.1 [backend] Plant\n",
   );
   epic("add-three", "EPIC-03", "EPIC-02");
 }
@@ -115,7 +115,7 @@ describe("parseDepends", () => {
     seed();
     write(
       "openspec/changes/add-two/tasks.md",
-      "# Tasks\n\n## 1. FEATURE-0201 · Garden\n\nDepends on: soon\n\n- [ ] 1.1 Plant\n",
+      "# Tasks\n\n## 1. FEATURE-0201 · Garden\n\nDepends on: soon\n\n- [ ] 1.1 [backend] Plant\n",
     );
     assert.match(
       collect(root).problems.join("\n"),
@@ -154,7 +154,7 @@ describe("buildGraph", () => {
     seed();
     write(
       "openspec/changes/add-one/tasks.md",
-      "# Tasks\n\n## 1. FEATURE-0101 · Base\n\n- [x] 1.1 Lay it\n",
+      "# Tasks\n\n## 1. FEATURE-0101 · Base\n\n- [x] 1.1 [backend] Lay it\n",
     );
     let nodes = graph();
     assert.equal(nodes.get("EPIC-01").state, "done");
@@ -184,7 +184,7 @@ describe("checkGraph", () => {
         "",
         "Depends on: FEATURE-0199, FEATURE-0102 (2.9), EPIC-02, EPIC-01 (1.1).",
         "",
-        "- [ ] 1.1 Plant",
+        "- [ ] 1.1 [backend] Plant",
         "",
       ].join("\n"),
     );
@@ -206,19 +206,19 @@ describe("checkGraph", () => {
         "",
         "Depends on: FEATURE-0102.",
         "",
-        "- [ ] 1.1 x",
+        "- [ ] 1.1 [backend] x",
         "",
         "## 2. FEATURE-0102 · Walls",
         "",
         "Depends on: FEATURE-0101.",
         "",
-        "- [ ] 2.1 y",
+        "- [ ] 2.1 [backend] y",
         "",
         "## 3. FEATURE-0103 · Pipes",
         "",
         "Depends on: FEATURE-0201.",
         "",
-        "- [ ] 3.1 z",
+        "- [ ] 3.1 [backend] z",
         "",
       ].join("\n"),
     );
@@ -235,6 +235,108 @@ describe("checkGraph", () => {
     seed();
     epic("add-three", "EPIC-03", "EPIC-09");
     assert.match(check(root).problems.join("\n"), /EPIC-03 depends on unknown EPIC-09/);
+  });
+});
+
+describe("tracks", () => {
+  /**
+   * 0101: backend done, frontend open. 0102 depends on 0101 and has one task
+   * per track and a shared one.
+   */
+  function seedTracks() {
+    epic("add-one", "EPIC-01");
+    write(
+      "openspec/changes/add-one/tasks.md",
+      [
+        "## 1. FEATURE-0101 · Base",
+        "",
+        "- [x] 1.1 [backend] Route",
+        "- [ ] 1.2 [frontend] Screen",
+        "",
+        "## 2. FEATURE-0102 · Next",
+        "",
+        "Depends on: FEATURE-0101.",
+        "",
+        "- [ ] 2.1 [backend] Query",
+        "- [ ] 2.2 [frontend] Page",
+        "- [ ] 2.3 [shared] All green",
+        "",
+      ].join("\n"),
+    );
+  }
+
+  it("requires a known track on every task", () => {
+    seedTracks();
+    write(
+      "openspec/changes/add-one/tasks.md",
+      "## 1. FEATURE-0101 · Base\n\n- [x] 1.1 Route\n- [ ] 1.2 [ops] Deploy\n",
+    );
+    const problems = collect(root).problems.join("\n");
+    assert.match(
+      problems,
+      /tasks\.md:3: task 1\.1 needs a track: \[backend\], \[frontend\], \[shared\]/,
+    );
+    assert.match(problems, /tasks\.md:4: track \[ops\] is not one of backend, frontend, shared/);
+  });
+
+  it("lets backend start once the backend it builds on is done", () => {
+    seedTracks();
+    const nodes = graph();
+    const next = nodes.get("FEATURE-0102");
+    assert.equal(next.state, "blocked");
+    assert.equal(next.tracks.backend.state, "ready");
+    assert.deepEqual(next.tracks.backend, { done: 0, total: 2, waiting: [], state: "ready" });
+    assert.equal(next.tracks.frontend.state, "blocked", "the frontend of 0101 is not done");
+    assert.deepEqual(next.tracks.frontend.waiting, [{ id: "FEATURE-0101", tasks: [] }]);
+    const base = nodes.get("FEATURE-0101");
+    assert.equal(base.tracks.backend.state, "done");
+    assert.equal(base.tracks.frontend.state, "ready");
+  });
+
+  it("calls a feature with no tasks on a track none for it", () => {
+    seedTracks();
+    write(
+      "openspec/changes/add-one/tasks.md",
+      "## 1. FEATURE-0101 · Base\n\n- [ ] 1.1 [backend] Route\n",
+    );
+    assert.equal(graph().get("FEATURE-0101").tracks.frontend.state, "none");
+  });
+
+  it("lists one track's work and briefs it", () => {
+    seedTracks();
+    const nodes = graph();
+    const backend = renderNext(nodes, { track: "backend" });
+    assert.match(backend, /^Track: backend/);
+    assert.match(
+      backend,
+      /Ready to start:\n {2}FEATURE-0102 \[ready 0\/2\] Next \(frontend 0\/2\)\n/,
+    );
+    assert.doesNotMatch(backend, /FEATURE-0101/, "its backend is done");
+    const frontend = renderNext(nodes, { track: "frontend" });
+    assert.match(
+      frontend,
+      /Ready to start:\n {2}FEATURE-0101 \[ready 0\/1\] Base \(backend 1\/1\)\n/,
+    );
+    assert.match(
+      frontend,
+      /FEATURE-0102 \[blocked 0\/2\] Next \(backend 0\/2\) {2}waits for FEATURE-0101/,
+    );
+
+    const brief = renderBrief(nodes, "FEATURE-0102", { track: "frontend" });
+    assert.match(
+      brief,
+      /Open tasks \(frontend and shared, 2 of 2\):\n {2}- \[ \] 2\.2 \[frontend\] Page\n {2}- \[ \] 2\.3 \[shared\] All green/,
+    );
+    assert.match(brief, /Open on the other track \(1\):\n {2}- \[ \] 2\.1 \[backend\] Query/);
+    assert.match(brief, / {2}be 0\/2 · fe 0\/2/);
+  });
+
+  it("shows both tracks in the index", () => {
+    seedTracks();
+    assert.match(
+      renderIndex(collect(root).entries),
+      /\| Next \| EPIC-01 \| todo \| be 0\/2 · fe 0\/2 \| blocked \|/,
+    );
   });
 });
 
@@ -271,7 +373,7 @@ describe("views", () => {
     const brief = renderBrief(buildGraph(entries), "FEATURE-0102", {
       resolve: (id) => byId.get(id),
     });
-    assert.match(brief, /Open tasks \(1 of 2\):\n {2}- \[ \] 2\.2 South wall/);
+    assert.match(brief, /Open tasks \(1 of 2\):\n {2}- \[ \] 2\.2 \[frontend\] South wall/);
     assert.doesNotMatch(brief, /North wall/);
     assert.match(brief, /DEC-0001 Walls {2}docs\/decisions\/DEC-0001-walls\.md:1/);
     assert.match(brief, /EPIC-01\/D1 Thick walls {2}openspec\/changes\/add-one\/design\.md:3/);
@@ -287,7 +389,10 @@ describe("views", () => {
     assert.match(page, /```mermaid\nflowchart LR\n/);
     assert.match(page, / {2}EPIC_01 --> EPIC_02\n/);
     assert.match(page, / {2}FEATURE_0102 -->\|2\.1\| FEATURE_0103\n/);
-    assert.match(page, /FEATURE_0104\["FEATURE-0104<br\/>Roof<br\/>blocked 0\/1"\]:::blocked/);
+    assert.match(
+      page,
+      /FEATURE_0104\["FEATURE-0104<br\/>Roof<br\/>blocked 0\/1<br\/>be 0\/0 · fe 0\/1"\]:::blocked/,
+    );
     assert.match(page, /classDef done /);
   });
 
@@ -296,11 +401,11 @@ describe("views", () => {
     const index = renderIndex(collect(root).entries);
     assert.match(
       index,
-      /\| Walls \| EPIC-01 \| 1\/2 \| active \| FEATURE-0101 \| FEATURE-0103, FEATURE-0104 \|/,
+      /\| Walls \| EPIC-01 \| 1\/2 \| be 1\/1 · fe 0\/1 \| active \| FEATURE-0101 \| FEATURE-0103, FEATURE-0104 \|/,
     );
     assert.match(
       index,
-      /\| Door \| EPIC-01 \| todo \| ready \| FEATURE-0102 \(2\.1\) \| FEATURE-0104 \|/,
+      /\| Door \| EPIC-01 \| todo \| be 0\/1 · fe 0\/0 \| ready \| FEATURE-0102 \(2\.1\) \| FEATURE-0104 \|/,
     );
     assert.match(index, /\| `add-two` \| blocked \| EPIC-01 \|/);
   });

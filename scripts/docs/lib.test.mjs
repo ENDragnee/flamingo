@@ -42,7 +42,7 @@ function seed() {
   );
   write(
     "openspec/changes/add-thing/tasks.md",
-    "# Tasks\n\n## 1. FEATURE-0101 · Setup\n\n- [x] 1.1 Do it\n- [ ] 1.2 Do more\n\n## 2. FEATURE-0102 · Screens\n\n- [ ] 2.1 Draw\n\n## Workflow follow-up\n",
+    "# Tasks\n\n## 1. FEATURE-0101 · Setup\n\n- [x] 1.1 [backend] Do it\n- [ ] 1.2 [backend] Do more\n\n## 2. FEATURE-0102 · Screens\n\n- [ ] 2.1 [frontend] Draw\n\n## Workflow follow-up\n",
   );
   write(
     "openspec/changes/add-thing/design.md",
@@ -132,7 +132,7 @@ describe("collect", () => {
     seed();
     write(
       "openspec/changes/add-thing/tasks.md",
-      "## 1. Setup\n\n- [ ] 1.1 x\n\n## 2. FEATURE-0103 · Screens\n",
+      "## 1. Setup\n\n- [ ] 1.1 [backend] x\n\n## 2. FEATURE-0103 · Screens\n",
     );
     const { problems } = collect(root);
     assert.equal(problems.length, 2);
