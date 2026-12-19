@@ -9,6 +9,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **Active epic:** EPIC-01 (`add-staff-access`).
 - **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
 - **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the sign-in page, its scenario tests and `pnpm seed:admin` (2.3 to 2.5).
+- **Planned:** rule-based access (DEC-0026, superseding DEC-0025) rewrote FEATURE-0103 and added FEATURE-0108 (roles and modules admin). FEATURE-0103 starts once `claude/audit-and-flags` is merged.
 
 ## Epics
 

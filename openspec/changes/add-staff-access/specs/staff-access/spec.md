@@ -36,18 +36,50 @@ The system SHALL end a staff session after 12 hours, or earlier when the staff m
 - **THEN** they are sent to the sign-in screen and the action is not performed
 
 ### Requirement: One role per account
-Each staff account SHALL have exactly one role: admin, waiter, cashier, kitchen, bartender, front desk or housekeeping.
+Each staff account SHALL have exactly one role: one of the system roles (admin, waiter, cashier, kitchen, bartender, front desk, housekeeping) or a role admin has created.
 
 #### Scenario: Create account without role
 - **WHEN** admin tries to save a new staff account with no role
 - **THEN** the account is not created and the role field is flagged
 
 ### Requirement: Server-side permission checks
-The system MUST check the signed-in staff member's role on the server for every action, and MUST refuse actions the role does not allow, even if the request does not come from the app's screens.
+The system MUST check on the server, for every action, that the signed-in staff member's role grants the permission, that its module is switched on and that no rule refuses it, and MUST refuse the action otherwise, even if the request does not come from the app's screens. Every refusal MUST be written to the audit log.
 
 #### Scenario: Waiter calls a cashier action directly
 - **WHEN** a waiter's session sends a request to approve a round
 - **THEN** the request is refused and nothing changes
+
+### Requirement: Role management
+Admin SHALL be able to create a role, choose its permissions (grouped by module, with a scope where a permission has one), edit it and delete it. Every change MUST be written to the audit log and SHALL apply from each affected staff member's next request.
+
+#### Scenario: Permission removed from a role
+- **WHEN** admin removes the cashier role's permission to approve rounds
+- **THEN** a cashier's next approval request is refused and the cashier screen is no longer shown
+
+#### Scenario: Delete a role that is in use
+- **WHEN** admin tries to delete a custom role that a staff account holds
+- **THEN** the role is not deleted
+
+### Requirement: System roles
+The system SHALL keep the 7 system roles. They MUST NOT be deleted, and the admin role MUST hold every permission and MUST NOT be edited.
+
+#### Scenario: Edit the admin role
+- **WHEN** admin tries to remove a permission from the admin role
+- **THEN** the change is refused
+
+### Requirement: Admin cannot be locked out
+The system MUST refuse to deactivate the last active admin or to move them to another role, and MUST refuse a staff member's attempt to deactivate their own account.
+
+#### Scenario: Last admin demoted
+- **WHEN** the only active admin is changed to the waiter role
+- **THEN** the change is refused and the account stays admin
+
+### Requirement: Module switches
+Modules other than the required ones (staff, settings, menu, venue, service, billing) SHALL be switched on and off through their feature flags. While a module is off its screens MUST be hidden and its actions refused for everyone, admin included.
+
+#### Scenario: Stock switched off
+- **WHEN** the stock flag is off and admin opens the stock receiving screen
+- **THEN** the screen is not shown and a direct request to receive stock is refused
 
 ### Requirement: Role-based navigation
 The system SHALL show each staff member only the screens their role may use.
