@@ -1,0 +1,63 @@
+# Flamingo documentation
+
+Every document has one home and every numbered thing has one ID. To find something, run `pnpm docs <ID or words>` or open [INDEX.md](INDEX.md), the generated list of every ID.
+
+```bash
+pnpm docs DEC-0002          # one entry: title, status, file:line
+pnpm docs EPIC-03/D5        # a design decision inside an epic
+pnpm docs conditional       # words in titles
+```
+
+## Where things live
+
+| What                                                                     | Where                                                                                                             | ID                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| What is happening now: active epic, blockers, open questions             | [`STATUS.md`](../STATUS.md)                                                                                       | `Q-NN` for open questions |
+| Product brief and principles                                             | [`vision.md`](vision.md)                                                                                          | —                         |
+| Epics: why, what and the requirements                                    | [`openspec/changes/add-*/`](../openspec/changes/), build order in [`openspec/roadmap.md`](../openspec/roadmap.md) | `EPIC-NN`                 |
+| Features: one task group of an epic                                      | the epic's `tasks.md`, as `## n. FEATURE-NNMM · Title`                                                            | `FEATURE-NNMM`            |
+| Epic design decisions: choices inside one epic                           | the epic's `design.md`, as `### Dn. Title`                                                                        | `EPIC-NN/Dn`              |
+| Decisions that reach past one epic: product rules, technology, structure | [`decisions/`](decisions/)                                                                                        | `DEC-NNNN`                |
+| Architecture: how the system is built                                    | [`architecture/`](architecture/)                                                                                  | `ARCH-NNN`                |
+| Requirements of shipped capabilities                                     | [`openspec/specs/`](../openspec/specs/) (filled by `openspec archive`)                                            | —                         |
+| Built capabilities: behaviour and code map                               | [`features/`](features/)                                                                                          | —                         |
+| Recipes for a kind of change                                             | [`patterns/`](patterns/)                                                                                          | —                         |
+| Packages and what each is for                                            | [`mappings/packages.md`](mappings/packages.md)                                                                    | —                         |
+| Templates                                                                | [`templates/`](templates/)                                                                                        | —                         |
+| Source brief and prototypes                                              | [`idea-board/`](../idea-board/)                                                                                   | —                         |
+
+## IDs
+
+- **`EPIC-NN`** is one OpenSpec change. The number is the epic's place in the roadmap and is written in the change's `README.md` frontmatter (`id: EPIC-01`). It never changes, even after the change is archived.
+- **`FEATURE-NNMM`** is task group `MM` of epic `NN`: `FEATURE-0103` is group 3 of `add-staff-access`. Group 0 is `FEATURE-0100`.
+- **`EPIC-NN/Dn`** is decision `Dn` in that epic's `design.md`. It stays there because it only matters inside the epic.
+- **`DEC-NNNN`** is numbered across the whole repository, one file each. A decision becomes a DEC when more than one epic depends on it, when it picks a technology or a structure, or when it is a product rule the user set.
+- **`ARCH-NNN`** is one architecture document. Cite a section as `ARCH-006 §8`.
+- **`Q-NN`** is an open question in `STATUS.md`. Once answered, the answer becomes a DEC (its `answers` field keeps the Q number) and the row goes. Q numbers are not reused.
+
+Write an ID wherever a document depends on another. `pnpm docs:check` fails on any ID that does not exist.
+
+## Rules
+
+- **Status lives in `STATUS.md`** and in the checkboxes of each `tasks.md`. Other documents describe, they do not track progress.
+- **Decisions are not rewritten.** A changed decision is a new DEC that supersedes the old one, and both name each other.
+- **Architecture follows the code.** When a change makes an ARCH document wrong, the same change corrects it and moves its `updated` date.
+- **No restating.** Link the source section instead of copying it, so there is one version to keep right.
+- **Generated files are generated.** `docs/INDEX.md` comes from `pnpm docs:index`.
+
+## Commands
+
+| Command                      | Does                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm docs <ID or words>`    | Prints the matching entries with their file and line                                                                                             |
+| `pnpm docs:new dec "Title"`  | Creates `docs/decisions/DEC-NNNN-<slug>.md` with the next number                                                                                 |
+| `pnpm docs:new arch "Title"` | Creates `docs/architecture/ARCH-NNN-<slug>.md` with the next number                                                                              |
+| `pnpm docs:index`            | Rewrites `docs/INDEX.md`                                                                                                                         |
+| `pnpm docs:check`            | Fails on a missing or duplicate ID, a broken link, a bad heading or frontmatter, a package missing from `mappings/packages.md`, or a stale index |
+
+## Lifecycle
+
+1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`.
+2. **Picked up for build:** write `design.md` (decisions as `### Dn.`) and `tasks.md` (groups as `## n. FEATURE-NNMM · Title`). A decision that reaches past the epic is written as a DEC instead and linked from the design.
+3. **While building:** tick tasks, update `STATUS.md`, correct the ARCH documents the work changes, and add a pattern the second time a kind of change is made.
+4. **Shipped:** `openspec archive add-<name>` moves its requirements into `openspec/specs/`. Write `docs/features/<capability>/README.md` for each capability it shipped, from [`templates/CAPABILITY.md`](templates/CAPABILITY.md).

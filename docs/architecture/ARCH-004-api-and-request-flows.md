@@ -1,0 +1,81 @@
+---
+id: ARCH-004
+title: API and request flows
+status: draft
+updated: 2026-12-19
+---
+
+# ARCH-004 · API and request flows
+
+How writes and reads travel through the system, the API surface and the contract pipeline. The decisions are DEC-0016 and DEC-0020.
+
+## 1. Writes: one API, one path
+
+Every state change goes through `/api/v1`. That gives one place for validation, authorization, idempotency, audit and the realtime signal, and one surface the hey-api client, e2e tests and any future mobile app all share. Server Actions are not used for domain writes.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Cashier tablet
+  participant H as Hono /api/v1
+  participant U as core.service.approveRound
+  participant DB as Postgres
+  participant RT as Realtime
+
+  C->>H: POST /rounds/{id}/approve (Idempotency-Key, cookie)
+  H->>H: requestId → session (Better Auth) → rate limit → idempotency check
+  H->>U: ctx + validated input (zod, from contracts)
+  U->>U: can(actor, "round.approve")
+  U->>DB: BEGIN
+  U->>DB: UPDATE Round SET status='approved' WHERE id=$1 AND status='pending'
+  alt 0 rows
+    U-->>H: Conflict("record_changed")
+  else 1 row
+    U->>DB: next ticket numbers, INSERT Ticket per station, link RoundItems
+    U->>DB: INSERT AuditEntry (same tx)
+    U->>DB: COMMIT
+    U-->>H: ok + events [round.changed, ticket.created(bar), ticket.created(kitchen)]
+  end
+  H-->>C: 200 envelope (or 409 problem)
+  H-)RT: after(): publish("bar", "kitchen", "floor", "cashier")
+  RT-)C: other screens get a signal and refetch
+```
+
+- **Authorization** happens inside the use case (`can(actor, key)` plus row rules such as "only the bill's owner sends a round"). Pages, API routes, webhooks and cron all go through it, so none can skip it.
+- **Conflicts** use conditional updates on status, or `version` for whole-record edits (`db.conditionalUpdate()`), as in DEC-0020.
+- **Idempotency**: mutating requests from phones send an `Idempotency-Key`. The API stores the response for 24 h in Redis and replays it on a retry over flaky Wi-Fi. Without Redis, the DB constraints (one pending charge, one open bill and so on) still stop doubles.
+- **Signals** go out with Next's `after()` once the transaction commits. `after()` is best-effort, which is acceptable here: a lost signal is covered by the refetch on reconnect and a 60 s safety refetch on live screens. Payments never depend on `after()`.
+
+## 2. Reads
+
+- **Server Components** call `core` queries directly, with `ctx.actor` from `getActor()` (Better Auth session, deduplicated per request with React `cache`). There is no HTTP hop to itself. Following the Cache Components rule, session reads sit inside `<Suspense>`.
+- **Live boards** (cashier queue, bar and kitchen kanban, table board, room board) are client components. They use hey-api's TanStack Query options (`listTicketsOptions({ query: { station: "bar" } })`) and invalidate those queries when a realtime signal arrives.
+- **Public pages** (menu, table QR page) use cached core queries (`use cache` with a `menu` tag, revalidated on menu writes). They never expose staff or guest data (separate `public*` contracts).
+
+## 3. API surface
+
+| Mount                               | Who             | Notes                                                                                    |
+| ----------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                     |
+| `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.              |
+| `/api/public/*`                     | guests          | Menu, `POST /tables/{qrCode}/call`, booking requests. Rate-limited per IP and per phone. |
+| `/api/realtime/token`               | signed-in staff | Listen-only Ably token for the role's topics.                                            |
+| `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                  |
+| `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`. Each job is idempotent.                            |
+
+Next mounts it all with one optional catch-all route, `apps/web/src/app/api/[[...route]]/route.ts`, which exports `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` as the fetch handler from `createApiHandler()` in `@waldo/api`.
+
+## 4. Contract pipeline (hey-api)
+
+```mermaid
+flowchart LR
+  contracts["@waldo/contracts<br/>zod schemas"] --> routes["@waldo/api<br/>createRoute({ request, responses })"]
+  routes -- "spec:generate" --> spec["packages/api/openapi.json<br/>(committed)"]
+  spec -- "openapi-ts" --> client["@waldo/api-client<br/>src/generated: types, zod, sdk, react-query"]
+  client --> web["apps/web client components"]
+  client --> e2e["tests/ (API setup in e2e)"]
+```
+
+- `openapi-ts.config.ts` uses the maya-flix plugin list: `@hey-api/client-fetch` (`throwOnError: true`), `@hey-api/typescript`, `zod`, `@hey-api/sdk`, `@tanstack/react-query`.
+- `pnpm api:contract` regenerates both files. CI runs `pnpm api:contract:check`, which fails when `openapi.json` or the generated client is stale.
+- Response envelope and errors follow maya-flix: `{ data }` on success, and `{ error: { code, message, details? } }` with codes from `contracts/errors.ts` (`validation`, `unauthenticated`, `forbidden`, `not_found`, `record_changed`, `charge_pending`, `rate_limited`, …).

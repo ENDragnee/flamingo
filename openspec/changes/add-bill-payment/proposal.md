@@ -13,7 +13,7 @@ Guests at a bar and lounge often split the bill, and managers need controlled di
 - Discounts and comps need a reason; amounts above a limit set by admin need admin approval.
 - Tips are recorded per payment and credited to the bill's owner.
 - Admin can void an open bill with a reason.
-- A business day is closed by the cashier: all bills and tabs must be closed, and the cashier counts the cash drawer against recorded cash (OPEN-4 and OPEN-5 decided).
+- A business day is closed by the cashier: all bills and tabs must be closed, and the cashier counts the cash drawer against recorded cash (DEC-0008 and DEC-0009 decided).
 - Charge to room is added later by `add-inn-stays`.
 
 ## Capabilities
@@ -38,6 +38,6 @@ Guests at a bar and lounge often split the bill, and managers need controlled di
 
 ## Open Questions
 
-- OPEN-6a: Chapa or YaGout for mobile-money direct charge? Decide before design.md.
-- OPEN-6b: is the YaGout POS terminal integrated (amount sent to it, result returned) or standalone (staff enter its approval code)? Specs cover both by requiring the approval reference.
-- OPEN-6c: refunds through the provider are not in v1. Should they be?
+- Q-01: Chapa or YaGout for mobile-money direct charge? Decide before design.md.
+- Q-02: is the YaGout POS terminal integrated (amount sent to it, result returned) or standalone (staff enter its approval code)? Specs cover both by requiring the approval reference.
+- Q-03: refunds through the provider are not in v1. Should they be?

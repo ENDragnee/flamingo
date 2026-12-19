@@ -13,6 +13,7 @@
     "pnpm-lock.yaml",
     "openspec/**/*.md",
     ".agents/**",
-    "idea-board/**"
+    "idea-board/**",
+    "docs/INDEX.md"
   ]
 }

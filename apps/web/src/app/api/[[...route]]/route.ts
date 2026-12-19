@@ -2,7 +2,7 @@ import { createApiHandler } from "@waldo/api";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
- * (docs/architecture §6.3). It reads the request, so each call is dynamic.
+ * (ARCH-004 §3). It reads the request, so each call is dynamic.
  */
 const handler = createApiHandler();
 

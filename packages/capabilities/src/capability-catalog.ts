@@ -9,7 +9,7 @@
  */
 export interface CapabilityDefinition {
   key: string;
-  /** The core module that owns the operation (docs/architecture §5). */
+  /** The core module that owns the operation (ARCH-003). */
   module: CapabilityModule;
   name: string;
   /** The screen this capability opens, if it is a navigation entry. */

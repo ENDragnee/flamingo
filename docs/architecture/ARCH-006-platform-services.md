@@ -1,0 +1,103 @@
+---
+id: ARCH-006
+title: Platform services
+status: draft
+updated: 2026-12-19
+---
+
+# ARCH-006 · Platform services
+
+The cross-cutting packages: database, auth, realtime, Redis, payments, background jobs, audit and settings. The decisions are DEC-0014, DEC-0015, DEC-0018 and DEC-0019.
+
+## 1. Database (`@waldo/db`)
+
+- Prisma 7 with the `prisma-client` generator (ESM, output in `src/generated/prisma`) and `@prisma/adapter-pg` over a `pg` pool. No Rust query engine, so the build stays small for shared hosting.
+- Multi-file schema in `prisma/schema/`. Hand-written SQL (constraints, triggers) goes into migrations made with `--create-only`.
+- Two database roles: `flamingo_owner` runs migrations, and `flamingo_app` is used at runtime with `UPDATE`/`DELETE` revoked on append-only tables.
+- Helpers: `withTx(db, fn)` (interactive transaction, serializable only where a use case asks for it), `conditionalUpdate()`, `lockRow(tx, table, id)` (`SELECT … FOR UPDATE` through `$queryRaw`, used for per-room-type availability), and `advisoryLock(tx, key)` for cron jobs.
+- Seeders: `pnpm db:seed` (demo venue from the v2 prototype: 15 tables, 22 rooms, full menu) and `pnpm seed:admin` (first admin from env, `mustChangePassword`).
+
+## 2. Auth (`@waldo/auth`)
+
+Design D2 is unchanged except for the adapter: `prismaAdapter(db, { provider: "postgresql" })`. Also:
+
+- `advanced.database.generateId` set to UUID, so auth ids match the `@db.Uuid` columns (check the option name against the pinned version, task 2.1).
+- `secondaryStorage` → Redis when enabled, for rate-limit counters only. The cookie cache stays off, and sessions are read from Postgres so a ban takes effect on the next request.
+- Exports: `./server` (`createAuth`, `getActor`), `./client` (`createAuthClient` with `adminClient`), `./access`.
+- `nextCookies()` is added in `apps/web`, not in the package, because packages do not import Next.
+
+## 3. Realtime (`@waldo/realtime`)
+
+- Port: `publish(topic, event)` on the server and `subscribe(topics, onEvent, onState)` in the browser. Events are signals only: `{ type: "ticket.changed", id, at }` (contract union in `contracts/realtime`).
+- Topics: `floor`, `cashier`, `bar`, `kitchen`, `frontdesk`, `housekeeping`, `admin`, and `user:{id}` for personal notifications. `capabilities` decides which topics each role may join, and the token endpoint grants only those.
+- Adapters: `ably` (default on every host), `redis-sse` (VPS without Ably: Redis pub/sub fanned out through a Route Handler stream, reusing `@etm/sse` framing), and `memory` (unit and integration tests).
+- Client: `useLive(topics, invalidate)` in `apps/web/src/shared/realtime`. It shows the offline notice on disconnect and refetches once on reconnect.
+
+## 4. Redis (`@waldo/redis`), optional
+
+Redis is never the source of truth. With `REDIS_URL` unset, `createDisabledRedis()` returns in-memory fallbacks, which are correct on a single instance.
+
+| Use                                                             | Key space            | Without Redis                          |
+| --------------------------------------------------------------- | -------------------- | -------------------------------------- |
+| Sign-in and API rate limits                                     | `rl:*`               | in-memory window (single instance)     |
+| Public form limits (per IP; the per-phone limit is in Postgres) | `rl:public:*`        | in-memory                              |
+| Idempotency replay (24 h)                                       | `idem:{actor}:{key}` | off; DB constraints still stop doubles |
+| Public menu cache                                               | `cache:menu`         | Next `use cache` only                  |
+| Realtime fan-out (redis-sse adapter)                            | `rt:*` channels      | use Ably                               |
+
+Cron locks use Postgres advisory locks rather than Redis, so jobs are safe on hosts without Redis.
+
+## 5. Payments (`@waldo/payments`)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as Waiter phone
+  participant API as /api/v1
+  participant B as core.billing
+  participant P as Provider (Chapa / YaGout)
+  participant WH as /api/webhooks/payments
+
+  W->>API: POST /bill-parts/{id}/charges {method: telebirr, phone}
+  API->>B: startCharge
+  B->>B: INSERT GatewayCharge(pending) — unique pending per part
+  B->>P: createCharge(txRef, amount, phone)
+  P-->>W: USSD / app prompt on guest's phone
+  loop every 3 s while the sheet is open
+    W->>API: GET /charges/{id}
+    API->>B: refreshCharge: if stale, P.verify(txRef)
+  end
+  P-)WH: webhook (signed)
+  WH->>B: store GatewayEvent (unique), P.verify(txRef)
+  B->>B: tx: charge → succeeded, INSERT Payment(entry=gateway, reference), part → paid, maybe close bill
+  Note over B: if part already paid or charge cancelled → Payment.isOverpayment + cashier alert
+```
+
+- A charge counts as paid only after the server's own `verify` call succeeds (spec "Paid only when confirmed"). A webhook body alone is never enough.
+- Three paths reach the same idempotent `settleCharge`: the webhook, the polling while the sheet is open, and the `charges-sweep` cron.
+- `simulated` adapter for dev, demos and e2e. It reproduces the v2 prototype flows: a 90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down.
+- Card goes through the POS: `entry = pos` with a required approval reference. If YaGout POS turns out to be integrated (Q-02), it becomes another adapter method.
+
+## 6. Background jobs
+
+No workers. Each job is an idempotent Route Handler that a scheduler calls (Vercel Cron, a crontab line with `curl` on a VPS, or a cPanel cron on shared hosting):
+
+| Job             | Schedule                        | Does                                                                                              |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                        |
+| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe) |
+| `cleanup`       | daily                           | drop expired sessions and verifications; prune idempotency keys                                   |
+
+Each job takes an advisory lock, so overlapping calls do nothing. If the client later wants durable multi-step workflows, Next's Workflow SDK with a Postgres "world" can replace these handlers without changing `core`.
+
+## 7. Audit (`@waldo/audit`)
+
+`audit(tx, { action, entity, before, after, reason })` writes into the same transaction. The action vocabulary (`staff.created`, `round.rejected`, `bill.voided`, `adjustment.applied`, `payment.recorded`, `payment.manual`, `folio.posted`, `folio.reversed`, `menu.price-changed`, `stock.wasted`, `auth.sign-in-failed`, …) lives in the package. The reporting "Exceptions" view filters on it. Redaction drops password and ID-number fields before `before`/`after` are stored.
+
+## 8. Env (`@waldo/env`)
+
+All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`. The generic package holds only the helpers; Flamingo's schema is `apps/web/src/env-schema.ts`, which `next.config.ts` runs at start-up after layering the repository root's `.env` under the app's (template: `.env.example`):
+
+`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
+
+Cross-field rules fail at start-up, for example `REALTIME_DRIVER=ably` without `ABLY_API_KEY`, or `redis-sse` without `REDIS_URL`.

@@ -19,7 +19,7 @@
       "policy": "sameRange"
     },
     {
-      "label": "Better Auth pinned exactly (design D2 settings are checked per version)",
+      "label": "Better Auth pinned exactly (EPIC-01/D2 settings are checked per version)",
       "dependencies": ["better-auth", "@better-auth/*"],
       "policy": "sameRange"
     }

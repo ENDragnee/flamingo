@@ -2,10 +2,10 @@
 
 ## Context
 
-- The architecture is in `docs/architecture/README.md` and the data model in `docs/architecture/data-model.md` §3.7. The schema already in `packages/db` holds `StockItem`, `StockMovement` (append-only trigger `stock_movement_append_only`, CHECK `stock_movement_reason`) and `ServeComponent` (CHECK `serve_component_positive`). `MenuItem.soldOutReason` already has the `out_of_stock` value, and `NotificationKind` already has `low_stock`.
+- The architecture is in `docs/architecture/` and the data model in ARCH-009 §3.7. The schema already in `packages/db` holds `StockItem`, `StockMovement` (append-only trigger `stock_movement_append_only`, CHECK `stock_movement_reason`) and `ServeComponent` (CHECK `serve_component_positive`). `MenuItem.soldOutReason` already has the `out_of_stock` value, and `NotificationKind` already has `low_stock`.
 - The behavior comes from the v2 prototype (`idea-board/v2/js/app.js`: `S.stock`, `draw`, `pour`, `leftOf`, `stockV`). The prototype tracked open and sealed packs separately and clamped stock at zero. This design keeps one running total and lets it go below zero (D6, D7).
 - `add-table-service` owns tickets. Its design moves a ticket to `ready` (or straight to `served` at the bar counter) in one transaction. Stock use joins that transaction.
-- The capability catalog already sketches `stock.receive` with `flag: "stock"` (architecture §7). Feature flags come from `FEATURE_FLAGS` in env.
+- The capability catalog already sketches `stock.receive` with `flag: "stock"` (ARCH-005). Feature flags come from `FEATURE_FLAGS` in env.
 
 ## Goals / Non-Goals
 
@@ -25,7 +25,7 @@
 
 ### D1. One `stock` module that owns the ledger
 - `packages/core/src/stock/` owns `StockItem`, `StockMovement` and `ServeComponent`. Every change goes through one function, `recordMovement(tx, { stockItemId, kind, quantity, reason?, ticketId? })`, which inserts the movement and runs `UPDATE "StockItem" SET "onHand" = "onHand" + $q` in the same transaction.
-- No other code writes `onHand`. A unit test seeds movements and checks `onHand = SUM(quantity)`. A nightly `cleanup` check (architecture §8.6) logs any item where they differ.
+- No other code writes `onHand`. A unit test seeds movements and checks `onHand = SUM(quantity)`. A nightly `cleanup` check (ARCH-006 §6) logs any item where they differ.
 - `businessDayId` on each movement is the open business day, so "used today" is one indexed sum.
 - **Alternative:** compute on hand from the ledger on every read. Always right, but the waiter menu needs servings left for every tracked serve on every refetch, and a cached column keeps that one join.
 

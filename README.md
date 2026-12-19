@@ -2,8 +2,9 @@
 
 Venue system for a restaurant, bar, lounge and small inn: table service, bar and kitchen stations, cashier, rooms and front desk.
 
-- Architecture: [docs/architecture/README.md](docs/architecture/README.md)
-- Data model: [docs/architecture/data-model.md](docs/architecture/data-model.md)
+- Documentation map and ID scheme: [docs/README.md](docs/README.md); every ID: [docs/INDEX.md](docs/INDEX.md)
+- What is happening now: [STATUS.md](STATUS.md)
+- Architecture: [docs/architecture/](docs/architecture/README.md); decisions: [docs/decisions/](docs/decisions/)
 - Requirements and roadmap: [openspec/roadmap.md](openspec/roadmap.md)
 
 ## Getting started
@@ -31,6 +32,6 @@ settings to export first.
 | `pnpm test:e2e`                                   | Build the app, then Playwright at phone, tablet and desktop widths          |
 | `pnpm db:generate` / `pnpm db:migrate`            | Prisma client, and `prisma migrate dev` against `DATABASE_URL`              |
 | `pnpm lint` / `pnpm format` / `pnpm format:check` | oxlint and oxfmt (double quotes)                                            |
-| `pnpm lint:depcruise`                             | Layer rules (architecture §4)                                               |
+| `pnpm lint:depcruise`                             | Layer rules (ARCH-002 §2)                                                   |
 | `pnpm syncpack:lint`                              | Dependency versions agree across packages                                   |
 | `pnpm api:contract` / `pnpm api:contract:check`   | Regenerate `openapi.json` and the hey-api client, or check they are current |

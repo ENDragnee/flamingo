@@ -2,7 +2,7 @@
 
 ## Context
 
-- Epic 1 gives sign-in, roles, `@waldo/capabilities`, the audit helper, the realtime port and the conditional-write helper. The monorepo layout, layers and request flow are in `docs/architecture/README.md` (§4–§7).
+- Epic 1 gives sign-in, roles, `@waldo/capabilities`, the audit helper, the realtime port and the conditional-write helper. The monorepo layout, layers and request flow are in ARCH-002 to ARCH-005 ().
 - The menu and floor tables already exist in the `init` migration in `packages/db`: `MenuCategory` (one optional `parentId`), `MenuItem` (`station`, `soldOutReason`, `hiddenAt`), `MenuServe` (`price`, `retiredAt`), `Section`, `DiningTable` (`label`, `seats`, `waiterId`, floor-plan box, `qrCode`, `removedAt`). Constraints: `menu_serve_price_positive`, `dining_table_label_live` (unique among live tables, citext), `dining_table_seats`.
 - `Bill`, `RoundItem` and `Reservation` are also in the schema already, although epics 3 and 5 build their behavior. Epic 2 can therefore query them for its "has this ever been on a bill" and "open bill or future reservation" checks.
 - The v2 prototype sells drinks in serves (Single 40 ml, Double 80 ml, Bottle) and nests categories one level ("Alcohol drinks" › "Cocktails"). The specs now say so (see the changes to `menu-catalog`).
@@ -37,7 +37,7 @@
 - Every item has at least one live serve. Creating an item with only a price creates one serve named "Regular", and screens hide that name when it is the only serve.
 - A price change updates `MenuServe.price` with the version check and writes `menu.price-changed` with the old and new price.
 - A serve that was ever on a bill is retired (`retiredAt`), never deleted. The domain refuses to retire an item's last live serve.
-- **Bill lines copy the price.** `RoundItem.unitPrice` and `serveName` are copied by epic 3 when a round is sent to the cashier (see `add-table-service` design D4). That is why the spec says a new price applies to items "sent to the cashier after the change".
+- **Bill lines copy the price.** `RoundItem.unitPrice` and `serveName` are copied by epic 3 when a round is sent to the cashier (see EPIC-03/D4). That is why the spec says a new price applies to items "sent to the cashier after the change".
 - **Alternative:** a price on `MenuItem` plus optional serve prices. Rejected: two places for a price, and every reader has to know which one wins.
 
 ### D3. One level of category nesting, checked in the domain

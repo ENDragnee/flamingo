@@ -2,9 +2,9 @@
 
 ## Context
 
-- Epic 1 gives sign-in, roles, capabilities, audit, realtime and the conditional-write helper. Epic 2 gives the menu (items, serves, sold out), sections, tables and waiter assignment, and the orderable-menu component. The request flow (one `/api/v1` write path, signals after commit, refetch) is in `docs/architecture/README.md` §6; its sequence diagram is the approval in this epic.
+- Epic 1 gives sign-in, roles, capabilities, audit, realtime and the conditional-write helper. Epic 2 gives the menu (items, serves, sold out), sections, tables and waiter assignment, and the orderable-menu component. The request flow (one `/api/v1` write path, signals after commit, refetch) is in ARCH-004; its sequence diagram is the approval in this epic.
 - The schema in `packages/db` already holds `Bill`, `Round`, `RoundItem`, `Ticket`, `TicketCounter`, `TableCall`, `Notification` and `BusinessDay`, with these rules from `constraints.sql`: `bill_one_open_per_table`, `bill_kind_shape`, `round_reject_note`, `round_item_quantity`, `round_item_price`, `table_call_one_open`, `business_day_one_open`.
-- The state machines for rounds and tickets are in `docs/architecture/data-model.md` §4. The ticket machine there also has `preparing`, `on_hold` and `cancelled`; the specs of this epic use only `queued`, `ready` and `served` (see Non-Goals).
+- The state machines for rounds and tickets are in ARCH-009 §4. The ticket machine there also has `preparing`, `on_hold` and `cancelled`; the specs of this epic use only `queued`, `ready` and `served` (see Non-Goals).
 - The flow comes from v0 (cashier gate) and the v2 prototype (`idea-board/v2/`: bar and kitchen boards, the bartender's counter tab, "Ready for pickup").
 - Screens: waiters on phones (375 px), the cashier, bar and kitchen on tablets (768 px).
 
@@ -70,7 +70,7 @@
 ### D7. Notifications and calls
 - `Notification` rows for `round_rejected`, `ticket_ready` and `table_call` (for the assigned waiter), each with an `href` to the bill or table. They stay until dismissed (`dismissedAt`). A signal on `user:{id}` makes the recipient's inbox refetch.
 - **Guest call:** `POST /api/public/tables/{qrCode}/call`, rate-limited per IP. An unknown code returns 404. An insert that hits `table_call_one_open` returns the same "A waiter is on the way" answer, which is the "Table already calling" scenario.
-- **Routing:** with an assigned waiter, a notification for that waiter. Without one, no per-person row: the call shows in the shared calls list of every signed-in waiter, through the `floor` topic. "Waiters on shift" means signed in, as decided in architecture §14.
+- **Routing:** with an assigned waiter, a notification for that waiter. Without one, no per-person row: the call shows in the shared calls list of every signed-in waiter, through the `floor` topic. "Waiters on shift" means signed in, as proposed in Q-12.
 - **Attend:** a conditional update `open → attended` (the loser gets "This record was already handled"), which also dismisses the table-call notification, then the client opens the table.
 
 ### D8. Read models for the boards
@@ -105,8 +105,8 @@
 - **[The cashier gate slows service at peak]** → It is a product decision (v0, kept by the client). The queue is one tap per round, and signals reach the cashier within 3 seconds. Reporting can show time from send to approval later.
 - **[A trigger on `Ticket` hides a rule from Prisma readers]** → It is named, commented in the migration, and covered by a DB test. Its error maps to a 500, since only a bug reaches it.
 - **[Price changed between add and send]** → The waiter is stopped once with the new price. Better than the cashier approving a price the menu no longer has.
-- **[Notification rows grow]** → Dismissed ones older than 7 days are deleted by the daily `cleanup` job (architecture §8.6).
-- **[Calls from unassigned tables have no per-person record]** → The shared list shows them to every signed-in waiter, and attending closes the call for all. A shift roster (architecture §14) would allow targeted alerts later.
+- **[Notification rows grow]** → Dismissed ones older than 7 days are deleted by the daily `cleanup` job (ARCH-006 §6).
+- **[Calls from unassigned tables have no per-person record]** → The shared list shows them to every signed-in waiter, and attending closes the call for all. A shift roster (Q-12) would allow targeted alerts later.
 
 ## Migration Plan
 

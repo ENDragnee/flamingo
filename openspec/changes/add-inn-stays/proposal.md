@@ -6,7 +6,7 @@ Flamingo is also an inn. Rooms, bookings, guest bills and cleaning are tracked o
 
 ## What Changes
 
-- Admin manages room types, one nightly rate per room type (OPEN-3 decided), and rooms.
+- Admin manages room types, one nightly rate per room type (DEC-0007 decided), and rooms.
 - Front desk books rooms, checks guests in and out, extends stays and moves guests.
 - Each stay has a folio (the room's running bill): nightly charges, items charged to the room, and payments.
 - Bar, lounge and food bills can be charged to a checked-in guest's room.

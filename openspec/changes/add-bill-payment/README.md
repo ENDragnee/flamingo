@@ -1,3 +1,8 @@
+---
+id: EPIC-04
+title: Payment, split bills, discounts, comps, tips and voids
+---
+
 # add-bill-payment
 
-Epic 4: payment, split bills, discounts, comps, tips and voids
+EPIC-04: payment, split bills, discounts, comps, tips and voids

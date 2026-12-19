@@ -105,7 +105,7 @@ enum PaymentEntry {
 }
 
 /// Money received. Exactly one of billPartId or folioId is set (CHECK).
-/// Never edited; a correction is a new record (refunds: OPEN-6c).
+/// Never edited; a correction is a new record (refunds: Q-03).
 model Payment {
   id            String        @id @default(uuid(7)) @db.Uuid
   billPartId    String?       @db.Uuid
