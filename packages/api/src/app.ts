@@ -1,10 +1,27 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { isAuthenticationError, isAuthorizationError } from "@waldo/authz";
+import type { ErrorHandler } from "hono";
 import { defaultDeps, type ApiDeps } from "./deps";
 import { ApiProblem, fieldErrors, problemResponse } from "./errors";
 import { healthRoutes } from "./routes/health";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
 export type ApiInfo = Parameters<OpenAPIHono["getOpenAPI31Document"]>[0]["info"];
+
+/**
+ * Turns a thrown error into the `{ error }` envelope: an `ApiProblem` as is,
+ * `@waldo/authz`'s authentication and authorization errors as 401 and 403,
+ * anything else as 500 without its details.
+ */
+export const handleError: ErrorHandler = (error, c) => {
+  if (error instanceof ApiProblem) return problemResponse(c, error);
+  if (isAuthenticationError(error))
+    return problemResponse(c, new ApiProblem("unauthenticated", error.message));
+  if (isAuthorizationError(error))
+    return problemResponse(c, new ApiProblem("forbidden", error.message));
+  console.error(error);
+  return problemResponse(c, new ApiProblem("internal", "Something went wrong"));
+};
 
 /**
  * Builds the Hono app: everything under `/api`. It has no `listen()`; Next.js
@@ -29,13 +46,13 @@ export function createApp(deps: ApiDeps = defaultDeps) {
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);
+  if (deps.authHandler) {
+    const authHandler = deps.authHandler;
+    app.on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw));
+  }
 
   app.notFound((c) => problemResponse(c, new ApiProblem("not_found", "No such endpoint")));
-  app.onError((error, c) => {
-    if (error instanceof ApiProblem) return problemResponse(c, error);
-    console.error(error);
-    return problemResponse(c, new ApiProblem("internal", "Something went wrong"));
-  });
+  app.onError(handleError);
 
   return { app, v1 };
 }

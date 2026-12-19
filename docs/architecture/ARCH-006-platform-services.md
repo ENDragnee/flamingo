@@ -19,12 +19,15 @@ The cross-cutting packages: database, auth, realtime, Redis, payments, backgroun
 
 ## 2. Auth (`@waldo/auth`)
 
-Design D2 is unchanged except for the adapter: `prismaAdapter(db, { provider: "postgresql" })`. Also:
+Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and what the pinned version changed). The package is generic: `createAuth({ prisma, config, roles, managerRoles, defaultRole, generateId, userFields?, rateLimitStore?, plugins? })` takes every value from the app and has no defaults.
 
-- `advanced.database.generateId` set to UUID, so auth ids match the `@db.Uuid` columns (check the option name against the pinned version, task 2.1).
-- `secondaryStorage` → Redis when enabled, for rate-limit counters only. The cookie cache stays off, and sessions are read from Postgres so a ban takes effect on the next request.
-- Exports: `./server` (`createAuth`, `getActor`), `./client` (`createAuthClient` with `adminClient`), `./access`.
-- `nextCookies()` is added in `apps/web`, not in the package, because packages do not import Next.
+- **Adapter:** `prismaAdapter(prisma, { provider: "postgresql" })`. Ids come from the app's `generateId` (Flamingo passes UUID v7 `newId()`) through `advanced.database.generateId`, so they match the `@db.Uuid` columns.
+- **Sessions:** database sessions, `disableSessionRefresh: true` (a session ends `sessionExpirySeconds` after sign-in) and the cookie cache off, so a ban or revocation takes effect on the next request.
+- **Do not pass `secondaryStorage`:** when it is set, Better Auth stores sessions there instead of Postgres. Shared rate-limit counters go through `rateLimitStore`, whose one method `consume(key, rule)` counts and checks atomically (Better Auth 1.7 dropped separate `get` and `set`). Without it, counters stay in the process, which is right for one instance; on Vercel, pass a Redis store.
+- **Deactivated accounts:** the admin plugin answers a banned account's sign-in with 403 `BANNED_USER`. The package's `hideDeactivatedAccounts` plugin refuses it first with the exact wrong-password response (401 `INVALID_EMAIL_OR_PASSWORD`), after hashing the typed password so the timing matches.
+- **Admin endpoints:** only `managerRoles` may call them, without impersonation (ARCH-005).
+- **Exports:** `./server` (`createAuth`, `createSessionAuthenticator`, `AUTH_BASE_PATH`, `INVALID_CREDENTIALS`), `./client` (`createAccountClient`, with `adminClient`), `./access` (`createAccountAccess`).
+- **Mounting:** `apps/web/src/server/auth.ts` builds Flamingo's instance and adds `nextCookies()`, because packages do not import Next. `@waldo/api` sends `/api/auth/*` to `auth.handler` when `authHandler` is in its deps.
 
 ## 3. Realtime (`@waldo/realtime`)
 

@@ -8,21 +8,21 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 
 - **Active epic:** EPIC-01 (`add-staff-access`).
 - **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
-- **Next:** FEATURE-0102 (sign-in and sessions).
+- **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the sign-in page, its scenario tests and `pnpm seed:admin` (2.3 to 2.5).
 
 ## Epics
 
-| Epic    | Change                    | State                                             |
-| ------- | ------------------------- | ------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 and FEATURE-0101 done   |
-| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
-| EPIC-03 | `add-table-service`       | Design and tasks written                          |
-| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
-| EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |
-| EPIC-06 | `add-inn-stays`           | Specs drafted                                     |
-| EPIC-07 | `add-reporting`           | Specs drafted                                     |
-| EPIC-08 | `add-public-site`         | Specs drafted                                     |
-| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag |
+| Epic    | Change                    | State                                                                 |
+| ------- | ------------------------- | --------------------------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 and FEATURE-0101 done; FEATURE-0102 started |
+| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                                              |
+| EPIC-03 | `add-table-service`       | Design and tasks written                                              |
+| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design                               |
+| EPIC-05 | `add-lounge-reservations` | Specs drafted                                                         |
+| EPIC-06 | `add-inn-stays`           | Specs drafted                                                         |
+| EPIC-07 | `add-reporting`           | Specs drafted                                                         |
+| EPIC-08 | `add-public-site`         | Specs drafted                                                         |
+| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag                     |
 
 ## Blockers
 

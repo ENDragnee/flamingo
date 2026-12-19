@@ -51,6 +51,11 @@ Chosen by the user. These Better Auth settings meet the spec:
 
 - **Alternative:** our own code following the Next.js authentication guide. It is smaller, but the session table, revocation, rate limiting and admin calls would all be ours to write and maintain.
 - **Caveat:** these setting names are from Better Auth 1.7. Task 2.1 checks each one against the installed version before relying on it.
+- **Checked against 1.7.31 (task 2.1):** `emailAndPassword.disableSignUp`, `session.expiresIn`, `session.disableSessionRefresh`, `session.cookieCache.enabled`, `advanced.database.generateId` (a function), and the admin plugin's `ac`, `roles`, `adminRoles`, `defaultRole` and `bannedUserMessage` all exist under those names. Differences from the plan:
+  - `bannedUserMessage` changes only the message: a banned sign-in still answers 403 `BANNED_USER`, unlike a wrong password's 401 `INVALID_EMAIL_OR_PASSWORD`. `@waldo/auth` adds a plugin that gives a banned account the exact wrong-password response (ARCH-006 §2). The sign-in page shows "Email or password is incorrect" for that response.
+  - Custom rate-limit storage is one atomic `consume(key, rule)`, not `get`/`set`.
+  - `secondaryStorage` moves sessions out of Postgres when set, so it is not used; Redis would serve rate limits through `consume`.
+  - Ids: `generateId` returns UUID v7 from `@waldo/shared`, since the `"uuid"` option makes version 4 ids.
 
 ### D3. Authorization through one Data Access Layer
 

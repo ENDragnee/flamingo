@@ -24,7 +24,7 @@ A feature is one numbered task group in an epic's `tasks.md`.
 | --- | --- | --- | --- |
 | [FEATURE-0100](../openspec/changes/add-staff-access/tasks.md#0-feature-0100--monorepo-foundation-arch-002) | Monorepo foundation (ARCH-002) | EPIC-01 | done |
 | [FEATURE-0101](../openspec/changes/add-staff-access/tasks.md#1-feature-0101--foundation) | Foundation | EPIC-01 | done |
-| [FEATURE-0102](../openspec/changes/add-staff-access/tasks.md#2-feature-0102--sign-in-and-sessions-staff-access) | Sign-in and sessions (staff-access) | EPIC-01 | todo |
+| [FEATURE-0102](../openspec/changes/add-staff-access/tasks.md#2-feature-0102--sign-in-and-sessions-staff-access) | Sign-in and sessions (staff-access) | EPIC-01 | 2/5 |
 | [FEATURE-0103](../openspec/changes/add-staff-access/tasks.md#3-feature-0103--roles-and-authorization-staff-access) | Roles and authorization (staff-access) | EPIC-01 | todo |
 | [FEATURE-0104](../openspec/changes/add-staff-access/tasks.md#4-feature-0104--staff-management-staff-access) | Staff management (staff-access) | EPIC-01 | todo |
 | [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | todo |
@@ -86,6 +86,7 @@ A feature is one numbered task group in an epic's `tasks.md`.
 | [DEC-0022](decisions/DEC-0022-oxc-toolchain-replaces-biome.md) | oxlint, oxfmt, dependency-cruiser and syncpack replace Biome | accepted | 2026-12-15 | EPIC-01 |
 | [DEC-0023](decisions/DEC-0023-waldo-package-scope.md) | Reusable packages use the @waldo scope and hold no Flamingo defaults | accepted | 2026-12-15 | EPIC-01 |
 | [DEC-0024](decisions/DEC-0024-no-repositories-ports-only-where-needed.md) | Use cases call Prisma directly, and ports exist only where there are two adapters | proposed | 2026-12-15 | EPIC-01 |
+| [DEC-0025](decisions/DEC-0025-in-process-authorization.md) | Authorization runs in-process from typed policies, with no policy sidecar | accepted | 2026-12-19 | EPIC-01 |
 
 ## Architecture (ARCH)
 

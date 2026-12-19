@@ -7,7 +7,7 @@ updated: 2026-12-19
 
 # ARCH-005 · Authorization: roles and capabilities
 
-Roles, capabilities and where they are checked. The decision is DEC-0017.
+Roles, capabilities and where they are checked. The decisions are DEC-0017 (check inside each use case, from one map) and DEC-0025 (in-process engine, no sidecar).
 
 maya-flix kept capabilities (what exists and is rolled out) apart from permissions. Flamingo has 7 fixed roles and one venue, so `@waldo/capabilities` holds both. It is the single map that design D3 asked for:
 
@@ -32,7 +32,38 @@ export const ROLE_GRANTS = {
 } satisfies Record<StaffRole, readonly GrantKey[]>;
 ```
 
-- `packages/auth/access.ts` builds Better Auth's `createAccessControl` statements and roles from `ROLE_GRANTS`, so the admin plugin and the app cannot disagree.
+- `packages/auth/src/access.ts` gives Better Auth's admin endpoints (create, ban, set role, set password, sessions) to the manager roles only (`managerRoles: ["admin"]`), without impersonation. Every other role gets none. What a role may do in the app is decided by the policies below, not by Better Auth.
 - Navigation draws each role's screens from the capabilities that carry a `screen`.
 - Rules about specific records stay in `core/*/domain`, for example: an owner-only edit, a waiter may open a bill only on their own or an unassigned table, a discount above the limit needs approval.
 - Feature flags (`flag: "stock"`, `"mpesa"`) come from `FEATURE_FLAGS` in env. A capability whose flag is off is hidden and refused.
+
+## 1. The engine (`@waldo/authz`)
+
+A generic, dependency-free policy engine that runs in the app's process (DEC-0025).
+
+| Concept      | Shape                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Principal    | `{ id, roles, attributes? }`; from the session                                                                          |
+| Resource     | `{ kind, id?, attributes? }`; attributes carry what rules test, such as `ownerId` or `scope`                            |
+| Policy       | One per kind: `{ kind, actions?, rules }`. `actions` is the vocabulary; a rule naming another action throws at start-up |
+| Rule         | `{ name?, effect?: "allow" \| "deny", roles, actions, when? }`; `"*"` for any role or action                            |
+| Derived role | A role held only for one resource, decided by a condition (`owner`)                                                     |
+| Decision     | `{ allowed, reason, kind, action, rule? }`; reasons `allowed`, `denied-by-rule`, `no-matching-rule`, `no-policy`        |
+
+Default-deny, deny-overrides, and a condition that throws fails closed. `allowedActions()` lists what a principal may do on a resource, for showing buttons.
+
+## 2. Flamingo's policies (`@waldo/capabilities`)
+
+`createCapabilityAuthorizer()` compiles the catalog and `ROLE_GRANTS` into one policy per kind: `round.approve` is action `approve` on kind `round`. `*` becomes an allow-all rule, a scoped grant (`ticket.advance:bar`) allows only a resource whose `scope` attribute matches, and a capability whose flag is off gets a deny rule, so even admin is refused. Core modules add record rules through `extraRules`. `can(role, key, { scope, flags })` and `screensFor(role)` keep their signatures and run on this authorizer.
+
+## 3. The guard
+
+`createGuard({ authenticate, authorizer })` is the one handler every entry point uses: `identify(headers)`, `requirePrincipal(headers)` and `authorize(headers, resource, action)`. It throws `AuthenticationError` (401 `unauthenticated`) or `AuthorizationError` (403 `forbidden`), which `@waldo/api`'s error handler turns into the standard `{ error }` envelope.
+
+- **Authentication** is `createSessionAuthenticator(auth, roles)` from `@waldo/auth`: Better Auth's `getSession` against Postgres on every call, refusing banned accounts and unknown roles.
+- **In the API**, `requirePrincipal(guard)` and `requireAction(guard, resource, action)` are Hono middleware that put the principal on `c.var.principal`.
+- **In the app**, `apps/web/src/server/auth.ts` builds Flamingo's `auth` and `guard`, and the `/api` route passes both to `createApiHandler`.
+
+## Code
+
+`packages/authz/`, `packages/capabilities/src/policies.ts`, `packages/auth/src/server.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`.

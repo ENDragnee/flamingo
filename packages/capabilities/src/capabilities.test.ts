@@ -1,7 +1,8 @@
 import { STAFF_ROLES } from "@waldo/contracts";
 import { describe, expect, it } from "vitest";
 import { CAPABILITY_CATALOG, CAPABILITY_MODULES } from "./capability-catalog";
-import { can, ROLE_GRANTS, screensFor } from "./role-grants";
+import { can, screensFor } from "./can";
+import { ROLE_GRANTS } from "./role-grants";
 
 describe("CAPABILITY_CATALOG", () => {
   it("has unique keys and known modules", () => {
