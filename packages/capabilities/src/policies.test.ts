@@ -91,6 +91,26 @@ describe("createCapabilityAuthorizer", () => {
     expect(withStock.can(as("admin"), { kind: "stock" }, "receive")).toBe(true);
   });
 
+  it("reads per-principal flags when flagsOf is given", () => {
+    const perUser = createCapabilityAuthorizer(
+      {
+        flagsOf: (principal) =>
+          new Set((principal.attributes?.flags as string[] | undefined) ?? []),
+      },
+      source,
+    );
+    const admin = (flags: string[]) => ({
+      id: "a1",
+      roles: ["admin" as const],
+      attributes: { flags },
+    });
+    expect(perUser.can(admin(["stock"]), { kind: "stock" }, "receive")).toBe(true);
+    expect(perUser.check(admin([]), { kind: "stock" }, "receive")).toMatchObject({
+      allowed: false,
+      rule: "flag-off:stock",
+    });
+  });
+
   it("takes record rules from the owning module", () => {
     const owned = createCapabilityAuthorizer(
       {

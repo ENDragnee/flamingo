@@ -7,7 +7,7 @@ updated: 2026-12-19
 
 # ARCH-006 · Platform services
 
-The cross-cutting packages: database, auth, realtime, Redis, payments, background jobs, audit and settings. The decisions are DEC-0014, DEC-0015, DEC-0018 and DEC-0019.
+The cross-cutting packages: database, auth, realtime, Redis, payments, background jobs, audit, settings and feature flags. The decisions are DEC-0014, DEC-0015, DEC-0018, DEC-0019, DEC-0026 and DEC-0027.
 
 ## 1. Database (`@waldo/db`)
 
@@ -95,7 +95,27 @@ Each job takes an advisory lock, so overlapping calls do nothing. If the client 
 
 ## 7. Audit (`@waldo/audit`)
 
-`audit(tx, { action, entity, before, after, reason })` writes into the same transaction. The action vocabulary (`staff.created`, `round.rejected`, `bill.voided`, `adjustment.applied`, `payment.recorded`, `payment.manual`, `folio.posted`, `folio.reversed`, `menu.price-changed`, `stock.wasted`, `auth.sign-in-failed`, …) lives in the package. The reporting "Exceptions" view filters on it. Redaction drops password and ID-number fields before `before`/`after` are stored.
+Generic, ported from maya-flix's `@etm/audit` (DEC-0027). `createAuditService({ transactionalSink, sink, buffer, redactKeys })` returns:
+
+- `inTransaction(tx, entry)`: written in the business transaction, so a change and its entry are saved together or not at all. Every change of state uses it.
+- `record(entry)`: written at once, or batched off the request path when `delivery: "buffered"`. Failed sign-ins and refused requests are buffered. The `/api` route calls `audit.flush()` in `after()`, because a serverless process may stop once the response is sent.
+- Redaction replaces passwords, secrets, tokens and the app's keys (`AUDIT_REDACTED_KEYS`: ID and passport numbers) with `[REDACTED]` at any depth. `diffAuditValues(before, after)` lists field changes when reading.
+
+Flamingo's vocabulary is `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in `@waldo/contracts`; the Exceptions view filters on it. The Prisma sinks are `createAuditStore(db)` in `@waldo/db`, over the append-only `AuditEntry` (DEC-0018).
+
+| Recorded by                    | Actions                                                                                                                  | Delivery      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `@waldo/auth` `onSignInFailed` | `auth.sign-in-failed` (email typed, never the password)                                                                  | buffered      |
+| The guard's `onDenied`         | `auth.denied` (resource kind, action, rule)                                                                              | buffered      |
+| EPIC-01 staff management       | `staff.created`, `staff.updated`, `staff.role-changed`, `staff.deactivated`, `staff.reactivated`, `staff.password-reset` | transactional |
+| EPIC-03 service                | `round.rejected`, `bill.voided`, `adjustment.applied` (discounts and comps)                                              | transactional |
+| EPIC-04 payments               | `payment.recorded`, `payment.manual`, `payment.refunded`                                                                 | transactional |
+| Lodging                        | `folio.posted`, `folio.reversed`                                                                                         | transactional |
+| EPIC-02 menu and venue         | `menu.price-changed`, `menu.sold-out`, `menu.recipe-changed`, `venue.tables-shared`                                      | transactional |
+| EPIC-09 stock                  | `stock.wasted`                                                                                                           | transactional |
+| Feature flag admin             | `feature-flag.changed`                                                                                                   | transactional |
+
+A new audited action is added to `AUDIT_ACTIONS` in the change that first records it.
 
 ## 8. Env (`@waldo/env`)
 
@@ -104,3 +124,13 @@ All settings are read once, through `serverEnv()` (zod-validated). Nothing else 
 `DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
 
 Cross-field rules fail at start-up, for example `REALTIME_DRIVER=ably` without `ABLY_API_KEY`, or `redis-sse` without `REDIS_URL`.
+
+## 9. Feature flags (`@waldo/feature-flags`)
+
+Generic, ported from maya-flix's `@etm/feature-flags` (DEC-0026).
+
+- **Evaluation:** a disabled flag, or one outside its `startsAt`/`endsAt` window, answers its default; else a target for the user; else the first of the user's roles with a target; else the default.
+- **Server:** `createFeatureFlagRuntime({ resolver, domain })` registers an OpenFeature provider over the app's resolver and returns a client. `createDefinitionResolver({ find, now })` evaluates stored definitions and answers the caller's default for a flag with none.
+- **Browser:** `EffectiveFlagsWebProvider` (`./web`) answers from `GET /api/v1/feature-flags/effective` and reloads on `refresh()`.
+
+In Flamingo, `FEATURE_FLAGS` in `@waldo/contracts` declares each flag and its default, and `FEATURE_FLAGS` in env turns defaults on per deployment. A row in `FeatureFlag` (with `FeatureFlagTarget` rows) set by admin wins. `apps/web/src/server/feature-flags.ts` builds the runtime. The guard puts the caller's flags on the principal, and the capability policies refuse a flagged capability that is off for them (ARCH-005).

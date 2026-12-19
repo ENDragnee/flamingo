@@ -1,5 +1,5 @@
-import type { Authorizer } from "./authorizer";
-import { AuthenticationError } from "./errors";
+import type { Authorizer, Decision } from "./authorizer";
+import { AuthenticationError, AuthorizationError } from "./errors";
 import type { Principal, Resource } from "./policy";
 
 /**
@@ -13,6 +13,17 @@ export type Authenticate<P extends Principal> = (headers: Headers) => Promise<P 
 export interface GuardOptions<P extends Principal> {
   authenticate: Authenticate<P>;
   authorizer: Authorizer<P["roles"][number]>;
+  /**
+   * Called for every refused `authorize`, before the error is thrown, so the
+   * app can record it (an audit entry, a log line). It must not throw; an
+   * error from it is ignored so the refusal still reaches the caller.
+   */
+  onDenied?: (event: {
+    principal: P;
+    resource: Resource;
+    decision: Decision;
+    headers: Headers;
+  }) => void | Promise<void>;
 }
 
 /**
@@ -32,7 +43,7 @@ export interface Guard<P extends Principal> {
 }
 
 export function createGuard<P extends Principal>(options: GuardOptions<P>): Guard<P> {
-  const { authenticate, authorizer } = options;
+  const { authenticate, authorizer, onDenied } = options;
 
   async function requirePrincipal(headers: Headers): Promise<P> {
     const principal = await authenticate(headers);
@@ -45,7 +56,15 @@ export function createGuard<P extends Principal>(options: GuardOptions<P>): Guar
     requirePrincipal,
     async authorize(headers, resource, action) {
       const principal = await requirePrincipal(headers);
-      authorizer.assert(principal, resource, action);
+      const decision = authorizer.check(principal, resource, action);
+      if (!decision.allowed) {
+        try {
+          await onDenied?.({ principal, resource, decision, headers });
+        } catch {
+          // Recording a refusal must never turn it into a different error.
+        }
+        throw new AuthorizationError(decision);
+      }
       return principal;
     },
   };

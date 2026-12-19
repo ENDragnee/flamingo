@@ -69,6 +69,21 @@
         "required": [
           "error"
         ]
+      },
+      "EffectiveFlag": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "enabled"
+        ]
       }
     },
     "parameters": {}
@@ -91,6 +106,48 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Health"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feature-flags/effective": {
+      "get": {
+        "operationId": "getEffectiveFeatureFlags",
+        "tags": [
+          "feature-flags"
+        ],
+        "summary": "The feature flags as they apply to the signed-in staff member",
+        "responses": {
+          "200": {
+            "description": "Every declared flag, on or off for the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EffectiveFlag"
+                      }
                     }
                   },
                   "required": [

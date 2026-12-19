@@ -6,8 +6,10 @@ import type { DBFieldAttribute } from "better-auth/db";
 import { createAccountAccess } from "./access";
 import { AUTH_BASE_PATH } from "./constants";
 import { hideDeactivatedAccounts, INVALID_CREDENTIALS } from "./hide-deactivated";
+import { reportSignInFailures, type OnSignInFailed, type SignInFailure } from "./sign-in-failures";
 
 export { AUTH_BASE_PATH, INVALID_CREDENTIALS };
+export type { OnSignInFailed, SignInFailure };
 
 /** One rate-limit budget: at most `max` requests per `windowSeconds`. */
 export interface AuthRateLimitRule {
@@ -67,6 +69,11 @@ export interface CreateAuthOptions<Role extends string> {
   rateLimitStore?: AuthRateLimitStore;
   /** App-level plugins, such as Next's `nextCookies()`, which packages cannot import. */
   plugins?: BetterAuthPlugin[];
+  /**
+   * Called for each refused email sign-in (wrong password, unknown email or
+   * deactivated account), for the app's audit log. Never given the password.
+   */
+  onSignInFailed?: OnSignInFailed;
 }
 
 function budget(rule: AuthRateLimitRule) {
@@ -135,7 +142,8 @@ export function createAuth<Role extends string>(options: CreateAuthOptions<Role>
         defaultRole: options.defaultRole,
         bannedUserMessage: INVALID_CREDENTIALS.message,
       }),
-      hideDeactivatedAccounts(),
+      hideDeactivatedAccounts(options.onSignInFailed),
+      ...(options.onSignInFailed ? [reportSignInFailures(options.onSignInFailed)] : []),
       ...(options.plugins ?? []),
     ],
   });

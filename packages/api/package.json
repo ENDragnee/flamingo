@@ -21,6 +21,7 @@
     "@hono/zod-openapi": "^1.6.4",
     "@waldo/authz": "workspace:*",
     "@waldo/contracts": "workspace:*",
+    "@waldo/feature-flags": "workspace:*",
     "@waldo/shared": "workspace:*",
     "hono": "^4.13.27",
     "zod": "^4.6.5"

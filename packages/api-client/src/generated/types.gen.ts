@@ -19,6 +19,11 @@ export type ErrorBody = {
     };
 };
 
+export type EffectiveFlag = {
+    key: string;
+    enabled: boolean;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -45,3 +50,30 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type GetEffectiveFeatureFlagsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/feature-flags/effective';
+};
+
+export type GetEffectiveFeatureFlagsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetEffectiveFeatureFlagsError = GetEffectiveFeatureFlagsErrors[keyof GetEffectiveFeatureFlagsErrors];
+
+export type GetEffectiveFeatureFlagsResponses = {
+    /**
+     * Every declared flag, on or off for the caller
+     */
+    200: {
+        data: Array<EffectiveFlag>;
+    };
+};
+
+export type GetEffectiveFeatureFlagsResponse = GetEffectiveFeatureFlagsResponses[keyof GetEffectiveFeatureFlagsResponses];
