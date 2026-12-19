@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@waldo/authz": "workspace:*",
     "@waldo/contracts": "workspace:*"
   },
   "devDependencies": {

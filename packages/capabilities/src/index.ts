@@ -8,4 +8,12 @@ export {
   type CapabilityKey,
   type CapabilityModule,
 } from "./capability-catalog";
-export { can, ROLE_GRANTS, screensFor, type CanOptions, type GrantKey } from "./role-grants";
+export { can, screensFor } from "./can";
+export { ROLE_GRANTS, type CanOptions, type GrantKey } from "./role-grants";
+export {
+  capabilityPolicies,
+  createCapabilityAuthorizer,
+  splitCapability,
+  type CapabilityPolicyOptions,
+  type CapabilitySource,
+} from "./policies";

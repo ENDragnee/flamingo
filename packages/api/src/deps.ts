@@ -1,12 +1,21 @@
+import type { Guard, Principal } from "@waldo/authz";
 import { systemClock, type Clock } from "@waldo/shared";
 
 /**
  * What the API needs from the outside world. The app builds it once from
- * `serverEnv()`; tests pass fakes. Later epics add the database, auth,
- * Redis, realtime and payments here.
+ * its settings; tests pass fakes. Later epics add the database, Redis,
+ * realtime and payments here.
  */
 export interface ApiDeps {
   clock: Clock;
+  /**
+   * Answers every `/api/auth/*` request: sign-in, sign-out, sessions and
+   * the admin account calls. The app passes its Better Auth `auth.handler`.
+   * Without it, those paths answer `not_found`.
+   */
+  authHandler?: (request: Request) => Promise<Response>;
+  /** Authenticates and authorizes `/api/v1` requests (`@waldo/authz`). */
+  guard?: Guard<Principal>;
 }
 
 export const defaultDeps: ApiDeps = { clock: systemClock };

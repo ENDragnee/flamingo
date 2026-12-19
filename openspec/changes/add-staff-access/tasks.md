@@ -19,8 +19,8 @@
 
 ## 2. FEATURE-0102 · Sign-in and sessions (staff-access)
 
-- [ ] 2.1 Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
-- [ ] 2.2 Configure Better Auth in `@waldo/auth`: Prisma adapter, UUID ids, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
+- [x] 2.1 Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
+- [x] 2.2 Configure Better Auth in `@waldo/auth`: Prisma adapter, UUID ids, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
 - [ ] 2.3 Add the auth Route Handler and the `nextCookies` plugin, plus the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
 - [ ] 2.4 Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
 - [ ] 2.5 Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
