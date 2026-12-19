@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
+import { buildGraph, renderFeaturesPage } from "./graph.mjs";
 import {
   check,
   collect,
@@ -170,8 +171,10 @@ describe("check", () => {
   it("passes a consistent repository", () => {
     seed();
     const { entries } = collect(root);
+    const features = renderFeaturesPage(buildGraph(entries));
     write("docs/INDEX.md", renderIndex(entries));
-    assert.deepEqual(check(root, { index: renderIndex(entries) }).problems, []);
+    write("docs/FEATURES.md", features);
+    assert.deepEqual(check(root, { index: renderIndex(entries), features }).problems, []);
   });
 
   it("reports unknown IDs and broken links, but not inside code", () => {
@@ -215,14 +218,17 @@ describe("check", () => {
     assert.match(check(root).problems.join("\n"), /@waldo\/thing is not listed/);
   });
 
-  it("reports a stale index", () => {
+  it("reports a stale index and a stale feature page", () => {
     seed();
     write("docs/INDEX.md", "old");
+    write("docs/FEATURES.md", "old");
     const { entries } = collect(root);
-    assert.match(
-      check(root, { index: renderIndex(entries) }).problems.join("\n"),
-      /INDEX\.md is out of date/,
-    );
+    const problems = check(root, {
+      index: renderIndex(entries),
+      features: renderFeaturesPage(buildGraph(entries)),
+    }).problems.join("\n");
+    assert.match(problems, /INDEX\.md is out of date/);
+    assert.match(problems, /FEATURES\.md is out of date/);
   });
 });
 

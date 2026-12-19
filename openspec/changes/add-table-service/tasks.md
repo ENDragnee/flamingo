@@ -9,12 +9,16 @@
 
 ## 2. FEATURE-0302 · Business day and bills (table-service)
 
+Depends on: FEATURE-0301.
+
 - [ ] 2.1 Add `settings.openDay` with the opening float and the cashier's "Open the day" form; verify a second open day is refused and the float is stored in santim
 - [ ] 2.2 Add open table bill with the table rules from design.md D1 and the race handling from D3; verify the "Table assigned to another waiter", "Table already has a bill" and "First waiter in before the cashier" scenarios, and that two waiters opening one table at once get the same bill
 - [ ] 2.3 Add open tab (waiter, bartender) with a required guest name; verify the "Bartender opens a tab at the counter" scenario
 - [ ] 2.4 Add move tab to table (owner only, free table the owner may use); verify the "Guest moves from the bar to the lounge" scenario and that moving onto a table that just got a bill returns "That table already has a bill"
 
 ## 3. FEATURE-0303 · Rounds (table-service)
+
+Depends on: FEATURE-0302.
 
 - [ ] 3.1 Add add, change and remove draft lines (owner only), deleting the draft when its last line goes; verify the "Change quantities in a draft" and "Empty draft" scenarios
 - [ ] 3.2 Add send with the checks and the price refresh from design.md D4; verify the "Send a round" scenario, that a sold-out line is refused with its name, and that a changed price stops the send once and shows the old and new price
@@ -23,12 +27,16 @@
 
 ## 4. FEATURE-0304 · Cashier approval (cashier-approval)
 
+Depends on: FEATURE-0303.
+
 - [ ] 4.1 Add the approval queue query and `/cashier` at tablet width (768 px); verify the "Two rounds waiting" scenario
 - [ ] 4.2 Add approve as in design.md D5 (conditional update, counter, one ticket per station, line links); verify the "Mixed round" and "Drinks only" scenarios and that two cashiers approving at once give one set of tickets and one "This round was already handled"
 - [ ] 4.3 Add reject with the four reasons, a required note for "Other", an audit entry and an owner notification; verify the "Reject with other" scenario and the audit entry
 - [ ] 4.4 Verify "Rounds never skip the cashier": a bartender's round on their own tab waits in the queue, and no API route creates a ticket for a round that is not approved
 
 ## 5. FEATURE-0305 · Station tickets (station-tickets)
+
+Depends on: FEATURE-0304.
 
 - [ ] 5.1 Add the station queue query and `/station/bar` and `/station/kitchen` at tablet width; verify the "Bartender opens the bar queue" scenario
 - [ ] 5.2 Verify ticket numbering: the first mixed round gets B-1 and K-1 on a fresh database, and numbers count up per station with no gaps after a failed approval
@@ -38,12 +46,16 @@
 
 ## 6. FEATURE-0306 · Serving and the floor (table-service)
 
+Depends on: FEATURE-0305.
+
 - [ ] 6.1 Add mark served (owner only) and the round's move to served when its last ticket is served; verify the "Round with drinks and food" scenario
 - [ ] 6.2 Add the table board query with the status order from design.md D8 and `/floor` at phone width (375 px); verify the "Ready and preparing at one table" scenario
 - [ ] 6.3 Add the open tabs list with owner, total and age; verify the "Long-running tab" scenario with a fixed clock
 - [ ] 6.4 Add `/floor/bills/[id]` with the epic 2 menu, the draft, round statuses, rejection reasons and "Mark served"; verify the whole order flow with Playwright at phone width, from opening a table to serving both tickets
 
 ## 7. FEATURE-0307 · Notifications and customer calls (table-service, customer-calls)
+
+Depends on: FEATURE-0306.
 
 - [ ] 7.1 Add notifications for rejected rounds, ready tickets and calls on assigned tables, with an inbox and dismiss; verify the "Ticket ready" scenario and that a notification stays after a reload until dismissed
 - [ ] 7.2 Add `POST /api/public/tables/{qrCode}/call` with the per-IP rate limit; verify the "Table already calling" scenario and that an unknown code returns 404
@@ -52,10 +64,14 @@
 
 ## 8. FEATURE-0308 · Live updates
 
+Depends on: FEATURE-0307.
+
 - [ ] 8.1 Publish the signals in design.md D9 after commit and refresh each board with `useLive`; verify with two browser contexts that an approval shows on the bar board, and a ready ticket on the waiter's phone, within 3 seconds
 - [ ] 8.2 Accept `Idempotency-Key` on send, approve, reject, ready, served, counter serve, attend and the public call; verify a repeated send with the same key returns the first answer and creates nothing new
 
 ## 9. FEATURE-0309 · Seed data and finish
+
+Depends on: FEATURE-0308.
 
 - [ ] 9.1 Extend `pnpm db:seed` with an open business day and the v2 prototype's open bills, tabs and tickets; verify every board shows data on a fresh database
 - [ ] 9.2 Add the dismissed-notification cleanup to the daily `cleanup` job; verify a notification dismissed 8 days ago is removed and an undismissed one stays

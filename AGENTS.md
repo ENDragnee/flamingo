@@ -5,6 +5,7 @@ pnpm + Turborepo monorepo for one venue's bar, lounge, kitchen and inn.
 ## Finding things
 
 - Start at `docs/README.md` (where each kind of document lives and the ID scheme) and `STATUS.md` (what is in progress, open questions).
+- What can start next: `pnpm docs:next`; a feature's brief (open tasks, dependencies, cited IDs): `pnpm docs:next FEATURE-NNMM`. Dependencies are `Depends on:` lines in `tasks.md` and `depends:` in an epic's `README.md` (`docs/README.md`, "Tracking features").
 - Look up any ID with `pnpm docs <ID>`; it prints the file and line. Search titles with `pnpm docs <words>`. `docs/INDEX.md` lists every ID.
 - IDs: `EPIC-NN` is an OpenSpec change in `openspec/changes/add-*`; `FEATURE-NNMM` is task group MM in its `tasks.md`; `EPIC-NN/Dn` is a decision in its `design.md`; `DEC-NNNN` is a decision in `docs/decisions/`; `ARCH-NNN` is a document in `docs/architecture/` (cite sections as `ARCH-006 §8`); `Q-NN` is an open question in `STATUS.md`.
 - When a document depends on another, cite its ID. Do not restate it.
@@ -18,7 +19,7 @@ pnpm + Turborepo monorepo for one venue's bar, lounge, kitchen and inn.
 
 - A decision that reaches past one epic is a new DEC (`pnpm docs:new dec "…"`). Accepted decisions are never edited; a new DEC supersedes them.
 - When code changes what an ARCH document says, correct the document in the same change and update its `updated` date.
-- Progress goes in `STATUS.md` and the `tasks.md` checkboxes, nowhere else. A new task group is headed `## n. FEATURE-NNMM · Title`.
+- Progress goes in `STATUS.md` and the `tasks.md` checkboxes, nowhere else. A new task group is headed `## n. FEATURE-NNMM · Title`, followed by its `Depends on:` line.
 - After changing documents, run `pnpm docs:index`.
 
 Before committing run `pnpm format:check`, `pnpm lint`, `pnpm lint:depcruise`, `pnpm syncpack:lint`, `pnpm typecheck`, `pnpm test` and `pnpm docs:check`.

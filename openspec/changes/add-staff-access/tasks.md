@@ -12,12 +12,16 @@
 
 ## 1. FEATURE-0101 · Foundation
 
+Depends on: FEATURE-0100.
+
 - [x] 1.1 Add `docker-compose.yml` with PostgreSQL 18 (`postgres` for development, `postgres-test` for tests) and Redis; verify `docker compose up -d` and that `psql` can connect
 - [x] 1.2 Add `packages/db` with Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`), `prisma.config.ts`, the client, `withTx` and `conditionalUpdate` helpers, and scripts `pnpm db:generate`, `pnpm db:migrate`; verify an empty migration runs against the local database
 - [x] 1.3 Add the server env schema in `apps/web/src/env-schema.ts` (built on `@waldo/env`; the generic package holds no Flamingo settings), which checks `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `ABLY_API_KEY` at start-up, and add `.env.example`; verify `pnpm dev` stops with a clear message when a setting is missing
 - [x] 1.4 Set up Vitest with a test database cloned per worker from a migrated template (`@waldo/testing/db`), and Playwright with phone (375px) and tablet (768px) projects (plus desktop, 1280px, per ARCH-008); verify a sample test passes with `pnpm test` and `pnpm test:e2e`
 
 ## 2. FEATURE-0102 · Sign-in and sessions (staff-access)
+
+Depends on: FEATURE-0101.
 
 - [x] 2.1 Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
 - [x] 2.2 Configure Better Auth in `@waldo/auth`: Prisma adapter, UUID ids, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
@@ -27,7 +31,9 @@
 
 ## 3. FEATURE-0103 · Roles and authorization (staff-access)
 
-Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DEC-0027), the database feature flags (DEC-0026, FEATURE-0108) and `onDenied` on `createGuard`.
+Depends on: FEATURE-0102, FEATURE-0105 (5.3), FEATURE-0108 (8.1–8.3).
+
+Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DEC-0027), the database feature flags (DEC-0026) and `onDenied` on `createGuard`.
 
 - [ ] 3.1 Check that the Better Auth admin plugin works with roles held outside its `roles` option: staff use cases call create user, set role, ban and set password server-side, and the browser cannot reach the admin endpoints. Record the result in design.md D2
 - [ ] 3.2 Rebuild `@waldo/authz` as modules, permissions and rules (`createAccess`), with flags read from the principal (`flagsOf`) and the guard (with `onDenied`) kept; verify by porting `authz.test.ts`: default deny, deny wins, a throwing rule fails closed, module off, scope match, allow rule
@@ -43,6 +49,8 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 
 ## 4. FEATURE-0104 · Staff management (staff-access)
 
+Depends on: FEATURE-0103.
+
 - [ ] 4.1 Add the conditional-write helper from design.md D7 (conditional update plus a version check) with a test showing that the second of two concurrent writes returns "This record was already handled"
 - [ ] 4.2 Add the admin staff list (name, email, role, status) with no password data; verify at desktop width
 - [ ] 4.3 Add "add staff" (name, email, one role picked from `Role`) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
@@ -52,12 +60,16 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 
 ## 5. FEATURE-0105 · Audit log (audit-log)
 
+Depends on: FEATURE-0101.
+
 - [ ] 5.1 Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
 - [ ] 5.2 Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
 - [x] 5.3 Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
 - [x] 5.4 Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
 
 ## 6. FEATURE-0106 · Live updates (live-updates)
+
+Depends on: FEATURE-0103, FEATURE-0104.
 
 - [ ] 6.1 Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
 - [ ] 6.2 Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
@@ -67,10 +79,14 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 
 ## 7. FEATURE-0107 · Deployment readiness
 
+Depends on: FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109.
+
 - [ ] 7.1 Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
 - [ ] 7.2 Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## 8. FEATURE-0108 · Feature flags (DEC-0026)
+
+Depends on: FEATURE-0101.
 
 - [x] 8.1 Add `@waldo/feature-flags`: evaluation with user and role targets and a window, OpenFeature server and web providers; verify with its unit tests
 - [x] 8.2 Add the `FeatureFlag` and `FeatureFlagTarget` tables, Flamingo's declared flags in `@waldo/contracts` and `FEATURE_FLAGS` env defaults; verify the store reads a flag with its targets and the window check refuses an empty window
@@ -80,7 +96,7 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 
 ## 9. FEATURE-0109 · Roles and modules admin (staff-access)
 
-After FEATURE-0104, FEATURE-0105 and FEATURE-0108.
+Depends on: FEATURE-0104, FEATURE-0105, FEATURE-0108.
 
 - [ ] 9.1 Add the roles list (name, system or custom, number of staff) and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
 - [ ] 9.2 Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals

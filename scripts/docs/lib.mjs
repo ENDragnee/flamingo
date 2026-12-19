@@ -6,6 +6,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { buildGraph, checkGraph } from "./graph.mjs";
+
 export const STATUSES = {
   DEC: ["proposed", "accepted", "superseded", "rejected"],
   ARCH: ["draft", "current", "outdated"],
@@ -113,6 +115,40 @@ function changeDirs(root) {
 }
 
 /**
+ * Reads the list after "Depends on:": IDs separated by commas, each optionally
+ * followed by the task numbers it needs, as `FEATURE-0108 (8.1–8.3, 8.5)`. A
+ * trailing full stop is allowed. Without task numbers the whole feature (or
+ * every feature of an epic) must be done.
+ */
+export function parseDepends(text) {
+  const rest = text.trim().replace(/\.$/, "");
+  if (rest === "—" || rest === "none") return [];
+  const items = [];
+  const pattern = /\s*(FEATURE-\d{4}|EPIC-\d{2})(?:\s*\(([^)]*)\))?\s*(?:,|$)/y;
+  let index = 0;
+  while (index < rest.length) {
+    pattern.lastIndex = index;
+    const match = pattern.exec(rest);
+    if (!match) throw new Error(`"Depends on:" must list FEATURE-NNMM or EPIC-NN IDs: ${text}`);
+    const tasks = [];
+    for (const part of (match[2] ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)) {
+      const range = /^(\d+)\.(\d+)(?:\s*[-–]\s*(\d+)\.(\d+))?$/.exec(part);
+      if (!range) throw new Error(`"Depends on:" has a bad task number "${part}"`);
+      const [, group, from, toGroup, to] = range;
+      if (toGroup !== undefined && toGroup !== group)
+        throw new Error(`"Depends on:" range ${part} crosses task groups`);
+      for (let n = Number(from); n <= Number(to ?? from); n++) tasks.push(`${group}.${n}`);
+    }
+    items.push({ id: match[1], tasks });
+    index = pattern.lastIndex;
+  }
+  return items;
+}
+
+/**
  * Collects every numbered document under `root`. Problems found while reading
  * (a missing field, a bad heading) are returned beside the entries so the
  * check can report them all at once.
@@ -201,30 +237,53 @@ export function collect(root) {
       line: 1,
       change,
       data,
+      depends: (Array.isArray(data.depends)
+        ? data.depends
+        : data.depends
+          ? [data.depends]
+          : []
+      ).map((id) => ({ id, tasks: [] })),
     });
 
-    const tasks = join(dir, "tasks.md");
-    if (existsSync(tasks)) {
-      const text = readFileSync(tasks, "utf8");
+    const tasksFile = join(dir, "tasks.md");
+    if (existsSync(tasksFile)) {
+      const text = readFileSync(tasksFile, "utf8");
       for (const match of text.matchAll(/^## (\d+)\. (.+)$/gm)) {
         const [, group, rest] = match;
         const feature = /^(FEATURE-\d{4}) · (.+)$/.exec(rest);
         const line = lineOf(text, match.index);
         if (!feature) {
           problems.push(
-            `${rel(tasks)}:${line}: heading must read "## ${group}. FEATURE-${epicNumber}${group.padStart(2, "0")} · <title>"`,
+            `${rel(tasksFile)}:${line}: heading must read "## ${group}. FEATURE-${epicNumber}${group.padStart(2, "0")} · <title>"`,
           );
           continue;
         }
         const expected = `FEATURE-${epicNumber}${group.padStart(2, "0")}`;
         if (feature[1] !== expected) {
           problems.push(
-            `${rel(tasks)}:${line}: ${feature[1]} should be ${expected} (epic ${epicNumber}, group ${group})`,
+            `${rel(tasksFile)}:${line}: ${feature[1]} should be ${expected} (epic ${epicNumber}, group ${group})`,
           );
         }
         const body = text.slice(match.index).split(/\n## /)[0];
+        const tasks = [...body.matchAll(/^- \[([ x])\] (\d+\.\d+) (.*)$/gm)].map((task) => ({
+          number: task[2],
+          done: task[1] === "x",
+          text: task[3],
+          line: line + lineOf(body, task.index) - 1,
+        }));
         const total = (body.match(/^- \[[ x]\]/gm) ?? []).length;
         const done = (body.match(/^- \[x\]/gm) ?? []).length;
+        let depends = [];
+        const dependsLine = /^Depends on: (.*)$/m.exec(body);
+        if (dependsLine) {
+          try {
+            depends = parseDepends(dependsLine[1]);
+          } catch (error) {
+            problems.push(
+              `${rel(tasksFile)}:${line + lineOf(body, dependsLine.index) - 1}: ${error.message}`,
+            );
+          }
+        }
         const status =
           total === 0
             ? "empty"
@@ -238,10 +297,13 @@ export function collect(root) {
           id: feature[1],
           title: feature[2],
           status,
-          file: rel(tasks),
+          file: rel(tasksFile),
           line,
           epic,
           heading: `${group}. ${rest}`,
+          tasks,
+          depends,
+          intro: body.split("\n").slice(1).join("\n").split(/^- \[/m)[0].trim(),
         });
       }
     }
@@ -314,7 +376,7 @@ function prose(text) {
     .replace(/`[^`\n]*`/g, (span) => " ".repeat(span.length));
 }
 
-export function check(root, { index } = {}) {
+export function check(root, { index, features } = {}) {
   const { entries, problems } = collect(root);
   const byId = new Map();
   for (const entry of entries) {
@@ -365,6 +427,8 @@ export function check(root, { index } = {}) {
     }
   }
 
+  problems.push(...checkGraph(buildGraph(entries)));
+
   const packagesDoc = join(root, "docs/mappings/packages.md");
   if (existsSync(packagesDoc)) {
     const listed = readFileSync(packagesDoc, "utf8");
@@ -378,6 +442,11 @@ export function check(root, { index } = {}) {
     const indexFile = join(root, "docs/INDEX.md");
     const current = existsSync(indexFile) ? readFileSync(indexFile, "utf8") : "";
     if (current !== index) problems.push("docs/INDEX.md is out of date: run pnpm docs:index");
+  }
+  if (features !== undefined) {
+    const featuresFile = join(root, "docs/FEATURES.md");
+    const current = existsSync(featuresFile) ? readFileSync(featuresFile, "utf8") : "";
+    if (current !== features) problems.push("docs/FEATURES.md is out of date: run pnpm docs:index");
   }
 
   return { entries, problems };
@@ -410,6 +479,8 @@ export function headingAnchor(heading) {
 
 /** Renders docs/INDEX.md. Paths are relative to docs/. */
 export function renderIndex(entries) {
+  const graph = buildGraph(entries);
+  const list = (items) => items.map((dep) => dep.id).join(", ") || "—";
   const link = (entry) => {
     const path = relative("docs", entry.file);
     return entry.heading
@@ -438,17 +509,38 @@ export function renderIndex(entries) {
     "",
     "Generated by `pnpm docs:index` from the documents themselves; do not edit by hand. `pnpm docs <ID or words>` finds one entry. The ID scheme is in [README.md](README.md).",
     "",
-    ...section("Epics (EPIC)", "EPIC", ["ID", "Title", "Change", "State"], (item) => [
-      link(item),
-      item.title,
-      `\`${item.change}\``,
-      item.status,
-    ]),
+    ...section(
+      "Epics (EPIC)",
+      "EPIC",
+      ["ID", "Title", "Change", "State", "Depends on"],
+      (item) => [
+        link(item),
+        item.title,
+        `\`${item.change}\``,
+        item.status === "archived" ? "archived" : graph.get(item.id).state,
+        list(graph.get(item.id).depends),
+      ],
+      "States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).",
+    ),
     ...section(
       "Features (FEATURE)",
       "FEATURE",
-      ["ID", "Title", "Epic", "Tasks"],
-      (item) => [link(item), item.title, item.epic, item.status],
+      ["ID", "Title", "Epic", "Tasks", "State", "Depends on", "Blocks"],
+      (item) => {
+        const node = graph.get(item.id);
+        const deps = node.depends.map((dep) =>
+          dep.tasks.length ? `${dep.id} (${dep.tasks.join(", ")})` : dep.id,
+        );
+        return [
+          link(item),
+          item.title,
+          item.epic,
+          item.status,
+          node.state,
+          deps.join(", ") || "—",
+          node.blocks.join(", ") || "—",
+        ];
+      },
       "A feature is one numbered task group in an epic's `tasks.md`.",
     ),
     ...section("Decisions (DEC)", "DEC", ["ID", "Decision", "Status", "Date", "Epics"], (item) => [
