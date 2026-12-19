@@ -10,7 +10,7 @@ The lounge and VIP tables are booked ahead, especially on weekends. Without rese
 - The system warns about overlapping bookings on the same table.
 - Seating a reservation opens its bill on the table.
 - Reservations end as completed, cancelled or no-show.
-- No deposit and no minimum spend (OPEN-1 decided).
+- No deposit and no minimum spend (DEC-0005 decided).
 
 ## Capabilities
 

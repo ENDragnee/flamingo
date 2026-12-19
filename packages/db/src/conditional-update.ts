@@ -2,7 +2,7 @@ import { err, ok, type Result } from "@waldo/shared";
 
 /**
  * Returned when a conditional write changed no row: another request got there
- * first (design D7). The code matches the API's `record_changed` error.
+ * first (DEC-0020). The code matches the API's `record_changed` error.
  */
 export interface RecordChanged {
   code: "record_changed";

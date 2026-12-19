@@ -13,7 +13,7 @@ const fileEnv = loadHierarchicalEnv({
 for (const [key, value] of Object.entries(fileEnv)) process.env[key] ??= value;
 
 // Check the server settings now: a missing or malformed one stops `next dev`,
-// `next build` and `next start` before anything else runs (design D8).
+// `next build` and `next start` before anything else runs (EPIC-01/D8).
 parseServerEnv(process.env);
 
 const nextConfig: NextConfig = {

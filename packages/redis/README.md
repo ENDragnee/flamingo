@@ -65,7 +65,7 @@ an outage the first few commands pay the timeout and the rest short-circuit.
 
 ## What this is not
 
-- **Not a queue or a job runner.** Scheduled work runs from `/api/cron/*` (docs/architecture §8.6).
+- **Not a queue or a job runner.** Scheduled work runs from `/api/cron/*` (ARCH-006 §6).
 - **Not a session store of its own.** Better Auth owns sessions in Postgres.
 - **Not a source of truth.** Everything in Redis can be lost; Postgres constraints still stop
   doubles when idempotency replay is off.

@@ -3,7 +3,7 @@ import { isTimeZone } from "@waldo/shared";
 import { z } from "zod";
 
 /**
- * Flamingo's server settings (architecture §8.8, design D8). `next.config.ts`
+ * Flamingo's server settings (ARCH-006 §8, EPIC-01/D8). `next.config.ts`
  * calls `parseServerEnv` when the app starts, so a missing or malformed
  * setting stops `next dev`, `next build` and `next start` with a list of what
  * to fix. Server code imports `env` from `@/env`, never `process.env`.

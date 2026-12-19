@@ -1,6 +1,13 @@
-# Flamingo data model
+---
+id: ARCH-009
+title: Data model
+status: draft
+updated: 2026-12-19
+---
 
-Status: draft 1, 2026-12-15. The schema itself is in [prisma/schema/](prisma/schema/) (39 models, 9 files). The SQL-only rules are in [prisma/constraints.sql](prisma/constraints.sql). Both were checked against PostgreSQL 18: `prisma validate` passes, the generated DDL and `constraints.sql` apply cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger.
+# ARCH-009 · Data model
+
+Entities, state machines and where each rule is enforced. The schema itself is in [`packages/db/prisma/schema/`](../../packages/db/prisma/schema/) (39 models, 9 files), and the rules Prisma cannot express (partial unique indexes, exclusion constraints, append-only triggers) are at the end of the `init` migration in [`packages/db/prisma/migrations/`](../../packages/db/prisma/migrations/). Both were checked against PostgreSQL 18: the schema validates, the migration applies cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger. The decisions behind it are DEC-0018, DEC-0020 and DEC-0021.
 
 ## 1. Conventions
 
@@ -92,7 +99,7 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | **User**                       | `email` (citext, unique), `role: StaffRole`, `banned`, `mustChangePassword`, `version`                                        | Better Auth core + admin plugin. Deactivate = ban, which revokes sessions.                                     |
 | Session, Account, Verification | Better Auth                                                                                                                   | Account holds the scrypt hash.                                                                                 |
-| **VenueSettings**              | `discountLimit`, `lateTicketMinutes`, `reservationDefaultMinutes`, `checkInTime`, `checkOutTime`, `publicRequestsPerPhoneDay` | Single row (`CHECK id = 1`). OPEN-9 and OPEN-10 defaults live here.                                            |
+| **VenueSettings**              | `discountLimit`, `lateTicketMinutes`, `reservationDefaultMinutes`, `checkInTime`, `checkOutTime`, `publicRequestsPerPhoneDay` | Single row (`CHECK id = 1`). Q-04 and Q-05 defaults live here.                                                 |
 | **BusinessDay**                | `status`, `openingFloat`, `expectedCash`, `countedCash`, `cashDifference`, `closeNote`                                        | One open at a time. Closing needs zero open bills, and a note when the difference is not zero. Never reopened. |
 | DayMethodTotal                 | `(businessDayId, method)`, `amount`, `tips`, `count`                                                                          | Frozen totals for the read-only day-close record.                                                              |
 | **AuditEntry**                 | `actorId?`, `actorLabel`, `action`, `entityType/Id`, `before`, `after`, `reason`                                              | Append-only (trigger + grants).                                                                                |
@@ -289,4 +296,4 @@ The database enforces what must never be wrong, even after a bug. The domain enf
 
 ## 8. Not modelled yet
 
-- Refunds (OPEN-6c), deposits on room requests, a shift roster, multiple venues, staff tip payouts. See the open questions in [README.md §14](README.md#14-open-questions).
+- Refunds (Q-03), deposits on room requests (Q-11), a shift roster (Q-12), multiple venues, staff tip payouts. The open questions are in [STATUS.md](../../STATUS.md).

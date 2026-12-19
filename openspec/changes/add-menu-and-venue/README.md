@@ -1,3 +1,8 @@
+---
+id: EPIC-02
+title: Menu catalog with bar/kitchen stations, sections, tables and waiter assignment
+---
+
 # add-menu-and-venue
 
-Epic 2: menu catalog with bar/kitchen stations, sections, tables and waiter assignment
+EPIC-02: menu catalog with bar/kitchen stations, sections, tables and waiter assignment

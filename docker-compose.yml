@@ -1,4 +1,4 @@
-# Local development and test services (docs/architecture/README.md §3).
+# Local development and test services (ARCH-002 §1, docs/architecture/).
 #
 #   docker compose up -d          postgres, postgres-test and redis
 #

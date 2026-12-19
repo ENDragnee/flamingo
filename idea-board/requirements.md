@@ -1,8 +1,9 @@
 # Flamingo — System Requirements (v1 draft)
 
 > **Superseded for tracking.** This is the original brief. The source of truth is now OpenSpec:
-> epics and open questions in `openspec/roadmap.md`, requirements in `openspec/changes/*/specs/`.
-> Change requirements there, not here.
+> epics in `openspec/roadmap.md`, requirements in `openspec/changes/*/specs/`, decisions in
+> `docs/decisions/`, open questions in `STATUS.md`. Change them there, not here. The OPEN items below
+> now carry their DEC or Q IDs.
 
 Flamingo is a bar, lounge and inn. This system runs service on the floor (bar, lounge, restaurant
 tables), the kitchen and bar stations, the cashier, and the guest rooms.
@@ -27,7 +28,7 @@ tables), the kitchen and bar stations, the cashier, and the guest rooms.
 | Lounge | Reservations for lounge sections and VIP tables |
 | Inn | Room bookings, check-in and check-out, charge to room, housekeeping status |
 | Admin | Staff, menu, tables, sections, rooms and rates, reports, voids |
-| Public site | Menu, call a waiter, (see **OPEN-2**) booking and reservation requests |
+| Public site | Menu, call a waiter, (see **DEC-0006**) booking and reservation requests |
 
 ### Not in v1
 
@@ -150,7 +151,7 @@ stateDiagram-v2
 | LR-2 | Front desk, admin and waiters can create and edit reservations. |
 | LR-3 | The system warns about double-booking the same table for overlapping times. |
 | LR-4 | Waiters see today's reservations for their tables. |
-| LR-5 | **OPEN-1:** do reservations need a deposit and/or a minimum spend? If yes, the deposit is recorded as a payment and credited against the bill. |
+| LR-5 | **DEC-0005:** do reservations need a deposit and/or a minimum spend? If yes, the deposit is recorded as a payment and credited against the bill. |
 
 ```mermaid
 stateDiagram-v2
@@ -242,7 +243,7 @@ Additions:
 | PB-1 | Public menu by category, sold-out items marked (v0). |
 | PB-2 | "Call waiter" with table picker (v0). |
 | PB-3 | Flamingo landing content: bar, lounge, rooms, location, hours, contact. |
-| PB-4 | **OPEN-2:** can guests book a room or reserve a lounge table online? Options: (a) no, phone only; (b) a request form that front desk confirms; (c) instant booking. |
+| PB-4 | **DEC-0006:** can guests book a room or reserve a lounge table online? Options: (a) no, phone only; (b) a request form that front desk confirms; (c) instant booking. |
 
 ---
 
@@ -263,9 +264,9 @@ Additions:
 
 | ID | Question |
 | --- | --- |
-| OPEN-1 | Lounge reservations: deposit and/or minimum spend? |
-| OPEN-2 | Online booking and reservations from the public site: none, request form, or instant? |
-| OPEN-3 | Room rates: one rate per room type, or different weekend/season rates? |
-| OPEN-4 | Can a tab stay open across days (for example a regular's tab), or must all tabs close at end of day? |
-| OPEN-5 | Is there an end-of-day cash-up (cashier counts the drawer against recorded cash payments)? |
-| OPEN-6 | Should Telebirr/CBE Birr payments store a transaction reference number? |
+| DEC-0005 | Lounge reservations: deposit and/or minimum spend? |
+| DEC-0006 | Online booking and reservations from the public site: none, request form, or instant? |
+| DEC-0007 | Room rates: one rate per room type, or different weekend/season rates? |
+| DEC-0008 | Can a tab stay open across days (for example a regular's tab), or must all tabs close at end of day? |
+| DEC-0009 | Is there an end-of-day cash-up (cashier counts the drawer against recorded cash payments)? |
+| DEC-0010 | Should Telebirr/CBE Birr payments store a transaction reference number? |

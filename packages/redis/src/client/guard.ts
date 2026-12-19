@@ -5,7 +5,7 @@ import type { CommandClient } from "./types";
 /**
  * Every command in this package goes through here.
  *
- * It is the file that makes §6 of the architecture doc true rather than
+ * It is the file that makes ARCH-006 §4 (Redis is never the source of truth) true rather than
  * aspirational: one timeout, one circuit breaker, one telemetry event, and a
  * caller-declared fallback. Without the breaker, "Redis is down" costs every
  * request a full timeout and the API goes down with it; with it, the first few

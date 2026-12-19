@@ -1,8 +1,24 @@
 # Flamingo
 
-pnpm + Turborepo monorepo. Architecture and data model: `docs/architecture/`. Requirements: `openspec/` (each epic is a change in `openspec/changes/add-*`).
+pnpm + Turborepo monorepo for one venue's bar, lounge, kitchen and inn.
+
+## Finding things
+
+- Start at `docs/README.md` (where each kind of document lives and the ID scheme) and `STATUS.md` (what is in progress, open questions).
+- Look up any ID with `pnpm docs <ID>`; it prints the file and line. Search titles with `pnpm docs <words>`. `docs/INDEX.md` lists every ID.
+- IDs: `EPIC-NN` is an OpenSpec change in `openspec/changes/add-*`; `FEATURE-NNMM` is task group MM in its `tasks.md`; `EPIC-NN/Dn` is a decision in its `design.md`; `DEC-NNNN` is a decision in `docs/decisions/`; `ARCH-NNN` is a document in `docs/architecture/` (cite sections as `ARCH-006 §8`); `Q-NN` is an open question in `STATUS.md`.
+- When a document depends on another, cite its ID. Do not restate it.
+
+## Code
 
 - `apps/web`: the one deployable (Next.js). Its own `AGENTS.md` holds the Next.js rules that `next dev` keeps up to date; read it before touching the app.
-- `packages/*`: `@waldo/*` libraries. Layer rules are in `.dependency-cruiser.cjs` (architecture §4).
+- `packages/*`: `@waldo/*` libraries, reusable outside Flamingo, so they take app values as parameters and hold no Flamingo defaults (DEC-0023). Layer rules are in `.dependency-cruiser.cjs` (ARCH-002 §2). `docs/mappings/packages.md` lists every package.
 
-Before committing run `pnpm format:check`, `pnpm lint`, `pnpm lint:depcruise`, `pnpm syncpack:lint`, `pnpm typecheck` and `pnpm test`.
+## Keeping docs right
+
+- A decision that reaches past one epic is a new DEC (`pnpm docs:new dec "…"`). Accepted decisions are never edited; a new DEC supersedes them.
+- When code changes what an ARCH document says, correct the document in the same change and update its `updated` date.
+- Progress goes in `STATUS.md` and the `tasks.md` checkboxes, nowhere else. A new task group is headed `## n. FEATURE-NNMM · Title`.
+- After changing documents, run `pnpm docs:index`.
+
+Before committing run `pnpm format:check`, `pnpm lint`, `pnpm lint:depcruise`, `pnpm syncpack:lint`, `pnpm typecheck`, `pnpm test` and `pnpm docs:check`.

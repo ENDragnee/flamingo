@@ -35,7 +35,7 @@ export const ERROR_STATUS = {
   internal: 500,
 } as const satisfies Record<ErrorCode, number>;
 
-/** Message shown when a conditional write loses a race (design D7). */
+/** Message shown when a conditional write loses a race (DEC-0020). */
 export const RECORD_CHANGED_MESSAGE = "This record was already handled";
 
 /**

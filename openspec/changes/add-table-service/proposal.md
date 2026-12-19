@@ -36,7 +36,7 @@ This is the core of service: getting an order from the guest to the bar or kitch
 
 ## Decisions
 
-- Tabs must be closed before the business day is closed (OPEN-4). Day close is specified in `add-bill-payment`.
+- Tabs must be closed before the business day is closed (DEC-0008). Day close is specified in `add-bill-payment`.
 - Every bill belongs to a business day, so this epic builds the cashier's "Open the day" step (the "Opening float" requirement of `add-bill-payment`'s day-close spec) ahead of the rest of day close.
 - The guest's "Call waiter" request arrives through the table's QR code. This epic builds the call and its routing; the public table page that shows the button is built in `add-public-site`.
 

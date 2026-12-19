@@ -1,25 +1,25 @@
 # @waldo/db
 
-Prisma 7 schema, migrations and the database client (architecture §8.1).
+Prisma 7 schema, migrations and the database client (ARCH-006 §1).
 
 - `prisma-client` generator (ESM) writing to `src/generated/prisma` (git-ignored; `pnpm db:generate`
   recreates it, and turbo runs it before `build` and `typecheck`).
 - `@prisma/adapter-pg` over a `pg` pool: no Rust query engine at runtime.
-- Multi-file schema in `prisma/schema/`, configured by `prisma.config.ts`. The draft it started from
-  is `docs/architecture/prisma/`.
+- Multi-file schema in `prisma/schema/`, configured by `prisma.config.ts`. The model behind it is
+  described in `docs/architecture/ARCH-009-data-model.md`.
 
 Only this package, `packages/core/src/*/infrastructure` and `packages/auth` may import Prisma
 (dependency-cruiser rule `only-db-imports-prisma`). Everyone else imports `@waldo/db`.
 
 ## API
 
-| Export                                             | What it does                                                                                                                         |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `createDb({ url, poolMax })`                       | Prisma client over a `pg` pool. Takes settings from the caller (the app's validated env), never `process.env`.                       |
-| `withTx(db, fn, options)`                          | One interactive transaction: commits when `fn` returns, rolls back when it throws.                                                   |
-| `conditionalUpdate(tx.model, { where, data })`     | One `UPDATE … WHERE <expected state>`. Returns `RECORD_CHANGED` ("This record was already handled") when no row matched (design D7). |
-| `versionedUpdate(tx.model, { id, version, data })` | The same for whole-record edits: matches on `version` and bumps it.                                                                  |
-| Model types, enums, `Prisma`                       | Re-exported from the generated client.                                                                                               |
+| Export                                             | What it does                                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `createDb({ url, poolMax })`                       | Prisma client over a `pg` pool. Takes settings from the caller (the app's validated env), never `process.env`.                      |
+| `withTx(db, fn, options)`                          | One interactive transaction: commits when `fn` returns, rolls back when it throws.                                                  |
+| `conditionalUpdate(tx.model, { where, data })`     | One `UPDATE … WHERE <expected state>`. Returns `RECORD_CHANGED` ("This record was already handled") when no row matched (DEC-0020). |
+| `versionedUpdate(tx.model, { id, version, data })` | The same for whole-record edits: matches on `version` and bumps it.                                                                 |
+| Model types, enums, `Prisma`                       | Re-exported from the generated client.                                                                                              |
 
 ## Scripts
 
@@ -44,8 +44,8 @@ pnpm --filter @waldo/db migrate:create --name <name>   # prisma migrate dev --cr
 pnpm db:migrate
 ```
 
-The first migration (`*_init`) ends with the parts of `docs/architecture/prisma/constraints.sql`
-added this way. After editing, check that the schema and migrations still agree (no output but
+The first migration (`*_init`) ends with the constraints and triggers added this way (listed in
+ARCH-009 §5). After editing, check that the schema and migrations still agree (no output but
 `-- This is an empty migration.`):
 
 ```bash

@@ -1,4 +1,4 @@
-// Layer rules from docs/architecture/README.md §4, adapted from maya-flix
+// Layer rules from ARCH-002 §2 (docs/architecture/), adapted from maya-flix
 // ARCH-011. `pnpm lint:depcruise` (scripts/depcruise.mjs) runs apps/web with
 // its own tsconfig, so `@/` aliases resolve, and packages from their sources.
 // `@waldo/*` imports resolve through the pnpm workspace links to

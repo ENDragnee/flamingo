@@ -9,7 +9,7 @@ Guests need to see what Flamingo offers before they come and the menu when they 
 - A public Flamingo home page: bar, lounge, rooms, location, opening hours and contact.
 - A public menu that always matches the live menu, with sold-out items marked.
 - A QR code on each table opens the menu with a "Call waiter" button for that table (calls are handled by `customer-calls` in `add-table-service`).
-- Guests can send a room booking request or a lounge reservation request. Front desk confirms by phone and creates the real booking or reservation (OPEN-2 decided: request form).
+- Guests can send a room booking request or a lounge reservation request. Front desk confirms by phone and creates the real booking or reservation (DEC-0006 decided: request form).
 
 ## Capabilities
 
@@ -33,8 +33,8 @@ Guests need to see what Flamingo offers before they come and the menu when they 
 
 ## Decisions
 
-- OPEN-2: online booking is a request form; nothing is booked until front desk confirms.
-- OPEN-8: each table has its own QR code.
+- DEC-0006: online booking is a request form; nothing is booked until front desk confirms.
+- DEC-0012: each table has its own QR code.
 
 ## Open Questions
 

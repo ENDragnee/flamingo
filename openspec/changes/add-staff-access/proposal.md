@@ -34,4 +34,4 @@ Every other Flamingo epic needs to know who is acting and what they may do. v0 h
 
 ## Decisions
 
-- Password reset is admin only (OPEN-7). No email provider is needed.
+- Password reset is admin only (DEC-0011). No email provider is needed.

@@ -1,3 +1,8 @@
+---
+id: EPIC-07
+title: Admin dashboard, reports and audit log view
+---
+
 # add-reporting
 
-Epic 7: admin dashboard, reports and audit log view
+EPIC-07: admin dashboard, reports and audit log view

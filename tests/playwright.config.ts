@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end tests (docs/architecture §10). `pnpm test:e2e` builds the app
+ * End-to-end tests (ARCH-008). `pnpm test:e2e` builds the app
  * through turbo, then Playwright starts `next start` on its own port and runs
  * every spec at phone, tablet and desktop width (openspec/config.yaml: waiter
  * screens at 375 px, station screens at 768 px).

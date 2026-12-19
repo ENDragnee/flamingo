@@ -1,0 +1,146 @@
+---
+id: ARCH-002
+title: Monorepo, layers and tooling
+status: draft
+updated: 2026-12-19
+---
+
+# ARCH-002 · Monorepo, layers and tooling
+
+How the repository is laid out, which package may import which, and the tools that enforce it. The decisions are DEC-0013, DEC-0022, DEC-0023 and DEC-0024.
+
+## 1. Repository layout
+
+```text
+flamingo/
+├── apps/
+│   └── web/                    Next.js 16.5: staff app, public site, and the mount point for /api
+├── packages/
+│   ├── typescript-config/      base, nextjs and library tsconfigs
+│   ├── env/                    validated env (t3 env-core + zod): server and client
+│   ├── shared/                 money (santim), calendar dates per time zone, ids, Result
+│   ├── contracts/              zod 4 schemas: request/response DTOs, error codes, realtime events
+│   ├── capabilities/           operation catalog, role grants, feature flags
+│   ├── db/                     Prisma 7 schema, migrations, client, tx helpers, seeders
+│   ├── auth/                   Better Auth config (server and client), access control, getActor
+│   ├── audit/                  audit(tx, entry), the action vocabulary
+│   ├── redis/                  ioredis client, keys, rate limiter, cache, disabled driver
+│   ├── realtime/               publish/subscribe port; ably, redis-sse and memory adapters
+│   ├── payments/               provider port; chapa, yagout and simulated adapters
+│   ├── core/                   domain modules (ARCH-003)
+│   ├── api/                    Hono app: routes per module, middleware, openapi.json
+│   ├── api-client/             hey-api generated SDK + TanStack Query options
+│   ├── ui/                     design system: shadcn on Base UI, theme, kanban, floor map
+│   └── testing/                vitest setup, Postgres harness, factories, msw, render
+├── tests/                      Playwright e2e (phone 375, tablet 768, desktop 1280)
+├── docs/  openspec/  idea-board/
+├── docker-compose.yml          postgres, postgres-test, redis (local dev and CI)
+├── turbo.json  pnpm-workspace.yaml  .syncpackrc.json
+└── .oxlintrc.json  .oxfmtrc.json  .dependency-cruiser.cjs
+```
+
+The package scope is `@waldo/*`. There is one app because the hosting rules favor one deployable. `packages/api` is a Hono app _factory_ with no `listen()`. If the API ever needs its own process (for example a mobile app on a separate host), a 20-line `apps/api` can serve the same factory with `@hono/node-server`, and no route code changes.
+
+The `@waldo/*` scope is deliberately not the project's name: the packages are meant to be reused in other projects. Reusable packages take app-specific values (Redis key prefix, time zone, API title) as parameters and hold no Flamingo defaults.
+
+### 1.1 Package catalog and reuse source
+
+| Package             | Purpose                                                                                                            | Depends on                                                             | Reuse from                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `typescript-config` | Shared tsconfigs                                                                                                   | none                                                                   | maya-flix, copy as is                                                      |
+| `env`               | `serverEnv()` / `clientEnv()`; fails at start-up on a missing or malformed value                                   | none                                                                   | maya-flix `@etm/env`, copy; drop `vite.ts`                                 |
+| `shared`            | `Santim` type and helpers (`etb()`, `splitEven()`, `percentOf()`), dates per time zone, `Clock`, `Result`, UUID v7 | none                                                                   | maya-flix `@etm/shared`, adapt                                             |
+| `contracts`         | zod schemas for every API body and response, `ErrorCode`, realtime event union, pagination                         | shared                                                                 | maya-flix pattern; new content                                             |
+| `capabilities`      | `CAPABILITY_CATALOG`, `ROLE_GRANTS`, `can(role, key)`, navigation per role                                         | contracts                                                              | maya-flix `@etm/capabilities`, extended with role grants (ARCH-005)        |
+| `db`                | Prisma schema and migrations, `createDb()`, `withTx()`, `conditionalUpdate()`, seeders                             | shared                                                                 | new (Prisma). Conventions from adika-candle                                |
+| `auth`              | `createAuth()` (Better Auth + Prisma adapter + admin plugin), access control, `getActor(headers)`                  | db, capabilities, redis                                                | maya-flix `@etm/auth` structure; adapter changed to Prisma                 |
+| `audit`             | `audit(tx, entry)`, `AUDIT_ACTIONS` vocabulary, redaction                                                          | db                                                                     | maya-flix `@etm/audit`, simplified (no archive or delivery)                |
+| `redis`             | `createRedis()`, `createDisabledRedis()`, rate limiter, cache, key builder                                         | none                                                                   | maya-flix `@etm/redis`, copy                                               |
+| `realtime`          | `RealtimePublisher`, `subscribe()`, topic rules, token issuing                                                     | contracts                                                              | new port; the redis-sse adapter reuses `@etm/sse`                          |
+| `payments`          | `PaymentProvider` port: `createCharge`, `verify`, `parseWebhook`                                                   | contracts                                                              | Chapa adapter ported from `@etm/chapa`                                     |
+| `core`              | Business modules (ARCH-003)                                                                                        | db, audit, capabilities, payments, realtime (ports), shared, contracts | new                                                                        |
+| `api`               | Hono + `@hono/zod-openapi` routes, middleware, `spec:generate`                                                     | core, auth, contracts, redis                                           | maya-flix API conventions (envelope, errors)                               |
+| `api-client`        | hey-api output: types, zod validators, SDK, TanStack Query options                                                 | contracts                                                              | maya-flix `@etm/api-client`: `openapi-ts.config.ts` and `client.ts` copied |
+| `ui`                | Components, theme tokens, `Money`, `Kanban`, `FloorMap`, `RoomMap`, forms                                          | shared                                                                 | maya-flix `@etm/ui`, a subset; the v2 prototype CSS becomes theme tokens   |
+| `testing`           | Vitest setup, DB harness, factories, msw server, `renderWithProviders`                                             | db, auth                                                               | maya-flix `@etm/testing-web` plus a new DB harness                         |
+
+Build mode: libraries build with `tsdown` to `dist/` (ESM + d.ts), as in maya-flix. `ui` and `testing` export source, since only the app and tests consume them. Turbopack transpiles workspace packages by itself, so no `transpilePackages` entry is needed. `@prisma/client` and `prisma` are already on Next's default `serverExternalPackages` list.
+
+## 2. Layers and dependency rules
+
+```mermaid
+flowchart TB
+  web["apps/web<br/>pages, layouts, client components"]
+  api["packages/api<br/>HTTP: routing, auth middleware, (de)serialization"]
+  core["packages/core<br/>application → domain"]
+  infra["db · redis · payments · realtime · audit"]
+  base["contracts · capabilities · shared · env"]
+  web --> api
+  web --> core
+  web --> uiN["ui · api-client"]
+  api --> core
+  core --> infra
+  core --> base
+  infra --> base
+  uiN --> base
+```
+
+The arrows show allowed imports. `.dependency-cruiser.cjs` enforces them, with rules adapted from maya-flix's `ARCH-011`:
+
+| Rule                     | From                                                                                 | Forbidden to                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `no-circular`            | anything                                                                             | a runtime cycle (type-only cycles are allowed)                                       |
+| `packages-no-apps`       | `packages/`                                                                          | `apps/`                                                                              |
+| `packages-no-next`       | `packages/` except `ui`                                                              | `next`, `next/*`                                                                     |
+| `only-db-imports-prisma` | anything except `packages/db`, `packages/core/src/*/infrastructure`, `packages/auth` | `@prisma/*`, `packages/db/src/generated`                                             |
+| `core-domain-pure`       | `packages/core/src/*/domain/`                                                        | db, redis, payments, realtime, hono, `@prisma/*`, application or infrastructure code |
+| `core-module-public-api` | `packages/core/src/<m>/`                                                             | another module's internals; only its `index.ts`                                      |
+| `hono-only-in-api`       | anything except `packages/api`                                                       | `hono`, `@hono/*`                                                                    |
+| `client-no-server`       | `apps/web/**/*.client.tsx`, `packages/ui`                                            | db, core, auth/server, redis, payments                                               |
+| `web-feature-isolation`  | `apps/web/src/features/<f>/`                                                         | another feature; shared code goes to `src/shared/`                                   |
+| `web-shared-no-features` | `apps/web/src/shared/`                                                               | `apps/web/src/features/`                                                             |
+
+`pnpm lint:depcruise` (`scripts/depcruise.mjs`, from maya-flix) runs these in CI: `apps/web` with its own tsconfig so `@/` aliases resolve, and the packages from their sources. `apps/web` never imports Hono: it mounts the fetch handler `@waldo/api` exports.
+
+## 3. Tooling
+
+The config files at the repository root are the source of truth; this section says why they look
+the way they do.
+
+### 3.1 Turborepo (`turbo.json`)
+
+- `build`, `typecheck` and `test` depend on `^build`: libraries build with tsdown to `dist/`, and
+  apps and tests import the built output.
+- `@waldo/api#spec:generate` depends on the api's own build and writes `openapi.json`;
+  `@waldo/api-client#codegen` depends on it. `pnpm api:contract` runs that chain.
+- `dev` builds the packages once, then runs `next dev`. `PORT` is passed through.
+- `@waldo/db#generate` (Prisma client into the git-ignored `src/generated/`) runs before the db
+  package's `build`, `typecheck` and `test`.
+- `test:e2e` depends on `^build` (the `@waldo/e2e` package lists `@waldo/web`), so the app is
+  built before Playwright starts `next start`.
+
+### 3.2 oxlint (`.oxlintrc.json`)
+
+Plugins: typescript, oxc, react, nextjs, import, jsx-a11y, vitest. `correctness` is an error and
+`suspicious` a warning. Cycles are left to dependency-cruiser (`import/no-cycle` off), which
+handles type-only edges correctly. Turned off as noise: `react/react-in-jsx-scope` (automatic JSX
+runtime), `vitest/require-mock-type-parameters`, `vitest/require-to-throw-message`. Side-effect
+imports are allowed for CSS and jest-dom. Scripts may use `console`.
+
+### 3.3 oxfmt (`.oxfmtrc.json`): double quotes
+
+printWidth 100, two spaces, semicolons, double quotes (JS and JSX), trailing commas. oxfmt reads
+ignores from `ignorePatterns` in the config (not an ignore file): generated code,
+`packages/api/openapi.json` (compared byte for byte by `spec:check`), `pnpm-lock.yaml`,
+`openspec/**/*.md` (the OpenSpec CLI owns them), `.agents/` and `idea-board/`. Biome is removed.
+
+### 3.4 syncpack (`.syncpackrc.json`)
+
+Version groups: `@waldo/*` always `workspace:*`; one zod range everywhere (schemas from two zod
+copies are not interchangeable); Prisma packages move as one; Better Auth packages move as one.
+`pnpm-workspace.yaml` keeps the matching `overrides: { "zod@^4": "4.6.5" }` and `allowBuilds` for
+`@prisma/engines`, `prisma`, `esbuild`, `msw` and `sharp`.
+
+### 3.5 Root scripts
+
+`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`. CI runs format:check, lint, lint:depcruise, syncpack:lint, typecheck, test, api:contract:check and test:e2e.

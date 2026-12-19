@@ -1,0 +1,57 @@
+# Status
+
+The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/roadmap.md), and each epic's `tasks.md` has the checkboxes. IDs are explained in [`docs/README.md`](docs/README.md); `pnpm docs <ID>` finds any of them.
+
+**Last updated:** 2026-12-19
+
+## Now
+
+- **Active epic:** EPIC-01 (`add-staff-access`).
+- **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
+- **Next:** FEATURE-0102 (sign-in and sessions).
+
+## Epics
+
+| Epic    | Change                    | State                                             |
+| ------- | ------------------------- | ------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 and FEATURE-0101 done   |
+| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
+| EPIC-03 | `add-table-service`       | Design and tasks written                          |
+| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
+| EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |
+| EPIC-06 | `add-inn-stays`           | Specs drafted                                     |
+| EPIC-07 | `add-reporting`           | Specs drafted                                     |
+| EPIC-08 | `add-public-site`         | Specs drafted                                     |
+| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag |
+
+## Blockers
+
+None.
+
+## Waiting on you
+
+### Decisions to confirm
+
+| Decision                                                                          | Status   |
+| --------------------------------------------------------------------------------- | -------- |
+| DEC-0024: use cases call Prisma directly; ports only where there are two adapters | Proposed |
+
+### Open questions
+
+Once a question is answered, its answer becomes a DEC record (`pnpm docs:new dec "…"`, with `answers: Q-NN`) and the row is deleted. Q numbers are not reused.
+
+| ID   | Question                                                                                                      | Epics            | Proposed answer or note                                                                     |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| Q-01 | Which payment provider charges mobile money: Chapa or YaGout?                                                 | EPIC-04, EPIC-06 | Specs are provider-neutral; must be chosen before EPIC-04 design                            |
+| Q-02 | Is the YaGout POS integrated with the system, or standalone with typed approval codes?                        | EPIC-04          | Standalone works today (DEC-0010); integrated becomes another adapter                       |
+| Q-03 | Are refunds made through the provider in v1?                                                                  | EPIC-04          | Payment has no refund path yet; likely a `Refund` model linked to Payment and GatewayCharge |
+| Q-04 | What is the default lounge reservation length for overlap checks?                                             | EPIC-05          | 2 hours                                                                                     |
+| Q-05 | What are the check-in and check-out times?                                                                    | EPIC-06          | 14:00 and 11:00                                                                             |
+| Q-06 | Do guests get an SMS when a request is confirmed or declined?                                                 | EPIC-08          | —                                                                                           |
+| Q-07 | Is stock tracking in v1, or switched on after opening?                                                        | EPIC-09          | The brief said not in v1; it ships behind the `stock` flag either way                       |
+| Q-08 | Do ticket numbers restart at B-1 and K-1 each business day?                                                   | EPIC-03          | The specs only say they count up                                                            |
+| Q-09 | Are ticket hold, chase, remake and cancel (v2 prototype) added to `station-tickets` now or in a later change? | EPIC-03, EPIC-09 | —                                                                                           |
+| Q-10 | Is M-Pesa a payment method? It is in the v2 prototype but not in the brief                                    | EPIC-04          | In the `PaymentMethod` enum behind the `mpesa` flag                                         |
+| Q-11 | Do website room requests take a deposit (v2 prototype)? It conflicts with DEC-0006                            | EPIC-08          | Not modelled                                                                                |
+| Q-12 | Does guest-call routing need a shift roster, or is "waiters on shift" the same as signed in?                  | EPIC-03          | Signed in (live sessions); a roster only if rosters matter                                  |
+| Q-13 | Are reused packages copied into `@waldo/*`, or shared from one registry?                                      | —                | Copied today; a registry avoids drift but couples releases                                  |
