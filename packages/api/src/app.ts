@@ -3,6 +3,7 @@ import { isAuthenticationError, isAuthorizationError } from "@waldo/authz";
 import type { ErrorHandler } from "hono";
 import { defaultDeps, type ApiDeps } from "./deps";
 import { ApiProblem, fieldErrors, problemResponse } from "./errors";
+import { featureFlagRoutes } from "./routes/feature-flags";
 import { healthRoutes } from "./routes/health";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
@@ -43,6 +44,7 @@ export function createApp(deps: ApiDeps = defaultDeps) {
     },
   });
   v1.route("/", healthRoutes(deps));
+  v1.route("/", featureFlagRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);

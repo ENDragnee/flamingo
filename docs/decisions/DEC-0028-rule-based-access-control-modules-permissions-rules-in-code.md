@@ -1,5 +1,5 @@
 ---
-id: DEC-0026
+id: DEC-0028
 title: Rule-based access control: modules, permissions, rules in code; roles in the database
 status: accepted
 date: 2026-12-19
@@ -10,7 +10,7 @@ supersedes: [DEC-0025]
 superseded-by: []
 ---
 
-# DEC-0026 · Rule-based access control: modules, permissions, rules in code; roles in the database
+# DEC-0028 · Rule-based access control: modules, permissions, rules in code; roles in the database
 
 ## Context
 
@@ -20,14 +20,14 @@ DEC-0025 made authorization an in-process engine over typed policies, with role 
 
 Access is decided in the app's own process by `@waldo/authz`, from three concepts and a set of rules:
 
-- **Module**: a part of the system (`service`, `inn`, `stock`, …), declared in code. A switchable module names a feature flag, and it is enabled for a principal when that flag is on for them. Flags come from `@waldo/feature-flags`: stored in the database, with `FEATURE_FLAGS` in env as the defaults, switched by admin, and able to target roles, users and time windows. Required modules (`staff`, `settings`, …) name no flag and cannot be switched off. A permission in a module that is not enabled is refused to everyone, admin included.
+- **Module**: a part of the system (`service`, `inn`, `stock`, …), declared in code. A switchable module names a feature flag, and it is enabled for a principal when that flag is on for them. Flags come from `@waldo/feature-flags` (DEC-0026): stored in the database, with `FEATURE_FLAGS` in env as the defaults, switched by admin, and able to target roles, users and time windows. Required modules (`staff`, `settings`, …) name no flag and cannot be switched off. A permission in a module that is not enabled is refused to everyone, admin included.
 - **Permission**: one operation, keyed `module.resource.action` (`service.round.approve`), declared in code with its name, optional screen and optional scopes (`service.ticket.advance` has scopes `bar` and `kitchen`).
 - **Role**: a named set of permissions (each with an optional scope), stored in the database. The 7 staff roles are seeded as system roles: they cannot be deleted, and the `admin` role holds every permission and cannot be edited. Admin creates, edits and deletes other roles; every change is audited. Each account has exactly one role.
 - **Rules**: typed conditions in code over the principal, the resource, the permission and the request context (time, amounts, settings). An allow rule grants a permission by attribute (a staff member may change their own password); a deny rule refuses one (not your table; amount above the limit). Rules never come from the database; the numbers they compare against (limits) are settings.
 
 A request is allowed only when the permission exists, its module is enabled, the role grants it (in scope) or an allow rule does, and no deny rule matches. Deny wins, the default is deny, and a rule that throws fails closed. Each decision names its reason and the rule that decided it.
 
-The guard reports each refusal through its `onDenied` callback, which Flamingo writes to the audit log (`@waldo/audit`).
+The guard reports each refusal through its `onDenied` callback, which Flamingo writes to the audit log (`@waldo/audit`, DEC-0027).
 
 The session lookup also loads the account's role with its permissions and the flags on for that account, on every request, so a role or module change applies to the next request on every instance with no cache to invalidate. Domain invariants (a business day cannot close with open bills) stay in the domain, not in rules.
 
@@ -53,4 +53,4 @@ DEC-0017 still holds: each use case checks before it reads input. The one map it
 
 ## Source
 
-ARCH-005; EPIC-01 (FEATURE-0103, FEATURE-0108).
+ARCH-005; EPIC-01 (FEATURE-0103, FEATURE-0109).

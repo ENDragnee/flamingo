@@ -27,7 +27,7 @@
 
 ## 3. FEATURE-0103 · Roles and authorization (staff-access)
 
-Rule-based access as in DEC-0026 and design.md D10. Starts after `claude/audit-and-flags` (`@waldo/audit`, database feature flags, `onDenied` on `createGuard`) is merged.
+Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DEC-0027), the database feature flags (DEC-0026, FEATURE-0108) and `onDenied` on `createGuard`.
 
 - [ ] 3.1 Check that the Better Auth admin plugin works with roles held outside its `roles` option: staff use cases call create user, set role, ban and set password server-side, and the browser cannot reach the admin endpoints. Record the result in design.md D2
 - [ ] 3.2 Rebuild `@waldo/authz` as modules, permissions and rules (`createAccess`), with flags read from the principal (`flagsOf`) and the guard (with `onDenied`) kept; verify by porting `authz.test.ts`: default deny, deny wins, a throwing rule fails closed, module off, scope match, allow rule
@@ -54,8 +54,8 @@ Rule-based access as in DEC-0026 and design.md D10. Starts after `claude/audit-a
 
 - [ ] 5.1 Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
 - [ ] 5.2 Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
-- [ ] 5.3 Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
-- [ ] 5.4 Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
+- [x] 5.3 Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
+- [x] 5.4 Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
 
 ## 6. FEATURE-0106 · Live updates (live-updates)
 
@@ -70,14 +70,22 @@ Rule-based access as in DEC-0026 and design.md D10. Starts after `claude/audit-a
 - [ ] 7.1 Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
 - [ ] 7.2 Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
-## 8. FEATURE-0108 · Roles and modules admin (staff-access)
+## 8. FEATURE-0108 · Feature flags (DEC-0026)
 
-After FEATURE-0104 and FEATURE-0105.
+- [x] 8.1 Add `@waldo/feature-flags`: evaluation with user and role targets and a window, OpenFeature server and web providers; verify with its unit tests
+- [x] 8.2 Add the `FeatureFlag` and `FeatureFlagTarget` tables, Flamingo's declared flags in `@waldo/contracts` and `FEATURE_FLAGS` env defaults; verify the store reads a flag with its targets and the window check refuses an empty window
+- [x] 8.3 Evaluate the caller's flags in the guard, refuse a flagged capability that is off for them, and add `GET /api/v1/feature-flags/effective`; verify with the capability and API tests
+- [ ] 8.4 Add `PUT /api/v1/feature-flags/{key}` and an admin flags screen (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
+- [ ] 8.5 Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
 
-- [ ] 8.1 Add the roles list (name, system or custom, number of staff) and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
-- [ ] 8.2 Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
-- [ ] 8.3 Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
-- [ ] 8.4 Publish a `staff` event on every role change so open screens refresh; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
+## 9. FEATURE-0109 · Roles and modules admin (staff-access)
+
+After FEATURE-0104, FEATURE-0105 and FEATURE-0108.
+
+- [ ] 9.1 Add the roles list (name, system or custom, number of staff) and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
+- [ ] 9.2 Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
+- [ ] 9.3 Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
+- [ ] 9.4 Publish a `staff` event on every role change so open screens refresh; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
 
 ## Workflow follow-up
 

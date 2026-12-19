@@ -27,10 +27,11 @@ A feature is one numbered task group in an epic's `tasks.md`.
 | [FEATURE-0102](../openspec/changes/add-staff-access/tasks.md#2-feature-0102--sign-in-and-sessions-staff-access) | Sign-in and sessions (staff-access) | EPIC-01 | 2/5 |
 | [FEATURE-0103](../openspec/changes/add-staff-access/tasks.md#3-feature-0103--roles-and-authorization-staff-access) | Roles and authorization (staff-access) | EPIC-01 | todo |
 | [FEATURE-0104](../openspec/changes/add-staff-access/tasks.md#4-feature-0104--staff-management-staff-access) | Staff management (staff-access) | EPIC-01 | todo |
-| [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | todo |
+| [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | 2/4 |
 | [FEATURE-0106](../openspec/changes/add-staff-access/tasks.md#6-feature-0106--live-updates-live-updates) | Live updates (live-updates) | EPIC-01 | todo |
 | [FEATURE-0107](../openspec/changes/add-staff-access/tasks.md#7-feature-0107--deployment-readiness) | Deployment readiness | EPIC-01 | todo |
-| [FEATURE-0108](../openspec/changes/add-staff-access/tasks.md#8-feature-0108--roles-and-modules-admin-staff-access) | Roles and modules admin (staff-access) | EPIC-01 | todo |
+| [FEATURE-0108](../openspec/changes/add-staff-access/tasks.md#8-feature-0108--feature-flags-dec-0026) | Feature flags (DEC-0026) | EPIC-01 | 3/5 |
+| [FEATURE-0109](../openspec/changes/add-staff-access/tasks.md#9-feature-0109--roles-and-modules-admin-staff-access) | Roles and modules admin (staff-access) | EPIC-01 | todo |
 | [FEATURE-0201](../openspec/changes/add-menu-and-venue/tasks.md#1-feature-0201--schema-and-capabilities) | Schema and capabilities | EPIC-02 | todo |
 | [FEATURE-0202](../openspec/changes/add-menu-and-venue/tasks.md#2-feature-0202--categories-menu-catalog) | Categories (menu-catalog) | EPIC-02 | todo |
 | [FEATURE-0203](../openspec/changes/add-menu-and-venue/tasks.md#3-feature-0203--items-serves-and-prices-menu-catalog) | Items, serves and prices (menu-catalog) | EPIC-02 | todo |
@@ -88,7 +89,9 @@ A feature is one numbered task group in an epic's `tasks.md`.
 | [DEC-0023](decisions/DEC-0023-waldo-package-scope.md) | Reusable packages use the @waldo scope and hold no Flamingo defaults | accepted | 2026-12-15 | EPIC-01 |
 | [DEC-0024](decisions/DEC-0024-no-repositories-ports-only-where-needed.md) | Use cases call Prisma directly, and ports exist only where there are two adapters | proposed | 2026-12-15 | EPIC-01 |
 | [DEC-0025](decisions/DEC-0025-in-process-authorization.md) | Authorization runs in-process from typed policies, with no policy sidecar | superseded | 2026-12-19 | EPIC-01 |
-| [DEC-0026](decisions/DEC-0026-rule-based-access-control-modules-permissions-rules-in-code.md) | Rule-based access control: modules, permissions, rules in code; roles in the database | accepted | 2026-12-19 | EPIC-01 |
+| [DEC-0026](decisions/DEC-0026-feature-flags-in-the-database-through-openfeature.md) | Feature flags are stored in the database and read through OpenFeature | accepted | 2026-12-19 | EPIC-01, EPIC-09 |
+| [DEC-0027](decisions/DEC-0027-audit-writer-with-transactional-and-buffered-delivery.md) | The audit writer is generic, with transactional and buffered delivery | accepted | 2026-12-19 | EPIC-01 |
+| [DEC-0028](decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md) | Rule-based access control: modules, permissions, rules in code; roles in the database | accepted | 2026-12-19 | EPIC-01 |
 
 ## Architecture (ARCH)
 

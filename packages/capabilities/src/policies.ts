@@ -1,5 +1,11 @@
 import type { StaffRole } from "@waldo/contracts";
-import { createAuthorizer, type Authorizer, type ResourcePolicy, type Rule } from "@waldo/authz";
+import {
+  createAuthorizer,
+  type Authorizer,
+  type Principal,
+  type ResourcePolicy,
+  type Rule,
+} from "@waldo/authz";
 import { CAPABILITY_CATALOG, type CapabilityDefinition } from "./capability-catalog";
 import { ROLE_GRANTS } from "./role-grants";
 
@@ -24,6 +30,13 @@ export interface CapabilitySource {
 export interface CapabilityPolicyOptions {
   /** Feature flags that are on. A capability whose flag is off is denied to everyone, admin included. */
   flags?: ReadonlySet<string>;
+  /**
+   * Reads the flags that are on for this principal, when flags differ per
+   * user or role (`@waldo/feature-flags` targets). The app evaluates them
+   * when it authenticates and puts them on the principal, since rules run
+   * synchronously. Takes precedence over `flags`.
+   */
+  flagsOf?: (principal: Principal<StaffRole>) => ReadonlySet<string>;
 }
 
 /**
@@ -51,7 +64,16 @@ export function capabilityPolicies(
     const policy = policyFor(kind);
     policy.actions.push(action);
     const flag = capability.flag;
-    if (flag !== undefined && !options.flags?.has(flag)) {
+    if (flag !== undefined && options.flagsOf) {
+      const flagsOf = options.flagsOf;
+      policy.rules.push({
+        name: `flag-off:${flag}`,
+        effect: "deny",
+        roles: "*",
+        actions: [action],
+        when: ({ principal }) => !flagsOf(principal).has(flag),
+      });
+    } else if (flag !== undefined && !options.flags?.has(flag)) {
       policy.rules.push({
         name: `flag-off:${flag}`,
         effect: "deny",

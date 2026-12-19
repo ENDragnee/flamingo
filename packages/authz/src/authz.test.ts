@@ -170,4 +170,21 @@ describe("createGuard", () => {
       code: "forbidden",
     });
   });
+
+  it("reports each refusal to onDenied, and still refuses when onDenied fails", async () => {
+    const denied: string[] = [];
+    const reporting = createGuard<Principal<Role>>({
+      authorizer,
+      authenticate: async () => waiter,
+      onDenied: ({ principal, decision }) => {
+        denied.push(`${principal.id}:${decision.kind}.${decision.action}:${decision.reason}`);
+        throw new Error("audit down");
+      },
+    });
+    await expect(reporting.authorize(new Headers(), openBill, "void")).rejects.toBeInstanceOf(
+      AuthorizationError,
+    );
+    await reporting.authorize(new Headers(), openBill, "send-round");
+    expect(denied).toEqual([`${waiter.id}:bill.void:no-matching-rule`]);
+  });
 });

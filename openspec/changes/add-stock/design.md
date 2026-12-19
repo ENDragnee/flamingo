@@ -5,7 +5,7 @@
 - The architecture is in `docs/architecture/` and the data model in ARCH-009 §3.7. The schema already in `packages/db` holds `StockItem`, `StockMovement` (append-only trigger `stock_movement_append_only`, CHECK `stock_movement_reason`) and `ServeComponent` (CHECK `serve_component_positive`). `MenuItem.soldOutReason` already has the `out_of_stock` value, and `NotificationKind` already has `low_stock`.
 - The behavior comes from the v2 prototype (`idea-board/v2/js/app.js`: `S.stock`, `draw`, `pour`, `leftOf`, `stockV`). The prototype tracked open and sealed packs separately and clamped stock at zero. This design keeps one running total and lets it go below zero (D6, D7).
 - `add-table-service` owns tickets. Its design moves a ticket to `ready` (or straight to `served` at the bar counter) in one transaction. Stock use joins that transaction.
-- The capability catalog already sketches `stock.receive` with `flag: "stock"` (ARCH-005). Feature flags come from `FEATURE_FLAGS` in env.
+- The capability catalog already sketches `stock.receive` with `flag: "stock"` (ARCH-005). Feature flags are stored and evaluated per caller (DEC-0026); `stock` is declared off by default.
 
 ## Goals / Non-Goals
 

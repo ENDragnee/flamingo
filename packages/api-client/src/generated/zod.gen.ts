@@ -26,9 +26,21 @@ export const zErrorBody = z.object({
     })
 });
 
+export const zEffectiveFlag = z.object({
+    key: z.string(),
+    enabled: z.boolean()
+});
+
 /**
  * The API is up
  */
 export const zGetHealthResponse = z.object({
     data: zHealth
+});
+
+/**
+ * Every declared flag, on or off for the caller
+ */
+export const zGetEffectiveFeatureFlagsResponse = z.object({
+    data: z.array(zEffectiveFlag)
 });

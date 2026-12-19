@@ -35,7 +35,7 @@ export const ROLE_GRANTS = {
 - `packages/auth/src/access.ts` gives Better Auth's admin endpoints (create, ban, set role, set password, sessions) to the manager roles only (`managerRoles: ["admin"]`), without impersonation. Every other role gets none. What a role may do in the app is decided by the policies below, not by Better Auth.
 - Navigation draws each role's screens from the capabilities that carry a `screen`.
 - Rules about specific records stay in `core/*/domain`, for example: an owner-only edit, a waiter may open a bill only on their own or an unassigned table, a discount above the limit needs approval.
-- Feature flags (`flag: "stock"`, `"mpesa"`) come from `FEATURE_FLAGS` in env. A capability whose flag is off is hidden and refused.
+- Feature flags (`flag: "stock"`) are evaluated per caller (DEC-0026, ARCH-006 §9). A capability whose flag is off for the caller is hidden and refused.
 
 ## 1. The engine (`@waldo/authz`)
 
@@ -54,11 +54,11 @@ Default-deny, deny-overrides, and a condition that throws fails closed. `allowed
 
 ## 2. Flamingo's policies (`@waldo/capabilities`)
 
-`createCapabilityAuthorizer()` compiles the catalog and `ROLE_GRANTS` into one policy per kind: `round.approve` is action `approve` on kind `round`. `*` becomes an allow-all rule, a scoped grant (`ticket.advance:bar`) allows only a resource whose `scope` attribute matches, and a capability whose flag is off gets a deny rule, so even admin is refused. Core modules add record rules through `extraRules`. `can(role, key, { scope, flags })` and `screensFor(role)` keep their signatures and run on this authorizer.
+`createCapabilityAuthorizer()` compiles the catalog and `ROLE_GRANTS` into one policy per kind: `round.approve` is action `approve` on kind `round`. `*` becomes an allow-all rule, a scoped grant (`ticket.advance:bar`) allows only a resource whose `scope` attribute matches, and a capability whose flag is off gets a deny rule, so even admin is refused. Core modules add record rules through `extraRules`. `can(role, key, { scope, flags })` and `screensFor(role)` keep their signatures and run on this authorizer. With `flagsOf(principal)`, the flag rule reads the flags the guard put on the principal instead of a fixed set, so a flag targeted at one role or user applies to them alone.
 
 ## 3. The guard
 
-`createGuard({ authenticate, authorizer })` is the one handler every entry point uses: `identify(headers)`, `requirePrincipal(headers)` and `authorize(headers, resource, action)`. It throws `AuthenticationError` (401 `unauthenticated`) or `AuthorizationError` (403 `forbidden`), which `@waldo/api`'s error handler turns into the standard `{ error }` envelope.
+`createGuard({ authenticate, authorizer })` is the one handler every entry point uses: `identify(headers)`, `requirePrincipal(headers)` and `authorize(headers, resource, action)`. It throws `AuthenticationError` (401 `unauthenticated`) or `AuthorizationError` (403 `forbidden`), which `@waldo/api`'s error handler turns into the standard `{ error }` envelope. Its `onDenied` callback sees every refusal before it is thrown; Flamingo writes each as a buffered `auth.denied` audit entry (ARCH-006 §7).
 
 - **Authentication** is `createSessionAuthenticator(auth, roles)` from `@waldo/auth`: Better Auth's `getSession` against Postgres on every call, refusing banned accounts and unknown roles.
 - **In the API**, `requirePrincipal(guard)` and `requireAction(guard, resource, action)` are Hono middleware that put the principal on `c.var.principal`.

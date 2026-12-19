@@ -7,5 +7,5 @@ export default defineConfig({
   format: "esm",
   dts: true,
   clean: true,
-  deps: { neverBundle: [/^@prisma\//, "pg", "@waldo/shared"] },
+  deps: { neverBundle: [/^@prisma\//, "pg", /^@waldo\//] },
 });

@@ -1,4 +1,5 @@
 import { createServerEnv, envProblemsFrom, InvalidEnvError } from "@waldo/env/server";
+import { featureFlagKeyEnum } from "@waldo/contracts";
 import { isTimeZone } from "@waldo/shared";
 import { z } from "zod";
 
@@ -39,6 +40,19 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
 
       REDIS_URL: z.url().optional(),
       REDIS_KEY_PREFIX: z.string().min(1).default("flamingo"),
+
+      // Feature flags switched on by default for this deployment, comma-separated
+      // (`stock`). An admin's stored setting wins over this (ARCH-006 §9).
+      FEATURE_FLAGS: z
+        .string()
+        .default("")
+        .transform((value) =>
+          value
+            .split(",")
+            .map((key) => key.trim())
+            .filter(Boolean),
+        )
+        .pipe(z.array(featureFlagKeyEnum)),
 
       VENUE_TIME_ZONE: z
         .string()

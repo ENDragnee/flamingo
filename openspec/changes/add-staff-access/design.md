@@ -123,7 +123,7 @@ Recorded as [DEC-0020](../../../docs/decisions/DEC-0020-conditional-writes.md), 
 
 ### D10. Rule-based access: modules, permissions, roles and rules
 
-Recorded as [DEC-0026](../../../docs/decisions/DEC-0026-rule-based-access-control-modules-permissions-rules-in-code.md), which supersedes DEC-0025. The detail below is how epic 1 applies it.
+Recorded as [DEC-0028](../../../docs/decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md), which supersedes DEC-0025. The detail below is how epic 1 applies it.
 
 - Modules are the ARCH-003 core modules. `staff`, `settings`, `menu`, `venue`, `service` and `billing` are required; `lounge`, `inn`, `stock`, `requests` and `reporting` each name a flag in `FEATURE_FLAGS` and are switched in the feature-flag admin.
 - Permissions are keyed `module.resource.action` (`service.round.approve`); `service.ticket.advance` has scopes `bar` and `kitchen`.

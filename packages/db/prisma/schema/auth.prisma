@@ -41,6 +41,7 @@ model User {
   ownedBills        Bill[]           @relation("BillOwner")
   notifications     Notification[]
   auditEntries      AuditEntry[]
+  flagsUpdated      FeatureFlag[]
   payments          Payment[]        @relation("PaymentTaker")
   createdRounds     Round[]          @relation("RoundCreator")
   decidedRounds     Round[]          @relation("RoundDecider")

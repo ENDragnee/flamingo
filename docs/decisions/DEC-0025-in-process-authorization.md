@@ -7,7 +7,7 @@ decided-by: user (asked for a standard authentication and authorization handler 
 epics: [EPIC-01]
 answers: —
 supersedes: []
-superseded-by: [DEC-0026]
+superseded-by: [DEC-0028]
 ---
 
 # DEC-0025 · Authorization runs in-process from typed policies, with no policy sidecar
