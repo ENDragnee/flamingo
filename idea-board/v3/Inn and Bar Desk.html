@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inn and Bar Desk</title>
+<meta name="claude:search" content="A working hotel, restaurant and bar management system with role-based sign-in for admin, waiter, cashier, bartender, chef, receptionist and housekeeper. The front desk books rooms, checks guests in and out and sees live housekeeping status; housekeepers mark rooms clean or dirty from a phone; waiters, cashiers, bar and kitchen run orders, and restaurant bills can be charged to a guest's room. Light point-of-sale style app with a white sidebar, square-cornered cards and role colours, like a hotel PMS and restaurant POS in one.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, quick operations tool for a small hotel with a bar and restaurant; light, legible, businesslike.
+   IDEA: one ticket rail for the whole house, each role its own colour. Square-ish corners (4-6px) throughout.
+   COLOUR: white and soft grey ground; indigo waiter, green cashier, terracotta bar, amber kitchen, teal front desk, plum housekeeping, stone stock, deep indigo admin. Figtree. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+:root{--bg:#f4f5f7;--sf:#fff;--sf2:#f8f9fb;--ink:#16142a;--mute:#5b5970;--line:#e2e1ea;--w:#4b3bc4;--wb:#eeedfc;--c:#0c7650;--cb:#e0f3ea;--b:#a3401b;--bb:#fbebe4;--f:#875800;--fb:#fbf0d8;--d:#0b6577;--db:#dff0f3;--h:#8b2f6e;--hb:#f7e6f1;--s:#5c574c;--sb:#efede8;--a:#211a52;--ab:#e8e6f5;--r:#b42318;--rb:#fde8e6;--k:var(--w);--kb:var(--wb);--rad:4px;--rad2:6px}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+.mute{color:var(--mute)}.nw{white-space:nowrap}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-w{--k:var(--w);--kb:var(--wb)}.k-c{--k:var(--c);--kb:var(--cb)}.k-b{--k:var(--b);--kb:var(--bb)}.k-f{--k:var(--f);--kb:var(--fb)}.k-d{--k:var(--d);--kb:var(--db)}.k-h{--k:var(--h);--kb:var(--hb)}.k-s{--k:var(--s);--kb:var(--sb)}.k-a{--k:var(--a);--kb:var(--ab)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* shared controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--sf);border-radius:var(--rad);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--k);border-color:var(--k);color:#fff}.pri:hover{border-color:var(--k);filter:brightness(1.1)}
+.ghost{background:transparent;border-color:transparent}.ghost:hover{background:var(--sf2);border-color:var(--line)}
+.wide{width:100%}.sm{min-height:36px;padding:0 12px;font-size:14px}
+input,select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--rad);background:var(--sf);font-size:16px;width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--k);flex:none;margin:0}
+input:focus,select:focus{border-color:var(--w);outline:none;box-shadow:0 0 0 3px #4b3bc433}
+label.f{display:block;font-weight:600;margin-bottom:12px;font-size:14.5px}label.f input,label.f select{margin-top:5px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}@media(max-width:520px){.fg{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--rad);margin-bottom:8px;font-weight:600;cursor:pointer;background:#fff}
+.chk:has(input:checked){border-color:var(--k);background:var(--kb)}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:var(--rad2);padding:16px}
+.card.hot{border-color:var(--k);box-shadow:inset 4px 0 0 var(--k)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.a{background:#fdf0d6;color:#8a5300}.st.q{background:#e8e6fb;color:#4b3bc4}.st.p{background:var(--bb);color:var(--b)}.st.g{background:var(--cb);color:var(--c)}.st.n{background:#eeece9;color:#57534e}.st.r{background:var(--rb);color:var(--r)}.st.t{background:var(--db);color:var(--d)}.st.m{background:var(--hb);color:var(--h)}.st.x{background:#3f3b36;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}.ln:last-child{border-bottom:0}
+.empty{grid-column:1/-1;text-align:center;padding:28px 16px;color:var(--mute);border:1.5px dashed var(--line);border-radius:var(--rad2)}
+.sec{font-size:17px;margin:26px 0 10px;display:flex;align-items:center;gap:8px}.sec:first-child{margin-top:0}
+.sec .c{font-size:13px;background:var(--sb);color:var(--s);border-radius:3px;padding:1px 8px}
+.gl{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.tbl{overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--sf2)}tr:last-child td{border-bottom:0}td b{white-space:nowrap}
+.rt{text-align:right}.cin{width:100px}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:8px}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:var(--rad2);padding:12px 14px;text-align:left}
+.kpi b{display:block;font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi.hl{background:var(--kb);border-color:transparent;color:var(--k)}button.kpi:hover{border-color:var(--k)}
+.note{display:flex;align-items:center;gap:10px;background:#fdf0d6;color:#8a5300;border-radius:var(--rad);padding:8px 8px 8px 14px;margin-bottom:10px;font-weight:600}.note span{flex:1}
+.warn{background:var(--rb);color:var(--r);border-radius:var(--rad);padding:8px 12px;font-weight:600;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;border:1px solid var(--line);border-left:5px solid var(--k);padding:12px 18px;border-radius:var(--rad);z-index:60;font-weight:600;box-shadow:0 12px 30px -10px #0004;animation:up .25s ease-out;max-width:calc(100vw - 32px)}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+.ov{position:fixed;inset:0;background:#16142a66;display:none;place-items:center;padding:16px;z-index:70;overflow-y:auto}.ov.on{display:grid}
+.dlg{background:#fff;border-radius:var(--rad2);padding:20px;width:min(460px,100%);border-top:5px solid var(--k);max-height:calc(100vh - 32px);overflow-y:auto}.dlg.wide{width:min(640px,100%)}
+.dlg h2{font-size:22px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.opts button{min-height:54px;border-radius:var(--rad);border:1px solid var(--line);background:var(--sf2);font-weight:700;padding:6px 10px}.opts button:hover{border-color:var(--k)}
+.bar{height:8px;background:var(--sb);border-radius:2px;margin-top:6px}.bar i{display:block;height:100%;background:var(--k);border-radius:2px}
+.err{color:var(--r);min-height:22px;margin:0 0 8px;font-size:14px}
+.gbox{border:1px solid var(--line);border-radius:var(--rad);padding:12px 14px;margin-top:12px;background:var(--sf2)}
+</style>
+
+<style>
+/* sign in */
+.login{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100vh}
+.lh{background:#e9eef3;padding:clamp(24px,5vw,60px);display:flex;flex-direction:column;gap:18px}
+.lh .art{width:100%;max-width:540px;margin:6px 0}
+.lh h1{font-size:clamp(32px,4.2vw,48px);max-width:15ch;font-weight:800}
+.lh p{max-width:48ch;color:var(--mute);margin:0;font-size:16.5px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}.brand svg{width:30px;height:30px;flex:none}
+.lb{padding:clamp(24px,5vw,60px);display:flex;flex-direction:column;justify-content:center;background:#fff}
+.lb>*{max-width:480px;width:100%;margin-inline:auto}.lb h2{font-size:30px;margin-bottom:6px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px;font-weight:700}.dh span{font-weight:400;font-size:13.5px;color:var(--mute)}
+.demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.demo{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--k);border-radius:var(--rad);background:#fff;width:100%}
+.demo:hover{background:var(--kb)}.demo div{flex:1}.demo small{display:block;color:var(--mute);font-size:12.5px}
+.av{width:34px;height:34px;border-radius:var(--rad);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:var(--kb);color:var(--k)}
+.boot{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}.boot .card{max-width:460px}
+@media(max-width:860px){.login{grid-template-columns:1fr}.lh .art{max-width:400px}}
+</style>
+
+<style>
+/* app shell */
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
+.side{background:#fff;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.side .brand{padding:0 10px 14px}
+.grp{font-size:12.5px;font-weight:700;color:var(--mute);padding:14px 12px 4px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 12px;border:0;background:none;border-radius:var(--rad);color:var(--mute);text-align:left;font-weight:600}
+.nav:hover{background:var(--sf2);color:var(--ink)}.nav.on{background:var(--kb);color:var(--k);box-shadow:inset 3px 0 0 var(--k)}
+.nav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cnt{margin-left:auto;background:var(--k);color:#fff;font-size:12px;font-weight:700;min-width:22px;text-align:center;padding:1px 6px;border-radius:3px}
+.sp{flex:1;min-height:14px}
+.me{display:flex;gap:10px;align-items:center;padding:12px 10px;border-top:1px solid var(--line)}.me b{display:block}.me small{color:var(--mute)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.top h1{font-size:24px;font-weight:800}.top .sub{font-size:14px;color:var(--mute);margin-top:2px}
+.sync{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:var(--c)}.sync.off i{background:#b7791f}
+.body{padding:22px 28px 48px;max-width:1320px}
+@media(max-width:860px){
+ .shell{grid-template-columns:1fr}
+ .side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:20;overflow-x:auto;border-right:0;border-top:1px solid var(--line);box-shadow:0 -6px 20px -12px #0003;gap:0}
+ .side .brand,.grp,.sp,.me{display:none}
+ .nav{flex:1 0 76px;flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;font-size:11.5px;text-align:center;min-height:56px;position:relative;line-height:1.15}.nav.on{box-shadow:inset 0 3px 0 var(--k)}
+ .cnt{position:absolute;top:3px;left:calc(50% + 6px);margin:0;font-size:10.5px;min-width:18px;padding:0 4px}
+ .top{padding:10px 16px}.top h1{font-size:20px}.top .sub,.sync span{display:none}.body{padding:16px 16px 110px}.toast{bottom:92px}
+}
+</style>
+
+<style>
+/* restaurant and bar screens */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.side2{position:sticky;top:84px}
+@media(max-width:1060px){.two{grid-template-columns:1fr}.side2{position:static}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}.ctl>*{flex:1 1 180px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:var(--rad);padding:6px 12px;min-height:38px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--k);color:#fff;border-color:var(--k)}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:var(--rad2);padding:12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.item.out{opacity:.5}.item .nm{font-weight:700;line-height:1.25}
+.item .meta{display:flex;justify-content:space-between;gap:6px;font-size:14px;flex-wrap:wrap}
+.qty{font-weight:700;color:var(--c)}.qty.low{color:var(--b)}.qty.zero{color:var(--r)}
+.step{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+.step button{width:44px;height:44px;border-radius:var(--rad);border:1px solid var(--line);background:var(--sf2);font-size:20px;font-weight:700}.step button:disabled{opacity:.35}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;margin-top:6px;border-top:2px solid var(--ink)}.tot b{font-size:22px}
+.hint{font-size:13.5px;color:var(--mute);margin:8px 0 0}
+.flow{display:flex;gap:8px;list-style:none;margin:16px 0 4px;padding:0 0 4px;overflow-x:auto}
+.flow li{flex:1 0 120px}
+.flow button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--rad2);padding:10px 12px;min-height:72px}
+.flow button.on{border-color:var(--k);background:var(--kb)}
+.flow .n{font-size:24px;font-weight:800;line-height:1;display:block}.flow .on .n{color:var(--k)}.flow .l{font-size:13px;color:var(--mute);display:block;margin-top:4px;line-height:1.25}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:440px;overflow:auto}
+.log li{display:grid;grid-template-columns:auto 10px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.dot{width:9px;height:9px;border-radius:2px;background:var(--k)}
+.form{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.form>*{flex:1 1 150px}.form .btn{flex:0 0 auto}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.tools p{margin:0;color:var(--mute);max-width:62ch}
+.dash{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.dash{grid-template-columns:1fr}}
+.tk{font-size:20px;font-weight:800}
+</style>
+
+<style>
+/* hotel screens */
+.rooms{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.rm{--hk:var(--c);display:flex;flex-direction:column;gap:5px;text-align:left;background:#fff;border:1px solid var(--line);border-left:6px solid var(--hk);border-radius:var(--rad);padding:10px 12px;min-height:118px;width:100%}
+.rm:hover{border-color:var(--hk);box-shadow:0 4px 14px -8px #0004}
+.rm .no{font-size:22px;font-weight:800;line-height:1}.rm .ty{font-size:13px;color:var(--mute)}.rm .gn{font-weight:600;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm .bd{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.hk-clean{--hk:#0c7650}.hk-dirty{--hk:#b42318}.hk-cleaning{--hk:#b7791f}.hk-ooo{--hk:#57534e}
+.rm.hk-ooo{background:repeating-linear-gradient(135deg,#fff 0 10px,#f4f3f1 10px 20px)}
+.lst{display:flex;flex-direction:column}.lst .it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.lst .it:last-child{border-bottom:0}
+.lst .it div{flex:1}.lst small{display:block;color:var(--mute);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0 12px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:2px;background:var(--hk)}
+.task{border-left:6px solid var(--hk)}
+.task .no{font-size:24px;font-weight:800}
+</style>
+
+<div id="app"><div class="boot"><div><div class="brand" style="justify-content:center">Inn and Bar Desk</div><p class="mute">Loading…</p></div></div></div>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let CLOCK=null;const now=()=>CLOCK??Date.now();
+const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>dstr(new Date(now()));
+const addD=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return dstr(new Date(y,m-1,d+n))};
+const diffD=(a,b)=>{const p=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)};
+const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString([],{day:'numeric',month:'short'})};
+const rid=p=>p+'-'+(now().toString(36).slice(-3)+Math.random().toString(36).slice(2,4)).toUpperCase();
+
+/* ---------- reference data ---------- */
+const MENU0=[['stg','St. George beer','Beer','bar',90,48],['hab','Habesha beer','Beer','bar',90,36],['wal','Walia beer','Beer','bar',95,24],['drf','Draft beer 0.5 L','Beer','bar',110,40],
+['tej','Tej (berele)','Traditional','bar',150,18],['ark','Areke shot','Traditional','bar',80,20],['buna','Buna coffee','Hot drinks','bar',60,60],['mac','Macchiato','Hot drinks','bar',70,50],
+['moj','Mojito','Cocktails','bar',380,12],['gnt','Gin and tonic','Cocktails','bar',350,10],['wine','Red wine, glass','Wine','bar',280,14],
+['coke','Coca-Cola','Soft drinks','bar',60,30],['ambo','Ambo water','Soft drinks','bar',50,6],['spris','Spris juice','Soft drinks','bar',120,16],
+['tibs','Beef tibs','Mains','kitchen',420,20],['doro','Doro wat','Mains','kitchen',520,10],['shiro','Shiro with injera','Mains','kitchen',260,25],['kitfo','Kitfo','Mains','kitchen',480,12],
+['beya','Beyaynetu (fasting platter)','Mains','kitchen',300,18],['pasta','Pasta bolognese','Mains','kitchen',330,15],['club','Club sandwich','Snacks','kitchen',350,14],['firfir','Firfir breakfast','Breakfast','kitchen',220,20],['fries','French fries','Snacks','kitchen',150,30]];
+const ROOMS0=[['101','Standard',1,2400],['102','Standard',1,2400],['103','Twin',1,2800],['104','Twin',1,2800],['105','Standard',1,2400],['106','Standard',1,2400],
+['201','Deluxe',2,3600],['202','Deluxe',2,3600],['203','Twin',2,2800],['204','Deluxe',2,3600],['205','Standard',2,2400],['206','Deluxe',2,3600],['301','Suite',3,5500],['302','Suite',3,5500]];
+const METHODS=['Cash','Chapa','Telebirr','CBE Birr','Card'],LKEY='inn-bar-desk-v1',SKEY='inn-bar-desk-session',HELD=['pending','queued','preparing'];
+const COLS=['users','menu','orders','tickets','pays','rooms','bookings','charges','notes'];
+const RK={admin:'a',waiter:'w',cashier:'c',bartender:'b',chef:'f',receptionist:'d',housekeeper:'h'};
+const ROLE={admin:'Admin',waiter:'Waiter',cashier:'Cashier',bartender:'Bartender',chef:'Chef',receptionist:'Receptionist',housekeeper:'Housekeeper / inspector'};
+const RORD=Object.keys(RK);
+const LBL={pending:'Awaiting cashier',queued:'In queue',preparing:'Preparing',ready:'Ready for pickup',served:'Served',rejected:'Rejected',void:'Voided',open:'Open',payment:'Payment brought',closed:'Paid',
+ reserved:'Reserved',in:'In house',out:'Checked out',cancelled:'Cancelled',noshow:'No-show',due:'Due out today',arr:'Arriving',occ:'Occupied',vac:'Vacant'};
+const COL={pending:'a',queued:'q',preparing:'p',ready:'g',served:'n',rejected:'r',void:'r',open:'q',payment:'a',closed:'g',reserved:'q',in:'t',out:'n',cancelled:'r',noshow:'r',due:'a',arr:'q',occ:'t',vac:'n'};
+const HKL={clean:'Clean',dirty:'Needs cleaning',cleaning:'Cleaning',ooo:'Out of order'},HKC={clean:'g',dirty:'r',cleaning:'a',ooo:'x'};
+const badge=s=>`<span class="st ${COL[s]}">${LBL[s]}</span>`,hkB=h=>`<span class="st ${HKC[h]}">${HKL[h]}</span>`;
+const CHECK=['Bed made with fresh linen','Bathroom cleaned, towels replaced','Floor and surfaces cleaned','Amenities and minibar restocked','Lights, AC, TV and key card working'];
+const NAV={
+ admin:[['Overview','a',[['dash','Dashboard'],['orders','All orders'],['reports','Reports']]],['Front desk','d',[['desk','Room board'],['bookings','Bookings']]],['Housekeeping','h',[['hk','Room status']]],
+  ['Waiter','w',[['order','Take order'],['tables','Tables'],['pickup','Pickup']]],['Cashier','c',[['validate','Validate orders'],['payments','Payments']]],['Bar and kitchen','b',[['bar','Bar queue'],['kitchen','Kitchen queue']]],
+  ['Manage','s',[['stock','Stock and menu'],['rooms','Rooms'],['staff','Staff'],['assign','Table assignment']]]],
+ waiter:[['','w',[['order','Take order'],['tables','My tables'],['pickup','Pickup']]]],
+ cashier:[['','c',[['validate','Validate orders'],['payments','Payments']]]],
+ bartender:[['','b',[['bar','Bar queue'],['stockv','Stock']]]],
+ chef:[['','f',[['kitchen','Kitchen queue'],['stockv','Stock']]]],
+ receptionist:[['','d',[['desk','Room board'],['bookings','Bookings']]]],
+ housekeeper:[['','h',[['hk','Room status'],['hklog','Today\'s work']]]]};
+const VK={kitchen:'f'};
+const SUB={dash:'The whole house at a glance',orders:'Every order, newest first',reports:'Rooms and food and drink revenue',order:'Check live stock and send the order to the cashier',tables:'Open tickets: reorder or bring payment',pickup:'Orders the bar or kitchen has called you for',
+ validate:'Review each order, then generate or append a ticket',payments:'Confirm payments and close tickets',bar:'Drink tickets to prepare and hand over',kitchen:'Food tickets to cook and hand over',stock:'Prices, quantities and availability',stockv:'Live quantities (read-only)',
+ staff:'Accounts and access',assign:'Who serves which table',desk:'Book, check in and check out; housekeeping status updates live',bookings:'Reservations, in-house guests and history',hk:'Clean rooms, inspect them and report issues',hklog:'Rooms cleaned and inspected today',rooms:'Room list, types and rates'};
+const IC={dash:'M4 20V10M10 20V4M16 20v-7M22 20H2',orders:'M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4',reports:'M4 19h16M7 16V9M12 16V5M17 16v-4',order:'M4 6h16M4 12h16M4 18h10',tables:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',pickup:'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4',validate:'M4 12l5 5L20 6',payments:'M3 6h18v12H3zM3 10h18M7 15h4',bar:'M8 3h8l-1 8a3 3 0 01-6 0zM12 14v6M8 21h8',kitchen:'M6 3v8a3 3 0 006 0V3M9 3v18M17 3c-2 2-2 7 0 9v9',stock:'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10',stockv:'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10',staff:'M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0',assign:'M3 5h18M3 12h18M3 19h18M8 3v4M16 10v4M8 17v4',
+ desk:'M3 21V5h12v16M15 9h6v12M7 9h4M7 13h4M7 17h4M3 21h18',bookings:'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3',hk:'M7 21l2-9h6l2 9M9 12V4h6v8M5 21h14',hklog:'M9 11l3 3 8-8M20 12v7H4V5h11',rooms:'M3 20V8l9-5 9 5v12M9 20v-6h6v6',out:'M9 4H4v16h5M16 8l4 4-4 4M20 12H9',reset:'M4 4v6h6M5 14a8 8 0 100-4'};
+const ic=k=>`<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const logo=`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="4" rx="1" fill="#211a52"/><rect x="5" y="8" width="12" height="20" rx="1.5" fill="#fff" stroke="#0b6577" stroke-width="2"/><rect x="5" y="8" width="12" height="5" fill="#0b6577"/><rect x="18" y="8" width="10" height="16" rx="1.5" fill="#fff" stroke="#a3401b" stroke-width="2"/><rect x="18" y="8" width="10" height="4" fill="#a3401b"/><path d="M8 18h6M8 22h4M21 17h4" stroke="#0c7650" stroke-width="2" stroke-linecap="round"/></svg>`;
+const art=()=>{const tk=[[24,'#4b3bc4',-3,'Waiter'],[122,'#a3401b',2,'Bar'],[220,'#0b6577',-2,'Front desk'],[318,'#8b2f6e',3,'Rooms']].map(([x,c,r,l])=>`<g transform="rotate(${r} ${x+42} 34)"><rect x="${x}" y="34" width="84" height="124" rx="3" fill="#fff" stroke="#d3d8e0"/><rect x="${x}" y="34" width="84" height="26" rx="3" fill="${c}"/><rect x="${x}" y="54" width="84" height="6" fill="${c}"/><text x="${x+42}" y="52" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle" font-family="Figtree,sans-serif">${l}</text>${[74,90,106,132].map((y,i)=>`<rect x="${x+10}" y="${y}" width="${i==3?36:i==1?50:62}" height="7" rx="2" fill="${i==3?c:'#e2e1ea'}" opacity="${i==3?.4:1}"/>`).join('')}<rect x="${x+31}" y="28" width="22" height="12" rx="2" fill="#9aa3b5"/></g>`).join('');
+ const bt=[[22,'#0c7650',58],[52,'#a3401b',70],[82,'#4b3bc4',52],[112,'#875800',64]].map(([x,c,h])=>`<rect x="${x+7}" y="${240-h-14}" width="8" height="16" rx="1" fill="${c}"/><rect x="${x}" y="${240-h}" width="22" height="${h}" rx="3" fill="${c}"/><rect x="${x+4}" y="${240-h+14}" width="14" height="${h*.35}" rx="1" fill="#fff" opacity=".75"/>`).join('');
+ const keys=[[250,'101','#0c7650'],[290,'102','#b42318'],[330,'201','#b7791f'],[370,'202','#0c7650']].map(([x,n,c])=>`<line x1="${x+14}" y1="178" x2="${x+14}" y2="192" stroke="#211a52" stroke-width="2"/><rect x="${x}" y="192" width="28" height="44" rx="3" fill="#fff" stroke="${c}" stroke-width="2.5"/><rect x="${x}" y="192" width="28" height="9" fill="${c}"/><text x="${x+14}" y="222" font-size="10" font-weight="700" text-anchor="middle" fill="#16142a" font-family="Figtree,sans-serif">${n}</text>`).join('');
+ return `<svg class="art" viewBox="0 0 420 290" aria-hidden="true"><rect x="10" y="22" width="400" height="12" rx="2" fill="#211a52"/>${tk}<rect x="238" y="172" width="172" height="6" rx="1" fill="#211a52"/>${keys}<rect x="10" y="240" width="200" height="7" rx="1" fill="#b9c3d0"/>${bt}<rect x="0" y="252" width="420" height="38" rx="2" fill="#211a52"/><rect x="0" y="252" width="420" height="5" fill="#3a2f86"/></svg>`};
+const br=n=>Math.round(n).toLocaleString('en-US')+' Br';
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const m=Math.round((now()-t)/60000);return m<1?'just now':m<90?m+' min ago':Math.round(m/60)+' h ago'};
+const ini=n=>esc(String(n).split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase());
+
+/* ---------- state ---------- */
+function fresh(){return{
+ users:[['U1','Liya Bekele','admin@innbar.demo','admin'],['U2','Abel Tesfaye','abel@innbar.demo','waiter'],['U3','Hana Girma','hana@innbar.demo','waiter'],['U4','Dawit Alemu','dawit@innbar.demo','cashier'],
+  ['U5','Meron Assefa','meron@innbar.demo','bartender'],['U6','Kebede Worku','kebede@innbar.demo','chef'],['U7','Tigist Mulugeta','tigist@innbar.demo','receptionist'],['U8','Almaz Desta','almaz@innbar.demo','housekeeper']].map(([id,n,e,r])=>({id,n,e,r})),
+ menu:MENU0.map(([id,n,c,st,p,q],i)=>({id,n,c,st,p,stock:q,on:true,o:i})),
+ rooms:ROOMS0.map(([id,type,floor,rate])=>({id,type,floor,rate,hk:'clean'})),
+ orders:[],tickets:[],pays:[],bookings:[],charges:[],notes:[],log:[],
+ cfg:{tables:Array.from({length:10},(_,i)=>'T'+(i+1)),asg:{T1:'U2',T2:'U2',T3:'U2',T4:'U2',T5:'U2',T6:'U3',T7:'U3',T8:'U3',T9:'U3',T10:'U3'}}}}
+let S={users:[],menu:[],rooms:[],orders:[],tickets:[],pays:[],bookings:[],charges:[],notes:[],log:[],cfg:{tables:[],asg:{}}};
+let SES={me:null,v:''};
+const ui={table:'',cart:{},cat:'All',q:'',rf:'all',bf:'upcoming',bq:''};
+let newLogs=[];
+const me=()=>S.users.find(u=>u.id===SES.me),isAdmin=()=>me()?.r==='admin',role=()=>me()?.r;
+const wn=id=>S.users.find(u=>u.id===id)?.n||'Unknown',first=id=>wn(id).split(' ')[0];
+const gm=id=>S.menu.find(m=>m.id===id),mn=id=>gm(id)?.n||'Removed item',mp=id=>gm(id)?.p||0;
+const gr=id=>S.rooms.find(r=>r.id===id),gb=id=>S.bookings.find(b=>b.id===id);
+const getO=id=>S.orders.find(o=>o.id===id),getT=id=>S.tickets.find(t=>t.id===id);
+const held=id=>S.orders.filter(o=>HELD.includes(o.status)).reduce((a,o)=>a+o.items.reduce((b,[i,q])=>b+(i===id?q:0),0),0);
+const avail=id=>(gm(id)?.stock||0)-held(id);
+const oTotal=o=>o.items.reduce((a,[id,q])=>a+mp(id)*q,0);
+const tOrders=t=>S.orders.filter(o=>o.ticket===t.id&&!['rejected','void'].includes(o.status));
+const tTotal=t=>tOrders(t).reduce((a,o)=>a+oTotal(o),0);
+const itemsTxt=o=>o.items.map(([id,q])=>q+'× '+mn(id)).join(', ');
+const openTicket=tb=>S.tickets.find(t=>t.table===tb&&['open','payment'].includes(t.status));
+const allServed=t=>{const o=tOrders(t);return o.length>0&&o.every(x=>x.status==='served')};
+const mine=x=>isAdmin()||x.waiter===SES.me;
+const cnt=s=>S.orders.filter(o=>o.status===s).length,tcnt=s=>S.tickets.filter(t=>t.status===s).length;
+const scnt=(st,s)=>S.orders.filter(o=>o.st===st&&o.status===s).length;
+const low=()=>S.menu.filter(m=>m.on&&avail(m.id)<=5).length;
+const fbRev=()=>S.pays.filter(p=>p.src==='fb').reduce((a,p)=>a+p.amt,0),roomRev=()=>S.pays.filter(p=>p.src==='room').reduce((a,p)=>a+p.amt,0);
+const views=r=>NAV[r].flatMap(g=>g[2].map(v=>v[0]));
+/* hotel helpers */
+const live=b=>['reserved','in'].includes(b.status);
+const roomFree=(r,i,o,skip)=>!S.bookings.some(b=>b.room===r&&live(b)&&b.id!==skip&&b.in<o&&i<b.out);
+const stayIn=r=>S.bookings.find(b=>b.room===r&&b.status==='in');
+const arriving=r=>S.bookings.find(b=>b.room===r&&b.status==='reserved'&&b.in<=today());
+const occ=r=>{const s=stayIn(r);if(s)return s.out<=today()?'due':'occ';return arriving(r)?'arr':'vac'};
+const folio=b=>{const n=b.status==='in'||b.status==='out'?Math.max(1,diffD(b.in,b.status==='out'?b.outD:today())):diffD(b.in,b.out);const ch=S.charges.filter(c=>c.booking===b.id);const room=n*b.rate,extra=ch.reduce((a,c)=>a+c.amt,0),dep=b.dep||0;return{n,room,ch,extra,dep,total:room+extra,bal:room+extra-dep}};
+const arrivals=()=>S.bookings.filter(b=>b.status==='reserved'&&b.in<=today()).sort((a,b)=>a.room.localeCompare(b.room));
+const departures=()=>S.bookings.filter(b=>b.status==='in'&&b.out<=today()).sort((a,b)=>a.room.localeCompare(b.room));
+const inHouse=()=>S.bookings.filter(b=>b.status==='in');
+const hkCnt=h=>S.rooms.filter(r=>r.hk===h).length;
+const canDesk=()=>['admin','receptionist'].includes(role()),canHk=()=>['admin','housekeeper','receptionist'].includes(role());
+
+function log(k,msg){const l={id:rid('L'),t:now(),k,msg};S.log.unshift(l);if(S.log.length>120)S.log.length=120;newLogs.push(l)}
+function note(to,msg,oid){S.notes.unshift({id:rid('N'),to,msg,oid,t:now()})}
+let tt;function toast(t,k='w'){if(!document.body)return;document.querySelectorAll('.toast').forEach(d=>d.remove());const d=document.createElement('div');d.className='toast k-'+k;d.setAttribute('role','status');d.textContent=t;document.body.append(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),3600)}
+function modal(k,html,wide){const d=$('#dlg');if(!d)return;d.className='dlg k-'+k+(wide?' wide':'');d.innerHTML=html;$('#ov').classList.add('on');(d.querySelector('input:not([type=checkbox]),button'))?.focus()}
+const closeM=()=>{$('#ov')?.classList.remove('on');if(pending)schedule()};
+const mOpen=()=>$('#ov')?.classList.contains('on');
+
+/* ---------- actions ---------- */
+const A={
+ login(e,p){const u=S.users.find(x=>x.e===String(e).trim().toLowerCase()),er=$('#err');
+  if(!u||p!=='demo123'){if(er)er.textContent='Email or password is incorrect. Use one of the demo accounts below.';return false}
+  if(u.off){if(er)er.textContent='This account is inactive. Ask the admin to activate it.';return false}
+  SES.me=u.id;SES.v=views(u.r)[0];ui.cart={};ui.q='';ui.cat='All';ui.table='';saveSes();scrollTo(0,0);return 'ui'},
+ out(){SES.me=null;saveSes();closeM();return 'ui'},
+ go(v){SES.v=v;saveSes();scrollTo(0,0);return 'ui'},
+ table(t){ui.table=t;SES.v='order';scrollTo(0,0);return 'ui'},
+ cat(c){ui.cat=c;return 'ui'},rf(f){ui.rf=f;return 'ui'},bf(f){ui.bf=f;return 'ui'},
+ add(id){if((ui.cart[id]||0)<avail(id))ui.cart[id]=(ui.cart[id]||0)+1;return 'ui'},
+ sub(id){if(ui.cart[id])ui.cart[id]--;if(!ui.cart[id])delete ui.cart[id];return 'ui'},
+ clear(){ui.cart={};return 'ui'},
+ send(){const items=Object.entries(ui.cart).filter(([id,q])=>q>0&&gm(id));if(!items.length||!ui.table)return false;
+  const o=mk(ui.table,S.cfg.asg[ui.table]||SES.me,items);ui.cart={};toast(`${o.id} sent to the cashier for validation`,'c')},
+ approve(id){const o=getO(id);if(!o||o.status!=='pending')return false;let t=openTicket(o.table);
+  if(t){if(t.status==='payment'){t.status='open';t.method=null;t.bid=null}log('c',`${wn(SES.me)} validated ${o.id}, appended to ticket ${t.id} (${o.table})`)}
+  else{t={id:'TK-'+rid('').slice(1),table:o.table,waiter:o.waiter,status:'open',method:null,t:now()};S.tickets.push(t);log('c',`${wn(SES.me)} validated ${o.id}, new ticket ${t.id} for ${o.table}`)}
+  const food=o.items.filter(([i])=>gm(i)?.st==='kitchen'),drink=o.items.filter(([i])=>gm(i)?.st!=='kitchen');
+  const go=(x,st)=>{x.ticket=t.id;x.status='queued';x.st=st;x.tq=now();log(st==='bar'?'b':'f',`Ticket ${t.id} received at the ${st}: ${itemsTxt(x)}`)};
+  if(food.length&&drink.length){o.items=drink;go(o,'bar');const k={...o,id:o.id+'K',items:food};go(k,'kitchen');S.orders.push(k);toast(`${t.id} sent to the bar and the kitchen`,'b')}
+  else{go(o,food.length?'kitchen':'bar');toast(`${t.id} sent to the ${o.st}`,o.st==='bar'?'b':'f')}},
+ rejask(id){modal('c',`<h2>Reject ${esc(id)}?</h2><p class="mute">${esc(itemsTxt(getO(id)))}</p><div class="opts">${['Out of stock','Wrong table','Customer cancelled','Needs clarification'].map(r=>`<button data-a="reject" data-x="${esc(id)}|${r}">${r}</button>`).join('')}</div><button class="btn ghost" data-a="close">Cancel</button>`);return false},
+ reject(x){const [id,why]=x.split('|'),o=getO(id);closeM();if(!o||o.status!=='pending')return false;o.status='rejected';o.why=why;note(o.waiter,`${o.table}: ${o.id} was rejected (${why}). Held stock released.`,o.id);log('c',`${wn(SES.me)} rejected ${o.id} (${why})`);toast(`${o.id} returned to ${first(o.waiter)}`,'c')},
+ start(id){const o=getO(id);if(!o||o.status!=='queued')return false;o.status='preparing';log(o.st==='kitchen'?'f':'b',`${wn(SES.me)} is preparing ${o.id} for ${o.table}`)},
+ ready(id){const o=getO(id);if(!o||o.status!=='preparing')return false;o.status='ready';o.items.forEach(([i,q])=>{const m=gm(i);if(m)m.stock-=q});const where=o.st==='kitchen'?'kitchen':'bar';
+  note(o.waiter,`${o.table}: ${o.id} is ready at the ${where}`,o.id);log(o.st==='kitchen'?'f':'b',`${o.id} ready at the ${where}, ${first(o.waiter)} called`);log('s',`Stock deducted for ${o.id}: ${itemsTxt(o)}`);toast(`${first(o.waiter)} called: ${o.table} order ready`,'w')},
+ serve(id){const o=getO(id);if(!o||o.status!=='ready')return false;o.status='served';S.notes=S.notes.filter(n=>n.oid!==id);log('w',`${wn(SES.me)} served ${o.id} to ${o.table}`)},
+ dis(id){S.notes=S.notes.filter(n=>n.id!==id)},
+ payask(tid){const t=getT(tid),n=tOrders(t).length;modal('w',`<h2>Bring payment, ${esc(t.table)}</h2><p class="mute">${t.id} · ${n} round${n>1?'s':''} · <b class="num">${br(tTotal(t))}</b> incl. VAT</p><div class="opts">${METHODS.map(m=>`<button data-a="pay" data-x="${t.id}|${m}">${m}</button>`).join('')}<button data-a="payroom" data-x="${t.id}" style="grid-column:1/-1">Charge to a guest room</button></div><button class="btn ghost" data-a="close">Cancel</button>`);return false},
+ payroom(tid){const g=inHouse().sort((a,b)=>a.room.localeCompare(b.room));modal('d',`<h2>Charge ${esc(getT(tid).table)} to a room</h2><p class="mute">Ask the guest for their room number and name. The bill goes on their folio and is paid at check-out.</p><div class="opts">${g.map(b=>`<button data-a="pay" data-x="${tid}|Room ${esc(b.room)}|${b.id}">Room ${esc(b.room)}<br><small class="mute">${esc(b.guest)}</small></button>`).join('')||'<p class="mute">No guests are in house.</p>'}</div><button class="btn ghost" data-a="close">Cancel</button>`);return false},
+ pay(x){const [tid,m,bid]=x.split('|'),t=getT(tid);closeM();if(!t||t.status!=='open')return false;t.status='payment';t.method=m;t.bid=bid||null;log('w',`${wn(SES.me)} brought ${m} payment for ${t.id}, ${br(tTotal(t))}`);toast(`Payment for ${t.id} handed to the cashier`,'c')},
+ confirm(tid){const t=getT(tid);if(!t||t.status!=='payment')return false;
+  if(t.bid){const b=gb(t.bid);if(!b||b.status!=='in'){t.status='open';t.method=null;t.bid=null;toast('That guest is no longer in house. Ask for another payment method.','c');return}
+   S.charges.push({id:rid('C'),booking:b.id,room:b.room,desc:`Restaurant and bar ${t.id} (${t.table})`,amt:tTotal(t),t:now(),src:'fb',by:SES.me});t.status='closed';log('c',`${wn(SES.me)} charged ${t.id} to room ${b.room} (${b.guest}), ${br(tTotal(t))}`);toast(`${t.id} charged to room ${b.room}`,'d');return}
+  t.status='closed';S.pays.unshift({id:rid('P'),src:'fb',tid,table:t.table,amt:tTotal(t),m:t.method,w:t.waiter,by:SES.me,at:now()});log('c',`${wn(SES.me)} confirmed ${t.method} payment, ${t.id} closed`);toast(`Ticket ${t.id} closed`,'c')},
+ reorder(tb){ui.table=tb;ui.cart={};SES.v='order';scrollTo(0,0);return 'ui'},
+ voidO(id){const o=getO(id);o.status='void';S.notes=S.notes.filter(n=>n.oid!==id);const t=o.ticket&&getT(o.ticket);if(t&&!tOrders(t).length)t.status='void';log('a',`${wn(SES.me)} voided ${o.id}${t&&t.status==='void'?', ticket '+t.id+' voided':''}`);toast(o.id+' voided','a')},
+ restock(id){gm(id).stock+=12;log('s',`${wn(SES.me)} restocked ${mn(id)} +12`)},
+ togI(id){const m=gm(id);m.on=!m.on;log('s',`${mn(id)} marked ${m.on?'available':'unavailable'}`)},
+ delI(id){if(S.orders.some(o=>o.items.some(i=>i[0]===id))){toast('This item is on an order. Mark it unavailable instead.','s');return false}S.menu=S.menu.filter(m=>m.id!==id);toast('Item deleted','s')},
+ addI(){const n=$('#mn').value.trim(),c=$('#mc').value.trim()||'Other',st=$('#mst').value,p=+$('#mp').value,q=+$('#mq').value||0;if(!n||!(p>0)){toast('Enter a name and a price','s');return false}
+  S.menu.push({id:rid('M'),n,c,st,p,stock:Math.max(0,q),on:true,o:S.menu.length+100});log('s',`${wn(SES.me)} added ${n} to the menu`);toast(n+' added','s')},
+ addS(){const n=$('#sn').value.trim(),e=$('#se').value.trim().toLowerCase(),r=$('#sr').value;if(!n||!e){toast('Enter a name and an email','s');return false}
+  if(S.users.some(u=>u.e===e)){toast('That email already exists','s');return false}S.users.push({id:rid('U'),n,e,r});log('a',`${wn(SES.me)} added ${n} as ${ROLE[r]}`);toast(n+' added. Password: demo123','s')},
+ togS(id){const u=S.users.find(x=>x.id===id);u.off=!u.off;if(u.off)for(const t in S.cfg.asg)if(S.cfg.asg[t]===id)delete S.cfg.asg[t];log('a',`${u.n} ${u.off?'deactivated':'activated'}`);toast(u.n+(u.off?' deactivated':' activated'),'s')},
+ share(){const ws=S.users.filter(u=>u.r==='waiter'&&!u.off);if(!ws.length)return false;S.cfg.tables.forEach((t,i)=>S.cfg.asg[t]=ws[i%ws.length].id);toast('Tables shared evenly','s')},
+ addT(){const n='T'+(Math.max(0,...S.cfg.tables.map(t=>+t.slice(1)||0))+1);S.cfg.tables.push(n);toast(n+' added','s')},
+ rmT(t){S.cfg.tables=S.cfg.tables.filter(x=>x!==t);delete S.cfg.asg[t];toast(t+' removed','s')},
+ close(){closeM();return false},
+
+ /* front desk */
+ room(r){roomM(r);return false},
+ newB(r){bookM(r||'');return false},
+ saveB(){const v=i=>$('#'+i).value.trim(),e=$('#berr'),g=v('bg'),i=v('bin'),o=v('bout'),r=v('br'),rate=+v('brt'),dep=+v('bdep')||0,nowIn=$('#bnow').checked;
+  const fail=m=>{e.textContent=m;return false};
+  if(!g)return fail('Enter the guest\'s name.');if(!i||!o||o<=i)return fail('Check-out must be after check-in.');if(i<today())return fail('Check-in cannot be in the past.');
+  if(!r)return fail('Choose a room.');if(!roomFree(r,i,o))return fail(`Room ${r} is already booked for some of those nights.`);if(gr(r).hk==='ooo')return fail(`Room ${r} is out of order.`);if(!(rate>0))return fail('Enter the nightly rate.');
+  if(nowIn&&(i!==today()||gr(r).hk!=='clean'))return fail(i!==today()?'Only a booking starting today can be checked in now.':`Room ${r} is not clean yet. Untick "check in now" or choose a clean room.`);
+  const b={id:rid('BK'),guest:g,phone:v('bp'),idno:v('bid'),room:r,in:i,out:o,ad:+v('bad')||1,rate,dep,status:nowIn?'in':'reserved',by:SES.me,t:now()};if(nowIn)b.inAt=now();
+  S.bookings.push(b);if(dep>0)S.pays.unshift({id:rid('P'),src:'room',bid:b.id,room:r,amt:dep,m:v('bm'),by:SES.me,at:now(),note:'Deposit'});
+  log('d',`${wn(SES.me)} booked room ${r} for ${g}, ${fmtD(i)} to ${fmtD(o)}${nowIn?', checked in':''}`);closeM();toast(nowIn?`${g} checked in to room ${r}`:`Room ${r} reserved for ${g}`,'d')},
+ checkin(bid){const b=gb(bid);if(!b||b.status!=='reserved')return false;const r=gr(b.room);
+  if(r.hk!=='clean'){const alt=S.rooms.filter(x=>x.hk==='clean'&&roomFree(x.id,today(),b.out,b.id)&&!stayIn(x.id));
+   modal('d',`<h2>Room ${esc(r.id)} is not ready</h2><p class="mute">Housekeeping status: ${HKL[r.hk]}. It is at the top of the housekeeping list as an arrival. Wait for it, or move ${esc(b.guest)} to a clean room.</p><div class="opts">${alt.map(x=>`<button data-a="move" data-x="${b.id}|${x.id}">Room ${esc(x.id)}<br><small class="mute">${esc(x.type)} · ${br(x.rate)}</small></button>`).join('')||'<p class="mute">No clean rooms are free for these nights.</p>'}</div><button class="btn ghost" data-a="close">Wait for room ${esc(r.id)}</button>`);return false}
+  b.status='in';b.inAt=now();closeM();log('d',`${wn(SES.me)} checked in ${b.guest} to room ${b.room}`);toast(`${b.guest} checked in to room ${b.room}`,'d')},
+ move(x){const [bid,r]=x.split('|'),b=gb(bid),old=b.room;b.room=r;S.charges.filter(c=>c.booking===bid).forEach(c=>c.room=r);b.status='in';b.inAt=now();closeM();log('d',`${wn(SES.me)} moved ${b.guest} from room ${old} to ${r} and checked them in`);toast(`${b.guest} checked in to room ${r}`,'d')},
+ coask(bid){const b=gb(bid),f=folio(b);modal('d',`<h2>Check out room ${esc(b.room)}</h2><p class="mute">${esc(b.guest)} · ${fmtD(b.in)} to ${fmtD(today())}</p>${folioHTML(b)}<p style="font-weight:700;margin:14px 0 0">${f.bal>0?'Take payment of '+br(f.bal)+' by':'Nothing to collect. Confirm with'}</p><div class="opts">${METHODS.map(m=>`<button data-a="checkout" data-x="${b.id}|${m}">${m}</button>`).join('')}</div><p class="hint">After check-out the room is marked Needs cleaning and goes to housekeeping.</p><button class="btn ghost" data-a="close">Cancel</button>`,true);return false},
+ checkout(x){const [bid,m]=x.split('|'),b=gb(bid);closeM();if(!b||b.status!=='in')return false;b.outD=today();const f=folio(b);
+  if(f.bal>0)S.pays.unshift({id:rid('P'),src:'room',bid,room:b.room,amt:f.bal,m,by:SES.me,at:now(),note:'Check-out'});
+  b.status='out';b.outAt=now();b.paid=f.total;const r=gr(b.room);r.hk='dirty';r.svc=false;r.hkAt=now();r.hkBy=null;
+  log('d',`${wn(SES.me)} checked out ${b.guest} from room ${b.room}, ${br(f.total)} total`);log('h',`Room ${b.room} vacated, needs cleaning`);toast(`Room ${b.room} checked out and sent to housekeeping`,'d')},
+ bcxask(bid){const b=gb(bid);modal('d',`<h2>Cancel booking ${esc(b.id)}?</h2><p class="mute">${esc(b.guest)} · room ${esc(b.room)} · ${fmtD(b.in)} to ${fmtD(b.out)}${b.dep?` · deposit ${br(b.dep)} stays recorded`:''}</p><div class="opts"><button data-a="bcx" data-x="${b.id}|cancelled">Cancelled by guest</button><button data-a="bcx" data-x="${b.id}|noshow">No-show</button></div><button class="btn ghost" data-a="close">Keep booking</button>`);return false},
+ bcx(x){const [bid,s]=x.split('|'),b=gb(bid);closeM();if(!b||b.status!=='reserved')return false;b.status=s;log('d',`${wn(SES.me)} marked ${b.id} (${b.guest}, room ${b.room}) ${LBL[s].toLowerCase()}`);toast(`Booking ${b.id} ${LBL[s].toLowerCase()}`,'d')},
+ chask(bid){const b=gb(bid);modal('d',`<h2>Add charge, room ${esc(b.room)}</h2><p class="mute">${esc(b.guest)}</p><div class="chips">${['Laundry','Minibar','Airport transfer','Late check-out','Extra bed','Phone'].map(p=>`<button class="chip" type="button" data-p="${p}">${p}</button>`).join('')}</div><label class="f">Description<input id="cd" autocomplete="off"></label><label class="f">Amount (Br)<input id="ca" type="number" min="1"></label><p id="cerr" class="err"></p><div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn pri" data-a="addC" data-x="${b.id}">Add to folio</button></div>`);return false},
+ addC(bid){const b=gb(bid),d=$('#cd').value.trim(),a=+$('#ca').value;if(!d||!(a>0)){$('#cerr').textContent='Enter a description and an amount.';return false}
+  S.charges.push({id:rid('C'),booking:bid,room:b.room,desc:d,amt:a,t:now(),src:'desk',by:SES.me});closeM();log('d',`${wn(SES.me)} added ${d} (${br(a)}) to room ${b.room}`);toast(`${d} added to room ${b.room}`,'d')},
+ svc(r){const x=gr(r);if(x.hk!=='clean')return false;x.hk='dirty';x.svc=true;x.hkAt=now();x.hkBy=null;closeM();log('h',`${wn(SES.me)} requested cleaning for room ${r}`);toast(`Room ${r} sent to housekeeping`,'h')},
+
+ /* housekeeping */
+ hkStart(r){const x=gr(r);if(x.hk!=='dirty')return false;x.hk='cleaning';x.hkBy=SES.me;x.hkAt=now();log('h',`${wn(SES.me)} started cleaning room ${r}`)},
+ hkAsk(r){const x=gr(r);modal('h',`<h2>Inspect room ${esc(r)}</h2><p class="mute">${esc(x.type)} · tick each check to release the room to the front desk.</p><div style="margin:12px 0">${CHECK.map((c,i)=>`<label class="chk"><input type="checkbox" class="ck" id="ck${i}"> ${c}</label>`).join('')}</div><div class="acts"><button class="btn ghost" data-a="close">Not yet</button><button class="btn pri" style="flex:1" id="ckgo" data-a="hkDone" data-x="${esc(r)}" disabled>Room clean and ready</button></div>`);return false},
+ hkDone(r){if([...document.querySelectorAll('.ck')].some(c=>!c.checked))return false;const x=gr(r);closeM();x.hk='clean';x.svc=false;x.hkBy=SES.me;x.hkAt=now();x.insp={by:SES.me,at:now()};
+  const a=arriving(r);log('h',`${wn(SES.me)} inspected room ${r}: clean and ready${a?', arrival '+a.guest+' waiting':''}`);toast(`Room ${r} is clean and ready`,'h')},
+ issueAsk(r){modal('h',`<h2>Report a problem, room ${esc(r)}</h2><p class="mute">The room is taken out of order until someone puts it back in service.</p><label class="f">What is wrong?<select id="ir">${['Plumbing','Electrical','Air conditioning','Furniture damage','Pests','Other'].map(o=>`<option>${o}</option>`).join('')}</select></label><label class="f">Details<input id="in" autocomplete="off" placeholder="e.g. shower is leaking"></label><div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn pri" data-a="issue" data-x="${esc(r)}">Mark out of order</button></div>`);return false},
+ issue(r){const x=gr(r),why=$('#ir').value+($('#in').value.trim()?': '+$('#in').value.trim():'');closeM();x.hk='ooo';x.issue=why;x.hkBy=SES.me;x.hkAt=now();log('h',`${wn(SES.me)} took room ${r} out of order (${why})`);toast(`Room ${r} is out of order`,'h')},
+ backIn(r){const x=gr(r);x.hk='dirty';x.issue='';x.hkAt=now();x.hkBy=null;closeM();log('h',`${wn(SES.me)} put room ${r} back in service, needs cleaning`);toast(`Room ${r} back in service, needs cleaning`,'h')},
+ mbAsk(bid){const b=gb(bid),it=S.menu.filter(m=>m.on&&['Soft drinks','Beer','Snacks'].includes(m.c));modal('h',`<h2>Minibar, room ${esc(b.room)}</h2><p class="mute">Record what the guest used. It is added to their folio and taken off stock.</p><label class="f">Item<select id="mbi">${it.map(m=>`<option value="${esc(m.id)}">${esc(m.n)} · ${br(m.p)}</option>`).join('')}</select></label><label class="f">Quantity<input id="mbq" type="number" min="1" value="1"></label><div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn pri" data-a="mb" data-x="${b.id}">Add to folio</button></div>`);return false},
+ mb(bid){const b=gb(bid),m=gm($('#mbi').value),q=Math.max(1,Math.floor(+$('#mbq').value||1));closeM();if(!m||b.status!=='in')return false;m.stock-=q;S.charges.push({id:rid('C'),booking:bid,room:b.room,desc:`Minibar: ${q}× ${m.n}`,amt:q*m.p,t:now(),src:'minibar',by:SES.me});log('h',`${wn(SES.me)} recorded minibar for room ${b.room}: ${q}× ${m.n}`);toast(`Minibar added to room ${b.room}`,'h')},
+
+ /* rooms admin */
+ addR(){const n=$('#rn').value.trim(),t=$('#rt').value.trim()||'Standard',f=+$('#rf').value||1,p=+$('#rp').value;if(!n||!(p>0)){toast('Enter a room number and a rate','s');return false}if(gr(n)){toast('That room number exists','s');return false}
+  S.rooms.push({id:n,type:t,floor:f,rate:p,hk:'dirty'});log('a',`${wn(SES.me)} added room ${n} (${t})`);toast(`Room ${n} added. Clean and inspect it before first use.`,'s')},
+ delR(r){if(S.bookings.some(b=>b.room===r&&live(b))){toast('This room has live bookings','s');return false}S.rooms=S.rooms.filter(x=>x.id!==r);toast(`Room ${r} deleted`,'s')},
+
+ reset(){modal('a',`<h2>Reset all data?</h2><p class="mute">This replaces every room, booking, order and payment with fresh sample data on every device using this desk. It cannot be undone.</p><div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn pri" data-a="resetGo">Reset to sample data</button></div>`);return false},
+ resetGo(){closeM();loadSample();toast('Sample data loaded','s')}
+};
+function mk(table,w,items){const o={id:'O-'+rid('').slice(1),table,waiter:w,by:SES.me,items,status:'pending',t:now()};S.orders.push(o);log('w',`${wn(SES.me)} took ${o.id} at ${table}: ${itemsTxt(o)}`);return o}
+const CH={
+ tsel(v){ui.table=v;return 'ui'},
+ price(v,id){if(+v>0){gm(id).p=+v;toast('Price updated','s')}},
+ qty(v,id){if(v!==''&&+v>=0){gm(id).stock=Math.floor(+v);log('s',`Stock count for ${mn(id)} set to ${Math.floor(+v)}`)}},
+ rate(v,r){if(+v>0){gr(r).rate=+v;toast(`Room ${r} rate updated`,'s')}},
+ asg(v,t){v?S.cfg.asg[t]=v:delete S.cfg.asg[t];toast(t+(v?' assigned to '+first(v):' unassigned'),'s')},
+ bdates(){const i=$('#bin').value,o=$('#bout').value,s=$('#br'),keep=s.value;if(i&&o&&o>i){s.innerHTML=roomOpts(i,o,keep);CH.broom()}return 'none'},
+ broom(){const r=gr($('#br').value);if(r)$('#brt').value=r.rate;return 'none'}
+};
+
+/* ---------- sample data ---------- */
+function seedState(){const keep=SES.me,clk=CLOCK;S=fresh();newLogs=[];const T=today(),t0=now();CLOCK=t0-3*36e5;
+ const tick=m=>{CLOCK+=m*6e4};const as=(u,f)=>{SES.me=u;return f()};const _t=toast,_m=modal;toast=()=>{};modal=()=>{};
+ try{
+ const room=(id,h,extra)=>Object.assign(gr(id),{hk:h,hkAt:CLOCK},extra||{});
+ const bk=(r,g,ph,i,o,st,dep,ad)=>{const b={id:rid('BK'),guest:g,phone:ph,idno:'',room:r,in:addD(T,i),out:addD(T,o),ad:ad||1,rate:gr(r).rate,dep:dep||0,status:st,by:'U7',t:CLOCK-864e5*(3-i)};if(st==='in')b.inAt=CLOCK-864e5*(-i);if(dep)S.pays.push({id:rid('P'),src:'room',bid:b.id,room:r,amt:dep,m:'Telebirr',by:'U7',at:CLOCK-864e5*(-i),note:'Deposit'});S.bookings.push(b);tick(1);return b};
+ bk('101','Selam Haile','+251 911 223 344',-2,1,'in',2400,2);
+ const dan=bk('102','Daniel Mekonnen','+251 912 456 780',-3,0,'in',0,1);
+ const fm=bk('103','Feven Mamo','+251 913 101 202',-2,0,'in',2800,2);
+ bk('105','Yonas Kebede','+251 914 775 310',0,2,'reserved',1200,1);
+ bk('201','Sara Johnson','+44 7700 900123',-1,3,'in',3600,2);
+ bk('202','Martha Tadesse','+251 915 640 118',0,1,'reserved',0,1);
+ bk('204','Robel Girma','+251 916 230 945',-2,2,'in',0,2);
+ const ah=bk('301','Ahmed Ali','+971 50 123 4567',-1,2,'in',5500,2);
+ bk('203','Hiwot Lemma','+251 917 550 600',1,3,'reserved',0,2);
+ bk('302','Kidist and Samuel Bekele','+251 918 909 090',3,5,'reserved',5500,2);
+ bk('104','Elias Worku','+251 919 333 777',2,4,'reserved',0,1);
+ room('105','dirty');room('205','ooo',{issue:'Plumbing: shower is leaking'});room('204','dirty',{svc:true});
+ tick(10);as('U8',()=>{room('106','dirty');A.hkStart('106')});
+ tick(5);as('U7',()=>{fm.outD=T;A.checkout(fm.id+'|Cash')});tick(12);
+ as('U7',()=>S.charges.push({id:rid('C'),booking:dan.id,room:'102',desc:'Laundry',amt:350,t:CLOCK,src:'desk',by:'U7'}));
+ const tk=()=>S.tickets.at(-1).id;
+ let o=as('U3',()=>mk('T8','U3',[['wine',2],['spris',1]]));tick(2);as('U4',()=>A.approve(o.id));tick(3);as('U5',()=>{A.start(o.id);tick(4);A.ready(o.id)});tick(2);as('U3',()=>{A.serve(o.id);tick(20);A.pay(tk()+'|Chapa')});tick(2);as('U4',()=>A.confirm(tk()));
+ o=as('U2',()=>mk('T1','U2',[['drf',4],['fries',2]]));tick(2);as('U4',()=>A.approve(o.id));const k1=o.id+'K';tick(2);as('U5',()=>{A.start(o.id);tick(3);A.ready(o.id)});as('U6',()=>{A.start(k1);tick(9);A.ready(k1)});tick(2);as('U2',()=>{A.serve(o.id);A.serve(k1);tick(25);A.pay(tk()+'|Cash')});tick(2);as('U4',()=>A.confirm(tk()));
+ o=as('U2',()=>mk('T2','U2',[['tibs',2],['stg',2]]));tick(2);as('U4',()=>A.approve(o.id));const k2=o.id+'K';as('U5',()=>{A.start(o.id);tick(3);A.ready(o.id)});as('U6',()=>{A.start(k2);tick(14);A.ready(k2)});as('U2',()=>{A.serve(o.id);A.serve(k2);tick(30);A.pay(tk()+'|Room 301|'+ah.id)});tick(2);as('U4',()=>A.confirm(tk()));
+ o=as('U2',()=>mk('T3','U2',[['stg',2],['buna',1]]));tick(2);as('U4',()=>A.approve(o.id));as('U5',()=>{A.start(o.id);tick(4);A.ready(o.id)});tick(2);as('U2',()=>A.serve(o.id));
+ o=as('U3',()=>mk('T6','U3',[['mac',2],['firfir',2]]));tick(2);as('U4',()=>A.approve(o.id));const k3=o.id+'K';as('U5',()=>{A.start(o.id);tick(3);A.ready(o.id)});as('U6',()=>{A.start(k3);tick(10);A.ready(k3)});as('U3',()=>{A.serve(o.id);A.serve(k3);tick(15);A.pay(tk()+'|Telebirr')});
+ o=as('U2',()=>mk('T4','U2',[['moj',2],['gnt',1],['kitfo',1]]));tick(2);as('U4',()=>A.approve(o.id));as('U5',()=>A.start(o.id));as('U6',()=>A.start(o.id+'K'));
+ tick(3);o=as('U3',()=>mk('T7','U3',[['hab',3]]));tick(2);as('U4',()=>A.approve(o.id));as('U5',()=>{A.start(o.id);tick(3);A.ready(o.id)});
+ tick(4);o=as('U3',()=>mk('T9','U3',[['wine',1],['coke',2],['doro',1]]));tick(1);as('U4',()=>A.approve(o.id));
+ tick(3);as('U2',()=>mk('T5','U2',[['tej',2],['ark',2],['shiro',2]]));
+ as('U8',()=>S.charges.push({id:rid('C'),booking:S.bookings.find(b=>b.room==='201').id,room:'201',desc:'Minibar: 2× Ambo water',amt:100,t:CLOCK,src:'minibar',by:'U8'}));
+ } finally {toast=_t;modal=_m;CLOCK=clk;SES.me=keep}
+ S.log.forEach(l=>{if(l.t>now())l.t=now()});
+ return S}
+
+/* ---------- sync ---------- */
+let db=null,mode='wait',last={},got=new Set(),pending=false,dirtyLocal=false,lastErr=0,pruned=false,readOnly=false;
+const keyed=a=>{const m={};a.forEach(x=>m[x.id]=JSON.stringify(x));return m};
+const SORT={users:(a,b)=>RORD.indexOf(a.r)-RORD.indexOf(b.r)||a.n.localeCompare(b.n),menu:(a,b)=>(a.o??999)-(b.o??999)||a.n.localeCompare(b.n),rooms:(a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})};
+const norm=c=>{S[c].sort(SORT[c]||((a,b)=>(a.t??a.at??0)-(b.t??b.at??0)));if(c==='pays'||c==='notes')S[c].reverse()};
+function saveSes(){try{localStorage.setItem(SKEY,JSON.stringify(SES))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}}
+const wq={};let inflight=0;const waiting=[];
+function pump(){while(inflight<6&&waiting.length){const f=waiting.shift();inflight++;f().finally(()=>{inflight--;pump()})}}
+function write(op,p,d){const run=()=>{const ref=db.doc(p);const go=()=>op==='set'?ref.set(d):ref.delete();return go().catch(e=>e?.code==='unavailable'?new Promise(r=>setTimeout(r,400+Math.random()*800)).then(go):Promise.reject(e)).catch(onErr)};
+ const prev=wq[p]||Promise.resolve();wq[p]=prev.then(()=>new Promise(res=>{waiting.push(()=>run().finally(res));pump()}))}
+function onErr(e){const c=e?.code;if(Date.now()-lastErr<4000)return;lastErr=Date.now();
+ if(c==='invalid_argument'||c==='not_granted'){readOnly=true;toast('Your access to this page is view-only, so changes are not saved. Ask the owner for Contributor access.','a');render()}
+ else if(c==='quota_exceeded')toast('The shared database is full. An admin should clear old records.','a');
+ else toast('A change could not be saved. Check the connection.','a')}
+function push(){if(mode==='local'){saveLocal();dirtyLocal=true;newLogs=[];return}
+ if(mode!=='shared'){newLogs=[];return}
+ for(const c of COLS){const nw=keyed(S[c]),was=last[c]||{};for(const id in nw)if(nw[id]!==was[id])write('set',c+'/'+id,JSON.parse(nw[id]));for(const id in was)if(!(id in nw))write('del',c+'/'+id);last[c]=nw}
+ const cj=JSON.stringify(S.cfg);if(cj!==last.cfg){write('set','meta/config',JSON.parse(cj));last.cfg=cj}
+ newLogs.splice(0).forEach(l=>write('set','log/'+l.id,l))}
+function loadSample(){const old=S;seedState();COLS.forEach(norm);if(mode==='empty')mode='shared';
+ if(mode==='shared'){const lg=S.log.slice();(old.log||[]).forEach(l=>write('del','log/'+l.id));newLogs=lg;last=Object.fromEntries(COLS.map(c=>[c,keyed(old[c]||[])]));last.cfg=JSON.stringify(old.cfg);push()}
+ else if(mode==='local'){saveLocal()}
+ render()}
+function remoteNotice(c,prev){if(!got.has(c)||!me())return;const r=role();
+ if(c==='rooms'){prev.forEach(p=>{const n=gr(p.id);if(!n||n.hk===p.hk||n.hkBy===SES.me)return;
+   if(['receptionist','admin'].includes(r)&&n.hk==='clean')toast(`Room ${n.id} is clean and ready`,'h');
+   if(r==='housekeeper'&&n.hk==='dirty')toast(`Room ${n.id} needs cleaning`,'h');
+   if(['receptionist','admin'].includes(r)&&n.hk==='ooo')toast(`Room ${n.id} reported out of order`,'h')})}
+ if(c==='orders'&&['bartender','chef'].includes(r)){const st=r==='chef'?'kitchen':'bar',ids=new Set(prev.filter(o=>o.status==='queued').map(o=>o.id));const nw=S.orders.filter(o=>o.st===st&&o.status==='queued'&&!ids.has(o.id));if(nw.length)toast(`New ticket for ${nw[0].table}`,st==='bar'?'b':'f')}
+ if(c==='orders'&&r==='cashier'){const ids=new Set(prev.map(o=>o.id));if(S.orders.some(o=>o.status==='pending'&&!ids.has(o.id)))toast('New order to validate','c')}
+ if(c==='tickets'&&r==='cashier'){const p=new Set(prev.filter(t=>t.status==='payment').map(t=>t.id));const n=S.tickets.find(t=>t.status==='payment'&&!p.has(t.id));if(n)toast(`Payment brought for ${n.table}`,'c')}}
+async function prune(){if(mode!=='shared'||pruned||!isAdmin())return;pruned=true;const cut=n=>now()-n*864e5;
+ try{const s=await db.collection('log').where('t','<',cut(7)).limit(300).get();s.docs.forEach(d=>write('del','log/'+d.id))}catch(e){}
+ const ct=new Set(S.tickets.filter(t=>['closed','void'].includes(t.status)&&t.t<cut(30)).map(t=>t.id));
+ S.orders=S.orders.filter(o=>!(o.t<cut(30)&&(ct.has(o.ticket)||['rejected','void'].includes(o.status))));S.tickets=S.tickets.filter(t=>!ct.has(t.id));S.notes=S.notes.filter(n=>(n.t||now())>cut(7));
+ S.pays=S.pays.filter(p=>p.at>cut(180));const ob=new Set(S.bookings.filter(b=>!live(b)&&(b.outAt||b.t)<cut(365)).map(b=>b.id));S.bookings=S.bookings.filter(b=>!ob.has(b.id));S.charges=S.charges.filter(c=>!ob.has(c.booking));push()}
+function connect(d){db=d;mode='wait';render();
+ const timer=setTimeout(()=>{if(mode==='wait'){mode='shared';toastLater='Shared data is slow to load; what you see may be out of date.';render()}},10000);
+ COLS.forEach(c=>db.collection(c).onSnapshot(s=>{const prev=S[c];S[c]=s.docs.map(x=>structuredClone(x.data()));norm(c);last[c]=keyed(S[c]);
+   if(!s.metadata.fromCache){if(c==='users'&&!got.has('users')){clearTimeout(timer);if(!S.users.length){mode='empty';got.add(c);render();return}if(mode!=='shared')mode='shared'}remoteNotice(c,prev);got.add(c)}else if(c==='users'&&S.users.length&&mode==='wait'){mode='shared'}
+   if(mode==='empty'&&S.users.length)mode='shared';schedule()},e=>{clearTimeout(timer);if(mode==='wait'){mode='shared'}onErr(e);schedule()}));
+ db.doc('meta/config').onSnapshot(s=>{if(s.exists){S.cfg=structuredClone(s.data());last.cfg=JSON.stringify(S.cfg)}schedule()},()=>{});
+ db.collection('log').orderBy('t','desc').limit(80).onSnapshot(s=>{S.log=s.docs.map(x=>structuredClone(x.data()));schedule()},()=>{})}
+let toastLater='';
+function typing(){const a=document.activeElement;return a&&a.closest&&a.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)}
+function schedule(){if(typing()||mOpen()){pending=true;return}pending=false;render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()&&!mOpen())schedule()},50));
+
+/* ---------- views ---------- */
+const empty=t=>`<div class="empty">${t}</div>`;
+function bootV(){if(mode==='empty')return `<div class="boot"><div class="card k-a" style="text-align:left"><div class="brand">${logo}Inn and Bar Desk</div><h2 style="margin:16px 0 8px">No data yet</h2><p class="mute">This desk's shared database is empty. Load the sample hotel, restaurant and bar to start, with demo staff accounts. Every device that opens this page will see the same data.</p><button class="btn pri wide" data-a="sample" style="margin-top:12px">Load sample data</button></div></div>`;
+ return `<div class="boot"><div><div class="brand" style="justify-content:center">${logo}Inn and Bar Desk</div><p class="mute">Connecting to shared data…</p></div></div>`}
+function loginV(){return `<div class="login"><section class="lh"><div class="brand">${logo}Inn and Bar Desk</div>${art()}<h1>Rooms, tables and the bar on one desk</h1><p>Sign in as front desk, housekeeping, waiter, cashier, bar, kitchen or admin. Each device shows its own role, and changes appear on every other device within seconds.</p></section>
+<section class="lb"><div><h2>Staff sign in</h2><p class="mute" style="margin:0 0 20px">Each role sees only its own screens. The admin sees everything.</p>
+<form id="lf"><label class="f">Email<input id="em" type="email" autocomplete="off" placeholder="name@innbar.demo"></label><label class="f">Password<input id="pw" type="password" placeholder="demo123"></label><p id="err" class="err" role="alert"></p><button class="btn pri wide k-d" style="min-height:48px">Sign in</button></form>
+<div class="dh">Demo accounts<span>Password demo123</span></div><div class="demos">${S.users.map(u=>`<button class="demo k-${RK[u.r]}" data-a="login" data-x="${esc(u.e)}"><span class="av">${ini(u.n)}</span><div><b>${esc(u.n)}</b><small>${esc(ROLE[u.r])}${u.off?', inactive':''}</small></div></button>`).join('')}</div>
+${mode==='local'?'<p class="hint">Working offline: changes stay on this device.</p>':''}</div></section></div>`}
+
+const notesV=()=>S.notes.filter(n=>n.to===SES.me).map(n=>`<div class="note"><span>${esc(n.msg)}</span><button class="btn ghost sm" data-a="dis" data-x="${esc(n.id)}">Dismiss</button></div>`).join('');
+const allowed=()=>S.cfg.tables.filter(t=>isAdmin()||!S.cfg.asg[t]||S.cfg.asg[t]===SES.me);
+function menuHTML(){const q=ui.q.trim().toLowerCase(),l=S.menu.filter(m=>(ui.cat==='All'||m.c===ui.cat)&&(!q||m.n.toLowerCase().includes(q)));
+ if(!l.length)return empty('Nothing matches that search.');
+ return l.map(m=>{const a=avail(m.id),c=ui.cart[m.id]||0,off=!m.on||a<=0;
+  return `<div class="item ${off?'out':''}"><div class="nm">${esc(m.n)}</div><div class="meta"><span class="num">${br(m.p)}</span><span class="qty ${a<=0?'zero':a<=5?'low':''} nw">${!m.on?'Unavailable':a<=0?'Out of stock':a+' left'}</span></div>
+  <div class="step"><button data-a="sub" data-x="${esc(m.id)}" ${c?'':'disabled'} aria-label="Remove one ${esc(m.n)}">−</button><b>${c}</b><button data-a="add" data-x="${esc(m.id)}" ${off||a-c<=0?'disabled':''} aria-label="Add one ${esc(m.n)}">+</button></div></div>`}).join('')}
+function orderV(){const tabs=allowed();if(!tabs.includes(ui.table))ui.table=tabs[0]||'';
+ if(!tabs.length)return empty('No tables are assigned to you yet. Ask the admin.');
+ const cart=Object.entries(ui.cart).filter(([id])=>gm(id)),total=cart.reduce((a,[id,q])=>a+mp(id)*q,0),ot=openTicket(ui.table),cats=['All',...new Set(S.menu.map(m=>m.c))];
+ return notesV()+`<div class="two"><div><div class="ctl"><select id="tsel" data-ch="tsel" aria-label="Table">${tabs.map(t=>{const x=openTicket(t);return `<option value="${esc(t)}" ${t===ui.table?'selected':''}>${esc(t)}${x?' · open '+x.id:' · free'}${isAdmin()&&S.cfg.asg[t]?' · '+esc(first(S.cfg.asg[t])):''}</option>`}).join('')}</select>
+ <input type="search" id="q" placeholder="Search food and drinks" value="${esc(ui.q)}" aria-label="Search menu"></div>
+ <div class="chips k-w">${cats.map(c=>`<button class="chip" data-a="cat" data-x="${esc(c)}" aria-pressed="${c===ui.cat}">${esc(c)}</button>`).join('')}</div>
+ <div class="menu" id="menu">${menuHTML()}</div><p class="hint">Live stock: quantities held by orders not yet ready are already subtracted. Food goes to the kitchen, drinks to the bar.</p></div>
+ <aside class="card side2 k-w"><div class="row"><h3 style="font-size:19px">Order for ${esc(ui.table)}</h3>${ot?badge(ot.status):'<span class="st n">New ticket</span>'}</div>
+ <p class="hint" style="margin-top:4px">${ot?`Will be appended to ${ot.id} after validation.`:'The cashier will open a new ticket.'}${S.cfg.asg[ui.table]&&S.cfg.asg[ui.table]!==SES.me?' Waiter: '+esc(wn(S.cfg.asg[ui.table]))+'.':''}</p>
+ ${cart.length?`<div style="margin-top:10px">${cart.map(([id,q])=>`<div class="ln"><span><b>${q}×</b> ${esc(mn(id))}</span><span class="num mute">${br(mp(id)*q)}</span></div>`).join('')}</div><div class="tot"><span>Total</span><b class="num">${br(total)}</b></div>`:empty('Tap + on an item to add it.')}
+ <div class="acts"><button class="btn pri" style="flex:1" data-a="send" ${cart.length?'':'disabled'}>Send to cashier</button>${cart.length?'<button class="btn" data-a="clear">Clear</button>':''}</div></aside></div>`}
+
+function tablesV(){const l=S.tickets.filter(t=>['open','payment'].includes(t.status)&&mine(t));
+ return notesV()+`<div class="gl">${l.map(t=>{const os=tOrders(t),done=allServed(t);
+  return `<div class="card ${t.status!=='payment'&&done?'hot':''} k-w"><div class="row"><span class="tk">${esc(t.table)}</span>${badge(t.status)}</div><p class="hint" style="margin:2px 0 8px">${t.id} · ${esc(wn(t.waiter))} · opened ${hm(t.t)}</p>
+  ${os.map(o=>`<div class="ln"><span>${esc(itemsTxt(o))}</span>${badge(o.status)}</div>`).join('')}
+  <div class="tot"><span>Total</span><b class="num">${br(tTotal(t))}</b></div>
+  ${t.status==='payment'?`<p class="hint">${esc(t.method)} payment waiting for the cashier.</p>`:`<div class="acts"><button class="btn" data-a="reorder" data-x="${esc(t.table)}">Reorder</button><button class="btn pri" style="flex:1" data-a="payask" data-x="${t.id}" ${done?'':'disabled'}>Bring payment</button></div>${done?'':'<p class="hint">Payment unlocks once every round is served.</p>'}`}</div>`}).join('')||empty('No open tickets. Take an order to start one.')}</div>`}
+
+function pickupV(){const l=S.orders.filter(o=>o.status==='ready'&&mine(o));
+ return `<div class="gl">${l.map(o=>`<div class="card hot k-${o.st==='kitchen'?'f':'w'}"><div class="row"><span class="tk">${esc(o.table)}</span><span class="st ${o.st==='kitchen'?'a':'p'}">${o.st==='kitchen'?'Kitchen':'Bar'}</span></div><p class="hint" style="margin:2px 0 6px">${o.ticket} · ${o.id}</p><div style="margin:4px 0 8px">${o.items.map(([i,q])=>`<div class="ln"><span><b>${q}×</b> ${esc(mn(i))}</span></div>`).join('')}</div>${isAdmin()?`<p class="hint">Called: ${esc(wn(o.waiter))}</p>`:''}<button class="btn pri wide k-w" data-a="serve" data-x="${o.id}">Serve customer</button></div>`).join('')||empty('Nothing is waiting for you at the bar or kitchen.')}</div>`}
+
+function validateV(){const l=S.orders.filter(o=>o.status==='pending');
+ return `<div class="gl">${l.map(o=>{const t=openTicket(o.table),both=new Set(o.items.map(([i])=>gm(i)?.st)).size>1;return `<div class="card hot k-c"><div class="row"><span class="tk">${o.id}</span><span class="st n">${esc(o.table)}</span></div><p class="hint" style="margin:2px 0 8px">${esc(wn(o.waiter))} · ${ago(o.t)}</p>
+  ${o.items.map(([i,q])=>`<div class="ln"><span><b>${q}×</b> ${esc(mn(i))}</span><span class="num mute">${br(mp(i)*q)}</span></div>`).join('')}
+  <div class="tot"><span>Subtotal</span><b class="num">${br(oTotal(o))}</b></div><p class="hint">${t?`Will be appended to open ticket ${t.id}.`:'A new ticket will be generated.'}${both?' Drinks go to the bar, food to the kitchen.':''}</p>
+  <div class="acts"><button class="btn" data-a="rejask" data-x="${o.id}">Reject</button><button class="btn pri" style="flex:1" data-a="approve" data-x="${o.id}">${t?'Validate and append':'Validate and generate ticket'}</button></div></div>`}).join('')||empty('No orders are waiting for validation.')}</div>`}
+
+function paymentsV(){const p=S.tickets.filter(t=>t.status==='payment'),o=S.tickets.filter(t=>t.status==='open'),fp=S.pays.filter(x=>x.src==='fb');
+ return `<div class="kpis k-c"><div class="kpi hl"><span>Food and drink collected</span><b>${br(fbRev())}</b></div><div class="kpi"><span class="mute">Payments</span><b>${fp.length}</b></div><div class="kpi"><span class="mute">Open tickets</span><b>${o.length+p.length}</b></div></div>
+ <h3 class="sec">Payments to confirm <span class="c">${p.length}</span></h3><div class="gl">${p.map(t=>`<div class="card hot k-c"><div class="row"><span class="tk">${t.id}</span><span class="st n">${esc(t.table)}</span></div><p class="hint" style="margin:2px 0 6px">${esc(t.method)}${t.bid?' · '+esc(gb(t.bid)?.guest||''):''} · brought by ${esc(wn(t.waiter))}</p><div class="tot"><span>Amount</span><b class="num">${br(tTotal(t))}</b></div><button class="btn pri wide k-c" style="margin-top:10px" data-a="confirm" data-x="${t.id}">${t.bid?'Confirm room charge and close ticket':'Confirm payment and close ticket'}</button></div>`).join('')||empty('No payments waiting.')}</div>
+ <h3 class="sec">Open tickets <span class="c">${o.length}</span></h3><div class="card tbl"><table><tr><th>Ticket</th><th>Table</th><th>Waiter</th><th>Rounds</th><th class="rt">Total</th></tr>${o.map(t=>`<tr><td><b>${t.id}</b></td><td>${esc(t.table)}</td><td>${esc(wn(t.waiter))}</td><td>${tOrders(t).map(x=>badge(x.status)).join(' ')}</td><td class="rt num">${br(tTotal(t))}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</table></div>
+ <h3 class="sec">Payment history</h3><div class="card tbl"><table><tr><th>Ticket</th><th>Table</th><th>Method</th><th>Waiter</th><th>Time</th><th class="rt">Amount</th></tr>${fp.map(x=>`<tr><td><b>${x.tid}</b></td><td>${esc(x.table)}</td><td>${esc(x.m)}</td><td>${esc(wn(x.w))}</td><td class="num">${hm(x.at)}</td><td class="rt num">${br(x.amt)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">No payments yet</td></tr>'}</table></div>`}
+
+function stationV(st){const k=st==='bar'?'b':'f',card=(o,a,l)=>`<div class="card ${a?'hot':''} k-${k}"><div class="row"><span class="tk">${esc(o.table)}</span><span class="st n">${o.ticket}</span></div><p class="hint" style="margin:2px 0 8px">${o.id} · ${esc(wn(o.waiter))} · ${ago(o.tq||o.t)}</p>${o.items.map(([i,q])=>`<div class="ln" style="font-size:17px"><span><b>${q}×</b> ${esc(mn(i))}</span></div>`).join('')}${a?`<button class="btn pri wide k-${k}" style="margin-top:10px" data-a="${a}" data-x="${o.id}">${l}</button>`:`<p class="hint">Waiting for ${esc(first(o.waiter))} to pick up</p>`}</div>`;
+ const g=s=>S.orders.filter(o=>o.st===st&&o.status===s);
+ return `<h3 class="sec">Tickets received <span class="c">${g('queued').length}</span></h3><div class="gl">${g('queued').map(o=>card(o,'start',st==='bar'?'Start preparing':'Start cooking')).join('')||empty('No new tickets.')}</div>
+ <h3 class="sec">${st==='bar'?'Preparing':'Cooking'} <span class="c">${g('preparing').length}</span></h3><div class="gl">${g('preparing').map(o=>card(o,'ready','Ready, call '+esc(first(o.waiter)))).join('')||empty('Nothing in progress.')}</div>
+ <h3 class="sec">Awaiting pickup <span class="c">${g('ready').length}</span></h3><div class="gl">${g('ready').map(o=>card(o)).join('')||empty('All picked up.')}</div>`}
+
+const qcell=m=>{const a=avail(m.id);return `<span class="qty ${a<=0?'zero':a<=5?'low':''}">${a}</span>`};
+function stockvV(){const st=role()==='chef'?'kitchen':role()==='bartender'?'bar':null,l=S.menu.filter(m=>!st||m.st===st);
+ return `<div class="card tbl"><table><tr><th>Item</th><th>Category</th><th class="rt">On hand</th><th class="rt">Held</th><th class="rt">Available</th></tr>${l.map(m=>`<tr><td><b>${esc(m.n)}</b>${m.on?'':' <span class="st r">Unavailable</span>'}</td><td>${esc(m.c)}</td><td class="rt num">${m.stock}</td><td class="rt num">${held(m.id)||''}</td><td class="rt num">${qcell(m)}</td></tr>`).join('')}</table></div><p class="hint">Stock is deducted the moment an order is marked ready, or when minibar use is recorded.</p>`}
+function stockV(){const cats=[...new Set(S.menu.map(m=>m.c))];
+ return `<div class="card k-s" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:12px">Add a menu item</h3><div class="form"><input id="mn" placeholder="Name" aria-label="Name" style="flex-grow:2"><input id="mc" list="cats" placeholder="Category" aria-label="Category"><datalist id="cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><select id="mst" aria-label="Prepared at"><option value="bar">Bar</option><option value="kitchen">Kitchen</option></select><input id="mp" type="number" min="1" placeholder="Price (Br)" aria-label="Price"><input id="mq" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><button class="btn pri" data-a="addI">Add item</button></div></div>
+ <div class="card tbl k-s"><table><tr><th>Item</th><th>Price (Br)</th><th>On hand</th><th class="rt">Held</th><th class="rt">Available</th><th>Status</th><th></th></tr>${S.menu.map(m=>`<tr><td><b>${esc(m.n)}</b><br><small class="mute">${esc(m.c)} · ${m.st==='kitchen'?'Kitchen':'Bar'}</small></td><td><input class="cin" type="number" min="1" value="${m.p}" data-ch="price" data-x="${esc(m.id)}" aria-label="Price of ${esc(m.n)}"></td><td><input class="cin" type="number" min="0" value="${m.stock}" data-ch="qty" data-x="${esc(m.id)}" aria-label="Stock count of ${esc(m.n)}"></td><td class="rt num">${held(m.id)||''}</td><td class="rt num">${qcell(m)}</td><td><button class="btn sm" data-a="togI" data-x="${esc(m.id)}">${m.on?'Available':'Unavailable'}</button></td><td class="rt nw"><button class="btn sm" data-a="restock" data-x="${esc(m.id)}">+12</button> <button class="btn ghost sm" data-a="delI" data-x="${esc(m.id)}">Delete</button></td></tr>`).join('')}</table></div>
+ <p class="hint">Held = items in orders not yet ready. Type a new count into On hand after a stocktake.</p>`}
+function staffV(){return `<div class="card k-s" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:12px">Add staff</h3><div class="form"><input id="sn" placeholder="Full name" aria-label="Full name"><input id="se" type="email" placeholder="name@innbar.demo" aria-label="Email"><select id="sr" aria-label="Role">${RORD.slice(1).concat('admin').map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select><button class="btn pri" data-a="addS">Add staff</button></div><p class="hint">New accounts sign in with the password demo123.</p></div>
+ <div class="card tbl"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>${S.users.map(u=>`<tr><td><div style="display:flex;align-items:center;gap:10px"><span class="av k-${RK[u.r]}" style="width:32px;height:32px;font-size:12px">${ini(u.n)}</span><b>${esc(u.n)}</b></div></td><td>${esc(u.e)}</td><td>${esc(ROLE[u.r])}</td><td>${u.off?'<span class="st r">Inactive</span>':'<span class="st g">Active</span>'}</td><td class="rt">${u.id===SES.me?'<span class="mute">You</span>':`<button class="btn sm" data-a="togS" data-x="${esc(u.id)}">${u.off?'Activate':'Deactivate'}</button>`}</td></tr>`).join('')}</table></div>`}
+function assignV(){const ws=S.users.filter(u=>u.r==='waiter'&&!u.off);
+ return `<div class="tools"><p>Waiters can take orders only at their own tables or unassigned ones. The admin can serve any table.</p><div class="row"><button class="btn" data-a="share">Share evenly</button><button class="btn pri k-s" data-a="addT">Add table</button></div></div>
+ <div class="card tbl"><table><tr><th>Table</th><th>Ticket</th><th>Waiter</th><th></th></tr>${S.cfg.tables.map(t=>{const x=openTicket(t);return `<tr><td><b>${esc(t)}</b></td><td>${x?x.id+' '+badge(x.status):'<span class="mute">Free</span>'}</td><td><select style="max-width:240px" data-ch="asg" data-x="${esc(t)}" aria-label="Waiter for ${esc(t)}"><option value="">Unassigned</option>${ws.map(w=>`<option value="${esc(w.id)}" ${S.cfg.asg[t]===w.id?'selected':''}>${esc(w.n)}</option>`).join('')}</select></td><td class="rt"><button class="btn sm" ${x?'disabled title="Table has an open ticket"':''} data-a="rmT" data-x="${esc(t)}">Remove</button></td></tr>`}).join('')}</table></div>`}
+function ordersV(){const l=[...S.orders].reverse();
+ return `<div class="card tbl"><table><tr><th>Order</th><th>Ticket</th><th>Table</th><th>Waiter</th><th>Items</th><th>Status</th><th class="rt">Total</th><th></th></tr>${l.map(o=>{const t=o.ticket&&getT(o.ticket);return `<tr><td><b>${o.id}</b><br><small class="mute">${hm(o.t)}${o.st?' · '+o.st:''}</small></td><td>${o.ticket||'<span class="mute">–</span>'}</td><td>${esc(o.table)}</td><td>${esc(wn(o.waiter))}</td><td>${esc(itemsTxt(o))}</td><td>${t&&t.status==='closed'?badge('closed'):badge(o.status)}</td><td class="rt num">${br(oTotal(o))}</td><td class="rt">${['pending','queued','preparing','ready'].includes(o.status)?`<button class="btn sm" data-a="voidO" data-x="${o.id}">Void</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="mute">No orders yet</td></tr>'}</table></div>`}
+function bars(title,rows,fmt,k){const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="card k-${k}"><h3 style="font-size:17px;margin-bottom:6px">${title}</h3>${rows.map(([l,v])=>`<div style="padding:7px 0"><div class="row"><span>${esc(l)}</span><b class="num">${fmt(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')||'<p class="mute">No data yet</p>'}</div>`}
+function reportsV(){const by=(l,f)=>{const r={};l.forEach(p=>r[f(p)]=(r[f(p)]||0)+p.amt);return Object.entries(r).sort((a,b)=>b[1]-a[1])};
+ const sold={};S.orders.filter(o=>['ready','served'].includes(o.status)).forEach(o=>o.items.forEach(([i,q])=>sold[mn(i)]=(sold[mn(i)]||0)+q));
+ const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]).slice(0,8),fp=S.pays.filter(p=>p.src==='fb'),ih=inHouse(),sell=S.rooms.filter(r=>r.hk!=='ooo').length,adr=ih.length?ih.reduce((a,b)=>a+b.rate,0)/ih.length:0,charged=S.charges.filter(c=>c.src==='fb').reduce((a,c)=>a+c.amt,0);
+ return `<div class="kpis k-a"><div class="kpi hl"><span>Total collected</span><b>${br(fbRev()+roomRev())}</b></div><div class="kpi"><span class="mute">Rooms and folios</span><b>${br(roomRev())}</b></div><div class="kpi"><span class="mute">Food and drink</span><b>${br(fbRev())}</b></div><div class="kpi"><span class="mute">Occupancy tonight</span><b>${sell?Math.round(ih.length/sell*100):0}%</b></div><div class="kpi"><span class="mute">Average room rate</span><b>${br(adr)}</b></div><div class="kpi"><span class="mute">F&amp;B charged to rooms</span><b>${br(charged)}</b></div></div>
+ <div class="gl" style="margin-top:12px">${bars('All payments by method',by(S.pays,p=>p.m),br,'c')}${bars('Food and drink by waiter',by(fp,p=>wn(p.w)),br,'w')}${bars('Best sellers (items served)',top,v=>v+'','b')}${bars('Room revenue by room type',by(S.pays.filter(p=>p.src==='room'),p=>gr(p.room)?.type||'Other'),br,'d')}</div>`}
+function dashV(){const st=[['validate','c',cnt('pending'),'Awaiting cashier'],['bar','b',scnt('bar','queued')+scnt('bar','preparing'),'At the bar'],['kitchen','f',scnt('kitchen','queued')+scnt('kitchen','preparing'),'In the kitchen'],['pickup','w',cnt('ready'),'Ready for pickup'],['tables','w',tcnt('open'),'Open tickets'],['payments','c',tcnt('payment'),'Payment to confirm']];
+ const hs=[['desk','d',inHouse().length,'In house'],['desk','d',arrivals().length,'Arrivals waiting'],['desk','d',departures().length,'Departures due'],['hk','h',hkCnt('dirty')+hkCnt('cleaning'),'Rooms to clean'],['hk','h',hkCnt('ooo'),'Out of order']];
+ const open=S.tickets.filter(t=>['open','payment'].includes(t.status)),K={w:'k-w',c:'k-c',b:'k-b',f:'k-f',d:'k-d',h:'k-h',s:'k-s',a:'k-a'};
+ const fl=a=>`<ol class="flow">${a.map(([v,k,n,l])=>`<li class="k-${k}"><button data-a="go" data-x="${v}" class="${n?'on':''}"><span class="n">${n}</span><span class="l">${l}</span></button></li>`).join('')}</ol>`;
+ return `<div class="kpis k-a"><button class="kpi hl" data-a="go" data-x="reports"><span>Collected today</span><b>${br(fbRev()+roomRev())}</b></button><button class="kpi" data-a="go" data-x="desk"><span class="mute">Rooms occupied</span><b>${inHouse().length} / ${S.rooms.length}</b></button><button class="kpi" data-a="go" data-x="payments"><span class="mute">Open tickets</span><b>${open.length}</b></button><button class="kpi" data-a="go" data-x="stock"><span class="mute">Low stock items</span><b>${low()}</b></button></div>
+ <h3 class="sec">Hotel</h3>${fl(hs)}<h3 class="sec">Restaurant and bar</h3>${fl(st)}
+ <div class="dash" style="margin-top:14px"><div><h3 class="sec">Open tickets <span class="c">${open.length}</span></h3><div class="card tbl"><table><tr><th>Ticket</th><th>Table</th><th>Waiter</th><th>Status</th><th class="rt">Total</th></tr>${open.map(t=>`<tr><td><b>${t.id}</b></td><td>${esc(t.table)}</td><td>${esc(wn(t.waiter))}</td><td>${t.status==='payment'?badge('payment'):allServed(t)?badge('served'):badge(tOrders(t).at(-1)?.status||'open')}</td><td class="rt num">${br(tTotal(t))}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</table></div></div>
+ <div><h3 class="sec">Activity</h3><div class="card"><ul class="log">${S.log.slice(0,50).map(l=>`<li class="${K[l.k]||''}"><span class="mute num">${hm(l.t)}</span><span class="dot"></span><span>${esc(l.msg)}</span></li>`).join('')||'<li><span></span><span></span><span class="mute">No activity yet</span></li>'}</ul></div></div></div>`}
+
+/* hotel views */
+function tile(r){const o=occ(r.id),b=stayIn(r.id)||arriving(r.id);
+ return `<button class="rm hk-${r.hk}" data-a="room" data-x="${esc(r.id)}"><div class="row"><span class="no">${esc(r.id)}</span><span class="ty">${esc(r.type)}</span></div><span class="gn">${b?esc(b.guest):'<span class="mute">Vacant</span>'}</span>${r.hk==='ooo'?`<small class="mute">${esc(r.issue||'')}</small>`:''}<span class="bd">${o!=='vac'?badge(o):''}${hkB(r.hk)}</span></button>`}
+const legend=()=>`<div class="legend">${Object.keys(HKL).map(h=>`<span class="hk-${h}"><i></i>${HKL[h]}</span>`).join('')}</div>`;
+function deskV(){const F={all:['All rooms',()=>true],ready:['Vacant and clean',r=>occ(r.id)==='vac'&&r.hk==='clean'],occ:['Occupied',r=>['occ','due'].includes(occ(r.id))],arr:['Arrivals',r=>occ(r.id)==='arr'],due:['Due out',r=>occ(r.id)==='due'],dirty:['Needs cleaning',r=>['dirty','cleaning'].includes(r.hk)],ooo:['Out of order',r=>r.hk==='ooo']};
+ const l=S.rooms.filter(F[ui.rf]?.[1]||F.all[1]),ar=arrivals(),dp=departures();
+ return `<div class="kpis k-d"><button class="kpi hl" data-a="rf" data-x="occ"><span>In house</span><b>${inHouse().length}</b></button><button class="kpi" data-a="rf" data-x="arr"><span class="mute">Arrivals waiting</span><b>${ar.length}</b></button><button class="kpi" data-a="rf" data-x="due"><span class="mute">Departures due</span><b>${dp.length}</b></button><button class="kpi" data-a="rf" data-x="ready"><span class="mute">Vacant and clean</span><b>${S.rooms.filter(F.ready[1]).length}</b></button><button class="kpi" data-a="rf" data-x="dirty"><span class="mute">Being cleaned or dirty</span><b>${hkCnt('dirty')+hkCnt('cleaning')}</b></button></div>
+ <div class="two"><div><div class="row"><div class="chips k-d" style="margin:6px 0">${Object.entries(F).map(([k,[n]])=>`<button class="chip" data-a="rf" data-x="${k}" aria-pressed="${ui.rf===k}">${n}</button>`).join('')}</div><button class="btn pri k-d" data-a="newB">New booking</button></div>${legend()}
+ <div class="rooms">${l.map(tile).join('')||empty('No rooms match.')}</div><p class="hint">Tap a room to book, check in, add charges or check out. Housekeeping updates from the housekeeper's phone appear here automatically.</p></div>
+ <aside class="side2" style="display:grid;gap:12px"><div class="card k-d"><h3 style="font-size:17px">Arrivals <span class="mute" style="font-weight:500">${ar.length}</span></h3><div class="lst">${ar.map(b=>{const r=gr(b.room);return `<div class="it"><div><b>${esc(b.guest)}</b><small>Room ${esc(b.room)} · ${HKL[r?.hk]||''} · ${diffD(b.in,b.out)} night${diffD(b.in,b.out)>1?'s':''}</small></div><button class="btn sm ${r?.hk==='clean'?'pri':''}" data-a="checkin" data-x="${b.id}">Check in</button></div>`}).join('')||'<p class="hint">No arrivals waiting.</p>'}</div></div>
+ <div class="card k-d"><h3 style="font-size:17px">Departures <span class="mute" style="font-weight:500">${dp.length}</span></h3><div class="lst">${dp.map(b=>`<div class="it"><div><b>${esc(b.guest)}</b><small>Room ${esc(b.room)} · balance ${br(folio(b).bal)}</small></div><button class="btn sm pri" data-a="coask" data-x="${b.id}">Check out</button></div>`).join('')||'<p class="hint">No departures due.</p>'}</div></div></aside></div>`}
+function folioHTML(b){const f=folio(b);return `<div class="gbox"><div class="ln"><span>${f.n} night${f.n>1?'s':''} × ${br(b.rate)}</span><span class="num">${br(f.room)}</span></div>${f.ch.map(c=>`<div class="ln"><span>${esc(c.desc)} <small class="mute">${hm(c.t)}</small></span><span class="num">${br(c.amt)}</span></div>`).join('')}${f.dep?`<div class="ln"><span>Deposit paid</span><span class="num">−${br(f.dep)}</span></div>`:''}<div class="tot"><span>Balance</span><b class="num">${br(f.bal)}</b></div></div>`}
+function roomM(id){const r=gr(id);if(!r)return;const s=stayIn(id),a=arriving(id),b=s||a,o=occ(id),fut=S.bookings.filter(x=>x.room===id&&x.status==='reserved'&&x.in>today()).sort((x,y)=>x.in.localeCompare(y.in));
+ const acts=[];
+ if(canDesk()){if(s){acts.push(`<button class="btn" data-a="chask" data-x="${s.id}">Add charge</button>`);if(r.hk==='clean')acts.push(`<button class="btn" data-a="svc" data-x="${esc(id)}">Request cleaning</button>`);acts.push(`<button class="btn pri" style="flex:1" data-a="coask" data-x="${s.id}">Check out</button>`)}
+  else if(a){acts.push(`<button class="btn" data-a="bcxask" data-x="${a.id}">Cancel or no-show</button>`,`<button class="btn pri" style="flex:1" data-a="checkin" data-x="${a.id}">Check in${r.hk==='clean'?'':' (room not ready)'}</button>`)}
+  else if(r.hk!=='ooo')acts.push(`<button class="btn pri" style="flex:1" data-a="newB" data-x="${esc(id)}">Book this room</button>`)}
+ const hk=[];if(r.hk==='ooo')hk.push(`<button class="btn" data-a="backIn" data-x="${esc(id)}">Back in service</button>`);else hk.push(`<button class="btn ghost" data-a="issueAsk" data-x="${esc(id)}">Report a problem</button>`);
+ modal('d',`<div class="row"><h2>Room ${esc(r.id)}</h2><span style="display:flex;gap:6px">${o!=='vac'?badge(o):''}${hkB(r.hk)}</span></div><p class="mute" style="margin:4px 0 0">${esc(r.type)} · floor ${esc(r.floor)} · ${br(r.rate)} per night${r.hkAt?` · housekeeping updated ${ago(r.hkAt)}${r.hkBy?' by '+esc(first(r.hkBy)):''}`:''}</p>
+ ${r.hk==='ooo'?`<p class="warn">${esc(r.issue||'Out of order')}</p>`:''}
+ ${b?`<div class="gbox" style="background:#fff"><div class="row"><b style="font-size:17px">${esc(b.guest)}</b>${badge(b.status)}</div><p class="hint" style="margin-top:2px">${b.id} · ${fmtD(b.in)} to ${fmtD(b.out)} · ${b.ad||1} guest${(b.ad||1)>1?'s':''}${b.phone?' · '+esc(b.phone):''}</p></div>${s?folioHTML(s):''}`:'<p class="hint">No guest in this room tonight.</p>'}
+ ${fut.length?`<p class="hint" style="margin-top:12px"><b>Upcoming:</b> ${fut.map(x=>`${esc(x.guest)} ${fmtD(x.in)} to ${fmtD(x.out)}`).join('; ')}</p>`:''}
+ <div class="acts">${acts.join('')}</div><div class="acts" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">${hk.join('')}<button class="btn ghost" data-a="close" style="margin-left:auto">Close</button></div>`,true)}
+function roomOpts(i,o,sel){const l=S.rooms.filter(r=>r.hk!=='ooo'&&roomFree(r.id,i,o));return l.length?`<option value="">Choose a room</option>`+l.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.id)} · ${esc(r.type)} · ${br(r.rate)} · ${HKL[r.hk]}</option>`).join(''):'<option value="">No rooms free for these dates</option>'}
+function bookM(rr){const t=today(),o=addD(t,1),r=gr(rr);
+ modal('d',`<h2>New booking${r?', room '+esc(r.id):''}</h2><p class="mute" style="margin:4px 0 14px">Walk-ins: keep today's date and tick "check in now".</p><div class="fg">
+ <label class="f">Guest name<input id="bg" autocomplete="off"></label><label class="f">Phone<input id="bp" type="tel" autocomplete="off"></label>
+ <label class="f">Check-in<input id="bin" type="date" value="${t}" min="${t}" data-ch="bdates"></label><label class="f">Check-out<input id="bout" type="date" value="${o}" min="${o}" data-ch="bdates"></label>
+ <label class="f">Room<select id="br" data-ch="broom">${roomOpts(t,o,rr)}</select></label><label class="f">Rate per night (Br)<input id="brt" type="number" min="1" value="${r?r.rate:''}"></label>
+ <label class="f">Guests<input id="bad" type="number" min="1" value="1"></label><label class="f">ID or passport number<input id="bid" autocomplete="off"></label>
+ <label class="f">Deposit (Br)<input id="bdep" type="number" min="0" value="0"></label><label class="f">Deposit method<select id="bm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label></div>
+ <label class="chk"><input type="checkbox" id="bnow"> Check the guest in now</label><p id="berr" class="err" role="alert"></p>
+ <div class="acts"><button class="btn ghost" data-a="close">Cancel</button><button class="btn pri" style="flex:1" data-a="saveB">Save booking</button></div>`,true)}
+function bookingsV(){const q=ui.bq.trim().toLowerCase(),T=today();const F={upcoming:['Upcoming',b=>b.status==='reserved'],in:['In house',b=>b.status==='in'],out:['Checked out',b=>b.status==='out'],cx:['Cancelled',b=>['cancelled','noshow'].includes(b.status)],all:['All',()=>true]};
+ const l=S.bookings.filter(F[ui.bf][1]).filter(b=>!q||(b.guest+' '+b.room+' '+b.id+' '+(b.phone||'')).toLowerCase().includes(q)).sort((a,b)=>ui.bf==='out'?b.outAt-a.outAt:a.in.localeCompare(b.in)||a.room.localeCompare(b.room));
+ return `<div class="tools"><div class="chips k-d" style="margin:0">${Object.entries(F).map(([k,[n,f]])=>`<button class="chip" data-a="bf" data-x="${k}" aria-pressed="${ui.bf===k}">${n} <span style="opacity:.7">${S.bookings.filter(f).length}</span></button>`).join('')}</div><button class="btn pri k-d" data-a="newB">New booking</button></div>
+ <input type="search" id="bq" placeholder="Search guest, room, phone or booking number" value="${esc(ui.bq)}" aria-label="Search bookings" style="margin-bottom:12px">
+ <div class="card tbl k-d"><table><tr><th>Guest</th><th>Room</th><th>Dates</th><th>Status</th><th class="rt">Balance</th><th></th></tr>${l.map(b=>{const f=folio(b),stat=b.status==='in'&&b.out<=T?'due':b.status;
+  const act=b.status==='reserved'?`<button class="btn sm" data-a="bcxask" data-x="${b.id}">Cancel</button> <button class="btn sm pri" data-a="checkin" data-x="${b.id}" ${b.in>T?'disabled title="Arrival is on a later date"':''}>Check in</button>`:b.status==='in'?`<button class="btn sm" data-a="chask" data-x="${b.id}">Charge</button> <button class="btn sm pri" data-a="coask" data-x="${b.id}">Check out</button>`:'';
+  return `<tr><td><b>${esc(b.guest)}</b><br><small class="mute">${b.id}${b.phone?' · '+esc(b.phone):''}</small></td><td><button class="btn ghost sm" data-a="room" data-x="${esc(b.room)}">${esc(b.room)}</button></td><td class="nw">${fmtD(b.in)} to ${fmtD(b.out)}<br><small class="mute">${diffD(b.in,b.out)} night${diffD(b.in,b.out)>1?'s':''} · ${br(b.rate)}</small></td><td>${badge(stat)}</td><td class="rt num">${b.status==='out'?'<span class="mute">Paid '+br(b.paid||0)+'</span>':['cancelled','noshow'].includes(b.status)?'':br(f.bal)}</td><td class="rt nw">${act}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">No bookings here.</td></tr>'}</table></div>`}
+function hkV(){const T=today(),arr=r=>arriving(r.id)||S.bookings.find(b=>b.room===r.id&&b.status==='reserved'&&b.in===T);
+ const why=r=>{const s=stayIn(r.id);if(arr(r))return `<b style="color:var(--r)">Arrival today: ${esc(arr(r).guest)}</b>`;if(s)return r.svc?`Stayover service requested · ${esc(s.guest)}`:`Occupied · ${esc(s.guest)}`;return 'Vacant, checked out'};
+ const dirty=S.rooms.filter(r=>r.hk==='dirty').sort((a,b)=>(arr(b)?1:0)-(arr(a)?1:0)),cl=S.rooms.filter(r=>r.hk==='cleaning'),oo=S.rooms.filter(r=>r.hk==='ooo'),ok=S.rooms.filter(r=>r.hk==='clean');
+ const card=(r,body)=>`<div class="card task hk-${r.hk} k-h"><div class="row"><span class="no">${esc(r.id)}</span>${hkB(r.hk)}</div><p class="hint" style="margin:2px 0 0">${esc(r.type)} · floor ${esc(r.floor)}</p><p style="margin:6px 0 0;font-size:14.5px">${why(r)}</p>${body}</div>`;
+ const mb=r=>{const s=stayIn(r.id);return s?`<button class="btn sm" data-a="mbAsk" data-x="${s.id}">Minibar</button>`:''};
+ return `<div class="kpis k-h"><div class="kpi hl"><span>To clean</span><b>${dirty.length}</b></div><div class="kpi"><span class="mute">In progress</span><b>${cl.length}</b></div><div class="kpi"><span class="mute">Clean and ready</span><b>${ok.length}</b></div><div class="kpi"><span class="mute">Out of order</span><b>${oo.length}</b></div></div>
+ <h3 class="sec">Needs cleaning <span class="c">${dirty.length}</span></h3><div class="gl">${dirty.map(r=>card(r,`<div class="acts"><button class="btn sm ghost" data-a="issueAsk" data-x="${esc(r.id)}">Problem</button>${mb(r)}<button class="btn pri" style="flex:1" data-a="hkStart" data-x="${esc(r.id)}">Start cleaning</button></div>`)).join('')||empty('Nothing to clean right now.')}</div>
+ <h3 class="sec">Cleaning in progress <span class="c">${cl.length}</span></h3><div class="gl">${cl.map(r=>card(r,`<p class="hint">${r.hkBy?esc(wn(r.hkBy))+' · ':''}started ${ago(r.hkAt)}</p><div class="acts"><button class="btn sm ghost" data-a="issueAsk" data-x="${esc(r.id)}">Problem</button>${mb(r)}<button class="btn pri" style="flex:1" data-a="hkAsk" data-x="${esc(r.id)}">Inspect and mark clean</button></div>`)).join('')||empty('No room is being cleaned.')}</div>
+ <h3 class="sec">Out of order <span class="c">${oo.length}</span></h3><div class="gl">${oo.map(r=>card(r,`<p class="warn">${esc(r.issue||'Out of order')}</p><div class="acts"><button class="btn wide" data-a="backIn" data-x="${esc(r.id)}">Fixed, back in service</button></div>`)).join('')||empty('All rooms in service.')}</div>
+ <h3 class="sec">Clean and ready <span class="c">${ok.length}</span></h3><div class="card tbl"><table><tr><th>Room</th><th>Status</th><th>Inspected</th><th></th></tr>${ok.map(r=>`<tr><td><b>${esc(r.id)}</b> <small class="mute">${esc(r.type)}</small></td><td>${badge(occ(r.id))}</td><td><small class="mute">${r.insp?esc(first(r.insp.by))+', '+ago(r.insp.at):''}</small></td><td class="rt nw">${mb(r)} <button class="btn sm" data-a="svc" data-x="${esc(r.id)}">Needs cleaning</button></td></tr>`).join('')||'<tr><td colspan="4" class="mute">None</td></tr>'}</table></div>`}
+function hklogV(){const l=S.log.filter(x=>x.k==='h'&&new Date(x.t).toDateString()===new Date(now()).toDateString());
+ return `<div class="card k-h"><ul class="log">${l.map(x=>`<li class="k-h"><span class="mute num">${hm(x.t)}</span><span class="dot"></span><span>${esc(x.msg)}</span></li>`).join('')||'<li><span></span><span></span><span class="mute">Nothing recorded yet today.</span></li>'}</ul></div><p class="hint">Shows the most recent housekeeping activity from all devices.</p>`}
+function roomsV(){const types=[...new Set(S.rooms.map(r=>r.type))];
+ return `<div class="card k-s" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:12px">Add a room</h3><div class="form"><input id="rn" placeholder="Room number" aria-label="Room number"><input id="rt" list="rtypes" placeholder="Type" aria-label="Type"><datalist id="rtypes">${types.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><input id="rf" type="number" min="0" placeholder="Floor" aria-label="Floor"><input id="rp" type="number" min="1" placeholder="Rate (Br)" aria-label="Rate"><button class="btn pri" data-a="addR">Add room</button></div></div>
+ <div class="card tbl k-s"><table><tr><th>Room</th><th>Type</th><th>Floor</th><th>Rate (Br)</th><th>Housekeeping</th><th>Tonight</th><th></th></tr>${S.rooms.map(r=>`<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.type)}</td><td>${esc(r.floor)}</td><td><input class="cin" type="number" min="1" value="${r.rate}" data-ch="rate" data-x="${esc(r.id)}" aria-label="Rate of room ${esc(r.id)}"></td><td>${hkB(r.hk)}</td><td>${badge(occ(r.id))}</td><td class="rt nw"><button class="btn sm" data-a="room" data-x="${esc(r.id)}">Open</button> <button class="btn ghost sm" data-a="delR" data-x="${esc(r.id)}">Delete</button></td></tr>`).join('')}</table></div><p class="hint">Rate changes apply to new bookings; existing bookings keep their agreed rate.</p>`}
+
+const V={dash:dashV,orders:ordersV,reports:reportsV,order:orderV,tables:tablesV,pickup:pickupV,validate:validateV,payments:paymentsV,bar:()=>stationV('bar'),kitchen:()=>stationV('kitchen'),stock:stockV,stockv:stockvV,staff:staffV,assign:assignV,desk:deskV,bookings:bookingsV,hk:hkV,hklog:hklogV,rooms:roomsV};
+function badgeN(v){return{pickup:S.orders.filter(o=>o.status==='ready'&&mine(o)).length,validate:cnt('pending'),payments:tcnt('payment'),bar:scnt('bar','queued')+scnt('bar','preparing'),kitchen:scnt('kitchen','queued')+scnt('kitchen','preparing'),stock:low(),stockv:low(),desk:arrivals().length+departures().length,hk:hkCnt('dirty')+hkCnt('cleaning')}[v]||0}
+function render(){const a=$('#app');if(!a)return;
+ if(mode==='wait'||mode==='empty'){a.innerHTML=bootV();return}
+ const u=me();if(!u||u.off){SES.me=null;a.innerHTML=loginV();return}
+ const vs=views(u.r);if(!vs.includes(SES.v))SES.v=vs[0];
+ const grp=NAV[u.r].find(g=>g[2].some(v=>v[0]===SES.v)),title=grp[2].find(v=>v[0]===SES.v)[1],k=VK[SES.v]||grp[1];
+ const sy=mode==='local'?'<span class="sync off"><i></i><span>Offline, this device only</span></span>':readOnly?'<span class="sync off"><i></i><span>View only</span></span>':'<span class="sync"><i></i><span>Live on all devices</span></span>';
+ a.innerHTML=`<div class="shell"><aside class="side"><div class="brand">${logo}Inn and Bar Desk</div>
+ ${NAV[u.r].map(([g,gk,items])=>`${g?`<div class="grp">${g}</div>`:''}${items.map(([v,l])=>{const n=badgeN(v);return `<button class="nav k-${VK[v]||gk} ${SES.v===v?'on':''}" data-a="go" data-x="${v}">${ic(v)}<span>${l}</span>${n?`<span class="cnt">${n}</span>`:''}</button>`}).join('')}`).join('')}
+ <div class="sp"></div><div class="me k-${RK[u.r]}"><span class="av">${ini(u.n)}</span><div><b>${esc(u.n)}</b><small>${esc(ROLE[u.r])}</small></div></div>
+ ${isAdmin()?`<button class="nav k-s" data-a="reset">${ic('reset')}<span>Reset sample data</span></button>`:''}</aside>
+ <main><div class="top"><div><h1>${title}</h1><div class="sub">${SUB[SES.v]}</div></div><div style="display:flex;gap:10px;align-items:center">${sy}<span class="st n">${esc(first(u.id))} · ${esc(ROLE[u.r])}</span><button class="btn ghost sm" data-a="out" aria-label="Sign out">${ic('out').replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"')}<span>Sign out</span></button></div></div>
+ <div class="body k-${k}">${V[SES.v]()}</div></main></div>`;
+ if(toastLater){toast(toastLater,'a');toastLater=''}
+ prune()}
+
+if(globalThis.__INN_EXPORT){globalThis.__INN_EXPORT.make=()=>{seedState();COLS.forEach(norm);return S};globalThis.__INN_EXPORT.api={A,V,S:()=>S,SES,setMode:m=>mode=m,render,ui}}
+else{
+ A.sample=()=>{loadSample()};
+ document.addEventListener('click',e=>{if(e.target.id==='ov'){closeM();return}
+  const p=e.target.closest('[data-p]');if(p){$('#cd').value=p.dataset.p;$('#ca').focus();return}
+  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=A[el.dataset.a];if(!f)return;e.preventDefault();
+  const r=el.dataset.a==='login'?f(el.dataset.x,'demo123'):f(el.dataset.x);if(r===false)return;if(r!=='ui')push();render()});
+ document.addEventListener('submit',e=>{if(e.target.id==='lf'){e.preventDefault();if(A.login($('#em').value,$('#pw').value)!==false)render()}});
+ document.addEventListener('change',e=>{if(e.target.classList.contains('ck')){const g=$('#ckgo');if(g)g.disabled=[...document.querySelectorAll('.ck')].some(c=>!c.checked);return}
+  const el=e.target.closest('[data-ch]');if(!el)return;const r=CH[el.dataset.ch](el.value,el.dataset.x);if(r==='none')return;if(r!=='ui')push();render()});
+ document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;$('#menu').innerHTML=menuHTML()}if(e.target.id==='bq'){ui.bq=e.target.value;const p=e.target.selectionStart;render();const i=$('#bq');if(i){i.focus();i.setSelectionRange(p,p)}}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+ setInterval(()=>{if(SES.me&&!mOpen()&&!typing())render()},30000);
+ try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.me)SES=s}catch(e){}
+ const goLocal=()=>{if(db)return;mode='local';let L=null;try{L=JSON.parse(localStorage.getItem(LKEY))}catch(e){}if(L&&L.users&&L.rooms)S=L;else{seedState();saveLocal()}COLS.forEach(norm);render()};
+ const fall=setTimeout(goLocal,10000);
+ render();
+ (async()=>{let d=null;try{d=window.claude?.use?await window.claude.use('db'):null}catch(e){}
+  if(d){if(mode==='local'&&dirtyLocal)return;clearTimeout(fall);S={users:[],menu:[],rooms:[],orders:[],tickets:[],pays:[],bookings:[],charges:[],notes:[],log:[],cfg:{tables:[],asg:{}}};connect(d)}else{clearTimeout(fall);goLocal()}})();
+}
+}
+</script>
+</body>
+</html>
