@@ -67,5 +67,5 @@ export function initials(name: string): string {
 
 /** The first name, for the top bar's "Liya · Admin". */
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
+  return name.trim().split(/\s+/)[0] || name;
 }

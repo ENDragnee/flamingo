@@ -67,14 +67,18 @@ const TAB_CLASSES =
 /** The phone tab bar: up to four tabs, then "More" with the rest in a menu above the bar. */
 function TabBar({ screens, current }: { screens: StaffScreen[]; current: string | undefined }) {
   const { tabs, more } = splitTabBar(screens);
-  const [open, setOpen] = useState(false);
+  // The menu belongs to the screen it was opened on: any navigation, the
+  // browser's back and forward included, closes it.
+  const [openOn, setOpenOn] = useState<string | undefined | null>(null);
+  const open = openOn !== null && openOn === current;
+  const setOpen = (value: boolean) => setOpenOn(value ? current : null);
   const menuId = useId();
   const activeInMore = more.find((screen) => screen.path === current);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setOpenOn(null);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -103,8 +107,8 @@ function TabBar({ screens, current }: { screens: StaffScreen[]; current: string 
           <button
             type="button"
             aria-expanded={open}
-            aria-controls={menuId}
-            onClick={() => setOpen((value) => !value)}
+            aria-controls={open ? menuId : undefined}
+            onClick={() => setOpen(!open)}
             className={cn(
               TAB_CLASSES,
               activeInMore ? TONE_CLASSES[activeInMore.tone].active : open && "text-foreground",
