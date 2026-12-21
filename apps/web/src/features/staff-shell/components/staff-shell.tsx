@@ -32,9 +32,14 @@ export function StaffShell({ children }: { children: ReactNode }) {
       <main className="min-w-0">
         <header className="sticky top-0 z-[5] flex items-center justify-between gap-3 border-b bg-card px-4 py-2.5 min-[860px]:px-7 min-[860px]:py-3.5">
           <ScreenTitle />
-          <Suspense fallback={null}>
-            <TopBarForStaff />
-          </Suspense>
+          <div className="flex items-center gap-2.5">
+            {/* Only the name reads the session; the controls show at once. */}
+            <Suspense fallback={null}>
+              <StaffBadge />
+            </Suspense>
+            <ThemeToggle />
+            <SignOutButton />
+          </div>
         </header>
         <div className="max-w-[1320px] px-4 pt-4 pb-[110px] min-[860px]:px-7 min-[860px]:pt-[22px] min-[860px]:pb-12">
           {children}
@@ -70,16 +75,12 @@ async function SidebarForStaff() {
   );
 }
 
-async function TopBarForStaff() {
+async function StaffBadge() {
   const staff = await requireCurrentStaff();
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
-        {firstName(staff.name)} · {ROLE_LABELS[staff.role]}
-      </span>
-      <ThemeToggle />
-      <SignOutButton />
-    </div>
+    <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
+      {firstName(staff.name)} · {ROLE_LABELS[staff.role]}
+    </span>
   );
 }
 

@@ -25,16 +25,23 @@ export function resolveTheme(stored: unknown, prefersDark: boolean): Theme {
  * Runs in <head> while the page is parsed, before first paint, so a dark page
  * never flashes light. Written by hand to match `resolveTheme`; the tests run it.
  */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})}catch(e){}try{if(t!=="light"&&t!=="dark")t=matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
-/** The saved choice, or null when there is none or storage is blocked. */
-export function storedTheme(): Theme | null {
+/** A choice made on this page, kept for when storage is blocked. */
+let choiceOnThisPage: Theme | null = null;
+
+/**
+ * The theme chosen with the toggle: the saved one, or, when storage is blocked,
+ * the one chosen on this page. Null when none was chosen.
+ */
+export function chosenTheme(): Theme | null {
   try {
     const value = localStorage.getItem(THEME_STORAGE_KEY);
-    return isTheme(value) ? value : null;
+    if (isTheme(value)) return value;
   } catch {
-    return null;
+    // Storage blocked: fall back to this page's choice.
   }
+  return choiceOnThisPage;
 }
 
 export function systemPrefersDark(): boolean {
@@ -58,11 +65,12 @@ export function applyTheme(theme: Theme): void {
 
 /** Shows the theme and remembers it in this browser. */
 export function chooseTheme(theme: Theme): void {
+  choiceOnThisPage = theme;
   applyTheme(theme);
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // Storage blocked: the theme still applies until the page is reloaded.
+    // Storage blocked: the choice lasts until the page is reloaded.
   }
 }
 

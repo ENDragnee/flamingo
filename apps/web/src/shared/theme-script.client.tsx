@@ -3,8 +3,8 @@
 import { useLayoutEffect } from "react";
 import {
   applyTheme,
+  chosenTheme,
   resolveTheme,
-  storedTheme,
   subscribeToSystemTheme,
   systemPrefersDark,
   THEME_SCRIPT,
@@ -17,14 +17,14 @@ import {
  * The script is `text/javascript` only in the server HTML, so React does not
  * warn about rendering a script in the browser. After hydration the theme is
  * applied again, because React's development remount clears attributes on
- * <html>, and it follows the device's setting while no choice is saved.
+ * <html>, and it follows the device's setting while nothing has been chosen.
  */
 export function ThemeScript() {
   useLayoutEffect(() => {
-    const follow = () => applyTheme(resolveTheme(storedTheme(), systemPrefersDark()));
+    const follow = () => applyTheme(resolveTheme(chosenTheme(), systemPrefersDark()));
     follow();
     return subscribeToSystemTheme(() => {
-      if (!storedTheme()) follow();
+      if (!chosenTheme()) follow();
     });
   }, []);
 

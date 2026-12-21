@@ -66,6 +66,6 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 ## 4. Light and dark
 
 - Two themes (DEC-0030): the tokens in `@waldo/ui` change with `data-theme="light|dark"` on `<html>`, and Tailwind's `dark:` variant follows the same attribute. Screens use tokens, never fixed colours.
-- `shared/theme.ts` holds the logic: a choice saved in `localStorage` (`flamingo-theme`) wins, otherwise the device's `prefers-color-scheme`.
+- `shared/theme.ts` holds the logic: a choice saved in `localStorage` (`flamingo-theme`) wins, otherwise the device's `prefers-color-scheme`. Where storage is blocked, a choice still holds until the page is reloaded.
 - `ThemeScript` (`shared/theme-script.client.tsx`) sits in the root layout's `<head>`. Its inline script sets the attribute while the page is parsed, so a dark page never flashes light (Next's "preventing flash before hydration" guide); `<html>` carries `suppressHydrationWarning` for it. After hydration it applies the theme again, because React's development remount clears it, and it follows a change to the device setting while no choice is saved.
-- `ThemeToggle` (`shared/theme-toggle.client.tsx`) is in the staff top bar and on the sign-in screen. Its icon is chosen with `dark:`, so it is right on first paint.
+- `ThemeToggle` (`shared/theme-toggle.client.tsx`) is in the staff top bar and on the sign-in screen. In the top bar it sits outside the `<Suspense>` that reads the session, so it shows at once. Its icon is chosen with `dark:`, so it is right on first paint.

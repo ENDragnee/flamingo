@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveTheme, THEME_SCRIPT, THEME_STORAGE_KEY } from "./theme";
+import { chooseTheme, chosenTheme, resolveTheme, THEME_SCRIPT, THEME_STORAGE_KEY } from "./theme";
 
 function stubSystem(prefersDark: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: prefersDark && query === "(prefers-color-scheme: dark)",
   }));
+}
+
+function blockStorage() {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
 }
 
 function runScript() {
@@ -17,6 +26,7 @@ afterEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("resolveTheme", () => {
@@ -45,9 +55,29 @@ describe("THEME_SCRIPT", () => {
     expect(runScript()).toBe("light");
   });
 
+  it("still follows the device when storage is blocked", () => {
+    stubSystem(true);
+    blockStorage();
+    expect(runScript()).toBe("dark");
+  });
+
   it("ignores a value it does not know", () => {
     stubSystem(false);
     localStorage.setItem(THEME_STORAGE_KEY, "purple");
     expect(runScript()).toBe("light");
+  });
+});
+
+describe("chosenTheme", () => {
+  it("is the saved choice", () => {
+    chooseTheme("dark");
+    expect(chosenTheme()).toBe("dark");
+  });
+
+  it("keeps a choice made on this page when storage is blocked", () => {
+    blockStorage();
+    chooseTheme("light");
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(chosenTheme()).toBe("light");
   });
 });

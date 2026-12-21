@@ -12,7 +12,8 @@ const ICON_CLASSES =
  * Switches between the light and dark themes and remembers the choice.
  *
  * The icon is picked with CSS (`dark:`), so it is right on first paint; the
- * pressed state is read after hydration, as the server cannot know it.
+ * pressed state and tooltip are read after hydration, as the server cannot
+ * know them.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const theme = useSyncExternalStore(subscribeToTheme, currentTheme, () => null);
@@ -23,7 +24,13 @@ export function ThemeToggle({ className }: { className?: string }) {
       size="sm"
       aria-label="Dark theme"
       aria-pressed={theme === null ? undefined : theme === "dark"}
-      title={theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme"}
+      title={
+        theme === null
+          ? undefined
+          : theme === "dark"
+            ? "Switch to the light theme"
+            : "Switch to the dark theme"
+      }
       onClick={() => chooseTheme(currentTheme() === "dark" ? "light" : "dark")}
       className={cn("px-2", className)}
     >
