@@ -16,7 +16,7 @@ export function Brand({ className, ...props }: ComponentProps<"div">) {
           width="12"
           height="20"
           rx="1.5"
-          fill="#fff"
+          fill="var(--card)"
           stroke="var(--role-front-desk)"
           strokeWidth="2"
         />
@@ -27,7 +27,7 @@ export function Brand({ className, ...props }: ComponentProps<"div">) {
           width="10"
           height="16"
           rx="1.5"
-          fill="#fff"
+          fill="var(--card)"
           stroke="var(--role-bar)"
           strokeWidth="2"
         />

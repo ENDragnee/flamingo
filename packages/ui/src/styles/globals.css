@@ -9,13 +9,19 @@
  * kitchen, teal front desk, plum housekeeping, stone stock, deep indigo admin.
  * Status tones: green ready, amber waiting, indigo preparing, red trouble.
  *
- * Light only, as in v3. Variable names follow shadcn so its components work
- * unchanged.
+ * Light by default, as in v3, with a dark theme beside it (DEC-0030): the
+ * same roles and tones, lifted so they read on a dark ground. The theme is
+ * `data-theme="light|dark"` on <html>; the app sets it before first paint and
+ * Tailwind's `dark:` variant follows it. Variable names follow shadcn so its
+ * components work unchanged.
  */
 @import "tailwindcss";
 
 /* Tailwind does not scan node_modules, so list this package's sources. */
 @source "../";
+
+/* `dark:` follows the theme attribute, not the system setting directly. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   color-scheme: light;
@@ -36,7 +42,9 @@
   /* Primary is the waiter indigo, which v3 also uses for focus. */
   --primary: #4b3bc4;
   --primary-hover: #5d4ed4;
-  --primary-foreground: #ffffff;
+  /* Text on a strong role or status fill (buttons, ticket headers). */
+  --on-tone: #ffffff;
+  --primary-foreground: var(--on-tone);
   --accent: #eeedfc;
   --accent-foreground: #4b3bc4;
   --ring: #4b3bc4;
@@ -69,7 +77,79 @@
   --role-admin: #211a52;
   --role-admin-soft: #e8e6f5;
 
+  /* The sign-in illustration's ground and props. */
+  --art-ground: #e9eef3;
+  --art-paper: #ffffff;
+  --art-edge: #d3d8e0;
+  --art-metal: #9aa3b5;
+  --art-shelf: #b9c3d0;
+  --art-rail: var(--role-admin);
+  --art-rail-edge: #3a2f86;
+
+  --shadow-tint: #0003;
+
   --radius: 4px;
+}
+
+/*
+ * Dark: a deep ink ground (the hue of the light theme's text), cards a step
+ * lighter, borders a step lighter again. Strong colours are lifted to pastel
+ * so text in them reads on the dark soft fills; text on a strong fill turns
+ * dark (`--on-tone`). Every text pair meets WCAG AA (4.5:1).
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #111019;
+  --foreground: #ecebf4;
+  --card: #1a1924;
+  --secondary: #21202c;
+  --muted: #272633;
+  --muted-foreground: #a7a5bb;
+  --border: #34333f;
+
+  --primary: #a79df7;
+  --primary-hover: #bab2fa;
+  --on-tone: #111019;
+  --accent: #29254a;
+  --accent-foreground: #c4bdfb;
+  --ring: #a79df7;
+
+  --ready: #5ad3a0;
+  --ready-soft: #10291f;
+  --waiting: #f1b85a;
+  --waiting-soft: #2f230d;
+  --preparing: #a79df7;
+  --preparing-soft: #24203f;
+  --destructive: #ff8f80;
+  --destructive-soft: #3a1714;
+
+  --role-waiter: #a79df7;
+  --role-waiter-soft: #24203f;
+  --role-cashier: #5ad3a0;
+  --role-cashier-soft: #10291f;
+  --role-bar: #f3977a;
+  --role-bar-soft: #361c13;
+  --role-kitchen: #e9bb55;
+  --role-kitchen-soft: #2f240c;
+  --role-front-desk: #5ccadf;
+  --role-front-desk-soft: #0d2a31;
+  --role-housekeeping: #e895cd;
+  --role-housekeeping-soft: #33172a;
+  --role-stock: #c4bdb0;
+  --role-stock-soft: #282621;
+  --role-admin: #b9b0f3;
+  --role-admin-soft: #23203b;
+
+  --art-ground: #15141e;
+  --art-paper: #22212d;
+  --art-edge: #3a3946;
+  --art-metal: #5f6678;
+  --art-shelf: #3d4351;
+  --art-rail: #2f2873;
+  --art-rail-edge: #4b3fb0;
+
+  --shadow-tint: #0009;
 }
 
 @theme inline {
@@ -88,6 +168,8 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-on-tone: var(--on-tone);
+  --color-art-ground: var(--art-ground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);

@@ -95,6 +95,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0027](decisions/DEC-0027-audit-writer-with-transactional-and-buffered-delivery.md) | The audit writer is generic, with transactional and buffered delivery | accepted | 2026-12-19 | EPIC-01 |
 | [DEC-0028](decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md) | Rule-based access control: modules, permissions, rules in code; roles in the database | accepted | 2026-12-19 | EPIC-01 |
 | [DEC-0029](decisions/DEC-0029-screens-follow-the-v3-prototype.md) | Screens follow the v3 prototype | accepted | 2026-12-20 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
+| [DEC-0030](decisions/DEC-0030-a-dark-theme-beside-the-light-one-chosen-with-a-toggle.md) | A dark theme beside the light one, chosen with a toggle | accepted | 2026-12-21 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 
 ## Architecture (ARCH)
 

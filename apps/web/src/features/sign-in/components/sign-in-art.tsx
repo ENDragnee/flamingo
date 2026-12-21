@@ -32,7 +32,7 @@ const KEYS = [
   { x: 370, room: "202", colour: "var(--ready)" },
 ] as const;
 
-const RAIL = "var(--role-admin)";
+const RAIL = "var(--art-rail)";
 
 export function SignInArt({ className }: { className?: string }) {
   return (
@@ -40,13 +40,21 @@ export function SignInArt({ className }: { className?: string }) {
       <rect x="10" y="22" width="400" height="12" rx="2" fill={RAIL} />
       {TICKETS.map(({ x, colour, tilt, label }) => (
         <g key={label} transform={`rotate(${tilt} ${x + 42} 34)`}>
-          <rect x={x} y="34" width="84" height="124" rx="3" fill="#fff" stroke="#d3d8e0" />
+          <rect
+            x={x}
+            y="34"
+            width="84"
+            height="124"
+            rx="3"
+            fill="var(--art-paper)"
+            stroke="var(--art-edge)"
+          />
           <rect x={x} y="34" width="84" height="26" rx="3" fill={colour} />
           <rect x={x} y="54" width="84" height="6" fill={colour} />
           <text
             x={x + 42}
             y="52"
-            fill="#fff"
+            fill="var(--on-tone)"
             fontSize="12.5"
             fontWeight="700"
             textAnchor="middle"
@@ -69,7 +77,7 @@ export function SignInArt({ className }: { className?: string }) {
               />
             );
           })}
-          <rect x={x + 31} y="28" width="22" height="12" rx="2" fill="#9aa3b5" />
+          <rect x={x + 31} y="28" width="22" height="12" rx="2" fill="var(--art-metal)" />
         </g>
       ))}
       <rect x="238" y="172" width="172" height="6" rx="1" fill={RAIL} />
@@ -82,7 +90,7 @@ export function SignInArt({ className }: { className?: string }) {
             width="28"
             height="44"
             rx="3"
-            fill="#fff"
+            fill="var(--art-paper)"
             stroke={colour}
             strokeWidth="2.5"
           />
@@ -100,7 +108,7 @@ export function SignInArt({ className }: { className?: string }) {
           </text>
         </g>
       ))}
-      <rect x="10" y="240" width="200" height="7" rx="1" fill="#b9c3d0" />
+      <rect x="10" y="240" width="200" height="7" rx="1" fill="var(--art-shelf)" />
       {BOTTLES.map(({ x, colour, height }) => (
         <g key={x}>
           <rect x={x + 7} y={240 - height - 14} width="8" height="16" rx="1" fill={colour} />
@@ -111,13 +119,13 @@ export function SignInArt({ className }: { className?: string }) {
             width="14"
             height={height * 0.35}
             rx="1"
-            fill="#fff"
+            fill="var(--art-paper)"
             opacity="0.75"
           />
         </g>
       ))}
       <rect x="0" y="252" width="420" height="38" rx="2" fill={RAIL} />
-      <rect x="0" y="252" width="420" height="5" fill="#3a2f86" />
+      <rect x="0" y="252" width="420" height="5" fill="var(--art-rail-edge)" />
     </svg>
   );
 }

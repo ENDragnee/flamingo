@@ -57,8 +57,15 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 
 ## 3. The staff frame
 
-- `app/(staff)/layout.tsx` wraps every staff screen in `StaffShell` (`features/staff-shell/`), laid out as the v3 prototype: a white sidebar with the role's screens and the signed-in person, a top bar with the screen's title and "Sign out". Below 860 px the sidebar is a tab bar along the bottom, holding at most four screens; the rest open from a "More" menu above the bar (`view-models/tab-bar.ts`), so the bar never scrolls. "More" takes the screen's colour while one of its screens is open.
+- `app/(staff)/layout.tsx` wraps every staff screen in `StaffShell` (`features/staff-shell/`), laid out as the v3 prototype: a white sidebar with the role's screens and the signed-in person, a top bar with the screen's title, the theme toggle (§4) and "Sign out". Below 860 px the sidebar is a tab bar along the bottom, holding at most four screens; the rest open from a "More" menu above the bar (`view-models/tab-bar.ts`), so the bar never scrolls. "More" takes the screen's colour while one of its screens is open.
 - The frame is static. The parts that read the session sit inside `<Suspense>` (EPIC-01/D4). A signed-out visit goes to `/sign-in`, and a temporary password goes to `/change-password`.
 - **Navigation** comes from `shared/staff-navigation.ts`: every staff screen (path, label, description, sidebar group, role colour, icon) and the roles that see it. Admin sees them all, under group headings. Sign-in's landing path reads the same table, so the two always agree. This table stands in for `screensFor` from `@waldo/capabilities` until FEATURE-0103 task 3.4 fills in the permission map. After that, `screensForRole` filters by permission.
 - **Session read:** `server/current-staff.ts` (`requireCurrentStaff`) stands in for the Data Access Layer's `requireStaff()` (task 3.6). It waits for the request with `connection()`, because Better Auth reads the clock, which Cache Components refuses during prerendering.
 - **Screens not yet built** render `PlaceholderScreen`, which names the task that builds them. `ScreenGuard` sends a role that does not see a screen to its own first screen. It only stops a typed URL from showing what the sidebar hides; the refusal that counts is `requirePermission()` on the server (task 3.6).
+
+## 4. Light and dark
+
+- Two themes (DEC-0030): the tokens in `@waldo/ui` change with `data-theme="light|dark"` on `<html>`, and Tailwind's `dark:` variant follows the same attribute. Screens use tokens, never fixed colours.
+- `shared/theme.ts` holds the logic: a choice saved in `localStorage` (`flamingo-theme`) wins, otherwise the device's `prefers-color-scheme`.
+- `ThemeScript` (`shared/theme-script.client.tsx`) sits in the root layout's `<head>`. Its inline script sets the attribute while the page is parsed, so a dark page never flashes light (Next's "preventing flash before hydration" guide); `<html>` carries `suppressHydrationWarning` for it. After hydration it applies the theme again, because React's development remount clears it, and it follows a change to the device setting while no choice is saved.
+- `ThemeToggle` (`shared/theme-toggle.client.tsx`) is in the staff top bar and on the sign-in screen. Its icon is chosen with `dark:`, so it is right on first paint.
