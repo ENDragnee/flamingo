@@ -48,7 +48,7 @@ Until `pnpm seed:admin` exists (FEATURE-0102, task 2.5), make one by hand in the
 2. Insert a `User` row (`role = 'admin'`, `mustChangePassword = false`, `emailVerified = true`) and an `Account` row for it with `providerId = 'credential'`, `accountId` = the user's id and `password` = the hash, through `docker compose exec -T postgres psql -U flamingo -d flamingo`. Ids are UUIDs.
 3. Put the email and password in `.env` as `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`; the signed-in Playwright test uses them.
 
-Admin lands on `/admin/staff`, a 404 until the staff screens exist (FEATURE-0103, task 3.8; FEATURE-0104).
+Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEATURE-0104). To see another role's screens, add a second account the same way with that role (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
 
 ## Tests
 

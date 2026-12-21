@@ -40,12 +40,14 @@ describe("landingPath", () => {
     expect(landingPath({ role: "admin", mustChangePassword: true })).toBe(CHANGE_PASSWORD_PATH);
   });
 
-  it("sends admin to the first screen its permissions name", () => {
+  it("sends each role to the first screen of its navigation", () => {
     expect(landingPath({ role: "admin" })).toBe("/admin/staff");
+    expect(landingPath({ role: "waiter" })).toBe("/floor");
+    expect(landingPath({ role: "kitchen" })).toBe("/station/kitchen");
+    expect(landingPath({ role: "front_desk" })).toBe("/rooms");
   });
 
-  it("sends a role with no screen yet, or an unknown role, to the home page", () => {
-    expect(landingPath({ role: "waiter" })).toBe("/");
+  it("sends an unknown role, or none, to the home page", () => {
     expect(landingPath({ role: "astronaut" })).toBe("/");
     expect(landingPath({})).toBe("/");
   });
