@@ -25,6 +25,7 @@ pnpm docs conditional       # words in titles
 | Packages and what each is for                                            | [`mappings/packages.md`](mappings/packages.md)                                                                    | —                         |
 | Templates                                                                | [`templates/`](templates/)                                                                                        | —                         |
 | Source brief and prototypes                                              | [`idea-board/`](../idea-board/)                                                                                   | —                         |
+| Running the app and tests locally, and fixes for known problems          | [`local-development.md`](local-development.md)                                                                    | —                         |
 
 ## IDs
 
