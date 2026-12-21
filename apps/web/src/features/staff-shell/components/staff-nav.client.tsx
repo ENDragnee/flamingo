@@ -70,6 +70,8 @@ function TabBar({ screens, current }: { screens: StaffScreen[]; current: string 
   // The menu belongs to the screen it was opened on: any navigation, the
   // browser's back and forward included, closes it.
   const [openOn, setOpenOn] = useState<string | undefined | null>(null);
+  // Forget it as soon as the screen changes, so coming back does not reopen it.
+  if (openOn !== null && openOn !== current) setOpenOn(null);
   const open = openOn !== null && openOn === current;
   const setOpen = (value: boolean) => setOpenOn(value ? current : null);
   const menuId = useId();

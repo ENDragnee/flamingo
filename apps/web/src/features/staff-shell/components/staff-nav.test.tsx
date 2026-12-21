@@ -36,4 +36,15 @@ describe("StaffNav tab bar", () => {
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "More" })).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("keeps the menu closed on coming back to the screen it was opened on", async () => {
+    const { rerender } = renderWithProviders(adminNav());
+    await userEvent.setup().click(screen.getByRole("button", { name: "More" }));
+
+    pathname = "/floor";
+    rerender(adminNav());
+    pathname = "/admin/staff";
+    rerender(adminNav());
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
 });
