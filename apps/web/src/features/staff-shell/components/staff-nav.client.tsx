@@ -128,11 +128,11 @@ function TabBar({ screens, current }: { screens: StaffScreen[]; current: string 
                 aria-label="Close menu"
                 tabIndex={-1}
                 onClick={() => setOpen(false)}
-                className="fixed inset-0 -z-10 cursor-default bg-foreground/10"
+                className="fixed inset-0 -z-10 cursor-default bg-foreground/10 dark:bg-black/45"
               />
               <ul
                 id={menuId}
-                className="absolute right-2 bottom-full mb-2 flex max-h-[60dvh] w-60 flex-col gap-0.5 overflow-y-auto rounded-lg border bg-card p-1.5 shadow-[0_12px_32px_-12px_#0004]"
+                className="absolute right-2 bottom-full mb-2 flex max-h-[60dvh] w-60 flex-col gap-0.5 overflow-y-auto rounded-lg border bg-card p-1.5 shadow-[0_12px_32px_-12px_var(--shadow-tint)]"
               >
                 {more.map((screen) => {
                   const active = screen.path === current;

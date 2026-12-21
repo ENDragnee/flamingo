@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
+import { ThemeScript } from "@/shared/theme-script.client";
 import "./globals.css";
 
 /** Figtree for everything, as in the v3 prototype (`@waldo/ui` reads `--font-figtree`). */
@@ -15,7 +16,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${figtree.variable} h-full`}>
+    // The theme script may change `data-theme` before hydration (DEC-0030).
+    <html
+      lang="en"
+      data-theme="light"
+      className={`${figtree.variable} h-full`}
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );
