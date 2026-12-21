@@ -4,8 +4,8 @@ import { SignInForm } from "./sign-in-form.client";
 
 /**
  * The staff sign-in screen, laid out as the v3 prototype: a brand panel beside
- * the form on wide screens. On a phone the panel's illustration and tagline
- * are left out, so the form is the first thing on screen.
+ * the form on wide screens. On a phone, the whole panel is hidden. The form
+ * column shows its own brand before the sign-in fields.
  */
 export function SignInScreen() {
   return (
