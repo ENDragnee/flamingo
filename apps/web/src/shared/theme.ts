@@ -27,21 +27,21 @@ export function resolveTheme(stored: unknown, prefersDark: boolean): Theme {
  */
 export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})}catch(e){}try{if(t!=="light"&&t!=="dark")t=matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
-/** A choice made on this page, kept for when storage is blocked. */
-let choiceOnThisPage: Theme | null = null;
+/** The last choice made on this page, set only while it could not be saved. */
+let unsavedChoice: Theme | null = null;
 
 /**
- * The theme chosen with the toggle: the saved one, or, when storage is blocked,
- * the one chosen on this page. Null when none was chosen.
+ * The theme chosen with the toggle: a choice that could not be saved, else the
+ * saved one. Null when none was chosen, so the device's setting applies.
  */
 export function chosenTheme(): Theme | null {
+  if (unsavedChoice) return unsavedChoice;
   try {
     const value = localStorage.getItem(THEME_STORAGE_KEY);
-    if (isTheme(value)) return value;
+    return isTheme(value) ? value : null;
   } catch {
-    // Storage blocked: fall back to this page's choice.
+    return null;
   }
-  return choiceOnThisPage;
 }
 
 export function systemPrefersDark(): boolean {
@@ -65,12 +65,13 @@ export function applyTheme(theme: Theme): void {
 
 /** Shows the theme and remembers it in this browser. */
 export function chooseTheme(theme: Theme): void {
-  choiceOnThisPage = theme;
   applyTheme(theme);
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
+    unsavedChoice = null;
   } catch {
-    // Storage blocked: the choice lasts until the page is reloaded.
+    // Storage blocked or full: the choice lasts until the page is reloaded.
+    unsavedChoice = theme;
   }
 }
 

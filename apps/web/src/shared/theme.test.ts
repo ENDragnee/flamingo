@@ -74,6 +74,22 @@ describe("chosenTheme", () => {
     expect(chosenTheme()).toBe("dark");
   });
 
+  it("is null again once the saved choice is cleared", () => {
+    chooseTheme("dark");
+    localStorage.removeItem(THEME_STORAGE_KEY);
+    expect(chosenTheme()).toBeNull();
+  });
+
+  it("prefers a choice that could not be saved over an older saved one", () => {
+    chooseTheme("light");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    chooseTheme("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(chosenTheme()).toBe("dark");
+  });
+
   it("keeps a choice made on this page when storage is blocked", () => {
     blockStorage();
     chooseTheme("light");
