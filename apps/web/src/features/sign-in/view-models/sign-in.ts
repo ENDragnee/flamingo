@@ -1,5 +1,4 @@
-import { screensFor } from "@waldo/capabilities";
-import { staffRoleSchema } from "@waldo/contracts";
+import { firstScreenFor } from "@/shared/staff-navigation";
 
 /** The result of the last sign-in attempt: the message to show, if any. */
 export interface SignInState {
@@ -48,14 +47,12 @@ export interface SignedInUser {
 /**
  * The first screen for a signed-in user (EPIC-01/D4): the change-password
  * screen while a temporary password is in use, otherwise the first screen
- * the role's permissions name. A role with no screen yet lands on `/`.
+ * the role's navigation names (`firstScreenFor`). An unknown role lands on `/`.
  *
  * The browser only picks where to go; every screen checks the session and
  * permission again on the server (EPIC-01/D3).
  */
 export function landingPath(user: SignedInUser): string {
   if (user.mustChangePassword) return CHANGE_PASSWORD_PATH;
-  const role = staffRoleSchema.safeParse(user.role);
-  if (!role.success) return "/";
-  return screensFor(role.data)[0]?.screen ?? "/";
+  return firstScreenFor(user.role);
 }
