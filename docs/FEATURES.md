@@ -49,7 +49,7 @@ flowchart LR
 flowchart LR
   FEATURE_0100["FEATURE-0100<br/>Monorepo foundation (ARCH-002)<br/>done 7/7<br/>be 6/6 · fe 5/5"]:::done
   FEATURE_0101["FEATURE-0101<br/>Foundation<br/>done 4/4<br/>be 4/4 · fe 1/1"]:::done
-  FEATURE_0102["FEATURE-0102<br/>Sign-in and sessions (staff-access)<br/>active 2/6<br/>be 2/5 · fe 0/1"]:::active
+  FEATURE_0102["FEATURE-0102<br/>Sign-in and sessions (staff-access)<br/>active 3/6<br/>be 2/5 · fe 1/1"]:::active
   FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>blocked 0/12<br/>be 0/10 · fe 0/2"]:::blocked
   FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>blocked 0/7<br/>be 0/6 · fe 0/1"]:::blocked
   FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>active 2/4<br/>be 2/4 · fe 0/0"]:::active

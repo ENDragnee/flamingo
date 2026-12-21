@@ -26,7 +26,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [FEATURE-0100](../openspec/changes/add-staff-access/tasks.md#0-feature-0100--monorepo-foundation-arch-002) | Monorepo foundation (ARCH-002) | EPIC-01 | done | be 6/6 · fe 5/5 | done | — | FEATURE-0101 |
 | [FEATURE-0101](../openspec/changes/add-staff-access/tasks.md#1-feature-0101--foundation) | Foundation | EPIC-01 | done | be 4/4 · fe 1/1 | done | FEATURE-0100 | FEATURE-0102, FEATURE-0105, FEATURE-0108 |
-| [FEATURE-0102](../openspec/changes/add-staff-access/tasks.md#2-feature-0102--sign-in-and-sessions-staff-access) | Sign-in and sessions (staff-access) | EPIC-01 | 2/6 | be 2/5 · fe 0/1 | active | FEATURE-0101 | FEATURE-0103, FEATURE-0107 |
+| [FEATURE-0102](../openspec/changes/add-staff-access/tasks.md#2-feature-0102--sign-in-and-sessions-staff-access) | Sign-in and sessions (staff-access) | EPIC-01 | 3/6 | be 2/5 · fe 1/1 | active | FEATURE-0101 | FEATURE-0103, FEATURE-0107 |
 | [FEATURE-0103](../openspec/changes/add-staff-access/tasks.md#3-feature-0103--roles-and-authorization-staff-access) | Roles and authorization (staff-access) | EPIC-01 | todo | be 0/10 · fe 0/2 | blocked | FEATURE-0102, FEATURE-0105 (5.3), FEATURE-0108 (8.1, 8.2, 8.3) | FEATURE-0104, FEATURE-0106, FEATURE-0107 |
 | [FEATURE-0104](../openspec/changes/add-staff-access/tasks.md#4-feature-0104--staff-management-staff-access) | Staff management (staff-access) | EPIC-01 | todo | be 0/6 · fe 0/1 | blocked | FEATURE-0103 | FEATURE-0106, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | 2/4 | be 2/4 · fe 0/0 | active | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
@@ -94,6 +94,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0026](decisions/DEC-0026-feature-flags-in-the-database-through-openfeature.md) | Feature flags are stored in the database and read through OpenFeature | accepted | 2026-12-19 | EPIC-01, EPIC-09 |
 | [DEC-0027](decisions/DEC-0027-audit-writer-with-transactional-and-buffered-delivery.md) | The audit writer is generic, with transactional and buffered delivery | accepted | 2026-12-19 | EPIC-01 |
 | [DEC-0028](decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md) | Rule-based access control: modules, permissions, rules in code; roles in the database | accepted | 2026-12-19 | EPIC-01 |
+| [DEC-0029](decisions/DEC-0029-screens-follow-the-v3-prototype.md) | Screens follow the v3 prototype | accepted | 2026-12-20 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 
 ## Architecture (ARCH)
 
@@ -105,7 +106,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-19 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: roles and capabilities | draft | 2026-12-19 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-19 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-19 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-21 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-19 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-19 |
 

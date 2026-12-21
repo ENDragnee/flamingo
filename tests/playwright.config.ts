@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// The specs read the root `.env` too (E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD);
+// real environment variables win.
+const rootEnv = new URL("../.env", import.meta.url);
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 /**
  * End-to-end tests (ARCH-008). `pnpm test:e2e` builds the app
@@ -54,6 +60,9 @@ export default defineConfig({
   webServer: {
     command: `pnpm --filter @waldo/web start --port ${port}`,
     url: `${baseURL}/api/v1/health`,
+    // Better Auth refuses requests from any origin but its own URL, so the
+    // test server's URL is this port, not the one `.env` sets for `pnpm dev`.
+    env: { BETTER_AUTH_URL: baseURL },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
