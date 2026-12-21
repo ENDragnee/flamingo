@@ -2,12 +2,12 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # ARCH-007 · The web app
 
-How `apps/web` is organised: routes, features and shared code.
+How `apps/web` is organised: routes, features and shared code. Screens follow the v3 prototype (DEC-0029) through `@waldo/ui`.
 
 ```text
 apps/web/src/
@@ -27,3 +27,30 @@ apps/web/src/
 ```
 
 Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 px, station screens at 768 px.
+
+## 1. Conventions
+
+- **Routes stay thin.** A `page.tsx` sets its metadata and renders one screen from `features/<feature>/`, imported through the slice's `index.ts`.
+- **A feature slice has three folders, plus its public `index.ts`:**
+
+  ```text
+  features/<feature>/
+  ├── index.ts        what routes may import (the screen); everything else is internal
+  ├── components/     screens and parts of them; tests beside them (*.test.tsx)
+  ├── hooks/          state and calls to the API, used by the components
+  └── view-models/    plain functions and types the screen decides with; no React
+  ```
+
+  A folder with nothing in it yet is left out. A component that more than one feature needs goes to `@waldo/ui` (generic, such as `PasswordInput`) or `shared/` (Flamingo's own, such as `Brand`).
+
+- **Client components end in `.client.tsx`** and start with `"use client"`. dependency-cruiser keeps them away from server-only code (ARCH-002 §2). A server component cannot call a plain function exported from a client module (such as `buttonVariants`), because the export becomes a client reference.
+- **View models are unit tested without rendering** (`features/sign-in/view-models/sign-in.test.ts`); components are tested through what the user sees.
+- **Tests:** `pnpm --filter @waldo/web test` runs Vitest with jsdom and the shared MSW server from `@waldo/testing`; requests are answered by MSW handlers, not by mocking the client. Playwright specs live in `tests/e2e/` (ARCH-008).
+
+## 2. Sign-in
+
+- `/sign-in` (`app/(auth)/sign-in/page.tsx`) renders `SignInScreen` (`features/sign-in/components/`): the v3 brand panel beside the form from 860 px, the form alone on a phone.
+- `hooks/use-sign-in.ts` holds both fields, so a failed attempt keeps what was typed and one wrong letter can be fixed in place; the password field has a show/hide button (`PasswordInput`).
+- The hook signs in through Better Auth's browser client (`shared/auth-client.ts`, `createAccountClient()` from `@waldo/auth/client`), which posts to `/api/auth/sign-in/email` on the same origin; the response sets the session cookie.
+- Every failure the server can name as bad credentials shows "Email or password is incorrect" (the staff-access spec; ARCH-006 §2 makes a deactivated account answer the same). A rate limit and a lost connection have their own messages.
+- On success the browser moves to `landingPath(user)` (`view-models/sign-in.ts`): `/change-password` while `mustChangePassword` is set, otherwise the role's first screen from `screensFor` in `@waldo/capabilities` (EPIC-01/D4), or `/` for a role with no screen yet. This is only navigation; each screen checks the session and permission on the server (EPIC-01/D3). When `screensFor` moves to taking a principal (FEATURE-0103, task 3.4), `landingPath` moves with it.

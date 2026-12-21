@@ -9,13 +9,13 @@ import { cn } from "@waldo/ui/lib/utils";
  * phones and tablets: every size but `sm` is at least 44 px tall.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-transparent font-medium whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-transparent font-semibold whitespace-nowrap transition-colors outline-none select-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
         outline: "border-border bg-card hover:border-foreground/30",
-        ready: "bg-ready text-white dark:text-[#062420]",
+        ready: "bg-ready text-white hover:brightness-110",
         ghost: "bg-transparent hover:bg-muted",
         destructive: "bg-destructive-soft text-destructive hover:bg-destructive/20",
       },

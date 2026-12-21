@@ -2,13 +2,14 @@
 
 The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/roadmap.md), and each epic's `tasks.md` has the checkboxes. IDs are explained in [`docs/README.md`](docs/README.md); `pnpm docs <ID>` finds any of them.
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## Now
 
 - **Active epic:** EPIC-01 (`add-staff-access`).
 - **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
-- **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the auth route, its scenario tests and `pnpm seed:admin` (2.3 to 2.5, backend) and the sign-in page (2.6, frontend).
+- **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the auth route, its scenario tests and `pnpm seed:admin` (2.3 to 2.5, backend). The sign-in page (2.6, frontend) is done at `/sign-in`: its Playwright check that the correct password lands on the role's first screen passes against a hand-made local admin (`E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` in `.env`; `.env.example` lists them). Admin lands on `/admin/staff`, which is a 404 until the staff screens exist (3.8, 4.x).
+- **Design:** screens follow the v3 prototype (DEC-0029); `@waldo/ui` carries its tokens and role colours.
 - **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). Staff changes are audited when FEATURE-0104 lands (5.2).
 - **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables and per-caller evaluation are done (8.1 to 8.3). Next are the flag route (8.4, backend), and the browser provider and admin screen (8.5, 8.6, frontend).
 - **Planned:** rule-based access (DEC-0028, superseding DEC-0025) rewrote FEATURE-0103 and added FEATURE-0109 (roles admin and module switches). FEATURE-0103 is next after FEATURE-0102.

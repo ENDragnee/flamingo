@@ -45,7 +45,7 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["PLAYWRIGHT_*", "E2E_PORT", "HOME", "DISPLAY"]
+      "passThroughEnv": ["PLAYWRIGHT_*", "E2E_*", "HOME", "DISPLAY"]
     },
     "dev": {
       "dependsOn": ["^build"],

@@ -28,7 +28,7 @@ Depends on: FEATURE-0101.
 - [ ] 2.3 [backend] Add the auth Route Handler and the `nextCookies` plugin; verify that a correct password through the handler sets the session cookie and returns the role's first screen
 - [ ] 2.4 [backend] Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
 - [ ] 2.5 [backend] Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
-- [ ] 2.6 [frontend] Add the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
+- [x] 2.6 [frontend] Add the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
 
 ## 3. FEATURE-0103 · Roles and authorization (staff-access)
 
