@@ -7,10 +7,10 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 ## Now
 
 - **Active epic:** EPIC-01 (`add-staff-access`).
-- **Done:** FEATURE-0100 (monorepo foundation), FEATURE-0101 (database, settings check, test harness) and FEATURE-0102 (sign-in, sessions and `pnpm seed:admin`).
-- **In progress:** FEATURE-0103 (roles and authorization): the backend is done (3.1 to 3.7, 3.9 to 3.11), so roles are in the database and every request checks modules, permissions and rules (ARCH-005). Left, frontend: the Playwright check of the staff layout (3.8), which now draws from `screensFor`, and the `/change-password` page (3.12). Until 3.12, an account with a temporary password is sent to a page that does not exist.
+- **Done:** FEATURE-0100 (monorepo foundation), FEATURE-0101 (database, settings check, test harness), FEATURE-0102 (sign-in, sessions and `pnpm seed:admin`) and FEATURE-0103 (roles and authorization).
+- **FEATURE-0103:** roles are in the database and every request checks modules, permissions and rules (ARCH-005). The staff frame draws each role's screens (3.8), and a temporary password is changed at `/change-password` before any other screen opens (3.12, ARCH-007 §3). Playwright now runs against its own seeded database, `flamingo_e2e` on the test server (ARCH-008).
 - **Design:** screens follow the v3 prototype (DEC-0029); `@waldo/ui` carries its tokens and role colours.
-- **In progress:** FEATURE-0104 (staff management): the backend is done (4.1 to 4.6). `/api/v1/staff` lists, adds, edits, deactivates, reactivates and resets the password of staff accounts through `packages/core/src/staff`, audited in the same transaction, with the `own-account` and `last-active-admin` rules (ARCH-005 §2). Left, frontend: the admin staff screen (4.7). New accounts get a temporary password from admin, so they must change it at first sign-in; that needs `/change-password` (3.12). The screen also needs a list of roles to pick from, which arrives with the roles routes (9.1).
+- **In progress:** FEATURE-0104 (staff management): the backend is done (4.1 to 4.6). `/api/v1/staff` lists, adds, edits, deactivates, reactivates and resets the password of staff accounts through `packages/core/src/staff`, audited in the same transaction, with the `own-account` and `last-active-admin` rules (ARCH-005 §2). Left, frontend: the admin staff screen (4.7). New accounts get a temporary password from admin and change it at first sign-in (`/change-password`). The screen also needs a list of roles to pick from, which arrives with the roles routes (9.1).
 - **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). The table is append-only for its owner and for the app's database role (5.1). Staff changes are audited (5.2, staff part); role changes are audited when FEATURE-0109 lands, which completes 5.2.
 - **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables, per-caller evaluation and the admin route are done (8.1 to 8.4). Next are the browser provider and admin screen (8.5, 8.6, frontend).
 - **Next, backend:** FEATURE-0109 (roles admin), FEATURE-0106 (live updates).
@@ -20,7 +20,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 
 | Epic    | Change                    | State                                             |
 | ------- | ------------------------- | ------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 to FEATURE-0102 done    |
+| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 to FEATURE-0103 done    |
 | EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
 | EPIC-03 | `add-table-service`       | Design and tasks written                          |
 | EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |

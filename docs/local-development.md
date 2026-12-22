@@ -43,13 +43,7 @@ Set `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` (8 characters or more) in `.env
 pnpm seed:admin
 ```
 
-It creates the first admin and does nothing once one exists. The password is temporary: sign-in sends the account to `/change-password`, a page that arrives with FEATURE-0103 (task 3.12). Until then, clear the flag by hand to reach the staff screens:
-
-```bash
-docker compose exec -T postgres psql -U flamingo -d flamingo -c "UPDATE \"User\" SET \"mustChangePassword\" = false WHERE role = 'admin'"
-```
-
-Put the same email and password in `.env` as `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`; the signed-in Playwright test uses them.
+It creates the first admin and does nothing once one exists. The password is temporary: sign-in sends the account to `/change-password`, where you choose your own before any other screen opens.
 
 Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEATURE-0104). To see another role's screens before then, change the account's `role` the same way (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
 
@@ -62,7 +56,7 @@ Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEAT
 | `pnpm test:e2e`                 | both databases, `.env`, and a Chromium                                                 |
 
 - **Playwright** reads the root `.env` itself and serves the built app on port 3100 with its own `BETTER_AUTH_URL`. If the browser it downloaded is too old for the installed Playwright, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` (or another Chrome or Chromium) in `.env` instead of downloading one.
-- The signed-in sign-in test skips unless `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` are set.
+- Playwright never uses the development database. Before it starts the app it rebuilds `flamingo_e2e` on the `postgres-test` server and seeds its own accounts (`tests/e2e/support/accounts.ts`), so every run starts from the same state. It never reuses a server already on port 3100: stop one you started yourself first.
 
 ## Troubleshooting
 
@@ -74,4 +68,5 @@ Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEAT
 | `@waldo/auth`, `@waldo/db` or `@waldo/web` tests fail on the first run after the test database starts, then pass | The template database is being created while tests start                                    | Run `pnpm test` again                                                                                                                                                                                                                  |
 | Sign-in shows "Sign-in failed" (a 403)                                                                           | The page's origin is not `BETTER_AUTH_URL`                                                  | Open the app at the URL `BETTER_AUTH_URL` names                                                                                                                                                                                        |
 | Playwright says its browser is missing or too old                                                                | Downloaded browser does not match the installed Playwright                                  | Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (see Tests)                                                                                                                                                                                       |
+| On NixOS, Playwright's Chromium will not start (missing shared libraries)                                        | NixOS cannot run the generic Linux binary Playwright downloads                              | Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` in `.env` to the Chromium in the Nix `playwright-browsers` package: find it with `ls -d /nix/store/*-playwright-browsers`, then use `<that path>/chromium-<n>/chrome-linux64/chrome`              |
 | `git push` fails with `Permission denied (publickey)`                                                            | SSH key not loaded in an agent                                                              | `eval "$(ssh-agent -s)" && ssh-add ~/.ssh/<key>`; or, when `gh` is signed in, push once over HTTPS: `git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/ENDragnee/flamingo.git <branch>` |

@@ -43,11 +43,11 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 - [x] 3.5 [backend] Load the role and its permissions in the session authenticator (`resolve`), add the `requirePermission` middleware, and change the `onDenied` entry in `apps/web/src/server/auth.ts` to the permission key and `{ permission, module, reason, rule }`; verify that a role edit and a module flag switch each apply on the next request
 - [x] 3.6 [backend] Add the Data Access Layer (`getStaff`, `requireStaff`, `requirePermission`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a missing permission is refused
 - [x] 3.7 [backend] Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
-- [ ] 3.8 [frontend] Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
+- [x] 3.8 [frontend] Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
 - [x] 3.9 [backend] Add the forced password change as a deny rule: users with `mustChangePassword` set are refused every permission except changing their own password, and the refusal names `/change-password`; verify through the API with a temporary password
 - [x] 3.10 [backend] Add a test that calls an admin-only action directly with a waiter's session and checks that it is refused, nothing changes and an `auth.denied` entry is written
 - [x] 3.11 [backend] Rewrite ARCH-005 for modules, permissions, roles and rules, and correct ARCH-003 (required and switchable modules), ARCH-009 (role tables), `docs/mappings/packages.md` and `packages/authz/README.md`
-- [ ] 3.12 [frontend] Add the `/change-password` page and send refused users there; verify the scenario with a temporary password in Playwright
+- [x] 3.12 [frontend] Add the `/change-password` page and send refused users there; verify the scenario with a temporary password in Playwright
 
 ## 4. FEATURE-0104 · Staff management (staff-access)
 

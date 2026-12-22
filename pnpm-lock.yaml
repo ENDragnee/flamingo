@@ -814,12 +814,27 @@ importers:
       '@types/node':
         specifier: ^25.3.5
         version: 25.9.13
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      '@waldo/auth':
+        specifier: workspace:*
+        version: link:../packages/auth
+      '@waldo/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@waldo/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       '@waldo/typescript-config':
         specifier: workspace:*
         version: link:../packages/typescript-config
       '@waldo/web':
         specifier: workspace:*
         version: link:../apps/web
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

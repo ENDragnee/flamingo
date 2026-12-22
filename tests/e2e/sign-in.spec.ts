@@ -1,15 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { ADMIN } from "./support/accounts.ts";
 
 /**
- * Staff sign-in (FEATURE-0102, task 2.6), at phone, tablet and desktop width.
- *
- * The signed-in case needs a real account: set E2E_ADMIN_EMAIL and
- * E2E_ADMIN_PASSWORD to the admin `pnpm seed:admin` creates (task 2.5). The
- * admin must have changed the temporary password, or it lands on
- * /change-password instead.
+ * Staff sign-in (FEATURE-0102, task 2.6), at phone, tablet and desktop width,
+ * with the accounts the end-to-end database is seeded with.
  */
-const adminEmail = process.env.E2E_ADMIN_EMAIL;
-const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
 test("the sign-in page fits the screen and labels its fields", async ({ page }) => {
   await page.goto("/sign-in");
@@ -44,13 +39,9 @@ test("wrong credentials show one message and keep what was typed", async ({ page
 });
 
 test("the correct password lands on the role's first screen", async ({ page }) => {
-  test.skip(
-    !adminEmail || !adminPassword,
-    "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to a seeded admin (pnpm seed:admin)",
-  );
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(adminEmail ?? "");
-  await page.getByLabel("Password", { exact: true }).fill(adminPassword ?? "");
+  await page.getByLabel("Email").fill(ADMIN.email);
+  await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // Admin's first screen in the permission catalog (EPIC-01/D4).

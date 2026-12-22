@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ARCH-007 · The web app
@@ -59,6 +59,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 
 - `app/(staff)/layout.tsx` wraps every staff screen in `StaffShell` (`features/staff-shell/`), laid out as the v3 prototype: a white sidebar with the role's screens and the signed-in person, a top bar with the screen's title, the theme toggle (§4) and "Sign out". Below 860 px the sidebar is a tab bar along the bottom, holding at most four screens; the rest open from a "More" menu above the bar (`view-models/tab-bar.ts`), so the bar never scrolls. "More" takes the screen's colour while one of its screens is open.
 - The frame is static. The parts that read the session sit inside `<Suspense>` (EPIC-01/D4). A signed-out visit goes to `/sign-in`, and a temporary password goes to `/change-password`.
+- **Changing the password:** `/change-password` (`app/(auth)/change-password/page.tsx`) renders `ChangePasswordScreen` (`features/change-password/`), laid out as the sign-in form column, outside the staff frame. The form takes the current password, the new one and the new one again; `view-models/change-password.ts` checks length, the confirmation and reuse before sending, and names each refusal the server returns (`PASSWORD_UNCHANGED` from `@waldo/auth`, `INVALID_PASSWORD`). The hook calls Better Auth's `changePassword` with `revokeOtherSessions`, so other devices are signed out; the server then clears `mustChangePassword` (`onPasswordChanged`), and the browser goes to `/start` and refreshes, so the router drops its copy of the session. While a temporary password is in use, `requireStaff` and `requirePermission` send every other screen here (the `password-change-required` rule, ARCH-005).
 - **Navigation:** the permissions in `@waldo/capabilities` name the screens they open, and `getStaff()` lists the ones the signed-in person has. `shared/staff-navigation.ts` holds how each is drawn (label, description, sidebar group, colour, icon) and their order. Admin sees group headings. A test fails when the two lists differ.
 - **Session read:** `server/staff.ts` is the Data Access Layer (ARCH-005 §4). `getStaff()` uses `use cache: private`, so the browser may keep its answer for up to five minutes: draw with it, never decide with it.
 - **Proxy:** `src/proxy.ts` sends a visit without a session cookie to `/sign-in`. Its `matcher` lists the staff paths; a new top-level staff path is added there, and a test checks it.

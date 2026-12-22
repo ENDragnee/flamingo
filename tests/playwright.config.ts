@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { e2eDatabaseUrl, PROJECTS, type ProjectName } from "./e2e/support/accounts.ts";
 
-// The specs read the root `.env` too (E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD);
-// real environment variables win.
+// The root `.env`, as the app reads it; real environment variables win.
 const rootEnv = new URL("../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
@@ -12,14 +12,29 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
  * every spec at phone, tablet and desktop width (openspec/config.yaml: waiter
  * screens at 375 px, station screens at 768 px).
  *
- * The server reads the same root `.env` as `pnpm dev`. Set
- * PLAYWRIGHT_CHROMIUM_EXECUTABLE to use a system Chromium instead of the one
- * `pnpm --filter @waldo/e2e exec playwright install chromium` downloads.
+ * The server reads the same root `.env` as `pnpm dev`, except for its
+ * database: `e2e/support/reset-database.ts` first rebuilds `flamingo_e2e` on
+ * the TEST_DATABASE_URL server with the accounts in `e2e/support/accounts.ts`,
+ * and the server uses that. The developer database is never touched.
+ *
+ * Set PLAYWRIGHT_CHROMIUM_EXECUTABLE to use a system Chromium instead of the
+ * one `pnpm --filter @waldo/e2e exec playwright install chromium` downloads.
  */
 const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${port}`;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 const chrome = { ...devices["Desktop Chrome"], launchOptions: { executablePath } };
+const testDatabaseServer = process.env.TEST_DATABASE_URL;
+if (!testDatabaseServer) throw new Error("Set TEST_DATABASE_URL (see .env.example).");
+
+/**
+ * Sign-in allows 10 attempts a minute from one address (ARCH-006 §2), and
+ * every project signs in several times, so each project sends from its own
+ * address. The app takes the first `x-forwarded-for` entry as the client's.
+ */
+function clientAddress(project: ProjectName) {
+  return { "x-forwarded-for": `198.51.100.${PROJECTS.indexOf(project) + 1}` };
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -36,6 +51,7 @@ export default defineConfig({
       name: "phone",
       use: {
         ...chrome,
+        extraHTTPHeaders: clientAddress("phone"),
         viewport: { width: 375, height: 812 },
         deviceScaleFactor: 3,
         isMobile: true,
@@ -46,6 +62,7 @@ export default defineConfig({
       name: "tablet",
       use: {
         ...chrome,
+        extraHTTPHeaders: clientAddress("tablet"),
         viewport: { width: 768, height: 1024 },
         deviceScaleFactor: 2,
         isMobile: true,
@@ -54,16 +71,25 @@ export default defineConfig({
     },
     {
       name: "desktop",
-      use: { ...chrome, viewport: { width: 1280, height: 800 } },
+      use: {
+        ...chrome,
+        extraHTTPHeaders: clientAddress("desktop"),
+        viewport: { width: 1280, height: 800 },
+      },
     },
   ],
   webServer: {
-    command: `pnpm --filter @waldo/web start --port ${port}`,
+    command: `node e2e/support/reset-database.ts && pnpm --filter @waldo/web start --port ${port}`,
     url: `${baseURL}/api/v1/health`,
-    // Better Auth refuses requests from any origin but its own URL, so the
-    // test server's URL is this port, not the one `.env` sets for `pnpm dev`.
-    env: { BETTER_AUTH_URL: baseURL },
-    reuseExistingServer: !process.env.CI,
+    env: {
+      DATABASE_URL: e2eDatabaseUrl(testDatabaseServer),
+      // Better Auth refuses requests from any origin but its own URL, so the
+      // test server's URL is this port, not the one `.env` sets for `pnpm dev`.
+      BETTER_AUTH_URL: baseURL,
+    },
+    // Never a server already running: it may use another database, and the
+    // password-change specs need the accounts as the reset leaves them.
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });
