@@ -114,21 +114,49 @@ describe("StaffAdmin", () => {
     expect(sent).toBe(false);
   });
 
-  it("shows the rule that refuses deactivating one's own account", async () => {
+  it("offers no deactivate or password reset on one's own account", async () => {
+    renderWithProviders(<StaffAdmin selfId="a1" />);
+    const { panel } = await manage("Selam Admin");
+    expect(within(panel).queryByRole("button", { name: /Deactivate/ })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Reset password" })).not.toBeInTheDocument();
+    expect(within(panel).getByText(/can't deactivate your own account/)).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+  });
+
+  it("shows the own-account rule if the server refuses a deactivation", async () => {
     server.use(
-      http.post("*/api/v1/staff/a1/deactivate", () =>
+      http.post("*/api/v1/staff/w1/deactivate", () =>
         refusal(403, "forbidden", "You cannot do this to your own account", {
           rule: "own-account",
         }),
       ),
     );
+    // Signed in as the waiter's account in another tab, say: the server decides.
     renderWithProviders(<StaffAdmin selfId="a1" />);
-    const { user, panel } = await manage("Selam Admin");
-
+    const { user, panel } = await manage("Abel Waiter");
     await user.click(within(panel).getByRole("button", { name: "Deactivate" }));
-    await user.click(within(panel).getByRole("button", { name: "Deactivate my account" }));
-
+    await user.click(within(panel).getByRole("button", { name: "Deactivate Abel Waiter" }));
     expect(await within(panel).findByText("You cannot do this to your own account")).toBeVisible();
+  });
+
+  it("flags the role field when the server finds no role", async () => {
+    server.use(
+      http.post("*/api/v1/staff", () =>
+        refusal(422, "validation", "Some fields are not valid", {
+          fields: [{ field: "role", messages: ["Choose a role"] }],
+        }),
+      ),
+    );
+    renderWithProviders(<StaffAdmin selfId="a1" />);
+    const user = userEvent.setup();
+    const add = screen.getByRole("region", { name: "Add staff" });
+    await user.type(within(add).getByLabelText("Full name"), "Hana Tesfaye");
+    await user.type(within(add).getByLabelText("Email"), "hana@example.test");
+    await user.type(within(add).getByLabelText("Temporary password"), "temporary 1");
+    await user.click(within(add).getByRole("button", { name: "Add staff" }));
+    const role = within(add).getByLabelText("Role");
+    await expect.poll(() => role.getAttribute("aria-invalid")).toBe("true");
+    expect(role).toHaveAccessibleDescription("Choose a role");
   });
 
   it("shows the last-active-admin rule on a role change, and a lost race", async () => {

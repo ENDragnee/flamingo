@@ -102,16 +102,12 @@ test("the forms show the server's refusals", async ({ page }) => {
   await add.getByRole("button", { name: "Add staff" }).click();
   await expect(add.getByLabel("Email")).toHaveAccessibleDescription("This email is already taken");
 
-  // Admin cannot deactivate or reset their own account.
+  // Admin's own row offers no deactivate or reset (the own-account rule refuses both).
   await page.getByRole("button", { name: `Manage ${ADMIN.name}` }).click();
   const self = page.getByRole("region", { name: `Manage ${ADMIN.name}` });
-  await self.getByRole("button", { name: "Deactivate", exact: true }).click();
-  await self.getByRole("button", { name: "Deactivate my account" }).click();
-  await expect(self.getByText("You cannot do this to your own account")).toBeVisible();
-
-  await self.getByLabel("Temporary password").fill("e2e reset password");
-  await self.getByRole("button", { name: "Reset password" }).click();
-  await expect(self.getByText("You cannot do this to your own account").last()).toBeVisible();
+  await expect(self.getByText("You can't deactivate your own account")).toBeVisible();
+  await expect(self.getByRole("button", { name: /Deactivate/ })).toHaveCount(0);
+  await expect(self.getByRole("button", { name: "Reset password" })).toHaveCount(0);
 
   // Nor take the last active admin out of the admin role.
   await self.getByLabel("Role").selectOption({ label: "Waiter" });

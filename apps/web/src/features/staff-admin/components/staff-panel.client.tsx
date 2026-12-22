@@ -25,8 +25,9 @@ interface StaffPanelProps {
 /**
  * Everything admin can do to one account, each in its own form with its own
  * refusal: edit the name and role, set a temporary password, deactivate or
- * reactivate. The server's rules refuse one's own account and the last
- * active admin; the panel shows their words as sent.
+ * reactivate. One's own account offers only the edit. The server's rules
+ * (own account, last active admin) refuse whatever reaches them; the panel
+ * shows their words as sent.
  */
 export function StaffPanel({ member, roles, self, onClose }: StaffPanelProps) {
   const id = useId();
@@ -47,14 +48,22 @@ export function StaffPanel({ member, roles, self, onClose }: StaffPanelProps) {
         </Button>
       </header>
       <EditForm id={`${id}-edit`} member={member} roles={roles} actions={actions.edit} />
-      <ResetPasswordForm
-        id={`${id}-reset`}
-        member={member}
-        self={self}
-        actions={actions.resetPassword}
-      />
-      {/* Keyed by status, so a finished deactivation leaves no confirmation behind. */}
-      <AccessForm key={member.status} member={member} self={self} actions={actions.access} />
+      {self ? (
+        // The staff-access spec: admin is offered no deactivate on their own
+        // row; the `own-account` rule refuses it, and a reset, on the server too.
+        <Part title="Your account">
+          <p className="text-sm text-muted-foreground">
+            You can&apos;t deactivate your own account or reset its password here. Change your
+            password from the change-password screen.
+          </p>
+        </Part>
+      ) : (
+        <>
+          <ResetPasswordForm id={`${id}-reset`} member={member} actions={actions.resetPassword} />
+          {/* Keyed by status, so a finished deactivation leaves no confirmation behind. */}
+          <AccessForm key={member.status} member={member} actions={actions.access} />
+        </>
+      )}
     </section>
   );
 }
@@ -150,12 +159,10 @@ function EditForm({
 function ResetPasswordForm({
   id,
   member,
-  self,
   actions,
 }: {
   id: string;
   member: StaffMember;
-  self: boolean;
   actions: Actions["resetPassword"];
 }) {
   const [password, setPassword] = useState("");
@@ -174,9 +181,8 @@ function ResetPasswordForm({
     <form noValidate onSubmit={submit}>
       <Part title="Password">
         <p className="text-sm text-muted-foreground">
-          {self
-            ? "Change your own password from the change-password screen."
-            : "Sets a temporary password and signs them out on every device. They must change it at next sign-in."}
+          Sets a temporary password and signs them out on every device. They must change it at next
+          sign-in.
         </p>
         <Field id={`${id}-password`} label="Temporary password" error={error}>
           <TemporaryPasswordInput
@@ -206,15 +212,7 @@ function ResetPasswordForm({
   );
 }
 
-function AccessForm({
-  member,
-  self,
-  actions,
-}: {
-  member: StaffMember;
-  self: boolean;
-  actions: Actions["access"];
-}) {
+function AccessForm({ member, actions }: { member: StaffMember; actions: Actions["access"] }) {
   const [confirming, setConfirming] = useState(false);
   const active = member.status === "active";
 
@@ -247,9 +245,7 @@ function AccessForm({
               className="min-h-11 bg-destructive text-on-tone hover:bg-destructive hover:brightness-110"
               onClick={() => actions.run()}
             >
-              {actions.pending
-                ? "Deactivating…"
-                : `Deactivate ${self ? "my account" : member.name}`}
+              {actions.pending ? "Deactivating…" : `Deactivate ${member.name}`}
             </Button>
             <Button
               type="button"

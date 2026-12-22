@@ -8,7 +8,8 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 /**
  * End-to-end tests (ARCH-008). `pnpm test:e2e` builds the app
- * through turbo, then Playwright starts `next start` on its own port and runs
+ * through turbo, then Playwright starts the standalone server, as deployed
+ * (docs/deploy.md), on its own port and runs
  * every spec at phone, tablet and desktop width (openspec/config.yaml: waiter
  * screens at 375 px, station screens at 768 px).
  *
@@ -87,9 +88,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node e2e/support/reset-database.ts && pnpm --filter @waldo/web start --port ${port}`,
+    command: `node e2e/support/reset-database.ts && pnpm --filter @waldo/web start`,
     url: `${baseURL}/api/v1/health`,
     env: {
+      PORT: String(port),
+      HOSTNAME: "localhost",
       DATABASE_URL: e2eDatabaseUrl(testDatabaseServer),
       // Better Auth refuses requests from any origin but its own URL, so the
       // test server's URL is this port, not the one `.env` sets for `pnpm dev`.

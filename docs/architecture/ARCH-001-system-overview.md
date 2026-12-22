@@ -2,7 +2,7 @@
 id: ARCH-001
 title: System overview
 status: draft
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 # ARCH-001 · System overview
@@ -67,4 +67,4 @@ flowchart LR
 | Realtime | Ably, or `redis-sse`             | Ably                                                         | Ably                                             |
 | Cron     | crontab + curl                   | cPanel cron + curl                                           | `vercel.json` crons (per-minute sweep needs Pro) |
 
-Each host needs only a different `.env`. Nothing in `core` knows which host it is on.
+Each host needs only a different `.env`. Nothing in `core` knows which host it is on. How to deploy to each, step by step, is [`docs/deploy.md`](../deploy.md): the Dockerfile and `deploy/docker-compose.yml` for a VPS, the uploaded standalone folder for shared hosting, and the Vercel project settings.

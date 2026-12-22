@@ -84,8 +84,8 @@ Depends on: FEATURE-0103, FEATURE-0104.
 
 Depends on: FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109.
 
-- [ ] 7.1 [backend] Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
-- [ ] 7.2 [shared] Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
+- [x] 7.1 [backend] Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
+- [x] 7.2 [shared] Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## 8. FEATURE-0108 · Feature flags (DEC-0026)
 
