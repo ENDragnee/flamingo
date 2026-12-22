@@ -134,7 +134,7 @@ Generic, ported from maya-flix's `@etm/feature-flags` (DEC-0026).
 
 - **Evaluation:** a disabled flag, or one outside its `startsAt`/`endsAt` window, answers its default; else a target for the user; else the first of the user's roles with a target; else the default.
 - **Server:** `createFeatureFlagRuntime({ resolver, domain })` registers an OpenFeature provider over the app's resolver and returns a client. `createDefinitionResolver({ find, now })` evaluates stored definitions and answers the caller's default for a flag with none.
-- **Browser:** `EffectiveFlagsWebProvider` (`./web`) answers from `GET /api/v1/feature-flags/effective` and reloads on `refresh()`.
+- **Browser:** `EffectiveFlagsWebProvider` (`./web`) answers from `GET /api/v1/feature-flags/effective` and reloads on `refresh()`. The staff app mounts it with `@openfeature/react-sdk` and reloads it after admin saves a flag (ARCH-007 §5).
 
 In Flamingo, `FEATURE_FLAGS` in `@waldo/contracts` declares each flag and its default, and `FEATURE_FLAGS` in env turns defaults on per deployment. A row in `FeatureFlag` (with `FeatureFlagTarget` rows) set by admin wins. `apps/web/src/server/feature-flags.ts` builds the runtime. The guard puts the caller's flags on the principal, and a module whose flag is off for them is refused (ARCH-005 §1).
 

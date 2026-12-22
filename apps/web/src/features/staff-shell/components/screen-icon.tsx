@@ -11,6 +11,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   housekeeping: "M7 21l2-9h6l2 9M9 12V4h6v8M5 21h14",
   staff: "M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0",
   audit: "M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4",
+  flags: "M8 6h8a6 6 0 010 12H8A6 6 0 018 6M8 9a3 3 0 100 6 3 3 0 100-6",
   menu: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
   tables: "M3 5h18M3 12h18M3 19h18M8 3v4M16 10v4M8 17v4",
   "sign-out": "M9 4H4v16h5M16 8l4 4-4 4M20 12H9",

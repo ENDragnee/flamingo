@@ -4,7 +4,8 @@ import { cn } from "@waldo/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { screenForPath, type StaffScreen } from "@/shared/staff-navigation";
+import { useFlagsOff } from "@/shared/feature-flags.client";
+import { flagForScreen, screenForPath, type StaffScreen } from "@/shared/staff-navigation";
 import { splitTabBar } from "../view-models/tab-bar";
 import { TONE_CLASSES } from "../view-models/tones";
 import { ScreenIcon } from "./screen-icon";
@@ -20,9 +21,20 @@ interface StaffNavProps {
  * 860 px, a tab bar along the bottom on a phone. The tab bar holds at most
  * four screens; the rest open from "More", so the bar never scrolls. The
  * entry for the current screen (or the screen above it) is drawn in its colour.
+ *
+ * The server lists the role's screens; a screen whose flag the browser has
+ * since loaded as off is left out at once, without waiting for the server's
+ * list to be read again (DEC-0026).
  */
-export function StaffNav({ groups, showHeadings }: StaffNavProps) {
+export function StaffNav({ groups: listed, showHeadings }: StaffNavProps) {
   const current = screenForPath(usePathname())?.path;
+  const off = useFlagsOff();
+  const groups = listed
+    .map(({ group, screens }) => ({
+      group,
+      screens: screens.filter((screen) => !off.has(flagForScreen(screen.path) ?? "")),
+    }))
+    .filter(({ screens }) => screens.length > 0);
 
   return (
     <>

@@ -86,6 +86,9 @@ describe("screensFor", () => {
       permission: "service.ticket.advance",
       scope: "bar",
     });
+    expect(permissionForScreen("/admin/flags")).toEqual({
+      permission: "settings.feature-flag.manage",
+    });
     expect(permissionForScreen("/nowhere")).toBeUndefined();
   });
 });
