@@ -2,6 +2,7 @@ import { cn } from "@waldo/ui/lib/utils";
 import { Suspense, type ReactNode } from "react";
 import { requireStaff } from "@/server/staff";
 import { Brand } from "@/shared/brand";
+import { ThemeToggle } from "@/shared/theme-toggle.client";
 import { navigationGroups, toneForRole } from "@/shared/staff-navigation";
 import { firstName, initials, TONE_CLASSES } from "../view-models/tones";
 import { ScreenTitle } from "./screen-title.client";
@@ -11,7 +12,7 @@ import { StaffNav } from "./staff-nav.client";
 /**
  * The frame around every staff screen, as in the v3 prototype (DEC-0029): a
  * white sidebar with the role's screens and the signed-in person, and a top
- * bar with the screen's title and "Sign out". Below 860 px the sidebar becomes
+ * bar with the screen's title, the theme toggle and "Sign out". Below 860 px the sidebar becomes
  * a tab bar along the bottom.
  *
  * The frame is static; the parts that read the session sit inside
@@ -21,7 +22,7 @@ import { StaffNav } from "./staff-nav.client";
 export function StaffShell({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh min-[860px]:grid-cols-[244px_minmax(0,1fr)]">
-      <aside className="fixed inset-x-0 bottom-0 z-20 flex flex-row gap-0 border-t bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_20px_-12px_#0003] min-[860px]:sticky min-[860px]:top-0 min-[860px]:h-dvh min-[860px]:flex-col min-[860px]:gap-0.5 min-[860px]:overflow-y-auto min-[860px]:border-t-0 min-[860px]:border-r min-[860px]:px-3 min-[860px]:py-[18px] min-[860px]:shadow-none">
+      <aside className="fixed inset-x-0 bottom-0 z-20 flex flex-row gap-0 border-t bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_20px_-12px_var(--shadow-tint)] min-[860px]:sticky min-[860px]:top-0 min-[860px]:h-dvh min-[860px]:flex-col min-[860px]:gap-0.5 min-[860px]:overflow-y-auto min-[860px]:border-t-0 min-[860px]:border-r min-[860px]:px-3 min-[860px]:py-[18px] min-[860px]:shadow-none">
         <Brand className="hidden px-2.5 pb-3.5 min-[860px]:flex" />
         <Suspense fallback={<NavFallback />}>
           <SidebarForStaff />
@@ -31,9 +32,14 @@ export function StaffShell({ children }: { children: ReactNode }) {
       <main className="min-w-0">
         <header className="sticky top-0 z-[5] flex items-center justify-between gap-3 border-b bg-card px-4 py-2.5 min-[860px]:px-7 min-[860px]:py-3.5">
           <ScreenTitle />
-          <Suspense fallback={null}>
-            <TopBarForStaff />
-          </Suspense>
+          <div className="flex items-center gap-2.5">
+            {/* Only the name reads the session; the controls show at once. */}
+            <Suspense fallback={null}>
+              <StaffBadge />
+            </Suspense>
+            <ThemeToggle />
+            <SignOutButton />
+          </div>
         </header>
         <div className="max-w-[1320px] px-4 pt-4 pb-[110px] min-[860px]:px-7 min-[860px]:pt-[22px] min-[860px]:pb-12">
           {children}
@@ -69,15 +75,12 @@ async function SidebarForStaff() {
   );
 }
 
-async function TopBarForStaff() {
+async function StaffBadge() {
   const staff = await requireStaff();
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
-        {firstName(staff.name)} · {staff.roleName}
-      </span>
-      <SignOutButton />
-    </div>
+    <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
+      {firstName(staff.name)} · {staff.roleName}
+    </span>
   );
 }
 

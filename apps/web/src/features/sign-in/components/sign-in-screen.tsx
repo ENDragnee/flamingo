@@ -1,4 +1,5 @@
 import { Brand } from "@/shared/brand";
+import { ThemeToggle } from "@/shared/theme-toggle.client";
 import { SignInArt } from "./sign-in-art";
 import { SignInForm } from "./sign-in-form.client";
 
@@ -12,7 +13,7 @@ export function SignInScreen() {
     <main className="grid min-h-dvh min-[860px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <section
         aria-label="Flamingo"
-        className="hidden flex-col gap-5 bg-[#e9eef3] p-[clamp(24px,5vw,60px)] min-[860px]:flex"
+        className="hidden flex-col gap-5 bg-art-ground p-[clamp(24px,5vw,60px)] min-[860px]:flex"
       >
         <Brand />
         <SignInArt className="my-1.5 w-full max-w-[540px]" />
@@ -25,7 +26,8 @@ export function SignInScreen() {
         </p>
       </section>
 
-      <section className="flex flex-col bg-card p-[clamp(24px,5vw,60px)] min-[860px]:justify-center">
+      <section className="relative flex flex-col bg-card p-[clamp(24px,5vw,60px)] min-[860px]:justify-center">
+        <ThemeToggle className="absolute top-4 right-4" />
         <div className="mx-auto flex w-full max-w-[480px] flex-col">
           <Brand className="mb-8 min-[860px]:hidden" />
           <h1 className="mb-1.5 text-[1.875rem] font-bold">Staff sign in</h1>
