@@ -53,7 +53,7 @@ flowchart LR
   FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>active 10/12<br/>be 10/10 · fe 0/2"]:::active
   FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>active 3/4<br/>be 3/4 · fe 0/0"]:::active
-  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>blocked 0/5<br/>be 0/3 · fe 0/2"]:::blocked
+  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>active 3/5<br/>be 3/3 · fe 0/2"]:::active
   FEATURE_0107["FEATURE-0107<br/>Deployment readiness<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0108["FEATURE-0108<br/>Feature flags (DEC-0026)<br/>active 4/6<br/>be 4/4 · fe 0/2"]:::active
   FEATURE_0109["FEATURE-0109<br/>Roles and modules admin (staff-access)<br/>blocked 0/6<br/>be 0/3 · fe 0/3"]:::blocked

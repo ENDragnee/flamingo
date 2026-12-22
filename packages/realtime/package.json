@@ -1,0 +1,38 @@
+{
+  "name": "@waldo/realtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./ably-server": {
+      "types": "./dist/ably-server.d.mts",
+      "import": "./dist/ably-server.mjs",
+      "default": "./dist/ably-server.mjs"
+    },
+    "./ably-browser": {
+      "types": "./dist/ably-browser.d.mts",
+      "import": "./dist/ably-browser.mjs",
+      "default": "./dist/ably-browser.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ably": "^2.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.5",
+    "@waldo/typescript-config": "workspace:*",
+    "tsdown": "^0.21.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.2"
+  }
+}

@@ -20,3 +20,4 @@ export {
   type SystemRole,
   type SystemRoleKey,
 } from "./system-roles";
+export { REALTIME_AREA_ACCESS, topicsFor } from "./topics";

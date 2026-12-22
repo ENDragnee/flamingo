@@ -25,6 +25,7 @@
     "@waldo/capabilities": "workspace:*",
     "@waldo/contracts": "workspace:*",
     "@waldo/db": "workspace:*",
+    "@waldo/realtime": "workspace:*",
     "@waldo/shared": "workspace:*"
   },
   "devDependencies": {
