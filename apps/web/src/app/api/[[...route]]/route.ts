@@ -15,6 +15,7 @@ import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { contextFor } from "@/server/context";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { realtime } from "@/server/realtime";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
@@ -31,6 +32,7 @@ const api = createApiHandler({
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
   },
+  realtime: { tokens: realtime.tokens },
   staff: {
     list: (actor) => listStaff(contextFor(actor)),
     create: (actor, input, headers) => addStaff(contextFor(actor, headers), hashPassword, input),

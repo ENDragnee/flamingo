@@ -23,6 +23,7 @@
     "@waldo/capabilities": "workspace:*",
     "@waldo/contracts": "workspace:*",
     "@waldo/feature-flags": "workspace:*",
+    "@waldo/realtime": "workspace:*",
     "@waldo/shared": "workspace:*",
     "hono": "^4.13.27",
     "zod": "^4.6.5"
