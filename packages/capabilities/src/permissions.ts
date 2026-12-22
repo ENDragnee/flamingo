@@ -30,7 +30,11 @@ export const PERMISSIONS = [
   { key: "staff.audit.view", name: "View the audit log", screens: [{ path: "/admin/audit" }] },
   // Held by everyone through the `own-password` rule, not through a role.
   { key: "staff.own-password.change", name: "Change your own password" },
-  { key: "settings.feature-flag.manage", name: "Switch modules and features on and off" },
+  {
+    key: "settings.feature-flag.manage",
+    name: "Switch modules and features on and off",
+    screens: [{ path: "/admin/flags" }],
+  },
   {
     key: "menu.item.manage",
     name: "Edit the menu and its prices",

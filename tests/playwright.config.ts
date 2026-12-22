@@ -36,6 +36,9 @@ function clientAddress(project: ProjectName) {
   return { "x-forwarded-for": `198.51.100.${PROJECTS.indexOf(project) + 1}` };
 }
 
+/** Specs that change venue-wide settings run in the desktop project only, so projects never race. */
+const venueWide = /feature-flags\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -49,6 +52,7 @@ export default defineConfig({
   projects: [
     {
       name: "phone",
+      testIgnore: venueWide,
       use: {
         ...chrome,
         extraHTTPHeaders: clientAddress("phone"),
@@ -60,6 +64,7 @@ export default defineConfig({
     },
     {
       name: "tablet",
+      testIgnore: venueWide,
       use: {
         ...chrome,
         extraHTTPHeaders: clientAddress("tablet"),

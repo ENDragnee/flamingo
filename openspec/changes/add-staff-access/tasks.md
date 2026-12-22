@@ -95,8 +95,8 @@ Depends on: FEATURE-0101.
 - [x] 8.2 [backend] Add the `FeatureFlag` and `FeatureFlagTarget` tables, Flamingo's declared flags in `@waldo/contracts` and `FEATURE_FLAGS` env defaults; verify the store reads a flag with its targets and the window check refuses an empty window
 - [x] 8.3 [backend] Evaluate the caller's flags in the guard, refuse a flagged capability that is off for them, and add `GET /api/v1/feature-flags/effective`; verify with the capability and API tests
 - [x] 8.4 [backend] Add `PUT /api/v1/feature-flags/{key}` (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
-- [ ] 8.5 [frontend] Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
-- [ ] 8.6 [frontend] Add the admin flags screen (on or off, default, window, role and user targets) on the route from 8.4; verify with Playwright that a role target can be added and removed
+- [x] 8.5 [frontend] Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
+- [x] 8.6 [frontend] Add the admin flags screen (on or off, default, window, role and user targets) on the route from 8.4; verify with Playwright that a role target can be added and removed
 
 ## 9. FEATURE-0109 · Roles and modules admin (staff-access)
 

@@ -19,10 +19,10 @@ apps/web/src/
 │   │   ├── station/[station]/ bar and kitchen kanban
 │   │   ├── cashier/         approval queue, payments, day close
 │   │   ├── rooms/  bookings/  housekeeping/
-│   │   └── admin/           today, approvals, menu, stock, staff, reports, audit
+│   │   └── admin/           today, approvals, menu, stock, staff, flags, reports, audit
 │   └── api/[[...route]]/route.ts   createApiHandler() from @waldo/api
 ├── features/<feature>/      components, hooks, view models (isolated slices)
-├── shared/                  api-client setup, realtime hook, query client, layout bits
+├── shared/                  staff providers (api-client, query client, flags), realtime hook, layout bits
 └── proxy.ts                 cookie-presence redirect only (D3)
 ```
 
@@ -63,6 +63,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Navigation:** the permissions in `@waldo/capabilities` name the screens they open, and `getStaff()` lists the ones the signed-in person has. `shared/staff-navigation.ts` holds how each is drawn (label, description, sidebar group, colour, icon) and their order. Admin sees group headings. A test fails when the two lists differ.
 - **Session read:** `server/staff.ts` is the Data Access Layer (ARCH-005 §4). `getStaff()` uses `use cache: private`, so the browser may keep its answer for up to five minutes: draw with it, never decide with it.
 - **Proxy:** `src/proxy.ts` sends a visit without a session cookie to `/sign-in`. Its `matcher` lists the staff paths; a new top-level staff path is added there, and a test checks it.
+- **Providers:** `app/(staff)/layout.tsx` wraps the frame in `StaffProviders` (`shared/staff-providers.client.tsx`): the generated `@waldo/api-client`, configured for `/api/v1` on the page's origin, a TanStack Query client, and the feature flags (§5). Screens outside the frame (sign-in, change password) have none of them.
 - **Screens not yet built** render `PlaceholderScreen`, which names the task that builds them. `ScreenGuard` checks the screen's permission on the server (`requireScreen`) and sends anyone without it to their own first screen; the refusal is audited.
 
 ## 4. Light and dark
@@ -71,3 +72,9 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - `shared/theme.ts` holds the logic: a choice saved in `localStorage` (`flamingo-theme`) wins, otherwise the device's `prefers-color-scheme`. Where storage is blocked, a choice still holds until the page is reloaded.
 - `ThemeScript` (`shared/theme-script.client.tsx`) sits in the root layout's `<head>`. Its inline script sets the attribute while the page is parsed, so a dark page never flashes light (Next's "preventing flash before hydration" guide); `<html>` carries `suppressHydrationWarning` for it. After hydration it applies the theme again, because React's development remount clears it, and it follows a change to the device setting while no choice is saved.
 - `ThemeToggle` (`shared/theme-toggle.client.tsx`) is in the staff top bar and on the sign-in screen. In the top bar it sits outside the `<Suspense>` that reads the session, so it shows at once. Its icon is chosen with `dark:`, so it is right on first paint.
+
+## 5. Feature flags
+
+- `shared/feature-flags.client.tsx` mounts `EffectiveFlagsWebProvider` from `@waldo/feature-flags/web` through `@openfeature/react-sdk`, in the `flamingo-staff` domain (DEC-0026, ARCH-006 §9). It answers from `GET /api/v1/feature-flags/effective` for the signed-in person and never suspends: until the flags arrive each flag answers the default its caller gives. Mounting the staff frame again reloads them, and `reloadFeatureFlags()` reloads them on demand.
+- **Hidden screens:** a screen's flag is its module's (`flagForScreen` in `shared/staff-navigation.ts`, from the permission that opens it: `inn.room.view` → `inn`). The server already leaves a switched-off module's screens out of `getStaff()`; `StaffNav` also leaves out any whose flag the browser has since loaded as off (`useFlagsOff`), so the navigation follows a change without waiting for the cached session. The screen itself is refused on the server either way (ARCH-005).
+- **Admin screen:** `/admin/flags` (`features/feature-flags/`, opened by `settings.feature-flag.manage`) lists every declared flag from `GET /api/v1/feature-flags`, each with its own editor: whether the targets and window apply, the default, an optional window (entered in the browser's time), and role and person targets. Roles are the system roles until the roles routes arrive (FEATURE-0109); people come from the staff list. "Save" sends `PUT /api/v1/feature-flags/{key}` with the version it loaded; a conflict says someone else changed the flag. After a save the list is read again, this browser's flags are reloaded and the server's part of the page refreshed.
