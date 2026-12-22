@@ -27,5 +27,7 @@ export const userTopic = (userId: string): RealtimeTopic => `user:${userId}`;
  */
 export const realtimeEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("staff.changed"), id: z.string() }),
+  /** A role was created, edited or deleted; `id` is its key. */
+  z.object({ type: z.literal("role.changed"), id: z.string() }),
 ]);
 export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;

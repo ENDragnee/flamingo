@@ -85,6 +85,36 @@ export type ResetStaffPassword = {
     temporaryPassword: string;
 };
 
+export type Role = {
+    key: string;
+    name: string;
+    system: boolean;
+    grantsAll: boolean;
+    staffCount: number;
+    permissions: Array<{
+        permission: string;
+        scope: string | null;
+        stale: boolean;
+    }>;
+    version: number;
+};
+
+export type CreateRole = {
+    name: string;
+    permissions: Array<RoleGrantInput>;
+};
+
+export type RoleGrantInput = {
+    permission: string;
+    scope?: string;
+};
+
+export type UpdateRole = {
+    name: string;
+    permissions: Array<RoleGrantInput>;
+    version: number;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -444,3 +474,163 @@ export type ResetStaffPasswordResponses = {
 };
 
 export type ResetStaffPasswordResponse = ResetStaffPasswordResponses[keyof ResetStaffPasswordResponses];
+
+export type ListRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/roles';
+};
+
+export type ListRolesErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRolesError = ListRolesErrors[keyof ListRolesErrors];
+
+export type ListRolesResponses = {
+    /**
+     * System roles first, then by name
+     */
+    200: {
+        data: Array<Role>;
+    };
+};
+
+export type ListRolesResponse = ListRolesResponses[keyof ListRolesResponses];
+
+export type CreateRoleData = {
+    body: CreateRole;
+    path?: never;
+    query?: never;
+    url: '/roles';
+};
+
+export type CreateRoleErrors = {
+    /**
+     * Not allowed, or refused by a rule: the admin role, a system role, or a role staff hold
+     */
+    403: ErrorBody;
+    /**
+     * No such role
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as an undeclared permission or scope
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateRoleError = CreateRoleErrors[keyof CreateRoleErrors];
+
+export type CreateRoleResponses = {
+    /**
+     * The new role
+     */
+    201: {
+        data: Role;
+    };
+};
+
+export type CreateRoleResponse = CreateRoleResponses[keyof CreateRoleResponses];
+
+export type DeleteRoleData = {
+    body?: never;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/roles/{key}';
+};
+
+export type DeleteRoleErrors = {
+    /**
+     * Not allowed, or refused by a rule: the admin role, a system role, or a role staff hold
+     */
+    403: ErrorBody;
+    /**
+     * No such role
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as an undeclared permission or scope
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeleteRoleError = DeleteRoleErrors[keyof DeleteRoleErrors];
+
+export type DeleteRoleResponses = {
+    /**
+     * The role as it was
+     */
+    200: {
+        data: Role;
+    };
+};
+
+export type DeleteRoleResponse = DeleteRoleResponses[keyof DeleteRoleResponses];
+
+export type UpdateRoleData = {
+    body: UpdateRole;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/roles/{key}';
+};
+
+export type UpdateRoleErrors = {
+    /**
+     * Not allowed, or refused by a rule: the admin role, a system role, or a role staff hold
+     */
+    403: ErrorBody;
+    /**
+     * No such role
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as an undeclared permission or scope
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateRoleError = UpdateRoleErrors[keyof UpdateRoleErrors];
+
+export type UpdateRoleResponses = {
+    /**
+     * The role as saved
+     */
+    200: {
+        data: Role;
+    };
+};
+
+export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];

@@ -7,6 +7,8 @@ export {
   updateStaff,
   type HashPassword,
 } from "./application/staff-accounts";
+export { createRole, deleteRole, listRoles, updateRole } from "./application/roles";
+export { ROLE_ACCESS_RULES, roleCheck, type RoleChange, type RoleFacts } from "./domain/role-rules";
 export {
   STAFF_ACCESS_RULES,
   staffCheck,

@@ -151,7 +151,7 @@ export function staffRoutes(deps: ApiDeps) {
 }
 
 /** The value, or the use case's error as the `{ error }` response. */
-function unwrapped<T>(result: Result<T, UseCaseError>): T {
+export function unwrapped<T>(result: Result<T, UseCaseError>): T {
   if (result.ok) return result.value;
   const { code, message, fields } = result.error;
   throw new ApiProblem(code, message, fields && { fields });
