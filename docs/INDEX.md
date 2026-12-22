@@ -8,8 +8,8 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 
 | ID | Title | Change | State | Depends on |
 | --- | --- | --- | --- | --- |
-| [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | active | — |
-| [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | blocked | EPIC-01 |
+| [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | done | — |
+| [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | ready | EPIC-01 |
 | [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | blocked | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | blocked | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03 |
@@ -31,10 +31,10 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0104](../openspec/changes/add-staff-access/tasks.md#4-feature-0104--staff-management-staff-access) | Staff management (staff-access) | EPIC-01 | done | be 6/6 · fe 1/1 | done | FEATURE-0103 | FEATURE-0106, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | done | be 4/4 · fe 0/0 | done | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0106](../openspec/changes/add-staff-access/tasks.md#6-feature-0106--live-updates-live-updates) | Live updates (live-updates) | EPIC-01 | done | be 3/3 · fe 2/2 | done | FEATURE-0103, FEATURE-0104 | FEATURE-0107 |
-| [FEATURE-0107](../openspec/changes/add-staff-access/tasks.md#7-feature-0107--deployment-readiness) | Deployment readiness | EPIC-01 | todo | be 0/2 · fe 0/1 | ready | FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109 | — |
+| [FEATURE-0107](../openspec/changes/add-staff-access/tasks.md#7-feature-0107--deployment-readiness) | Deployment readiness | EPIC-01 | done | be 2/2 · fe 1/1 | done | FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109 | — |
 | [FEATURE-0108](../openspec/changes/add-staff-access/tasks.md#8-feature-0108--feature-flags-dec-0026) | Feature flags (DEC-0026) | EPIC-01 | done | be 4/4 · fe 2/2 | done | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0109](../openspec/changes/add-staff-access/tasks.md#9-feature-0109--roles-and-modules-admin-staff-access) | Roles and modules admin (staff-access) | EPIC-01 | done | be 3/3 · fe 3/3 | done | FEATURE-0104, FEATURE-0105, FEATURE-0108 | FEATURE-0107 |
-| [FEATURE-0201](../openspec/changes/add-menu-and-venue/tasks.md#1-feature-0201--schema-and-capabilities) | Schema and capabilities | EPIC-02 | todo | be 0/4 · fe 0/0 | blocked | — | FEATURE-0202, FEATURE-0206 |
+| [FEATURE-0201](../openspec/changes/add-menu-and-venue/tasks.md#1-feature-0201--schema-and-capabilities) | Schema and capabilities | EPIC-02 | todo | be 0/4 · fe 0/0 | ready | — | FEATURE-0202, FEATURE-0206 |
 | [FEATURE-0202](../openspec/changes/add-menu-and-venue/tasks.md#2-feature-0202--categories-menu-catalog) | Categories (menu-catalog) | EPIC-02 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0201 | FEATURE-0203 |
 | [FEATURE-0203](../openspec/changes/add-menu-and-venue/tasks.md#3-feature-0203--items-serves-and-prices-menu-catalog) | Items, serves and prices (menu-catalog) | EPIC-02 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0202 | FEATURE-0204 |
 | [FEATURE-0204](../openspec/changes/add-menu-and-venue/tasks.md#4-feature-0204--sold-out-hide-and-delete-menu-catalog) | Sold out, hide and delete (menu-catalog) | EPIC-02 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0203 | FEATURE-0205 |
@@ -101,7 +101,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 
 | ID | Title | Status | Updated |
 | --- | --- | --- | --- |
-| [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-19 |
+| [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-22 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-22 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
