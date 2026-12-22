@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses } from './types.gen';
+import type { CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,57 @@ export const listFeatureFlags = <ThrowOnError extends boolean = true>(options?: 
  */
 export const updateFeatureFlag = <ThrowOnError extends boolean = true>(options: Options<UpdateFeatureFlagData, ThrowOnError>): RequestResult<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError> => (options.client ?? client).put<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError>({
     url: '/feature-flags/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every staff account, with its role and status
+ */
+export const listStaff = <ThrowOnError extends boolean = true>(options?: Options<ListStaffData, ThrowOnError>): RequestResult<ListStaffResponses, ListStaffErrors, ThrowOnError> => (options?.client ?? client).get<ListStaffResponses, ListStaffErrors, ThrowOnError>({ url: '/staff', ...options });
+
+/**
+ * Add a staff account with one role and a temporary password
+ */
+export const createStaff = <ThrowOnError extends boolean = true>(options: Options<CreateStaffData, ThrowOnError>): RequestResult<CreateStaffResponses, CreateStaffErrors, ThrowOnError> => (options.client ?? client).post<CreateStaffResponses, CreateStaffErrors, ThrowOnError>({
+    url: '/staff',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a staff member's name and role
+ */
+export const updateStaff = <ThrowOnError extends boolean = true>(options: Options<UpdateStaffData, ThrowOnError>): RequestResult<UpdateStaffResponses, UpdateStaffErrors, ThrowOnError> => (options.client ?? client).patch<UpdateStaffResponses, UpdateStaffErrors, ThrowOnError>({
+    url: '/staff/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deactivate an account and end its sessions
+ */
+export const deactivateStaff = <ThrowOnError extends boolean = true>(options: Options<DeactivateStaffData, ThrowOnError>): RequestResult<DeactivateStaffResponses, DeactivateStaffErrors, ThrowOnError> => (options.client ?? client).post<DeactivateStaffResponses, DeactivateStaffErrors, ThrowOnError>({ url: '/staff/{id}/deactivate', ...options });
+
+/**
+ * Let a deactivated account sign in
+ */
+export const reactivateStaff = <ThrowOnError extends boolean = true>(options: Options<ReactivateStaffData, ThrowOnError>): RequestResult<ReactivateStaffResponses, ReactivateStaffErrors, ThrowOnError> => (options.client ?? client).post<ReactivateStaffResponses, ReactivateStaffErrors, ThrowOnError>({ url: '/staff/{id}/reactivate', ...options });
+
+/**
+ * Set a temporary password, to be changed at next sign-in
+ */
+export const resetStaffPassword = <ThrowOnError extends boolean = true>(options: Options<ResetStaffPasswordData, ThrowOnError>): RequestResult<ResetStaffPasswordResponses, ResetStaffPasswordErrors, ThrowOnError> => (options.client ?? client).post<ResetStaffPasswordResponses, ResetStaffPasswordErrors, ThrowOnError>({
+    url: '/staff/{id}/password-reset',
     ...options,
     headers: {
         'Content-Type': 'application/json',

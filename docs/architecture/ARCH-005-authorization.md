@@ -2,7 +2,7 @@
 id: ARCH-005
 title: Authorization: modules, permissions, roles and rules
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ARCH-005 · Authorization: modules, permissions, roles and rules
@@ -42,7 +42,12 @@ What staff may do, and where it is checked. The decisions are DEC-0028 (modules,
 - `createStaffAccess(rules)` builds the engine with the account rules: everyone may change their own password, and an account with a temporary password may do nothing else.
 - `can(actor, permission, { scope })` and `screensFor(actor)` run the same check for buttons and navigation, so the two never disagree.
 
-Rules about records (an owner-only edit, a discount limit) belong to core modules, in `core/<module>/domain/access-rules.ts`.
+Rules about records (an owner-only edit, a discount limit) belong to core modules, in `core/<module>/domain/access-rules.ts`. The app passes them to `createStaffAccess`, so the guard and the use cases check the same list. The staff module's (`STAFF_ACCESS_RULES`) deny `staff.account.manage`:
+
+- `own-account`: deactivating, or resetting the password of, one's own account.
+- `last-active-admin`: moving the last active admin to another role, or deactivating them. The use case takes a transaction-scoped advisory lock before counting active admins, so two admins cannot remove each other at once.
+
+Both need the facts the use case loads (`staffCheck(facts, change)` builds the resource and context), so the route's own check, which has none, is never refused by them.
 
 ## 3. The guard
 
@@ -53,11 +58,11 @@ Rules about records (an owner-only edit, a discount limit) belong to core module
 ## 4. Where it is checked
 
 - **API routes:** `requirePermission(guard, permission, scope?)` is Hono middleware that runs before the body is read; `requirePrincipal(guard)` only needs a session.
-- **Use cases** (`@waldo/core`): call `ctx.access.assert(ctx.actor, permission, …)` first, so no entry point can skip the check (DEC-0017).
+- **Use cases** (`@waldo/core`): call `ctx.access.assert(ctx.actor, permission, …)` first, so no entry point can skip the check (DEC-0017), and again with the record's facts where a rule needs them. `apps/web/src/server/context.ts` gives them an `assert` that writes each refusal as `auth.denied`, as the guard does.
 - **Pages:** `apps/web/src/server/staff.ts` is the Data Access Layer (EPIC-01/D3). `getStaff()` and `requireStaff()` are for drawing, `requirePermission()` checks against the database now, and `requireScreen(path)` sends a refused person to their own first screen.
 - **Proxy:** `apps/web/src/proxy.ts` only looks for a session cookie. It is never the check.
 - **Better Auth** decides nothing about roles; its admin endpoints are not served (ARCH-006 §2).
 
 ## Code
 
-`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/staff.ts`.
+`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`.

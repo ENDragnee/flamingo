@@ -8,6 +8,11 @@
       "types": "./dist/settings/index.d.mts",
       "import": "./dist/settings/index.mjs",
       "default": "./dist/settings/index.mjs"
+    },
+    "./staff": {
+      "types": "./dist/staff/index.d.mts",
+      "import": "./dist/staff/index.mjs",
+      "default": "./dist/staff/index.mjs"
     }
   },
   "scripts": {

@@ -1,11 +1,15 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateStaff,
   ErrorCode,
   FeatureFlagKey,
   FeatureFlagView,
   FieldError,
+  ResetStaffPassword,
+  StaffMember,
   UpdateFeatureFlag,
+  UpdateStaff,
 } from "@waldo/contracts";
 import type { EffectiveFlag } from "@waldo/feature-flags";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
@@ -42,6 +46,40 @@ export interface ApiDeps {
       input: UpdateFeatureFlag,
       headers: Headers,
     ): Promise<Result<FeatureFlagView, UseCaseError>>;
+  };
+  /**
+   * Staff accounts (FEATURE-0104). Each call checks the permission and the
+   * staff rules itself; `headers` are the request's, for the audit entry.
+   */
+  staff?: {
+    list(actor: StaffActor): Promise<StaffMember[]>;
+    create(
+      actor: StaffActor,
+      input: CreateStaff,
+      headers: Headers,
+    ): Promise<Result<StaffMember, UseCaseError>>;
+    update(
+      actor: StaffActor,
+      id: string,
+      input: UpdateStaff,
+      headers: Headers,
+    ): Promise<Result<StaffMember, UseCaseError>>;
+    deactivate(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<StaffMember, UseCaseError>>;
+    reactivate(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<StaffMember, UseCaseError>>;
+    resetPassword(
+      actor: StaffActor,
+      id: string,
+      input: ResetStaffPassword,
+      headers: Headers,
+    ): Promise<Result<StaffMember, UseCaseError>>;
   };
 }
 

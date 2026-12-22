@@ -55,6 +55,36 @@ export type UpdateFeatureFlag = {
     version: number | null;
 };
 
+export type StaffMember = {
+    id: string;
+    name: string;
+    email: string;
+    role: {
+        key: string;
+        name: string;
+    };
+    status: 'active' | 'deactivated';
+    mustChangePassword: boolean;
+    version: number;
+};
+
+export type CreateStaff = {
+    name: string;
+    email: string;
+    role: string;
+    temporaryPassword: string;
+};
+
+export type UpdateStaff = {
+    name: string;
+    role: string;
+    version: number;
+};
+
+export type ResetStaffPassword = {
+    temporaryPassword: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -164,3 +194,253 @@ export type UpdateFeatureFlagResponses = {
 };
 
 export type UpdateFeatureFlagResponse = UpdateFeatureFlagResponses[keyof UpdateFeatureFlagResponses];
+
+export type ListStaffData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/staff';
+};
+
+export type ListStaffErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListStaffError = ListStaffErrors[keyof ListStaffErrors];
+
+export type ListStaffResponses = {
+    /**
+     * Every account, by name
+     */
+    200: {
+        data: Array<StaffMember>;
+    };
+};
+
+export type ListStaffResponse = ListStaffResponses[keyof ListStaffResponses];
+
+export type CreateStaffData = {
+    body: CreateStaff;
+    path?: never;
+    query?: never;
+    url: '/staff';
+};
+
+export type CreateStaffErrors = {
+    /**
+     * Not allowed, or refused by a rule: the account's own or the last active admin
+     */
+    403: ErrorBody;
+    /**
+     * No such staff member
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or already in that state
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateStaffError = CreateStaffErrors[keyof CreateStaffErrors];
+
+export type CreateStaffResponses = {
+    /**
+     * The new account
+     */
+    201: {
+        data: StaffMember;
+    };
+};
+
+export type CreateStaffResponse = CreateStaffResponses[keyof CreateStaffResponses];
+
+export type UpdateStaffData = {
+    body: UpdateStaff;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/staff/{id}';
+};
+
+export type UpdateStaffErrors = {
+    /**
+     * Not allowed, or refused by a rule: the account's own or the last active admin
+     */
+    403: ErrorBody;
+    /**
+     * No such staff member
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or already in that state
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateStaffError = UpdateStaffErrors[keyof UpdateStaffErrors];
+
+export type UpdateStaffResponses = {
+    /**
+     * The account as saved
+     */
+    200: {
+        data: StaffMember;
+    };
+};
+
+export type UpdateStaffResponse = UpdateStaffResponses[keyof UpdateStaffResponses];
+
+export type DeactivateStaffData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/staff/{id}/deactivate';
+};
+
+export type DeactivateStaffErrors = {
+    /**
+     * Not allowed, or refused by a rule: the account's own or the last active admin
+     */
+    403: ErrorBody;
+    /**
+     * No such staff member
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or already in that state
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeactivateStaffError = DeactivateStaffErrors[keyof DeactivateStaffErrors];
+
+export type DeactivateStaffResponses = {
+    /**
+     * The account as saved
+     */
+    200: {
+        data: StaffMember;
+    };
+};
+
+export type DeactivateStaffResponse = DeactivateStaffResponses[keyof DeactivateStaffResponses];
+
+export type ReactivateStaffData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/staff/{id}/reactivate';
+};
+
+export type ReactivateStaffErrors = {
+    /**
+     * Not allowed, or refused by a rule: the account's own or the last active admin
+     */
+    403: ErrorBody;
+    /**
+     * No such staff member
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or already in that state
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReactivateStaffError = ReactivateStaffErrors[keyof ReactivateStaffErrors];
+
+export type ReactivateStaffResponses = {
+    /**
+     * The account as saved
+     */
+    200: {
+        data: StaffMember;
+    };
+};
+
+export type ReactivateStaffResponse = ReactivateStaffResponses[keyof ReactivateStaffResponses];
+
+export type ResetStaffPasswordData = {
+    body: ResetStaffPassword;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/staff/{id}/password-reset';
+};
+
+export type ResetStaffPasswordErrors = {
+    /**
+     * Not allowed, or refused by a rule: the account's own or the last active admin
+     */
+    403: ErrorBody;
+    /**
+     * No such staff member
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or already in that state
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ResetStaffPasswordError = ResetStaffPasswordErrors[keyof ResetStaffPasswordErrors];
+
+export type ResetStaffPasswordResponses = {
+    /**
+     * The account as saved
+     */
+    200: {
+        data: StaffMember;
+    };
+};
+
+export type ResetStaffPasswordResponse = ResetStaffPasswordResponses[keyof ResetStaffPasswordResponses];

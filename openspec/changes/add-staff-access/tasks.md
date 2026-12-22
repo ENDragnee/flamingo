@@ -53,12 +53,12 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 
 Depends on: FEATURE-0103.
 
-- [ ] 4.1 [backend] Add the conditional-write helper from design.md D7 (conditional update plus a version check) with a test showing that the second of two concurrent writes returns "This record was already handled"
-- [ ] 4.2 [backend] Add the staff list query and route (name, email, role, status) with no password data; verify no password or hash field is in the response
-- [ ] 4.3 [backend] Add "add staff" (name, email, one role picked from `Role`) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
-- [ ] 4.4 [backend] Add editing a staff member's name and role, using the version check, with a deny rule that keeps the last active admin in the admin role; verify a role change takes effect on that person's next request
-- [ ] 4.5 [backend] Add deactivate (ban plus revoke sessions) and reactivate, refused by rule on one's own account and on the last active admin; verify that a deactivated waiter's next request is refused as signed out
-- [ ] 4.6 [backend] Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member is refused everything but changing it at next sign-in
+- [x] 4.1 [backend] Add the conditional-write helper from design.md D7 (conditional update plus a version check) with a test showing that the second of two concurrent writes returns "This record was already handled"
+- [x] 4.2 [backend] Add the staff list query and route (name, email, role, status) with no password data; verify no password or hash field is in the response
+- [x] 4.3 [backend] Add "add staff" (name, email, one role picked from `Role`) through the admin create-user call, refusing duplicate emails and a missing role; verify both refusal scenarios
+- [x] 4.4 [backend] Add editing a staff member's name and role, using the version check, with a deny rule that keeps the last active admin in the admin role; verify a role change takes effect on that person's next request
+- [x] 4.5 [backend] Add deactivate (ban plus revoke sessions) and reactivate, refused by rule on one's own account and on the last active admin; verify that a deactivated waiter's next request is refused as signed out
+- [x] 4.6 [backend] Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member is refused everything but changing it at next sign-in
 - [ ] 4.7 [frontend] Add the admin staff screen: the list at desktop width, and the add, edit, deactivate, reactivate and password-reset forms showing the refusals from 4.3 to 4.6; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
 
 ## 5. FEATURE-0105 · Audit log (audit-log)

@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getEffectiveFeatureFlags, getHealth, listFeatureFlags, type Options, updateFeatureFlag } from '../sdk.gen';
-import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse } from '../types.gen';
+import { createStaff, deactivateStaff, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listStaff, type Options, reactivateStaff, resetStaffPassword, updateFeatureFlag, updateStaff } from '../sdk.gen';
+import type { CreateStaffData, CreateStaffError, CreateStaffResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListStaffData, ListStaffError, ListStaffResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -100,6 +100,109 @@ export const updateFeatureFlagMutation = (options?: Partial<Options<UpdateFeatur
     const mutationOptions: UseMutationOptions<UpdateFeatureFlagResponse, UpdateFeatureFlagError, Options<UpdateFeatureFlagData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateFeatureFlag({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listStaffQueryKey = (options?: Options<ListStaffData>) => createQueryKey('listStaff', options);
+
+/**
+ * Every staff account, with its role and status
+ */
+export const listStaffOptions = (options?: Options<ListStaffData>) => queryOptions<ListStaffResponse, ListStaffError, ListStaffResponse, ReturnType<typeof listStaffQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listStaff({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listStaffQueryKey(options)
+});
+
+/**
+ * Add a staff account with one role and a temporary password
+ */
+export const createStaffMutation = (options?: Partial<Options<CreateStaffData>>): UseMutationOptions<CreateStaffResponse, CreateStaffError, Options<CreateStaffData>> => {
+    const mutationOptions: UseMutationOptions<CreateStaffResponse, CreateStaffError, Options<CreateStaffData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createStaff({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a staff member's name and role
+ */
+export const updateStaffMutation = (options?: Partial<Options<UpdateStaffData>>): UseMutationOptions<UpdateStaffResponse, UpdateStaffError, Options<UpdateStaffData>> => {
+    const mutationOptions: UseMutationOptions<UpdateStaffResponse, UpdateStaffError, Options<UpdateStaffData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateStaff({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Deactivate an account and end its sessions
+ */
+export const deactivateStaffMutation = (options?: Partial<Options<DeactivateStaffData>>): UseMutationOptions<DeactivateStaffResponse, DeactivateStaffError, Options<DeactivateStaffData>> => {
+    const mutationOptions: UseMutationOptions<DeactivateStaffResponse, DeactivateStaffError, Options<DeactivateStaffData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deactivateStaff({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Let a deactivated account sign in
+ */
+export const reactivateStaffMutation = (options?: Partial<Options<ReactivateStaffData>>): UseMutationOptions<ReactivateStaffResponse, ReactivateStaffError, Options<ReactivateStaffData>> => {
+    const mutationOptions: UseMutationOptions<ReactivateStaffResponse, ReactivateStaffError, Options<ReactivateStaffData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reactivateStaff({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Set a temporary password, to be changed at next sign-in
+ */
+export const resetStaffPasswordMutation = (options?: Partial<Options<ResetStaffPasswordData>>): UseMutationOptions<ResetStaffPasswordResponse, ResetStaffPasswordError, Options<ResetStaffPasswordData>> => {
+    const mutationOptions: UseMutationOptions<ResetStaffPasswordResponse, ResetStaffPasswordError, Options<ResetStaffPasswordData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await resetStaffPassword({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

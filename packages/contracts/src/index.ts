@@ -10,7 +10,18 @@ export {
   type FieldError,
 } from "./errors";
 export { healthSchema, type Health } from "./health";
-export { STAFF_PASSWORD_MIN_LENGTH } from "./staff";
+export {
+  createStaffSchema,
+  resetStaffPasswordSchema,
+  STAFF_PASSWORD_MAX_LENGTH,
+  STAFF_PASSWORD_MIN_LENGTH,
+  staffMemberSchema,
+  updateStaffSchema,
+  type CreateStaff,
+  type ResetStaffPassword,
+  type StaffMember,
+  type UpdateStaff,
+} from "./staff";
 export {
   AUDIT_ACTIONS,
   AUDIT_ENTITY_TYPES,

@@ -68,6 +68,36 @@ export const zUpdateFeatureFlag = z.object({
     version: z.int().gte(0).nullable()
 });
 
+export const zStaffMember = z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    role: z.object({
+        key: z.string(),
+        name: z.string()
+    }),
+    status: z.enum(['active', 'deactivated']),
+    mustChangePassword: z.boolean(),
+    version: z.int()
+});
+
+export const zCreateStaff = z.object({
+    name: z.string().min(1).max(100),
+    email: z.email().max(254),
+    role: z.string().min(1).max(100),
+    temporaryPassword: z.string().min(8).max(128)
+});
+
+export const zUpdateStaff = z.object({
+    name: z.string().min(1).max(100),
+    role: z.string().min(1).max(100),
+    version: z.int().gte(0)
+});
+
+export const zResetStaffPassword = z.object({
+    temporaryPassword: z.string().min(8).max(128)
+});
+
 /**
  * The API is up
  */
@@ -100,4 +130,68 @@ export const zUpdateFeatureFlagPath = z.object({
  */
 export const zUpdateFeatureFlagResponse = z.object({
     data: zFeatureFlag
+});
+
+/**
+ * Every account, by name
+ */
+export const zListStaffResponse = z.object({
+    data: z.array(zStaffMember)
+});
+
+export const zCreateStaffBody = zCreateStaff;
+
+/**
+ * The new account
+ */
+export const zCreateStaffResponse = z.object({
+    data: zStaffMember
+});
+
+export const zUpdateStaffBody = zUpdateStaff;
+
+export const zUpdateStaffPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The account as saved
+ */
+export const zUpdateStaffResponse = z.object({
+    data: zStaffMember
+});
+
+export const zDeactivateStaffPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The account as saved
+ */
+export const zDeactivateStaffResponse = z.object({
+    data: zStaffMember
+});
+
+export const zReactivateStaffPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The account as saved
+ */
+export const zReactivateStaffResponse = z.object({
+    data: zStaffMember
+});
+
+export const zResetStaffPasswordBody = zResetStaffPassword;
+
+export const zResetStaffPasswordPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The account as saved
+ */
+export const zResetStaffPasswordResponse = z.object({
+    data: zStaffMember
 });

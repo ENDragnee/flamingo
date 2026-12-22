@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ARCH-006 · Platform services
@@ -25,7 +25,7 @@ Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and w
 - **Sessions:** database sessions, `disableSessionRefresh: true` (a session ends `sessionExpirySeconds` after sign-in) and the cookie cache off, so a ban or revocation takes effect on the next request.
 - **Do not pass `secondaryStorage`:** when it is set, Better Auth stores sessions there instead of Postgres. Shared rate-limit counters go through `rateLimitStore`, whose one method `consume(key, rule)` counts and checks atomically (Better Auth 1.7 dropped separate `get` and `set`). Without it, counters stay in the process, which is right for one instance; on Vercel, pass a Redis store.
 - **Deactivated accounts:** the admin plugin answers a banned account's sign-in with 403 `BANNED_USER`. The package's `hideDeactivatedAccounts` plugin refuses it first with the exact wrong-password response (401 `INVALID_EMAIL_OR_PASSWORD`), after hashing the typed password so the timing matches.
-- **Admin endpoints:** none are served (`disabledPaths`), because the plugin checks its own role list and the app's roles are in its database (EPIC-01/D2). Staff use cases manage accounts instead (ARCH-005).
+- **Admin endpoints:** none are served (`disabledPaths`), because the plugin checks its own role list and the app's roles are in its database (EPIC-01/D2). Staff use cases manage accounts instead (`packages/core/src/staff`, ARCH-005): they write the user, its credential `Account` (a `hashPassword` hash, passed in by the app), its sessions and the audit entry with Prisma in one transaction. Deactivating sets `banned` and deletes the sessions; a password reset sets `mustChangePassword` and deletes them too. Routes: `GET`/`POST /api/v1/staff`, `PATCH /api/v1/staff/{id}`, and `POST /api/v1/staff/{id}/deactivate`, `/reactivate` and `/password-reset`.
 - **Password change:** a new password equal to the current one is refused, and `onPasswordChanged` tells the app after a change; Flamingo clears `mustChangePassword` there.
 - **Exports:** `./server` (`createAuth`, `createSessionAuthenticator`, `hashPassword`, `AUTH_BASE_PATH`, `INVALID_CREDENTIALS`, `PASSWORD_UNCHANGED`), `./client` (`createAccountClient`).
 - **Mounting:** `apps/web/src/server/auth.ts` builds Flamingo's instance and adds `nextCookies()`, because packages do not import Next. `@waldo/api` sends `/api/auth/*` to `auth.handler` when `authHandler` is in its deps.
