@@ -1,5 +1,14 @@
 import { createApiHandler } from "@waldo/api";
+import { hashPassword } from "@waldo/auth/server";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
+import {
+  addStaff,
+  deactivateStaff,
+  listStaff,
+  reactivateStaff,
+  resetStaffPassword,
+  updateStaff,
+} from "@waldo/core/staff";
 import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
 import { audit } from "@/server/audit";
@@ -21,6 +30,15 @@ const api = createApiHandler({
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
+  },
+  staff: {
+    list: (actor) => listStaff(contextFor(actor)),
+    create: (actor, input, headers) => addStaff(contextFor(actor, headers), hashPassword, input),
+    update: (actor, id, input, headers) => updateStaff(contextFor(actor, headers), id, input),
+    deactivate: (actor, id, headers) => deactivateStaff(contextFor(actor, headers), id),
+    reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
+    resetPassword: (actor, id, input, headers) =>
+      resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
   },
 });
 

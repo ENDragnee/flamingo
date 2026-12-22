@@ -5,6 +5,7 @@ import { defaultDeps, type ApiDeps } from "./deps";
 import { ApiProblem, problemResponse, validationHook } from "./errors";
 import { featureFlagRoutes } from "./routes/feature-flags";
 import { healthRoutes } from "./routes/health";
+import { staffRoutes } from "./routes/staff";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
 export type ApiInfo = Parameters<OpenAPIHono["getOpenAPI31Document"]>[0]["info"];
@@ -36,6 +37,7 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   const v1 = new OpenAPIHono({ defaultHook: validationHook });
   v1.route("/", healthRoutes(deps));
   v1.route("/", featureFlagRoutes(deps));
+  v1.route("/", staffRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);

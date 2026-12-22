@@ -2,7 +2,7 @@
 id: ARCH-003
 title: Domain modules
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ARCH-003 · Domain modules
@@ -25,7 +25,7 @@ The business modules in `packages/core`, what each owns and how they call each o
 
 `staff`, `settings`, `menu`, `venue`, `service` and `billing` are required. `lounge`, `inn`, `stock`, `requests` and `reporting` are switchable: each follows a feature flag, and while it is off every permission in it is refused and its screens are hidden (DEC-0028, ARCH-005).
 
-Built so far: the feature-flag use cases in `settings`. Each module has the same shape:
+Built so far: the feature-flag use cases in `settings`, and the staff-account use cases in `staff` (list, add, edit, deactivate, reactivate, password reset) with its rules in `staff/domain/access-rules.ts`. Each module has the same shape:
 
 ```text
 packages/core/src/service/

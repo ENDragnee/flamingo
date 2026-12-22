@@ -1,5 +1,5 @@
 import { createAuth, createSessionAuthenticator } from "@waldo/auth/server";
-import { createGuard } from "@waldo/authz";
+import { createGuard, type DeniedEvent } from "@waldo/authz";
 import {
   ADMIN_ROLE,
   createStaffAccess,
@@ -8,6 +8,7 @@ import {
   type StaffActor,
 } from "@waldo/capabilities";
 import { STAFF_PASSWORD_MIN_LENGTH } from "@waldo/contracts";
+import { STAFF_ACCESS_RULES } from "@waldo/core/staff";
 import { createRoleStore } from "@waldo/db";
 import { newId } from "@waldo/shared";
 import { nextCookies } from "better-auth/next-js";
@@ -109,7 +110,36 @@ const authenticate = createSessionAuthenticator<StaffPrincipal>(auth, async (acc
 });
 
 /** The access check, with its rules. Use cases get it in their context. */
-export const access = createStaffAccess();
+export const access = createStaffAccess(STAFF_ACCESS_RULES);
+
+/**
+ * Writes a refusal to the audit log as a buffered `auth.denied` entry, for
+ * the guard and for the rules a use case checks (`contextFor`).
+ */
+export function recordDenied({
+  principal,
+  decision,
+  resource,
+  headers,
+}: DeniedEvent<StaffPrincipal>): Promise<void> {
+  return audit.record({
+    action: "auth.denied",
+    target: { type: "request", id: resource?.id ?? null, label: decision.permission },
+    actor: { id: principal.id, label: principal.name },
+    category: "security",
+    outcome: "denied",
+    severity: "warning",
+    metadata: {
+      permission: decision.permission,
+      scope: decision.scope ?? null,
+      module: decision.module ?? null,
+      reason: decision.reason,
+      rule: decision.rule ?? null,
+    },
+    request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
+    delivery: "buffered",
+  });
+}
 
 /**
  * The one authentication and authorization handler (`@waldo/authz`,
@@ -120,22 +150,5 @@ export const access = createStaffAccess();
 export const guard = createGuard<StaffPrincipal, PermissionKey>({
   authenticate,
   access,
-  onDenied: ({ principal, decision, resource, headers }) =>
-    audit.record({
-      action: "auth.denied",
-      target: { type: "request", id: resource?.id ?? null, label: decision.permission },
-      actor: { id: principal.id, label: principal.name },
-      category: "security",
-      outcome: "denied",
-      severity: "warning",
-      metadata: {
-        permission: decision.permission,
-        scope: decision.scope ?? null,
-        module: decision.module ?? null,
-        reason: decision.reason,
-        rule: decision.rule ?? null,
-      },
-      request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
-      delivery: "buffered",
-    }),
+  onDenied: recordDenied,
 });

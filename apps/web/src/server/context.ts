@@ -1,7 +1,8 @@
+import { AuthorizationError } from "@waldo/authz";
 import type { StaffActor } from "@waldo/capabilities";
 import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
-import { access, type StaffPrincipal } from "./auth";
+import { access, recordDenied, type StaffPrincipal } from "./auth";
 import { db } from "./db";
 import { auditRequestFrom } from "./request";
 
@@ -15,8 +16,31 @@ export function contextFor(actor: StaffActor, headers: Headers = new Headers()):
   return {
     actor: principal,
     db,
-    access,
+    access: auditedAccess(headers),
     audit,
     request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
+  };
+}
+
+/**
+ * The access check, writing each refusal of `assert` to the audit log as the
+ * guard does, so a rule a use case checks (the last active admin) is
+ * recorded too.
+ */
+function auditedAccess(headers: Headers): Ctx["access"] {
+  return {
+    check: access.check,
+    can: access.can,
+    assert(principal, permission, options = {}) {
+      const decision = access.check(principal, permission, options);
+      if (decision.allowed) return;
+      void recordDenied({
+        ...options,
+        principal: principal as StaffPrincipal,
+        decision,
+        headers,
+      }).catch(() => {});
+      throw new AuthorizationError(decision);
+    },
   };
 }

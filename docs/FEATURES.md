@@ -51,7 +51,7 @@ flowchart LR
   FEATURE_0101["FEATURE-0101<br/>Foundation<br/>done 4/4<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0102["FEATURE-0102<br/>Sign-in and sessions (staff-access)<br/>done 6/6<br/>be 5/5 · fe 1/1"]:::done
   FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>active 10/12<br/>be 10/10 · fe 0/2"]:::active
-  FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>blocked 0/7<br/>be 0/6 · fe 0/1"]:::blocked
+  FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>active 3/4<br/>be 3/4 · fe 0/0"]:::active
   FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>blocked 0/5<br/>be 0/3 · fe 0/2"]:::blocked
   FEATURE_0107["FEATURE-0107<br/>Deployment readiness<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked

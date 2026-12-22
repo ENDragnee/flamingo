@@ -1,5 +1,5 @@
 import type { UpdateFeatureFlag } from "@waldo/contracts";
-import { GET, POST, PUT } from "@/app/api/[[...route]]/route";
+import { GET, PATCH, POST, PUT } from "@/app/api/[[...route]]/route";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { pageRequest } from "./page-request";
@@ -16,8 +16,9 @@ export async function createStaff(role: string, email = `${role}@example.et`) {
   return user;
 }
 
-const send = (method: "POST" | "PUT", path: string, body: unknown, cookie: string) =>
-  (method === "POST" ? POST : PUT)(
+const handlers = { PATCH, POST, PUT };
+const send = (method: keyof typeof handlers, path: string, body: unknown, cookie: string) =>
+  handlers[method](
     new Request(`${ORIGIN}${path}`, {
       method,
       headers: { "content-type": "application/json", origin: ORIGIN, cookie },
@@ -26,6 +27,8 @@ const send = (method: "POST" | "PUT", path: string, body: unknown, cookie: strin
   );
 
 export const post = (path: string, body: unknown, cookie = "") => send("POST", path, body, cookie);
+export const patch = (path: string, body: unknown, cookie: string) =>
+  send("PATCH", path, body, cookie);
 export const get = (path: string, cookie: string) =>
   GET(new Request(`${ORIGIN}${path}`, { headers: { cookie } }));
 
