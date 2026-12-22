@@ -59,7 +59,7 @@ Depends on: FEATURE-0103.
 - [x] 4.4 [backend] Add editing a staff member's name and role, using the version check, with a deny rule that keeps the last active admin in the admin role; verify a role change takes effect on that person's next request
 - [x] 4.5 [backend] Add deactivate (ban plus revoke sessions) and reactivate, refused by rule on one's own account and on the last active admin; verify that a deactivated waiter's next request is refused as signed out
 - [x] 4.6 [backend] Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member is refused everything but changing it at next sign-in
-- [ ] 4.7 [frontend] Add the admin staff screen: the list at desktop width, and the add, edit, deactivate, reactivate and password-reset forms showing the refusals from 4.3 to 4.6; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
+- [x] 4.7 [frontend] Add the admin staff screen: the list at desktop width, and the add, edit, deactivate, reactivate and password-reset forms showing the refusals from 4.3 to 4.6; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
 
 ## 5. FEATURE-0105 · Audit log (audit-log)
 
