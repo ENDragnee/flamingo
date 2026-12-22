@@ -1,6 +1,7 @@
 import type { RealtimeEvent, RealtimeTopic } from "@waldo/contracts";
 import { createMemoryRealtime } from "@waldo/realtime";
 import { createAblyServer } from "@waldo/realtime/ably-server";
+import { createSseRealtime } from "@waldo/realtime/sse-server";
 import { fixedClock } from "@waldo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app";
@@ -67,6 +68,48 @@ describe("GET /api/realtime/token", () => {
     const response = await appWith(undefined).request("/api/realtime/token", {
       headers: signedInAs("w1"),
     });
+    expect(response.status).toBe(503);
+  });
+});
+
+describe("GET /api/realtime/stream", () => {
+  const memory = createMemoryRealtime<RealtimeTopic, RealtimeEvent>();
+  const sse = createSseRealtime<RealtimeTopic, RealtimeEvent>({
+    bus: {
+      publish: (topic, event) => memory.publish(topic, event),
+      subscribe: (topic, onEvent) => memory.subscribe([topic], (_t, event) => onEvent(event)),
+    },
+    secret: "a test secret that is long enough to sign",
+    tokenTtlMs: 60_000,
+  });
+  const app = appWith({ tokens: sse, stream: sse.stream });
+
+  it("streams the signals of the topics the token from /token names", async () => {
+    const response = await app.request("/api/realtime/token", { headers: signedInAs("w1") });
+    const { token } = (await response.json()) as { token: string; transport: string };
+    const abort = new AbortController();
+    const stream = await app.request(`/api/realtime/stream?token=${token}`, {
+      signal: abort.signal,
+    });
+    expect(stream.status).toBe(200);
+    expect(stream.headers.get("content-type")).toContain("text/event-stream");
+    const reader = stream.body!.getReader();
+    await reader.read();
+    await sse.publish("cashier", { type: "staff.changed", id: "hidden" });
+    await sse.publish("floor", { type: "staff.changed", id: "shown" });
+    const text = new TextDecoder().decode((await reader.read()).value);
+    expect(text).toContain('"id":"shown"');
+    expect(text).not.toContain("hidden");
+    abort.abort();
+  });
+
+  it("refuses a missing or forged token", async () => {
+    expect((await app.request("/api/realtime/stream")).status).toBe(401);
+    expect((await app.request("/api/realtime/stream?token=a.b")).status).toBe(401);
+  });
+
+  it("answers unavailable when the transport is not SSE", async () => {
+    const response = await appWith({ tokens: memory }).request("/api/realtime/stream?token=x");
     expect(response.status).toBe(503);
   });
 });

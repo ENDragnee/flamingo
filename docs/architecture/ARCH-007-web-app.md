@@ -22,7 +22,7 @@ apps/web/src/
 │   │   └── admin/           today, approvals, menu, stock, staff, flags, reports, audit
 │   └── api/[[...route]]/route.ts   createApiHandler() from @waldo/api
 ├── features/<feature>/      components, hooks, view models (isolated slices)
-├── shared/                  staff providers (api-client, query client, flags), realtime hook, layout bits
+├── shared/                  staff providers (api-client, query client, flags), live updates, layout bits
 └── proxy.ts                 cookie-presence redirect only (D3)
 ```
 
@@ -88,3 +88,9 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Refusals:** `view-models/staff-admin.ts` (`refusalOf`) shows a rule's words as the server sent them (`own-account`, `last-active-admin`), puts field errors beside their field (a taken email, a missing role, a short password), and names a lost race ("Someone else changed this account…"), a lost connection and an ended session. Each form keeps its own refusal.
 - **Roles:** the picker lists `GET /api/v1/roles`. That route takes `staff.role.manage`; without it the picker offers the system roles and any role a listed account holds.
 - After every write the staff list and the role list (its staff counts) are read again.
+
+## 7. Live updates
+
+- `shared/live-refresh.client.ts` holds `useLiveRefresh(topics)` (FEATURE-0106, 6.3). It asks `GET /api/realtime/token` once per page to learn the transport (`transport: "sse"` for the SSE stream; otherwise Ably, whose client is loaded only then) and keeps one subscriber per page. A signal on any of `topics` refetches every TanStack query and calls `router.refresh()`, coalesced over 100 ms, so both client lists and the server's part of the page (navigation included) follow, through the normal permission-checked path. It returns the connection state.
+- The staff frame mounts `LiveUpdates` (`shared/live-updates.client.tsx`) inside `<Suspense>`, on the topics the person's role may hear (`CurrentStaff.topics`, from `topicsFor`). It shows "You're offline…" while the connection is lost (6.4). When it is back, the hook refetches once; TanStack's own refetch on reconnect is off in `StaffProviders`, so it happens once. A first token that fails is asked for again after 3 s, or at once when the browser comes back online.
+- The topics the frame listens on only filter what arrives: the server's token decides what may be heard (ARCH-006 §3).

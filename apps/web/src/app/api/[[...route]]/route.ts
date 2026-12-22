@@ -36,7 +36,7 @@ const api = createApiHandler({
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
   },
-  realtime: { tokens: realtime.tokens },
+  realtime: { tokens: realtime.tokens, ...(realtime.stream ? { stream: realtime.stream } : {}) },
   roles: {
     list: (actor) => listRoles(contextFor(actor)),
     create: (actor, input, headers) => createRole(contextFor(actor, headers), input),

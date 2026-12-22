@@ -30,7 +30,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0103](../openspec/changes/add-staff-access/tasks.md#3-feature-0103--roles-and-authorization-staff-access) | Roles and authorization (staff-access) | EPIC-01 | done | be 10/10 · fe 2/2 | done | FEATURE-0102, FEATURE-0105 (5.3), FEATURE-0108 (8.1, 8.2, 8.3) | FEATURE-0104, FEATURE-0106, FEATURE-0107 |
 | [FEATURE-0104](../openspec/changes/add-staff-access/tasks.md#4-feature-0104--staff-management-staff-access) | Staff management (staff-access) | EPIC-01 | done | be 6/6 · fe 1/1 | done | FEATURE-0103 | FEATURE-0106, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0105](../openspec/changes/add-staff-access/tasks.md#5-feature-0105--audit-log-audit-log) | Audit log (audit-log) | EPIC-01 | done | be 4/4 · fe 0/0 | done | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
-| [FEATURE-0106](../openspec/changes/add-staff-access/tasks.md#6-feature-0106--live-updates-live-updates) | Live updates (live-updates) | EPIC-01 | 3/5 | be 3/3 · fe 0/2 | active | FEATURE-0103, FEATURE-0104 | FEATURE-0107 |
+| [FEATURE-0106](../openspec/changes/add-staff-access/tasks.md#6-feature-0106--live-updates-live-updates) | Live updates (live-updates) | EPIC-01 | done | be 3/3 · fe 2/2 | done | FEATURE-0103, FEATURE-0104 | FEATURE-0107 |
 | [FEATURE-0107](../openspec/changes/add-staff-access/tasks.md#7-feature-0107--deployment-readiness) | Deployment readiness | EPIC-01 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109 | — |
 | [FEATURE-0108](../openspec/changes/add-staff-access/tasks.md#8-feature-0108--feature-flags-dec-0026) | Feature flags (DEC-0026) | EPIC-01 | done | be 4/4 · fe 2/2 | done | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0109](../openspec/changes/add-staff-access/tasks.md#9-feature-0109--roles-and-modules-admin-staff-access) | Roles and modules admin (staff-access) | EPIC-01 | 3/6 | be 3/3 · fe 0/3 | active | FEATURE-0104, FEATURE-0105, FEATURE-0108 | FEATURE-0107 |
@@ -104,7 +104,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-19 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-22 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-22 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-19 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-22 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-22 |

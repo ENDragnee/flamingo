@@ -76,8 +76,8 @@ Depends on: FEATURE-0103, FEATURE-0104.
 
 - [x] 6.1 [backend] Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
 - [x] 6.2 [backend] Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
-- [ ] 6.3 [frontend] Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
-- [ ] 6.4 [frontend] Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
+- [x] 6.3 [frontend] Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
+- [x] 6.4 [frontend] Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
 - [x] 6.5 [backend] Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
 
 ## 7. FEATURE-0107 · Deployment readiness

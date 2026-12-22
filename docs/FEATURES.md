@@ -8,7 +8,7 @@ Legend: done (green), active (yellow), ready (blue), blocked (grey), planned (da
 
 ```mermaid
 flowchart LR
-  EPIC_01["EPIC-01<br/>add-staff-access<br/>active 7/10"]:::active
+  EPIC_01["EPIC-01<br/>add-staff-access<br/>active 8/10"]:::active
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>blocked 0/9"]:::blocked
   EPIC_03["EPIC-03<br/>add-table-service<br/>blocked 0/9"]:::blocked
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>blocked"]:::blocked
@@ -53,7 +53,7 @@ flowchart LR
   FEATURE_0103["FEATURE-0103<br/>Roles and authorization (staff-access)<br/>done 12/12<br/>be 10/10 · fe 2/2"]:::done
   FEATURE_0104["FEATURE-0104<br/>Staff management (staff-access)<br/>done 7/7<br/>be 6/6 · fe 1/1"]:::done
   FEATURE_0105["FEATURE-0105<br/>Audit log (audit-log)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>active 3/5<br/>be 3/3 · fe 0/2"]:::active
+  FEATURE_0106["FEATURE-0106<br/>Live updates (live-updates)<br/>done 5/5<br/>be 3/3 · fe 2/2"]:::done
   FEATURE_0107["FEATURE-0107<br/>Deployment readiness<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0108["FEATURE-0108<br/>Feature flags (DEC-0026)<br/>done 6/6<br/>be 4/4 · fe 2/2"]:::done
   FEATURE_0109["FEATURE-0109<br/>Roles and modules admin (staff-access)<br/>active 3/6<br/>be 3/3 · fe 0/3"]:::active

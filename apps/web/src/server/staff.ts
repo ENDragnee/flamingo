@@ -8,8 +8,10 @@ import {
   CHANGE_PASSWORD_PATH,
   permissionForScreen,
   screensFor,
+  topicsFor,
   type PermissionKey,
 } from "@waldo/capabilities";
+import type { RealtimeTopic } from "@waldo/contracts";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
@@ -27,6 +29,8 @@ export interface CurrentStaff {
   mustChangePassword: boolean;
   /** Paths of the screens their role opens, with its modules on. */
   screens: string[];
+  /** The live-update topics their role may listen to (`topicsFor`). */
+  topics: RealtimeTopic[];
 }
 
 /**
@@ -41,7 +45,16 @@ export async function getStaff(): Promise<CurrentStaff | null> {
   const principal = await guard.identify(await headers());
   if (!principal) return null;
   const { id, name, email, role, roleName, mustChangePassword } = principal;
-  return { id, name, email, role, roleName, mustChangePassword, screens: screensFor(principal) };
+  return {
+    id,
+    name,
+    email,
+    role,
+    roleName,
+    mustChangePassword,
+    screens: screensFor(principal),
+    topics: topicsFor(principal),
+  };
 }
 
 /**
