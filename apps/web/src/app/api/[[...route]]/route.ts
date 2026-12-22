@@ -3,10 +3,14 @@ import { hashPassword } from "@waldo/auth/server";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
+  createRole,
   deactivateStaff,
+  deleteRole,
+  listRoles,
   listStaff,
   reactivateStaff,
   resetStaffPassword,
+  updateRole,
   updateStaff,
 } from "@waldo/core/staff";
 import { systemClock } from "@waldo/shared";
@@ -15,6 +19,7 @@ import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { contextFor } from "@/server/context";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { realtime } from "@/server/realtime";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
@@ -30,6 +35,13 @@ const api = createApiHandler({
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
+  },
+  realtime: { tokens: realtime.tokens },
+  roles: {
+    list: (actor) => listRoles(contextFor(actor)),
+    create: (actor, input, headers) => createRole(contextFor(actor, headers), input),
+    update: (actor, key, input, headers) => updateRole(contextFor(actor, headers), key, input),
+    remove: (actor, key, headers) => deleteRole(contextFor(actor, headers), key),
   },
   staff: {
     list: (actor) => listStaff(contextFor(actor)),

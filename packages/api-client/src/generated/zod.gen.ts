@@ -98,6 +98,36 @@ export const zResetStaffPassword = z.object({
     temporaryPassword: z.string().min(8).max(128)
 });
 
+export const zRole = z.object({
+    key: z.string(),
+    name: z.string(),
+    system: z.boolean(),
+    grantsAll: z.boolean(),
+    staffCount: z.int().gte(0),
+    permissions: z.array(z.object({
+        permission: z.string(),
+        scope: z.string().nullable(),
+        stale: z.boolean()
+    })),
+    version: z.int()
+});
+
+export const zRoleGrantInput = z.object({
+    permission: z.string().min(1).max(100),
+    scope: z.string().min(1).max(100).optional()
+});
+
+export const zCreateRole = z.object({
+    name: z.string().min(1).max(100),
+    permissions: z.array(zRoleGrantInput).max(500)
+});
+
+export const zUpdateRole = z.object({
+    name: z.string().min(1).max(100),
+    permissions: z.array(zRoleGrantInput).max(500),
+    version: z.int().gte(0)
+});
+
 /**
  * The API is up
  */
@@ -194,4 +224,44 @@ export const zResetStaffPasswordPath = z.object({
  */
 export const zResetStaffPasswordResponse = z.object({
     data: zStaffMember
+});
+
+/**
+ * System roles first, then by name
+ */
+export const zListRolesResponse = z.object({
+    data: z.array(zRole)
+});
+
+export const zCreateRoleBody = zCreateRole;
+
+/**
+ * The new role
+ */
+export const zCreateRoleResponse = z.object({
+    data: zRole
+});
+
+export const zDeleteRolePath = z.object({
+    key: z.string().min(1).max(100)
+});
+
+/**
+ * The role as it was
+ */
+export const zDeleteRoleResponse = z.object({
+    data: zRole
+});
+
+export const zUpdateRoleBody = zUpdateRole;
+
+export const zUpdateRolePath = z.object({
+    key: z.string().min(1).max(100)
+});
+
+/**
+ * The role as saved
+ */
+export const zUpdateRoleResponse = z.object({
+    data: zRole
 });

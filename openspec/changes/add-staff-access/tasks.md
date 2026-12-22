@@ -66,7 +66,7 @@ Depends on: FEATURE-0103.
 Depends on: FEATURE-0101.
 
 - [x] 5.1 [backend] Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
-- [ ] 5.2 [backend] Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
+- [x] 5.2 [backend] Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
 - [x] 5.3 [backend] Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
 - [x] 5.4 [backend] Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
 
@@ -74,11 +74,11 @@ Depends on: FEATURE-0101.
 
 Depends on: FEATURE-0103, FEATURE-0104.
 
-- [ ] 6.1 [backend] Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
-- [ ] 6.2 [backend] Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
+- [x] 6.1 [backend] Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
+- [x] 6.2 [backend] Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
 - [ ] 6.3 [frontend] Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
 - [ ] 6.4 [frontend] Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
-- [ ] 6.5 [backend] Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
+- [x] 6.5 [backend] Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
 
 ## 7. FEATURE-0107 · Deployment readiness
 
@@ -102,10 +102,10 @@ Depends on: FEATURE-0101.
 
 Depends on: FEATURE-0104, FEATURE-0105, FEATURE-0108.
 
-- [ ] 9.1 [backend] Add the role use cases and routes: list (name, system or custom, number of staff), create and edit with permissions and scopes, stale keys reported as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
-- [ ] 9.2 [backend] Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
+- [x] 9.1 [backend] Add the role use cases and routes: list (name, system or custom, number of staff), create and edit with permissions and scopes, stale keys reported as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
+- [x] 9.2 [backend] Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
 - [ ] 9.3 [frontend] Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
-- [ ] 9.4 [backend] Publish a `staff` event on every role change; verify with the in-memory realtime that each role write publishes one
+- [x] 9.4 [backend] Publish a `staff` event on every role change; verify with the in-memory realtime that each role write publishes one
 - [ ] 9.5 [frontend] Add the roles list and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such, delete with its refusals; verify at desktop width
 - [ ] 9.6 [frontend] Refresh open screens on the `staff` event; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
 

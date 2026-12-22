@@ -17,6 +17,10 @@ export const AUDIT_ACTIONS = [
   "staff.deactivated",
   "staff.reactivated",
   "staff.password-reset",
+  // Roles
+  "role.created",
+  "role.updated",
+  "role.deleted",
   // Service and billing
   "round.rejected",
   "bill.voided",
@@ -42,6 +46,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 /** What an entry is about. */
 export const AUDIT_ENTITY_TYPES = [
   "staff",
+  "role",
   "session",
   "bill",
   "round",

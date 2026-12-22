@@ -5,6 +5,8 @@ import { defaultDeps, type ApiDeps } from "./deps";
 import { ApiProblem, problemResponse, validationHook } from "./errors";
 import { featureFlagRoutes } from "./routes/feature-flags";
 import { healthRoutes } from "./routes/health";
+import { realtimeRoutes } from "./routes/realtime";
+import { roleRoutes } from "./routes/roles";
 import { staffRoutes } from "./routes/staff";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
@@ -38,9 +40,11 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", healthRoutes(deps));
   v1.route("/", featureFlagRoutes(deps));
   v1.route("/", staffRoutes(deps));
+  v1.route("/", roleRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);
+  app.route("/realtime", realtimeRoutes(deps));
   if (deps.authHandler) {
     const authHandler = deps.authHandler;
     app.on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw));

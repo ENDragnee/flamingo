@@ -49,6 +49,14 @@ Rules about records (an owner-only edit, a discount limit) belong to core module
 
 Both need the facts the use case loads (`staffCheck(facts, change)` builds the resource and context), so the route's own check, which has none, is never refused by them.
 
+The role rules (`ROLE_ACCESS_RULES` in `core/staff/domain/role-rules.ts`, part of `STAFF_ACCESS_RULES`) deny `staff.role.manage`, with facts from `roleCheck(facts, change)`:
+
+- `admin-role`: editing or deleting the admin role, which holds every permission.
+- `system-role`: deleting any of the 7 system roles. The others may be renamed and given other permissions.
+- `role-in-use`: deleting a role that any account holds, deactivated ones included.
+
+Role management (`packages/core/src/staff/application/roles.ts`, routes `GET`/`POST /api/v1/roles`, `PATCH`/`DELETE /api/v1/roles/{key}`) checks each grant against `PERMISSIONS` and its scopes, so an undeclared key or scope is refused on save. A stored one the code no longer declares is listed with `stale: true` and grants nothing; saving the role without it removes it. A custom role's key comes from its name and never changes. An edit is version-checked (DEC-0020), and every write is audited in its transaction and signals `staff` after commit (ARCH-006 §3).
+
 ## 3. The guard
 
 `createGuard({ authenticate, access, onDenied })` is the one handler for every entry point: `identify(headers)`, `requirePrincipal(headers)` and `authorize(headers, permission, options)`. It throws `AuthenticationError` (401) or `AuthorizationError` (403), which `@waldo/api` turns into the `{ error }` envelope with the rule's details. `onDenied` sees every refusal first; Flamingo writes it as a buffered `auth.denied` audit entry (ARCH-006 §7).
@@ -65,4 +73,4 @@ Both need the facts the use case loads (`staffCheck(facts, change)` builds the r
 
 ## Code
 
-`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`.
+`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`, `packages/core/src/staff/domain/role-rules.ts`, `packages/core/src/staff/application/roles.ts`.

@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createStaff, deactivateStaff, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listStaff, type Options, reactivateStaff, resetStaffPassword, updateFeatureFlag, updateStaff } from '../sdk.gen';
-import type { CreateStaffData, CreateStaffError, CreateStaffResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListStaffData, ListStaffError, ListStaffResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse } from '../types.gen';
+import { createRole, createStaff, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listRoles, listStaff, type Options, reactivateStaff, resetStaffPassword, updateFeatureFlag, updateRole, updateStaff } from '../sdk.gen';
+import type { CreateRoleData, CreateRoleError, CreateRoleResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListStaffData, ListStaffError, ListStaffResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -203,6 +203,75 @@ export const resetStaffPasswordMutation = (options?: Partial<Options<ResetStaffP
     const mutationOptions: UseMutationOptions<ResetStaffPasswordResponse, ResetStaffPasswordError, Options<ResetStaffPasswordData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await resetStaffPassword({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listRolesQueryKey = (options?: Options<ListRolesData>) => createQueryKey('listRoles', options);
+
+/**
+ * Every role, with its permissions and how many staff hold it
+ */
+export const listRolesOptions = (options?: Options<ListRolesData>) => queryOptions<ListRolesResponse, ListRolesError, ListRolesResponse, ReturnType<typeof listRolesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listRoles({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listRolesQueryKey(options)
+});
+
+/**
+ * Create a custom role with these permissions
+ */
+export const createRoleMutation = (options?: Partial<Options<CreateRoleData>>): UseMutationOptions<CreateRoleResponse, CreateRoleError, Options<CreateRoleData>> => {
+    const mutationOptions: UseMutationOptions<CreateRoleResponse, CreateRoleError, Options<CreateRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createRole({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a custom role that no account holds
+ */
+export const deleteRoleMutation = (options?: Partial<Options<DeleteRoleData>>): UseMutationOptions<DeleteRoleResponse, DeleteRoleError, Options<DeleteRoleData>> => {
+    const mutationOptions: UseMutationOptions<DeleteRoleResponse, DeleteRoleError, Options<DeleteRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteRole({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a role and replace its permissions
+ */
+export const updateRoleMutation = (options?: Partial<Options<UpdateRoleData>>): UseMutationOptions<UpdateRoleResponse, UpdateRoleError, Options<UpdateRoleData>> => {
+    const mutationOptions: UseMutationOptions<UpdateRoleResponse, UpdateRoleError, Options<UpdateRoleData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateRole({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

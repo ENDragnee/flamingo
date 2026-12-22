@@ -4,6 +4,7 @@ import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
 import { access, recordDenied, type StaffPrincipal } from "./auth";
 import { db } from "./db";
+import { eventCollector } from "./realtime";
 import { auditRequestFrom } from "./request";
 
 /**
@@ -18,6 +19,7 @@ export function contextFor(actor: StaffActor, headers: Headers = new Headers()):
     db,
     access: auditedAccess(headers),
     audit,
+    events: eventCollector(),
     request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
   };
 }

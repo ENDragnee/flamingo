@@ -1,4 +1,4 @@
-import { FEATURE_FLAG_KEYS } from "@waldo/contracts";
+import { FEATURE_FLAG_KEYS, REALTIME_AREAS } from "@waldo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   can,
@@ -7,6 +7,7 @@ import {
   permissionForScreen,
   PERMISSIONS,
   screensFor,
+  topicsFor,
   SYSTEM_ROLE_KEYS,
   SYSTEM_ROLES,
   type PermissionKey,
@@ -109,5 +110,25 @@ describe("a temporary password", () => {
 
   it("is anyone's to change", () => {
     expect(can(as("housekeeping"), "staff.own-password.change")).toBe(true);
+  });
+});
+
+describe("topicsFor", () => {
+  it("lets each role listen only to its own areas and its own topic", () => {
+    const topics = Object.fromEntries(SYSTEM_ROLE_KEYS.map((role) => [role, topicsFor(as(role))]));
+    expect(topics.waiter).toEqual(["floor", "user:u1"]);
+    expect(topics.cashier).toEqual(["cashier", "user:u1"]);
+    expect(topics.bartender).toEqual(["bar", "user:u1"]);
+    expect(topics.kitchen).toEqual(["kitchen", "user:u1"]);
+    expect(topics.admin).toEqual([...REALTIME_AREAS, "user:u1"]);
+  });
+
+  it("follows the role's grants, not its name", () => {
+    const promoted = as("waiter", { grants: [{ permission: "service.round.approve" }] });
+    expect(topicsFor(promoted)).toEqual(["cashier", "user:u1"]);
+  });
+
+  it("gives an account with a temporary password only its own topic", () => {
+    expect(topicsFor(as("admin", { mustChangePassword: true }))).toEqual(["user:u1"]);
   });
 });

@@ -1,17 +1,22 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateRole,
   CreateStaff,
   ErrorCode,
   FeatureFlagKey,
   FeatureFlagView,
   FieldError,
+  RealtimeTopic,
   ResetStaffPassword,
+  RoleView,
   StaffMember,
   UpdateFeatureFlag,
+  UpdateRole,
   UpdateStaff,
 } from "@waldo/contracts";
 import type { EffectiveFlag } from "@waldo/feature-flags";
+import type { TokenIssuer } from "@waldo/realtime";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
 
 /** An expected failure from a use case, as the API reports it. */
@@ -23,8 +28,8 @@ export interface UseCaseError {
 
 /**
  * What the API needs from the outside world. The app builds it once from
- * its settings; tests pass fakes. Later epics add the database, Redis,
- * realtime and payments here.
+ * its settings; tests pass fakes. Later epics add the database, Redis and
+ * payments here.
  */
 export interface ApiDeps {
   clock: Clock;
@@ -46,6 +51,34 @@ export interface ApiDeps {
       input: UpdateFeatureFlag,
       headers: Headers,
     ): Promise<Result<FeatureFlagView, UseCaseError>>;
+  };
+  /**
+   * Live updates (FEATURE-0106): issues the browser's listen-only tokens.
+   * Without it, `/api/realtime/token` answers `unavailable`.
+   */
+  realtime?: { tokens: TokenIssuer<RealtimeTopic> };
+  /**
+   * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
+   * rules itself; `headers` are the request's, for the audit entry.
+   */
+  roles?: {
+    list(actor: StaffActor): Promise<RoleView[]>;
+    create(
+      actor: StaffActor,
+      input: CreateRole,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
+    update(
+      actor: StaffActor,
+      key: string,
+      input: UpdateRole,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
+    remove(
+      actor: StaffActor,
+      key: string,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
   };
   /**
    * Staff accounts (FEATURE-0104). Each call checks the permission and the

@@ -70,8 +70,9 @@ export async function addStaff(
   const email = input.email.toLowerCase();
   const hash = await hashPassword(input.temporaryPassword);
 
+  let result: Result<StaffMember, DomainError>;
   try {
-    return await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
+    result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
       if (!(await roleExists(tx, input.role))) return err(NO_SUCH_ROLE);
       if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
         return err(EMAIL_TAKEN);
@@ -92,6 +93,7 @@ export async function addStaff(
     if (isUniqueViolation(error)) return err(EMAIL_TAKEN);
     throw error;
   }
+  return signalled(ctx, result);
 }
 
 /**
@@ -108,7 +110,7 @@ export async function updateStaff(
   ctx.access.assert(ctx.actor, MANAGE);
   if (!isUuid(id)) return err(NOT_FOUND);
 
-  return withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
+  const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
     if (!before) return err(NOT_FOUND);
@@ -127,6 +129,7 @@ export async function updateStaff(
     await record(ctx, tx, roleChanged ? "staff.role-changed" : "staff.updated", before, after);
     return ok(toView(after));
   });
+  return signalled(ctx, result);
 }
 
 /**
@@ -143,7 +146,7 @@ export async function deactivateStaff(
   ctx.access.assert(ctx.actor, MANAGE);
   if (!isUuid(id)) return err(NOT_FOUND);
 
-  return withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
+  const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
     if (!before) return err(NOT_FOUND);
@@ -160,6 +163,7 @@ export async function deactivateStaff(
     await record(ctx, tx, "staff.deactivated", before, after);
     return ok(toView(after));
   });
+  return signalled(ctx, result);
 }
 
 /** Lets a deactivated account sign in again. `record_changed` when it is already active. */
@@ -170,7 +174,7 @@ export async function reactivateStaff(
   ctx.access.assert(ctx.actor, MANAGE);
   if (!isUuid(id)) return err(NOT_FOUND);
 
-  return withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
+  const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
     if (!before) return err(NOT_FOUND);
     await assertAllowed(ctx, tx, before, "reactivate");
@@ -185,6 +189,7 @@ export async function reactivateStaff(
     await record(ctx, tx, "staff.reactivated", before, after);
     return ok(toView(after));
   });
+  return signalled(ctx, result);
 }
 
 /**
@@ -203,7 +208,7 @@ export async function resetStaffPassword(
   if (!isUuid(id)) return err(NOT_FOUND);
   const hash = await hashPassword(input.temporaryPassword);
 
-  return withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
+  const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
     if (!before) return err(NOT_FOUND);
     await assertAllowed(ctx, tx, before, "password-reset");
@@ -225,6 +230,20 @@ export async function resetStaffPassword(
     await record(ctx, tx, "staff.password-reset", before, after);
     return ok(toView(after));
   });
+  return signalled(ctx, result);
+}
+
+/**
+ * Tells open staff lists that an account changed, once its transaction has
+ * committed (`withTx` has returned), so no screen refetches a change that
+ * then rolled back. A refusal changed nothing and sends nothing.
+ */
+function signalled(
+  ctx: Ctx,
+  result: Result<StaffMember, DomainError>,
+): Result<StaffMember, DomainError> {
+  if (result.ok) ctx.events.add("staff", { type: "staff.changed", id: result.value.id });
+  return result;
 }
 
 /**

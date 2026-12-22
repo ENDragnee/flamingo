@@ -26,6 +26,7 @@
     "@waldo/db": "workspace:*",
     "@waldo/env": "workspace:*",
     "@waldo/feature-flags": "workspace:*",
+    "@waldo/realtime": "workspace:*",
     "@waldo/shared": "workspace:*",
     "@waldo/ui": "workspace:*",
     "better-auth": "1.7.31",
