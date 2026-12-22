@@ -1,0 +1,96 @@
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { NextRequest } from "next/server";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { config, proxy } from "@/proxy";
+import { audit } from "@/server/audit";
+import { db } from "@/server/db";
+import { getStaff, requirePermission, requireScreen, requireStaff } from "@/server/staff";
+import { STAFF_SCREENS } from "@/shared/staff-navigation";
+import { auditEntries, ORIGIN, signedInStaff, visitAs } from "./helpers";
+
+afterAll(async () => {
+  await audit.shutdown();
+  await db.$disconnect();
+});
+
+/** Where a page call redirected to. Next signals a redirect by throwing. */
+async function redirectOf(call: Promise<unknown>): Promise<string> {
+  const error = await call.then(
+    () => {
+      throw new Error("did not redirect");
+    },
+    (reason: { digest?: string }) => reason,
+  );
+  if (!error.digest?.startsWith("NEXT_REDIRECT")) throw error;
+  return error.digest.split(";")[2]!;
+}
+
+describe("the Data Access Layer (EPIC-01/D3)", () => {
+  it("redirects to /sign-in without a session", async () => {
+    visitAs("");
+    expect(await getStaff()).toBeNull();
+    expect(await redirectOf(requireStaff())).toBe("/sign-in");
+    expect(await redirectOf(requirePermission("staff.audit.view"))).toBe("/sign-in");
+  });
+
+  it("lists the screens a role opens: kitchen staff see only the kitchen", async () => {
+    visitAs((await signedInStaff("kitchen")).cookie);
+    expect(await requireStaff()).toMatchObject({
+      role: "kitchen",
+      roleName: "Kitchen",
+      screens: ["/station/kitchen"],
+    });
+  });
+
+  it("refuses a missing permission, and records it", async () => {
+    const waiter = await signedInStaff("waiter");
+    visitAs(waiter.cookie);
+    await expect(requirePermission("service.bill.open")).resolves.toMatchObject({ id: waiter.id });
+    await expect(requirePermission("staff.audit.view")).rejects.toMatchObject({
+      status: 403,
+      decision: { reason: "not-granted" },
+    });
+    await vi.waitFor(async () =>
+      expect(await auditEntries("auth.denied", waiter.id)).toHaveLength(1),
+    );
+  });
+
+  it("sends a typed URL to the person's own first screen", async () => {
+    visitAs((await signedInStaff("cashier")).cookie);
+    await expect(requireScreen("/cashier")).resolves.toBeUndefined();
+    expect(await redirectOf(requireScreen("/admin/staff"))).toBe("/cashier");
+  });
+
+  it("sends a temporary password to /change-password", async () => {
+    const { id, cookie } = await signedInStaff("housekeeping");
+    await db.user.update({ where: { id }, data: { mustChangePassword: true } });
+    visitAs(cookie);
+    expect(await redirectOf(requireStaff())).toBe("/change-password");
+    expect(await redirectOf(requireScreen("/housekeeping"))).toBe("/change-password");
+  });
+});
+
+describe("proxy", () => {
+  const visit = (path: string, cookie = "") =>
+    proxy(new NextRequest(`${ORIGIN}${path}`, { headers: { cookie } }));
+  const runsOn = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig: {}, url });
+
+  it("sends a signed-out visit to a staff screen to /sign-in", () => {
+    const response = visit("/admin");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/sign-in`);
+  });
+
+  it("lets a request with a session cookie through, in either cookie form", () => {
+    for (const prefix of ["", "__Secure-"]) {
+      const response = visit("/admin", `${prefix}better-auth.session_token=anything`);
+      expect(response.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("covers every staff screen, and never sign-in, the home page or the API", () => {
+    const staff = ["/admin", "/start", ...STAFF_SCREENS.map((screen) => screen.path)];
+    const open = ["/", "/sign-in", "/api/v1/health", "/api/auth/sign-in/email"];
+    expect([...staff, ...open].filter(runsOn)).toEqual(staff);
+  });
+});

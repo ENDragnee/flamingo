@@ -10,7 +10,7 @@ export {
   type FieldError,
 } from "./errors";
 export { healthSchema, type Health } from "./health";
-export { STAFF_ROLES, staffRoleSchema, type StaffRole } from "./staff";
+export { STAFF_PASSWORD_MIN_LENGTH } from "./staff";
 export {
   AUDIT_ACTIONS,
   AUDIT_ENTITY_TYPES,
@@ -25,5 +25,10 @@ export {
   FEATURE_FLAG_KEYS,
   FEATURE_FLAGS,
   featureFlagKeyEnum,
+  featureFlagSchema,
+  featureFlagTargetSchema,
+  updateFeatureFlagSchema,
   type FeatureFlagKey,
+  type FeatureFlagView,
+  type UpdateFeatureFlag,
 } from "./feature-flags";

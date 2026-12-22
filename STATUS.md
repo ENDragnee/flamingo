@@ -7,27 +7,27 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 ## Now
 
 - **Active epic:** EPIC-01 (`add-staff-access`).
-- **Done:** FEATURE-0100 (monorepo foundation) and FEATURE-0101 (database, settings check, test harness).
-- **In progress:** FEATURE-0102 (sign-in and sessions): `@waldo/auth` and `@waldo/authz` are built and mounted (tasks 2.1 and 2.2). Next are the auth route, its scenario tests and `pnpm seed:admin` (2.3 to 2.5, backend). The sign-in page (2.6, frontend) is done at `/sign-in`: its Playwright check that the correct password lands on the role's first screen passes against a hand-made local admin (`E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` in `.env`; `.env.example` lists them). Each role lands on its first screen inside the staff frame.
-- **In progress:** FEATURE-0103 task 3.8 (frontend): the `(staff)` layout with role navigation, sign-out and placeholder screens is in place (ARCH-007 §3). The navigation and session read are stand-ins until 3.4 (`screensFor`) and 3.6 (`requireStaff`) land. The box stays unticked until then, along with its Playwright check.
+- **Done:** FEATURE-0100 (monorepo foundation), FEATURE-0101 (database, settings check, test harness) and FEATURE-0102 (sign-in, sessions and `pnpm seed:admin`).
+- **In progress:** FEATURE-0103 (roles and authorization): the backend is done (3.1 to 3.7, 3.9 to 3.11), so roles are in the database and every request checks modules, permissions and rules (ARCH-005). Left, frontend: the Playwright check of the staff layout (3.8), which now draws from `screensFor`, and the `/change-password` page (3.12). Until 3.12, an account with a temporary password is sent to a page that does not exist.
 - **Design:** screens follow the v3 prototype (DEC-0029); `@waldo/ui` carries its tokens and role colours.
-- **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). Staff changes are audited when FEATURE-0104 lands (5.2).
-- **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables and per-caller evaluation are done (8.1 to 8.3). Next are the flag route (8.4, backend), and the browser provider and admin screen (8.5, 8.6, frontend).
-- **Planned:** rule-based access (DEC-0028, superseding DEC-0025) rewrote FEATURE-0103 and added FEATURE-0109 (roles admin and module switches). FEATURE-0103 is next after FEATURE-0102.
+- **In progress:** FEATURE-0105 (audit log): `@waldo/audit` is built and records failed sign-ins and refused requests (5.3, 5.4). The table is append-only for its owner and for the app's database role (5.1). Staff changes are audited when FEATURE-0104 lands (5.2).
+- **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables, per-caller evaluation and the admin route are done (8.1 to 8.4). Next are the browser provider and admin screen (8.5, 8.6, frontend).
+- **Next, backend:** FEATURE-0104 (staff management), then FEATURE-0109 (roles admin).
+- **Planned:** rule-based access (DEC-0028, superseding DEC-0025) added FEATURE-0109 (roles admin and module switches).
 
 ## Epics
 
-| Epic    | Change                    | State                                                                 |
-| ------- | ------------------------- | --------------------------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 and FEATURE-0101 done; FEATURE-0102 started |
-| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                                              |
-| EPIC-03 | `add-table-service`       | Design and tasks written                                              |
-| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design                               |
-| EPIC-05 | `add-lounge-reservations` | Specs drafted                                                         |
-| EPIC-06 | `add-inn-stays`           | Specs drafted                                                         |
-| EPIC-07 | `add-reporting`           | Specs drafted                                                         |
-| EPIC-08 | `add-public-site`         | Specs drafted                                                         |
-| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag                     |
+| Epic    | Change                    | State                                             |
+| ------- | ------------------------- | ------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 to FEATURE-0102 done    |
+| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
+| EPIC-03 | `add-table-service`       | Design and tasks written                          |
+| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
+| EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |
+| EPIC-06 | `add-inn-stays`           | Specs drafted                                     |
+| EPIC-07 | `add-reporting`           | Specs drafted                                     |
+| EPIC-08 | `add-public-site`         | Specs drafted                                     |
+| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag |
 
 ## Blockers
 

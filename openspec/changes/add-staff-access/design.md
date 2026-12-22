@@ -41,13 +41,13 @@ Chosen by the user. These Better Auth settings meet the spec:
 
 | Spec need | Better Auth setting |
 | --- | --- |
-| Email and password only, no public sign-up | `emailAndPassword` turned on with `disableSignUp`. Admin creates accounts through the admin plugin's create-user call. |
+| Email and password only, no public sign-up | `emailAndPassword` turned on with `disableSignUp`. The staff use cases create accounts. |
 | Passwords stored as salted hashes | Better Auth's default hashing (scrypt) |
 | Session ends 12 hours after sign-in | `session.expiresIn = 12h` with session refresh turned off, so the 12 hours never extend |
-| Deactivation ends access immediately | Sessions live in the database. Deactivate = the admin plugin's **ban**, which also revokes all of that person's sessions. The cookie cache is turned off so a revoked session fails on the next request. |
-| One role per account | Admin plugin access control defines the 7 roles. Our staff-management code allows exactly one role per account, even though the plugin would accept several. |
+| Deactivation ends access immediately | Sessions live in the database. Deactivate = the admin plugin's **ban** column, set in the same transaction that deletes that person's sessions. The cookie cache is turned off so a revoked session fails on the next request. |
+| One role per account | `User.role` references one `Role` (D10). The admin plugin's own roles are not used. |
 | Same error message for a deactivated account | Set the admin plugin's banned-user message to "Email or password is incorrect". |
-| Admin-set temporary password | Admin plugin's set-password call, plus an extra user field `mustChangePassword` |
+| Admin-set temporary password | The staff use cases store a hash from `hashPassword`, plus an extra user field `mustChangePassword` |
 
 - **Alternative:** our own code following the Next.js authentication guide. It is smaller, but the session table, revocation, rate limiting and admin calls would all be ours to write and maintain.
 - **Caveat:** these setting names are from Better Auth 1.7. Task 2.1 checks each one against the installed version before relying on it.
@@ -56,12 +56,18 @@ Chosen by the user. These Better Auth settings meet the spec:
   - Custom rate-limit storage is one atomic `consume(key, rule)`, not `get`/`set`.
   - `secondaryStorage` moves sessions out of Postgres when set, so it is not used; Redis would serve rate limits through `consume`.
   - Ids: `generateId` returns UUID v7 from `@waldo/shared`, since the `"uuid"` option makes version 4 ids.
+- **Roles outside the plugin (task 3.1, 1.7.31):** the admin plugin only partly works with roles it does not know, so account management does not go through it.
+  - With its `roles` option set, creating an account with a role not listed there is refused. Without the option, any role string is stored. Flamingo leaves it out.
+  - `auth.api.createUser` works server-side without a session. Set role, ban and set password need the caller's session and check the plugin's own role list, so the holder of a role that admin created is always refused, whatever permissions it has.
+  - The staff use cases (FEATURE-0104) therefore check the permission through our guard and write the account, its sessions and its password hash with Prisma. That also puts the audit entry in the same transaction (DEC-0018), which the plugin's calls cannot do.
+  - The browser cannot reach any admin endpoint: `disabledPaths` lists them all, so they answer 404, to admin too.
+  - `/change-password` does not know about `mustChangePassword`. `@waldo/auth` refuses keeping the same password and calls `onPasswordChanged`, where the app clears the field.
 
 ### D3. Authorization through one Data Access Layer
 
 Recorded as [DEC-0017](../../../docs/decisions/DEC-0017-authorization-in-use-cases.md), which reaches past this epic. The detail below is how epic 1 applies it.
 
-`@waldo/auth` (`packages/auth/src/server.ts`) holds three functions:
+`apps/web/src/server/staff.ts` holds three functions. They are in the app because they use Next's headers, redirects and cache, which packages do not import:
 - `getStaff()`: reads the session and the user once, wrapped in `use cache: private` so the session lookup isn't repeated during one page render.
 - `requireStaff()`: redirects to sign-in when there is no valid session, and to the change-password screen when `mustChangePassword` is set.
 - `requirePermission(key)`: refuses the request when the signed-in staff member may not use that permission (D10).
@@ -76,7 +82,7 @@ Rules:
 - Staff screens live under `src/app/(staff)/` with one folder per role area.
 - The staff layout reads the user inside `<Suspense>`, following the Cache Components rule, and draws the navigation from the permission map.
 - The public site (epic 8) lives under `src/app/(public)/`.
-- After sign-in, each role lands on the first screen in its permission entry. For example, kitchen staff land on `/kitchen`.
+- After sign-in, each role lands on the first screen its permissions open. For example, kitchen staff land on `/station/kitchen`. The browser goes to `/start`, where the server picks it, because roles are in the database.
 
 ### D5. Audit log enforced by the database
 

@@ -2,7 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { isAuthenticationError, isAuthorizationError } from "@waldo/authz";
 import type { ErrorHandler } from "hono";
 import { defaultDeps, type ApiDeps } from "./deps";
-import { ApiProblem, fieldErrors, problemResponse } from "./errors";
+import { ApiProblem, problemResponse, validationHook } from "./errors";
 import { featureFlagRoutes } from "./routes/feature-flags";
 import { healthRoutes } from "./routes/health";
 
@@ -19,7 +19,10 @@ export const handleError: ErrorHandler = (error, c) => {
   if (isAuthenticationError(error))
     return problemResponse(c, new ApiProblem("unauthenticated", error.message));
   if (isAuthorizationError(error))
-    return problemResponse(c, new ApiProblem("forbidden", error.message));
+    return problemResponse(
+      c,
+      new ApiProblem("forbidden", error.message, error.decision.refusal?.details),
+    );
   console.error(error);
   return problemResponse(c, new ApiProblem("internal", "Something went wrong"));
 };
@@ -30,19 +33,7 @@ export const handleError: ErrorHandler = (error, c) => {
  * tests call `app.request()`.
  */
 export function createApp(deps: ApiDeps = defaultDeps) {
-  const v1 = new OpenAPIHono({
-    // A body, query or param that fails its schema answers 422 { error }.
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        return problemResponse(
-          c,
-          new ApiProblem("validation", "Some fields are not valid", {
-            fields: fieldErrors(result.error),
-          }),
-        );
-      }
-    },
-  });
+  const v1 = new OpenAPIHono({ defaultHook: validationHook });
   v1.route("/", healthRoutes(deps));
   v1.route("/", featureFlagRoutes(deps));
 

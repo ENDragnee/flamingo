@@ -1,43 +1,45 @@
 # @waldo/authz
 
-Authorization that runs in the app's own process: typed policies, a default-deny engine and one guard for every entry point. There is no policy server to deploy beside the app, so it works on shared hosting and serverless hosts (DEC-0025). No dependencies; nothing app-specific.
+Authorization that runs in the app's own process: modules, permissions and typed rules, a default-deny check and one guard for every entry point (DEC-0028). There is no policy server to deploy beside the app, so it works on shared hosting and serverless hosts. No dependencies; nothing app-specific.
 
 ```ts
-import { createAuthorizer, createGuard, definePolicy } from "@waldo/authz";
+import { createAccess, createGuard } from "@waldo/authz";
 
-const bill = definePolicy<Role>({
-  kind: "bill",
-  actions: ["view", "send-round", "void"],
+const access = createAccess<Staff, PermissionKey>({
+  modules: { service: { name: "Service" }, stock: { name: "Stock", flag: "stock" } },
+  permissions: [
+    { key: "service.round.send", name: "Send a round" },
+    { key: "service.ticket.advance", name: "Move tickets", scopes: ["bar", "kitchen"] },
+    { key: "stock.item.receive", name: "Receive stock" },
+  ],
   rules: [
-    { name: "admin-all", roles: ["admin"], actions: "*" },
-    { name: "owner-sends", roles: ["owner"], actions: ["send-round"] },
     {
-      name: "closed",
+      name: "bill-closed",
       effect: "deny",
-      roles: "*",
-      actions: ["send-round"],
-      when: ({ resource }) => resource.attributes?.status === "closed",
+      permissions: ["service.round.send"],
+      when: ({ resource }) => resource?.attributes?.status === "closed",
     },
   ],
+  flagsOf: (staff) => staff.flags,
 });
 
-const authorizer = createAuthorizer<Role>({
-  policies: [bill],
-  derivedRoles: {
-    owner: ({ principal, resource }) => resource.attributes?.ownerId === principal.id,
-  },
-});
+const bartender = {
+  id,
+  role: "bartender",
+  grants: [{ permission: "service.ticket.advance", scope: "bar" }], // or "*"
+  flags: new Set(["stock"]),
+};
+access.check(bartender, "service.ticket.advance", { scope: "kitchen" });
+// { allowed: false, reason: "out-of-scope", module: "service", … }
 
-authorizer.check(principal, { kind: "bill", id, attributes: { ownerId, status } }, "send-round");
-// { allowed: true, reason: "allowed", kind: "bill", action: "send-round", rule: "owner-sends" }
-
-const guard = createGuard({ authenticate: (headers) => sessionToPrincipal(headers), authorizer });
-await guard.authorize(request.headers, resource, "void"); // principal, or throws 401 / 403 errors
+const guard = createGuard({ authenticate: (headers) => sessionToStaff(headers), access, onDenied });
+await guard.authorize(request.headers, "service.round.send", { resource }); // principal, or throws
 ```
 
-- **Default deny:** no policy for the kind, or no rule for the role and action, refuses.
-- **Deny wins:** any matching deny rule refuses, even over an allow-all.
+- **Default deny:** a permission needs its module on and a grant, or an allow rule.
+- **Deny wins:** a matching deny rule refuses, even over `"*"`.
 - **Fails closed:** a condition that throws never allows, and on a deny rule it denies.
-- **Errors:** `AuthenticationError` (`code: "unauthenticated"`, 401) and `AuthorizationError` (`code: "forbidden"`, 403, with the decision).
+- **Scopes are not optional:** a check of a scoped permission that names no scope is refused.
+- **Errors:** `AuthenticationError` (`code: "unauthenticated"`, 401) and `AuthorizationError` (`code: "forbidden"`, 403, with the decision). A rule's `refusal` replaces the generic message.
 
-Flamingo compiles its capability catalog into these policies in `@waldo/capabilities`; ARCH-005 describes how it is used.
+ARCH-005 has the order of the checks and how Flamingo uses it.

@@ -1,8 +1,8 @@
 import { cn } from "@waldo/ui/lib/utils";
 import { Suspense, type ReactNode } from "react";
-import { requireCurrentStaff } from "@/server/current-staff";
+import { requireStaff } from "@/server/staff";
 import { Brand } from "@/shared/brand";
-import { navigationGroups, ROLE_LABELS, ROLE_TONES } from "@/shared/staff-navigation";
+import { navigationGroups, toneForRole } from "@/shared/staff-navigation";
 import { firstName, initials, TONE_CLASSES } from "../view-models/tones";
 import { ScreenTitle } from "./screen-title.client";
 import { SignOutButton } from "./sign-out-button.client";
@@ -44,11 +44,11 @@ export function StaffShell({ children }: { children: ReactNode }) {
 }
 
 async function SidebarForStaff() {
-  const staff = await requireCurrentStaff();
-  const tone = TONE_CLASSES[ROLE_TONES[staff.role]];
+  const staff = await requireStaff();
+  const tone = TONE_CLASSES[toneForRole(staff.role, staff.screens)];
   return (
     <>
-      <StaffNav groups={navigationGroups(staff.role)} showHeadings={staff.role === "admin"} />
+      <StaffNav groups={navigationGroups(staff.screens)} showHeadings={staff.role === "admin"} />
       <div className="hidden min-h-3.5 flex-1 min-[860px]:block" />
       <div className="hidden items-center gap-2.5 border-t px-2.5 py-3 min-[860px]:flex">
         <span
@@ -62,7 +62,7 @@ async function SidebarForStaff() {
         </span>
         <div className="min-w-0">
           <b className="block truncate">{staff.name}</b>
-          <small className="text-muted-foreground">{ROLE_LABELS[staff.role]}</small>
+          <small className="text-muted-foreground">{staff.roleName}</small>
         </div>
       </div>
     </>
@@ -70,11 +70,11 @@ async function SidebarForStaff() {
 }
 
 async function TopBarForStaff() {
-  const staff = await requireCurrentStaff();
+  const staff = await requireStaff();
   return (
     <div className="flex items-center gap-2.5">
       <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
-        {firstName(staff.name)} · {ROLE_LABELS[staff.role]}
+        {firstName(staff.name)} · {staff.roleName}
       </span>
       <SignOutButton />
     </div>

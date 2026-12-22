@@ -1,5 +1,3 @@
-import { firstScreenFor } from "@/shared/staff-navigation";
-
 /** The result of the last sign-in attempt: the message to show, if any. */
 export interface SignInState {
   error: string | null;
@@ -40,19 +38,18 @@ export function signInErrorMessage(error: AuthErrorLike): string {
 
 /** The parts of the signed-in user that decide where they land. */
 export interface SignedInUser {
-  role?: string | null | undefined;
   mustChangePassword?: boolean | null | undefined;
 }
 
+/** Sends the signed-in person on to their role's first screen. */
+export const START_PATH = "/start";
+
 /**
- * The first screen for a signed-in user (EPIC-01/D4): the change-password
- * screen while a temporary password is in use, otherwise the first screen
- * the role's navigation names (`firstScreenFor`). An unknown role lands on `/`.
- *
- * The browser only picks where to go; every screen checks the session and
- * permission again on the server (EPIC-01/D3).
+ * Where sign-in goes next: the change-password screen while a temporary
+ * password is in use, otherwise `/start`, where the server picks the role's
+ * first screen (EPIC-01/D4). Every screen checks the session and permission
+ * again (EPIC-01/D3).
  */
 export function landingPath(user: SignedInUser): string {
-  if (user.mustChangePassword) return CHANGE_PASSWORD_PATH;
-  return firstScreenFor(user.role);
+  return user.mustChangePassword ? CHANGE_PASSWORD_PATH : START_PATH;
 }

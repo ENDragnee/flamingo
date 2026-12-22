@@ -1,0 +1,100 @@
+import {
+  type AuthorizationError,
+  isAuthenticationError,
+  isAuthorizationError,
+  type AccessOptions,
+} from "@waldo/authz";
+import {
+  CHANGE_PASSWORD_PATH,
+  permissionForScreen,
+  screensFor,
+  type PermissionKey,
+} from "@waldo/capabilities";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { after, connection } from "next/server";
+import { firstScreen } from "@/shared/staff-navigation";
+import { audit } from "./audit";
+import { guard, type StaffPrincipal } from "./auth";
+
+/** The signed-in staff member, as pages draw them. */
+export interface CurrentStaff {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  roleName: string;
+  mustChangePassword: boolean;
+  /** Paths of the screens their role opens, with its modules on. */
+  screens: string[];
+}
+
+/**
+ * The Data Access Layer for pages (EPIC-01/D3).
+ *
+ * The signed-in staff member, or `null`. Read once per request, and kept by
+ * the browser's router for up to five minutes, so use it only to draw a page.
+ * What decides is `requirePermission`, and the API's own check.
+ */
+export async function getStaff(): Promise<CurrentStaff | null> {
+  "use cache: private";
+  const principal = await guard.identify(await headers());
+  if (!principal) return null;
+  const { id, name, email, role, roleName, mustChangePassword } = principal;
+  return { id, name, email, role, roleName, mustChangePassword, screens: screensFor(principal) };
+}
+
+/**
+ * The signed-in staff member, or a redirect: to `/sign-in` without a session,
+ * to `/change-password` while a temporary password is in use. Call it inside
+ * `<Suspense>` (Cache Components).
+ */
+export async function requireStaff(): Promise<CurrentStaff> {
+  const staff = await getStaff();
+  if (!staff) redirect("/sign-in");
+  if (staff.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
+  return staff;
+}
+
+/**
+ * The staff member, once they hold `permission`, checked against the database
+ * now. Redirects as `requireStaff` does; otherwise a refusal is audited and
+ * throws `AuthorizationError`.
+ */
+export async function requirePermission(
+  permission: PermissionKey,
+  options?: AccessOptions,
+): Promise<StaffPrincipal> {
+  // The session check reads the clock, which Cache Components refuses before
+  // a request arrives.
+  await connection();
+  try {
+    return await guard.authorize(await headers(), permission, options);
+  } catch (error) {
+    if (isAuthenticationError(error)) redirect("/sign-in");
+    if (isAuthorizationError(error)) {
+      after(() => audit.flush());
+      if (changesPassword(error)) redirect(CHANGE_PASSWORD_PATH);
+    }
+    throw error;
+  }
+}
+
+/** Lets a page show the screen at `path`, or sends the caller to their own first screen. */
+export async function requireScreen(path: string): Promise<void> {
+  const needed = permissionForScreen(path);
+  if (!needed) throw new Error(`No permission opens the screen ${path}`);
+  const { permission, scope } = needed;
+  try {
+    await requirePermission(permission, scope === undefined ? {} : { scope });
+  } catch (error) {
+    if (!isAuthorizationError(error)) throw error;
+    const { screens } = await requireStaff();
+    // Never back to the screen just refused, even if `getStaff` is out of date.
+    redirect(firstScreen(screens.filter((screen) => screen !== path)));
+  }
+}
+
+function changesPassword({ decision }: AuthorizationError): boolean {
+  return decision.refusal?.details?.redirectTo === CHANGE_PASSWORD_PATH;
+}

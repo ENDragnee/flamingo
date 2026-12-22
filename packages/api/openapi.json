@@ -84,6 +84,154 @@
           "key",
           "enabled"
         ]
+      },
+      "FeatureFlag": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/FeatureFlagKey"
+          },
+          "description": {
+            "type": "string"
+          },
+          "deploymentDefault": {
+            "type": "boolean"
+          },
+          "stored": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "defaultValue": {
+                "type": "boolean"
+              },
+              "startsAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "endsAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FeatureFlagTarget"
+                },
+                "maxItems": 200
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "enabled",
+              "defaultValue",
+              "startsAt",
+              "endsAt",
+              "targets",
+              "version"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "description",
+          "deploymentDefault",
+          "stored"
+        ]
+      },
+      "FeatureFlagKey": {
+        "type": "string",
+        "enum": [
+          "stock",
+          "lounge",
+          "inn",
+          "requests",
+          "reporting"
+        ]
+      },
+      "FeatureFlagTarget": {
+        "type": "object",
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "role"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "targetType",
+          "subjectId",
+          "value"
+        ]
+      },
+      "UpdateFeatureFlag": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFlagTarget"
+            },
+            "maxItems": 200
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "enabled",
+          "defaultValue",
+          "startsAt",
+          "endsAt",
+          "targets",
+          "version"
+        ]
       }
     },
     "parameters": {}
@@ -148,6 +296,107 @@
                       "items": {
                         "$ref": "#/components/schemas/EffectiveFlag"
                       }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feature-flags": {
+      "get": {
+        "operationId": "listFeatureFlags",
+        "tags": [
+          "feature-flags"
+        ],
+        "summary": "Every declared flag with its stored settings",
+        "responses": {
+          "200": {
+            "description": "Every declared flag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeatureFlag"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feature-flags/{key}": {
+      "put": {
+        "operationId": "updateFeatureFlag",
+        "tags": [
+          "feature-flags"
+        ],
+        "summary": "Replace a flag's settings and targets",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/FeatureFlagKey"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeatureFlag"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The flag as stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureFlag"
                     }
                   },
                   "required": [

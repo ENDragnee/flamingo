@@ -20,6 +20,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
     "@waldo/authz": "workspace:*",
+    "@waldo/capabilities": "workspace:*",
     "@waldo/contracts": "workspace:*",
     "@waldo/feature-flags": "workspace:*",
     "@waldo/shared": "workspace:*",

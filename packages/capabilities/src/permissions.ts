@@ -1,0 +1,68 @@
+import type { PermissionDefinition } from "@waldo/authz";
+import type { ModuleKey } from "./modules";
+
+/** A staff screen a permission opens; `scope` when only that scope opens it. */
+export interface PermissionScreen {
+  path: string;
+  scope?: string;
+}
+
+export interface StaffPermission extends PermissionDefinition {
+  key: `${ModuleKey}.${string}.${string}`;
+  screens?: readonly PermissionScreen[];
+}
+
+/**
+ * Every operation staff can perform, declared once, keyed
+ * `module.resource.action`. The API refuses an operation the caller's role
+ * does not hold and the web app hides its screen; both read this list.
+ *
+ * Add a permission in the change that first checks it, with a migration that
+ * grants it to the system roles in `SYSTEM_ROLES`.
+ */
+export const PERMISSIONS = [
+  {
+    key: "staff.account.manage",
+    name: "Add, edit and deactivate staff",
+    screens: [{ path: "/admin/staff" }],
+  },
+  { key: "staff.role.manage", name: "Create and edit roles" },
+  { key: "staff.audit.view", name: "View the audit log", screens: [{ path: "/admin/audit" }] },
+  // Held by everyone through the `own-password` rule, not through a role.
+  { key: "staff.own-password.change", name: "Change your own password" },
+  { key: "settings.feature-flag.manage", name: "Switch modules and features on and off" },
+  {
+    key: "menu.item.manage",
+    name: "Edit the menu and its prices",
+    screens: [{ path: "/admin/menu" }],
+  },
+  {
+    key: "venue.table.manage",
+    name: "Edit sections and tables",
+    screens: [{ path: "/admin/tables" }],
+  },
+  { key: "service.bill.open", name: "Open a bill on a table", screens: [{ path: "/floor" }] },
+  {
+    key: "service.round.approve",
+    name: "Approve or reject rounds",
+    screens: [{ path: "/cashier" }],
+  },
+  {
+    key: "service.ticket.advance",
+    name: "Move station tickets",
+    scopes: ["bar", "kitchen"],
+    screens: [
+      { path: "/station/bar", scope: "bar" },
+      { path: "/station/kitchen", scope: "kitchen" },
+    ],
+  },
+  { key: "inn.room.view", name: "See the room board", screens: [{ path: "/rooms" }] },
+  { key: "inn.booking.manage", name: "Manage bookings", screens: [{ path: "/bookings" }] },
+  {
+    key: "inn.room.clean",
+    name: "Update a room's cleaning status",
+    screens: [{ path: "/housekeeping" }],
+  },
+] as const satisfies readonly StaffPermission[];
+
+export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

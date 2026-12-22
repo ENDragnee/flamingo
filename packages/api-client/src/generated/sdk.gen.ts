@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses } from './types.gen';
+import type { GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -27,3 +27,20 @@ export const getHealth = <ThrowOnError extends boolean = true>(options?: Options
  * The feature flags as they apply to the signed-in staff member
  */
 export const getEffectiveFeatureFlags = <ThrowOnError extends boolean = true>(options?: Options<GetEffectiveFeatureFlagsData, ThrowOnError>): RequestResult<GetEffectiveFeatureFlagsResponses, GetEffectiveFeatureFlagsErrors, ThrowOnError> => (options?.client ?? client).get<GetEffectiveFeatureFlagsResponses, GetEffectiveFeatureFlagsErrors, ThrowOnError>({ url: '/feature-flags/effective', ...options });
+
+/**
+ * Every declared flag with its stored settings
+ */
+export const listFeatureFlags = <ThrowOnError extends boolean = true>(options?: Options<ListFeatureFlagsData, ThrowOnError>): RequestResult<ListFeatureFlagsResponses, ListFeatureFlagsErrors, ThrowOnError> => (options?.client ?? client).get<ListFeatureFlagsResponses, ListFeatureFlagsErrors, ThrowOnError>({ url: '/feature-flags', ...options });
+
+/**
+ * Replace a flag's settings and targets
+ */
+export const updateFeatureFlag = <ThrowOnError extends boolean = true>(options: Options<UpdateFeatureFlagData, ThrowOnError>): RequestResult<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError> => (options.client ?? client).put<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError>({
+    url: '/feature-flags/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

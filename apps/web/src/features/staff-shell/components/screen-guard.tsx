@@ -1,15 +1,9 @@
-import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { requireCurrentStaff } from "@/server/current-staff";
-import { firstScreenFor, screensForRole } from "@/shared/staff-navigation";
+import { requireScreen } from "@/server/staff";
 
 /**
- * Shows `children` only to a role whose navigation holds the screen at
- * `path`; anyone else goes to their own first screen.
- *
- * STAND-IN for `requirePermission()` (EPIC-01/D3, task 3.6), which refuses on
- * the server by permission. This one only keeps a typed URL from showing a
- * screen the sidebar hides.
+ * Shows `children` only to someone whose role opens the screen at `path`,
+ * checked on the server; anyone else goes to their own first screen.
  */
 export function ScreenGuard({ path, children }: { path: string; children: ReactNode }) {
   return (
@@ -20,9 +14,6 @@ export function ScreenGuard({ path, children }: { path: string; children: ReactN
 }
 
 async function Guarded({ path, children }: { path: string; children: ReactNode }) {
-  const staff = await requireCurrentStaff();
-  if (!screensForRole(staff.role).some((screen) => screen.path === path)) {
-    redirect(firstScreenFor(staff.role));
-  }
+  await requireScreen(path);
   return children;
 }

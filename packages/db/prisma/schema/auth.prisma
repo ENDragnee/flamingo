@@ -2,16 +2,38 @@
 // Regenerate the shape with `pnpm --filter @waldo/auth auth:generate` and
 // keep the Flamingo-specific fields below when merging.
 
-/// The seven staff roles. Better Auth's admin plugin stores the role as text;
-/// the values here match the access-control role names exactly.
-enum StaffRole {
-  admin
-  waiter
-  cashier
-  kitchen
-  bartender
-  front_desk
-  housekeeping
+/// A named set of permissions (DEC-0028). Each account has exactly one. The
+/// keys and scopes a grant may name are declared in `@waldo/capabilities`; one
+/// the code no longer declares grants nothing.
+model Role {
+  /// What `User.role` holds. Better Auth's admin plugin reads it as text.
+  key       String   @id
+  name      String   @unique @db.Citext
+  /// Seeded by a migration and never deleted. `admin` holds every permission
+  /// in code, so it has no `RolePermission` rows.
+  system    Boolean  @default(false)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  permissions RolePermission[]
+  users       User[]
+}
+
+/// One permission a role holds, for one scope or (null) for all of them.
+/// The unique index also counts two null scopes as equal (NULLS NOT DISTINCT,
+/// in the migration).
+model RolePermission {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  roleKey    String
+  /// `module.resource.action`
+  permission String
+  scope      String?
+
+  role Role @relation(fields: [roleKey], references: [key], onDelete: Cascade)
+
+  @@unique([roleKey, permission, scope], map: "role_permission_grant")
+  @@index([roleKey])
 }
 
 model User {
@@ -25,7 +47,7 @@ model User {
 
   // Admin plugin. `banned` is how an account is deactivated: banning also
   // revokes every session of that user.
-  role       StaffRole
+  role       String
   banned     Boolean   @default(false)
   banReason  String?
   banExpires DateTime? @db.Timestamptz(3)
@@ -33,6 +55,8 @@ model User {
   // Flamingo fields.
   mustChangePassword Boolean @default(false)
   version            Int     @default(0)
+
+  roleRecord Role @relation(fields: [role], references: [key], onDelete: Restrict)
 
   sessions Session[]
   accounts Account[]
@@ -61,6 +85,8 @@ model User {
   roomMoves         RoomMove[]
   roomStatusChanges RoomStatusLog[]
   decidedRequests   BookingRequest[]
+
+  @@index([role])
 }
 
 model Session {
