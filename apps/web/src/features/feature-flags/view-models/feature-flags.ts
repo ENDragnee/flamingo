@@ -1,3 +1,4 @@
+import { MODULES } from "@waldo/capabilities";
 import {
   ApiError,
   type FeatureFlag,
@@ -143,4 +144,23 @@ export function toLocalInput(iso: string): string {
 /** A `datetime-local` value, read in the browser's time zone, as an ISO instant. */
 export function fromLocalInput(value: string): string {
   return new Date(value).toISOString();
+}
+
+/** The name of the module the flag switches (`stock` → "Stock"), or `undefined` when it switches none. */
+export function moduleOfFlag(key: string): string | undefined {
+  return Object.values(MODULES).find(
+    (definition) => "flag" in definition && definition.flag === key,
+  )?.name;
+}
+
+/** The name a flag is shown by: its module's, or its key. */
+export function flagLabel(key: string): string {
+  return moduleOfFlag(key) ?? key;
+}
+
+/** The modules no flag switches: always on, listed for reference. */
+export function requiredModules(): string[] {
+  return Object.values(MODULES)
+    .filter((definition) => !("flag" in definition))
+    .map((definition) => definition.name);
 }

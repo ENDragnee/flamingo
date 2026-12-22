@@ -40,7 +40,7 @@ function clientAddress(project: ProjectName) {
  * Specs that run in the desktop project only: those that change venue-wide
  * settings, so projects never race, and the admin screens built for desktop width.
  */
-const desktopOnly = /(feature-flags|staff-admin)\.spec\.ts$/;
+const desktopOnly = /(feature-flags|staff-admin|roles)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",

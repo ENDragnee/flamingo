@@ -6,6 +6,7 @@ import type {
   StaffMember,
   UpdateStaff,
 } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
 import { conditionalUpdate, Prisma, versionedUpdate, withTx, type Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
@@ -236,13 +237,18 @@ export async function resetStaffPassword(
 /**
  * Tells open staff lists that an account changed, once its transaction has
  * committed (`withTx` has returned), so no screen refetches a change that
- * then rolled back. A refusal changed nothing and sends nothing.
+ * then rolled back, and the account's own open screens on its `user:{id}`
+ * topic: a new role or a deactivation applies there at once. A refusal
+ * changed nothing and sends nothing.
  */
 function signalled(
   ctx: Ctx,
   result: Result<StaffMember, DomainError>,
 ): Result<StaffMember, DomainError> {
-  if (result.ok) ctx.events.add("staff", { type: "staff.changed", id: result.value.id });
+  if (!result.ok) return result;
+  const event = { type: "staff.changed", id: result.value.id } as const;
+  ctx.events.add("staff", event);
+  ctx.events.add(userTopic(result.value.id), event);
   return result;
 }
 

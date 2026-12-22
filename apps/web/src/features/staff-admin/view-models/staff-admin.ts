@@ -1,6 +1,7 @@
-import { ApiError, type Role, type StaffMember } from "@waldo/api-client";
+import type { Role, StaffMember } from "@waldo/api-client";
 import { SYSTEM_ROLES } from "@waldo/capabilities";
 import { STAFF_PASSWORD_MIN_LENGTH } from "@waldo/contracts";
+import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
 
 /** A role the picker offers. */
 export interface RoleOption {
@@ -8,55 +9,16 @@ export interface RoleOption {
   name: string;
 }
 
-/** What the screen shows for a call the server refused: one message, and one per field it names. */
-export interface Refusal {
-  message: string;
-  fields: Readonly<Record<string, string>>;
-}
+export { ACTION_FAILED, SERVER_UNREACHABLE, type Refusal } from "@/shared/api-refusal";
 
 export const CHANGED_ELSEWHERE =
   "Someone else changed this account since the page loaded. Reload the page to see it.";
 export const NO_SUCH_ACCOUNT = "This account no longer exists. Reload the page.";
-export const SERVER_UNREACHABLE = "Can't reach the server. Check the connection, then try again.";
-export const SIGNED_OUT = "Your session has ended. Sign in again.";
-export const ACTION_FAILED = "Couldn't save. Try again.";
 export const PASSWORD_TOO_SHORT = `Use at least ${STAFF_PASSWORD_MIN_LENGTH} characters`;
 
-/**
- * The refusal for a staff call that failed. The rules (own account, last
- * active admin) and the conflicts (email taken) carry their own words from
- * the server, so those are shown as sent; field errors go beside their field.
- */
+/** The refusal for a staff call that failed, in the staff screen's words. */
 export function refusalOf(error: unknown): Refusal {
-  if (!(error instanceof ApiError)) return { message: ACTION_FAILED, fields: {} };
-  if (error.status === 0) return { message: SERVER_UNREACHABLE, fields: {} };
-  switch (error.code) {
-    case "record_changed":
-      return { message: CHANGED_ELSEWHERE, fields: {} };
-    case "not_found":
-      return { message: NO_SUCH_ACCOUNT, fields: {} };
-    case "unauthenticated":
-      return { message: SIGNED_OUT, fields: {} };
-    default:
-      return { message: error.message || ACTION_FAILED, fields: fieldsOf(error.details) };
-  }
-}
-
-/** `details.fields` of an error body (`[{ field, messages }]`), first message per field. */
-function fieldsOf(details: unknown): Record<string, string> {
-  if (typeof details !== "object" || details === null || !("fields" in details)) return {};
-  const { fields } = details;
-  if (!Array.isArray(fields)) return {};
-  const byField: Record<string, string> = {};
-  for (const entry of fields as unknown[]) {
-    if (typeof entry !== "object" || entry === null) continue;
-    const { field, messages } = entry as { field?: unknown; messages?: unknown };
-    const first = Array.isArray(messages) ? messages[0] : undefined;
-    if (typeof field === "string" && typeof first === "string" && !(field in byField)) {
-      byField[field] = first;
-    }
-  }
-  return byField;
+  return sharedRefusalOf(error, { changedElsewhere: CHANGED_ELSEWHERE, notFound: NO_SUCH_ACCOUNT });
 }
 
 /**

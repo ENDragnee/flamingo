@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   listFeatureFlagsOptions,
   listFeatureFlagsQueryKey,
+  listRolesOptions,
   listStaffOptions,
   updateFeatureFlagMutation,
   type FeatureFlag,
@@ -21,18 +22,20 @@ import {
   type SubjectNames,
 } from "../view-models/feature-flags";
 
-const ROLES = Object.entries(SYSTEM_ROLES).map(([id, { name }]) => ({ id, name }));
+const SYSTEM_ROLE_NAMES = Object.entries(SYSTEM_ROLES).map(([id, { name }]) => ({ id, name }));
 
 /**
  * Every declared flag with its stored settings, and the roles and people a
- * target can name. Roles are the system roles until the roles routes arrive
- * (FEATURE-0109); a stored target for another role shows its key.
+ * target can name. Roles come from `GET /api/v1/roles`, custom ones
+ * included; without `staff.role.manage` the picker offers the system roles,
+ * and a stored target for another role shows its key.
  */
 export function useFeatureFlags() {
   const flags = useQuery(listFeatureFlagsOptions());
   const staff = useQuery(listStaffOptions());
+  const roles = useQuery({ ...listRolesOptions(), retry: false });
   const names: SubjectNames = {
-    roles: ROLES,
+    roles: roles.data?.data.map(({ key, name }) => ({ id: key, name })) ?? SYSTEM_ROLE_NAMES,
     users: (staff.data?.data ?? []).map(({ id, name }) => ({ id, name })),
   };
   return { flags: flags.data?.data, error: flags.error, names };

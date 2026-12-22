@@ -8,7 +8,9 @@ import { Label } from "@waldo/ui/components/label";
 import { useId, useState } from "react";
 import { useFlagEditor } from "../hooks/use-feature-flags";
 import {
+  flagLabel,
   flagSummary,
+  moduleOfFlag,
   subjectName,
   withTarget,
   withoutTarget,
@@ -28,6 +30,8 @@ export function FlagCard({ flag, names }: { flag: FeatureFlag; names: SubjectNam
   const { form, update } = editor;
   const id = useId();
   const headingId = `${id}-heading`;
+  const label = flagLabel(flag.key);
+  const moduleName = moduleOfFlag(flag.key);
 
   return (
     <section
@@ -37,9 +41,14 @@ export function FlagCard({ flag, names }: { flag: FeatureFlag; names: SubjectNam
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={headingId} className="text-lg font-bold">
-            {flag.key}
+            {label}
           </h2>
           <p className="text-muted-foreground">{flag.description}</p>
+          <p className="text-sm text-muted-foreground">
+            Flag {flag.key}
+            {moduleName &&
+              ". Switched off, the module's screens are hidden and its permissions refused for everyone, admin included."}
+          </p>
         </div>
         <Badge tone={flag.stored ? "brand" : "neutral"}>{flagSummary(flag)}</Badge>
       </header>
@@ -96,7 +105,7 @@ export function FlagCard({ flag, names }: { flag: FeatureFlag; names: SubjectNam
       </fieldset>
 
       <Targets
-        flagKey={flag.key}
+        flagLabel={label}
         targets={form.targets}
         names={names}
         onChange={(targets) => update({ targets })}
@@ -109,7 +118,7 @@ export function FlagCard({ flag, names }: { flag: FeatureFlag; names: SubjectNam
           onClick={editor.submit}
           className="min-h-11 bg-role-admin text-on-tone hover:bg-role-admin hover:brightness-110"
         >
-          {editor.saving ? "Saving…" : `Save ${flag.key}`}
+          {editor.saving ? "Saving…" : `Save ${label}`}
         </Button>
         <output className="text-sm font-semibold text-ready">
           {editor.saved ? "Saved" : null}
@@ -123,14 +132,14 @@ export function FlagCard({ flag, names }: { flag: FeatureFlag; names: SubjectNam
 }
 
 interface TargetsProps {
-  flagKey: string;
+  flagLabel: string;
   targets: FeatureFlagTarget[];
   names: SubjectNames;
   onChange: (targets: FeatureFlagTarget[]) => void;
 }
 
 /** The roles and people the flag answers differently for, and a row to add one. */
-function Targets({ flagKey, targets, names, onChange }: TargetsProps) {
+function Targets({ flagLabel, targets, names, onChange }: TargetsProps) {
   const id = useId();
   const [type, setType] = useState<FeatureFlagTarget["targetType"]>("role");
   const [subjectId, setSubjectId] = useState("");
@@ -156,7 +165,7 @@ function Targets({ flagKey, targets, names, onChange }: TargetsProps) {
       {targets.length === 0 ? (
         <p className="text-sm text-muted-foreground">No targets: everyone gets the default.</p>
       ) : (
-        <ul aria-label={`Targets of ${flagKey}`} className="flex flex-col gap-1.5">
+        <ul aria-label={`Targets of ${flagLabel}`} className="flex flex-col gap-1.5">
           {targets.map((target) => {
             const name = subjectName(target, names);
             return (

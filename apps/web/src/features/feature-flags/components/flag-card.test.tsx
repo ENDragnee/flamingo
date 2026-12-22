@@ -46,10 +46,10 @@ describe("FlagCard", () => {
     await user.selectOptions(screen.getByLabelText("Role"), "bartender");
     await user.selectOptions(screen.getByLabelText("Gets"), "off");
     await user.click(screen.getByRole("button", { name: "Add target" }));
-    const targets = screen.getByRole("list", { name: "Targets of inn" });
+    const targets = screen.getByRole("list", { name: "Targets of Inn" });
     expect(within(targets).getByText("Bartender")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Save inn" }));
+    await user.click(screen.getByRole("button", { name: "Save Inn" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
     expect(body).toEqual({
@@ -79,7 +79,7 @@ describe("FlagCard", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Remove Hana Tesfaye" }));
 
-    expect(screen.queryByRole("list", { name: "Targets of inn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Targets of Inn" })).not.toBeInTheDocument();
     expect(screen.getByText("No targets: everyone gets the default.")).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("FlagCard", () => {
     );
     renderWithProviders(<FlagCard flag={inn} names={names} />);
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Save inn" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Save Inn" }));
 
     expect(await screen.findByText(/Someone else changed this flag/)).toBeInTheDocument();
   });
