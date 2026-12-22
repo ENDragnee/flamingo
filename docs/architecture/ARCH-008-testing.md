@@ -2,7 +2,7 @@
 id: ARCH-008
 title: Testing
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ARCH-008 · Testing
@@ -18,5 +18,7 @@ Unit, integration and end-to-end tests: what each covers and where it runs.
 | Contract      | `api:contract:check`           | CI                                     | spec and client not stale                                                                                                                       |
 | Component     | Vitest + Testing Library + msw | `apps/web`, `packages/ui`              | forms and boards against mocked API                                                                                                             |
 | E2E           | Playwright                     | `tests/`                               | real flows on phone/tablet/desktop projects, `simulated` payments, `redis-sse` realtime with two browser contexts                               |
+
+Playwright serves the built app against its own database: before `next start`, `tests/e2e/support/reset-database.ts` drops and recreates `flamingo_e2e` on the `TEST_DATABASE_URL` server, applies every migration and seeds the accounts in `tests/e2e/support/accounts.ts` (an admin, a kitchen account, and one waiter with a temporary password per project, so projects run at once). A server already running is never reused. Each project sends its own `x-forwarded-for`, so the sign-in rate limit counts each project apart.
 
 `@waldo/testing` exports `./setup`, `./db` (harness), `./factories` (faker-based builders per model), `./msw` and `./render`.
