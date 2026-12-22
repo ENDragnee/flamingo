@@ -104,28 +104,28 @@ function StaffTable({ staff, selfId, selectedId, onSelect }: StaffTableProps) {
                 key={member.id}
                 className={cn("border-b last:border-b-0", selected && "bg-role-admin-soft")}
               >
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold",
-                        active
-                          ? "bg-role-admin-soft text-role-admin"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {initials(member.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <b className="break-words">{member.name}</b>
-                      {member.id === selfId && (
-                        <span className="text-muted-foreground"> (you)</span>
-                      )}
-                      <div className="text-sm break-all text-muted-foreground">{member.email}</div>
-                    </div>
-                  </div>
-                </td>
+                <th scope="row" className="px-4 py-2.5 text-left align-middle font-normal">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "float-left mt-0.5 mr-2.5 grid size-8 place-items-center rounded-full text-xs font-bold",
+                      active
+                        ? "bg-role-admin-soft text-role-admin"
+                        : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {initials(member.name)}
+                  </span>
+                  <b className="block overflow-hidden break-words">
+                    {member.name}
+                    {member.id === selfId && (
+                      <span className="font-normal text-muted-foreground"> (you)</span>
+                    )}
+                  </b>
+                  <span className="block overflow-hidden text-sm break-all text-muted-foreground">
+                    {member.email}
+                  </span>
+                </th>
                 <td className="px-4 py-2.5">{member.role.name}</td>
                 <td className="px-4 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
