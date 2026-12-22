@@ -29,6 +29,7 @@ export type ScreenIcon =
   | "bookings"
   | "housekeeping"
   | "staff"
+  | "roles"
   | "audit"
   | "flags"
   | "menu"
@@ -55,6 +56,14 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "admin",
     icon: "staff",
+  },
+  {
+    path: "/admin/roles",
+    label: "Roles",
+    description: "What each role may do",
+    group: "Manage",
+    tone: "admin",
+    icon: "roles",
   },
   {
     path: "/admin/audit",

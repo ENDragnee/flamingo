@@ -1,7 +1,11 @@
 "use client";
 
+import { Badge } from "@waldo/ui/components/badge";
 import { useFeatureFlags } from "../hooks/use-feature-flags";
+import { requiredModules } from "../view-models/feature-flags";
 import { FlagCard } from "./flag-card.client";
+
+const REQUIRED = requiredModules();
 
 /**
  * The admin flags screen (FEATURE-0108, task 8.6): every declared flag, each
@@ -36,6 +40,21 @@ export function FeatureFlagsScreen() {
       {flags.map((flag) => (
         <FlagCard key={flag.key} flag={flag} names={names} />
       ))}
+      <section aria-labelledby="required-modules" className="rounded-lg border bg-card p-5">
+        <h2 id="required-modules" className="text-lg font-bold">
+          Always on
+        </h2>
+        <p className="mb-3 text-muted-foreground">
+          These modules are required: no flag switches them off.
+        </p>
+        <ul aria-label="Required modules" className="flex flex-wrap gap-2">
+          {REQUIRED.map((name) => (
+            <li key={name}>
+              <Badge tone="neutral">{name}: always on</Badge>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

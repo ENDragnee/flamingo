@@ -104,10 +104,10 @@ Depends on: FEATURE-0104, FEATURE-0105, FEATURE-0108.
 
 - [x] 9.1 [backend] Add the role use cases and routes: list (name, system or custom, number of staff), create and edit with permissions and scopes, stale keys reported as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
 - [x] 9.2 [backend] Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
-- [ ] 9.3 [frontend] Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
+- [x] 9.3 [frontend] Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
 - [x] 9.4 [backend] Publish a `staff` event on every role change; verify with the in-memory realtime that each role write publishes one
-- [ ] 9.5 [frontend] Add the roles list and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such, delete with its refusals; verify at desktop width
-- [ ] 9.6 [frontend] Refresh open screens on the `staff` event; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
+- [x] 9.5 [frontend] Add the roles list and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such, delete with its refusals; verify at desktop width
+- [x] 9.6 [frontend] Refresh open screens on the `staff` event; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
 
 ## Workflow follow-up
 

@@ -10,6 +10,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   bookings: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3",
   housekeeping: "M7 21l2-9h6l2 9M9 12V4h6v8M5 21h14",
   staff: "M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0",
+  roles: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   audit: "M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4",
   flags: "M8 6h8a6 6 0 010 12H8A6 6 0 018 6M8 9a3 3 0 100 6 3 3 0 100-6",
   menu: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
