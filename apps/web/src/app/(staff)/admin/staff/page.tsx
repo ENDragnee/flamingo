@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderScreen } from "@/features/staff-shell";
+import { StaffAdminScreen } from "@/features/staff-admin";
+import { ScreenGuard } from "@/features/staff-shell";
 
 export const metadata: Metadata = { title: "Staff" };
 
-/** Placeholder until FEATURE-0104 (task 4.7). */
+/** Staff accounts for admin (FEATURE-0104, task 4.7), on `/api/v1/staff`. */
 export default function Page() {
-  return <PlaceholderScreen path="/admin/staff" task="Built in FEATURE-0104 (task 4.7)." />;
+  return (
+    <ScreenGuard path="/admin/staff">
+      <StaffAdminScreen />
+    </ScreenGuard>
+  );
 }
