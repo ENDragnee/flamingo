@@ -11,7 +11,7 @@ Running the app, the databases and every test on your own machine, and the fixes
    ```
 
    - `BETTER_AUTH_SECRET`: the output of `openssl rand -base64 32`.
-   - `REALTIME_DRIVER=memory`: no Ably key needed until live updates are worked on.
+   - `REALTIME_DRIVER=memory`: no Ably key needed; live updates work within one `pnpm dev` process. `redis-sse` with `REDIS_URL=redis://localhost:6379` uses the Redis from `docker compose`, as `pnpm test:e2e` does.
 
    Without `.env`, `next.config.ts` stops every `next` command (and `pnpm typecheck`) with "Failed to load next.config.ts" (EPIC-01/D8).
 

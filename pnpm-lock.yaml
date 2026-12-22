@@ -240,6 +240,9 @@ importers:
       '@waldo/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
+      '@waldo/redis':
+        specifier: workspace:*
+        version: link:../../packages/redis
       '@waldo/shared':
         specifier: workspace:*
         version: link:../../packages/shared

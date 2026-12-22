@@ -12,7 +12,12 @@ configureApiClient("/api/v1");
 /** What every staff screen runs inside: TanStack Query and the feature flags. */
 export function StaffProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }),
+    () =>
+      new QueryClient({
+        // Reconnecting refetches once through `useLiveRefresh` (ARCH-007 §7),
+        // which also redraws the server's part of the page.
+        defaultOptions: { queries: { staleTime: 30_000, refetchOnReconnect: false } },
+      }),
   );
   return (
     <QueryClientProvider client={queryClient}>

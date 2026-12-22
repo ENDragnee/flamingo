@@ -94,6 +94,11 @@ export default defineConfig({
       // Better Auth refuses requests from any origin but its own URL, so the
       // test server's URL is this port, not the one `.env` sets for `pnpm dev`.
       BETTER_AUTH_URL: baseURL,
+      // Live updates between browsers go through Redis (ARCH-008): the
+      // `redis-sse` transport, on the Redis from `docker compose`.
+      REALTIME_DRIVER: "redis-sse",
+      REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
+      REDIS_KEY_PREFIX: "flamingo-e2e",
     },
     // Never a server already running: it may use another database, and the
     // password-change specs need the accounts as the reset leaves them.

@@ -2,7 +2,7 @@
 id: ARCH-004
 title: API and request flows
 status: draft
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 # ARCH-004 · API and request flows
@@ -59,7 +59,8 @@ sequenceDiagram
 | `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                     |
 | `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.              |
 | `/api/public/*`                     | guests          | Menu, `POST /tables/{qrCode}/call`, booking requests. Rate-limited per IP and per phone. |
-| `/api/realtime/token`               | signed-in staff | Listen-only Ably token for the role's topics.                                            |
+| `/api/realtime/token`               | signed-in staff | Listen-only token for the role's topics: Ably's token request, or a signed SSE token.    |
+| `/api/realtime/stream?token=…`      | the SSE token   | Server-Sent Events stream of the token's topics (`redis-sse`, `memory`); ends with it.   |
 | `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                  |
 | `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`. Each job is idempotent.                            |
 
