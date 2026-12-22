@@ -1,5 +1,6 @@
 import type { Resource, Rule } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
+import { ROLE_ACCESS_RULES } from "./role-rules";
 
 /** What a staff-management call does to the account it names, for the rules below. */
 export type StaffChange = "details" | "role" | "deactivate" | "reactivate" | "password-reset";
@@ -33,7 +34,8 @@ const changeOf = (context: Readonly<Record<string, unknown>> | undefined) =>
  * The staff module's rules (DEC-0028, EPIC-01 staff-access spec "Admin
  * cannot be locked out"). They refuse whatever the caller's role holds, admin
  * included. Each needs the facts from `staffCheck`; a check without them
- * (the route's own permission check) is not refused here.
+ * (the route's own permission check) is not refused here. The role rules
+ * (`ROLE_ACCESS_RULES`) are part of this list.
  */
 export const STAFF_ACCESS_RULES: readonly Rule<StaffActor, PermissionKey>[] = [
   {
@@ -62,4 +64,5 @@ export const STAFF_ACCESS_RULES: readonly Rule<StaffActor, PermissionKey>[] = [
       details: { rule: "last-active-admin" },
     },
   },
+  ...ROLE_ACCESS_RULES,
 ];

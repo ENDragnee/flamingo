@@ -1,6 +1,7 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateRole,
   CreateStaff,
   ErrorCode,
   FeatureFlagKey,
@@ -8,8 +9,10 @@ import type {
   FieldError,
   RealtimeTopic,
   ResetStaffPassword,
+  RoleView,
   StaffMember,
   UpdateFeatureFlag,
+  UpdateRole,
   UpdateStaff,
 } from "@waldo/contracts";
 import type { EffectiveFlag } from "@waldo/feature-flags";
@@ -54,6 +57,29 @@ export interface ApiDeps {
    * Without it, `/api/realtime/token` answers `unavailable`.
    */
   realtime?: { tokens: TokenIssuer<RealtimeTopic> };
+  /**
+   * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
+   * rules itself; `headers` are the request's, for the audit entry.
+   */
+  roles?: {
+    list(actor: StaffActor): Promise<RoleView[]>;
+    create(
+      actor: StaffActor,
+      input: CreateRole,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
+    update(
+      actor: StaffActor,
+      key: string,
+      input: UpdateRole,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
+    remove(
+      actor: StaffActor,
+      key: string,
+      headers: Headers,
+    ): Promise<Result<RoleView, UseCaseError>>;
+  };
   /**
    * Staff accounts (FEATURE-0104). Each call checks the permission and the
    * staff rules itself; `headers` are the request's, for the audit entry.

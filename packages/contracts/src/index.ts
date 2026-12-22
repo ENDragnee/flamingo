@@ -51,3 +51,13 @@ export {
   type RealtimeEvent,
   type RealtimeTopic,
 } from "./realtime";
+export {
+  createRoleSchema,
+  roleGrantInputSchema,
+  roleSchema,
+  updateRoleSchema,
+  type CreateRole,
+  type RoleGrantInput,
+  type RoleView,
+  type UpdateRole,
+} from "./roles";
