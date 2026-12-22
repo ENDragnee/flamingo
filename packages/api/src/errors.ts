@@ -7,6 +7,7 @@ import {
 } from "@waldo/contracts";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { Hook } from "@hono/zod-openapi";
 import type { ZodError } from "zod";
 
 /** Thrown by handlers for an expected failure; the error handler turns it into `{ error }`. */
@@ -14,7 +15,7 @@ export class ApiProblem extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
-    readonly details?: Record<string, unknown>,
+    readonly details?: Readonly<Record<string, unknown>>,
   ) {
     super(message);
     this.name = "ApiProblem";
@@ -49,3 +50,20 @@ export const errorResponses = {
     content: { "application/json": { schema: errorBodySchema } },
   },
 } as const;
+
+/**
+ * Answers a body, query or param that fails its schema with 422 `{ error }`.
+ * Each `OpenAPIHono` with inputs needs it: a sub-app does not inherit its
+ * parent's.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any -- as Hono types a default hook
+export const validationHook: Hook<any, any, any, any> = (result, c) => {
+  if (!result.success) {
+    return problemResponse(
+      c,
+      new ApiProblem("validation", "Some fields are not valid", {
+        fields: fieldErrors(result.error),
+      }),
+    );
+  }
+};

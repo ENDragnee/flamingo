@@ -2,7 +2,7 @@
 id: ARCH-002
 title: Monorepo, layers and tooling
 status: draft
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # ARCH-002 · Monorepo, layers and tooling
@@ -20,10 +20,10 @@ flamingo/
 │   ├── env/                    validated env (t3 env-core + zod): server and client
 │   ├── shared/                 money (santim), calendar dates per time zone, ids, Result
 │   ├── contracts/              zod 4 schemas: request/response DTOs, error codes, realtime events
-│   ├── capabilities/           operation catalog, role grants, compiled into authz policies
+│   ├── capabilities/           modules, permissions and system roles; can(), screensFor()
 │   ├── db/                     Prisma 7 schema, migrations, client, tx helpers, seeders
 │   ├── auth/                   Better Auth config (server and client), account access, session authenticator
-│   ├── authz/                  in-process policy engine and guard (no sidecar)
+│   ├── authz/                  in-process access check and guard (no sidecar)
 │   ├── audit/                  audit writer: transactional and buffered delivery, redaction, diff
 │   ├── feature-flags/          flag evaluation, OpenFeature server and web providers
 │   ├── redis/                  ioredis client, keys, rate limiter, cache, disabled driver
@@ -53,10 +53,10 @@ The `@waldo/*` scope is deliberately not the project's name: the packages are me
 | `env`               | `serverEnv()` / `clientEnv()`; fails at start-up on a missing or malformed value                                                   | none                                                                   | maya-flix `@etm/env`, copy; drop `vite.ts`                                    |
 | `shared`            | `Santim` type and helpers (`etb()`, `splitEven()`, `percentOf()`), dates per time zone, `Clock`, `Result`, UUID v7                 | none                                                                   | maya-flix `@etm/shared`, adapt                                                |
 | `contracts`         | zod schemas for every API body and response, `ErrorCode`, realtime event union, pagination                                         | shared                                                                 | maya-flix pattern; new content                                                |
-| `capabilities`      | `CAPABILITY_CATALOG`, `ROLE_GRANTS`, compiled into `@waldo/authz` policies; `can(role, key)`, navigation per role                  | contracts, authz                                                       | maya-flix `@etm/capabilities`, extended with role grants (ARCH-005)           |
+| `capabilities`      | `MODULES`, `PERMISSIONS`, `SYSTEM_ROLES`, the account rules; `can(actor, key)`, `screensFor(actor)`                                | contracts, authz                                                       | maya-flix `@etm/capabilities`, extended with role grants (ARCH-005)           |
 | `db`                | Prisma schema and migrations, `createDb()`, `withTx()`, `conditionalUpdate()`, seeders                                             | shared                                                                 | new (Prisma). Conventions from adika-candle                                   |
-| `auth`              | `createAuth()` (Better Auth + Prisma adapter + admin plugin), account access, `createSessionAuthenticator()`                       | authz (the Prisma client is passed in)                                 | maya-flix `@etm/auth` structure; adapter changed to Prisma                    |
-| `authz`             | Policy engine (`createAuthorizer`), `createGuard`, authentication and authorization errors; runs in-process (DEC-0025)             | none                                                                   | new; replaces maya-flix's Cerbos sidecar (`@etm/cerbos`)                      |
+| `auth`              | `createAuth()` (Better Auth + Prisma adapter + admin plugin), `createSessionAuthenticator()`                                       | authz (the Prisma client is passed in)                                 | maya-flix `@etm/auth` structure; adapter changed to Prisma                    |
+| `authz`             | Access check (`createAccess`), `createGuard`, authentication and authorization errors; runs in-process (DEC-0028)                  | none                                                                   | new; replaces maya-flix's Cerbos sidecar (`@etm/cerbos`)                      |
 | `audit`             | `createAuditService()` (`inTransaction`, buffered `record`), redaction, `diffAuditValues`; the app's vocabulary as type parameters | none                                                                   | maya-flix `@etm/audit`, without read tracking, ancestry or archive (DEC-0027) |
 | `feature-flags`     | `evaluateFeatureFlag`, `createDefinitionResolver`, OpenFeature server (`./server`) and web (`./web`) providers                     | none (OpenFeature SDKs)                                                | maya-flix `@etm/feature-flags` (DEC-0026)                                     |
 | `redis`             | `createRedis()`, `createDisabledRedis()`, rate limiter, cache, key builder                                                         | none                                                                   | maya-flix `@etm/redis`, copy                                                  |

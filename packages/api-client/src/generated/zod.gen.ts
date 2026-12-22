@@ -31,6 +31,43 @@ export const zEffectiveFlag = z.object({
     enabled: z.boolean()
 });
 
+export const zFeatureFlagKey = z.enum([
+    'stock',
+    'lounge',
+    'inn',
+    'requests',
+    'reporting'
+]);
+
+export const zFeatureFlagTarget = z.object({
+    targetType: z.enum(['user', 'role']),
+    subjectId: z.string().min(1).max(100),
+    value: z.boolean()
+});
+
+export const zFeatureFlag = z.object({
+    key: zFeatureFlagKey,
+    description: z.string(),
+    deploymentDefault: z.boolean(),
+    stored: z.object({
+        enabled: z.boolean(),
+        defaultValue: z.boolean(),
+        startsAt: z.iso.datetime().nullable(),
+        endsAt: z.iso.datetime().nullable(),
+        targets: z.array(zFeatureFlagTarget).max(200),
+        version: z.int()
+    }).nullable()
+});
+
+export const zUpdateFeatureFlag = z.object({
+    enabled: z.boolean(),
+    defaultValue: z.boolean(),
+    startsAt: z.iso.datetime().nullable(),
+    endsAt: z.iso.datetime().nullable(),
+    targets: z.array(zFeatureFlagTarget).max(200),
+    version: z.int().gte(0).nullable()
+});
+
 /**
  * The API is up
  */
@@ -43,4 +80,24 @@ export const zGetHealthResponse = z.object({
  */
 export const zGetEffectiveFeatureFlagsResponse = z.object({
     data: z.array(zEffectiveFlag)
+});
+
+/**
+ * Every declared flag
+ */
+export const zListFeatureFlagsResponse = z.object({
+    data: z.array(zFeatureFlag)
+});
+
+export const zUpdateFeatureFlagBody = zUpdateFeatureFlag;
+
+export const zUpdateFeatureFlagPath = z.object({
+    key: zFeatureFlagKey
+});
+
+/**
+ * The flag as stored
+ */
+export const zUpdateFeatureFlagResponse = z.object({
+    data: zFeatureFlag
 });

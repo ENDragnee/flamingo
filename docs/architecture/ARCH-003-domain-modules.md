@@ -2,28 +2,30 @@
 id: ARCH-003
 title: Domain modules
 status: draft
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # ARCH-003 · Domain modules
 
 The business modules in `packages/core`, what each owns and how they call each other. The layering is DEC-0024 (proposed).
 
-| Module      | OpenSpec epic             | Owns (Prisma models)                                                      |
-| ----------- | ------------------------- | ------------------------------------------------------------------------- |
-| `staff`     | 1 add-staff-access        | User (via Better Auth admin API), Notification                            |
-| `settings`  | 1, 4                      | VenueSettings, BusinessDay, DayMethodTotal                                |
-| `menu`      | 2 add-menu-and-venue      | MenuCategory, MenuItem, MenuServe, ServeComponent                         |
-| `venue`     | 2                         | Section, DiningTable                                                      |
-| `service`   | 3 add-table-service       | Bill, Round, RoundItem, Ticket, TicketCounter, TableCall                  |
-| `billing`   | 4 add-bill-payment        | Adjustment, BillPart, BillPartLine, Payment, GatewayCharge, GatewayEvent  |
-| `lounge`    | 5 add-lounge-reservations | Reservation                                                               |
-| `inn`       | 6 add-inn-stays           | RoomType, Room, RoomStatusLog, Guest, Booking, RoomMove, Folio, FolioLine |
-| `stock`     | 9 add-stock               | StockItem, StockMovement                                                  |
-| `requests`  | 8 add-public-site         | BookingRequest                                                            |
-| `reporting` | 7 add-reporting           | read-only queries over all of the above                                   |
+| Module      | OpenSpec epic             | Owns (Prisma models)                                                       |
+| ----------- | ------------------------- | -------------------------------------------------------------------------- |
+| `staff`     | 1 add-staff-access        | User, Role, RolePermission, Notification                                   |
+| `settings`  | 1, 4                      | FeatureFlag, FeatureFlagTarget, VenueSettings, BusinessDay, DayMethodTotal |
+| `menu`      | 2 add-menu-and-venue      | MenuCategory, MenuItem, MenuServe, ServeComponent                          |
+| `venue`     | 2                         | Section, DiningTable                                                       |
+| `service`   | 3 add-table-service       | Bill, Round, RoundItem, Ticket, TicketCounter, TableCall                   |
+| `billing`   | 4 add-bill-payment        | Adjustment, BillPart, BillPartLine, Payment, GatewayCharge, GatewayEvent   |
+| `lounge`    | 5 add-lounge-reservations | Reservation                                                                |
+| `inn`       | 6 add-inn-stays           | RoomType, Room, RoomStatusLog, Guest, Booking, RoomMove, Folio, FolioLine  |
+| `stock`     | 9 add-stock               | StockItem, StockMovement                                                   |
+| `requests`  | 8 add-public-site         | BookingRequest                                                             |
+| `reporting` | 7 add-reporting           | read-only queries over all of the above                                    |
 
-Each module has the same shape:
+`staff`, `settings`, `menu`, `venue`, `service` and `billing` are required. `lounge`, `inn`, `stock`, `requests` and `reporting` are switchable: each follows a feature flag, and while it is off every permission in it is refused and its screens are hidden (DEC-0028, ARCH-005).
+
+Built so far: the feature-flag use cases in `settings`. Each module has the same shape:
 
 ```text
 packages/core/src/service/
@@ -41,14 +43,18 @@ packages/core/src/service/
 
 ```ts
 type Ctx = {
-  actor: Actor; // { id, role, name } from the session; "system" for cron
+  actor: Actor; // the guard's principal: id, name, role, grants, flags; "system" for cron
   db: Db; // Prisma client, or the transaction client inside withTx
+  access: Access; // the access check with its rules (ARCH-005)
+  audit: AuditWriter; // entries inside the use case's transaction (ARCH-006 §7)
   clock: Clock; // now(), businessDate(); fixed in tests
   events: EventCollector; // realtime signals, published after commit
   payments: PaymentProvider;
   limiter: RateLimiter;
-  requestId: string;
+  request: AuditRequest; // request id, address and browser, for the audit entry
 };
 ```
+
+`packages/core/src/context.ts` holds the fields in use today; an epic adds a field when its first use case needs it.
 
 A module calls another module only through its `index.ts`. For example, `billing` closes a bill via `service.closeBill(ctx, …)` and posts a room charge via `inn.postRoomCharge(ctx, …)`, inside the same transaction client.

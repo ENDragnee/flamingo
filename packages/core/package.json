@@ -1,0 +1,31 @@
+{
+  "name": "@waldo/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./settings": {
+      "types": "./dist/settings/index.d.mts",
+      "import": "./dist/settings/index.mjs",
+      "default": "./dist/settings/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@waldo/audit": "workspace:*",
+    "@waldo/authz": "workspace:*",
+    "@waldo/capabilities": "workspace:*",
+    "@waldo/contracts": "workspace:*",
+    "@waldo/db": "workspace:*",
+    "@waldo/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.5",
+    "@waldo/typescript-config": "workspace:*",
+    "tsdown": "^0.21.0",
+    "typescript": "^6.0.3"
+  }
+}

@@ -2,13 +2,15 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { navigationGroups } from "@/shared/staff-navigation";
+import { navigationGroups, STAFF_SCREENS } from "@/shared/staff-navigation";
 import { StaffNav } from "./staff-nav.client";
 
 let pathname = "/admin/staff";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-const adminNav = () => <StaffNav groups={navigationGroups("admin")} showHeadings />;
+const adminNav = () => (
+  <StaffNav groups={navigationGroups(STAFF_SCREENS.map((s) => s.path))} showHeadings />
+);
 
 beforeEach(() => {
   pathname = "/admin/staff";

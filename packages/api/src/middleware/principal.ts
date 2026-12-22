@@ -1,5 +1,6 @@
-import type { Guard, Principal, Resource } from "@waldo/authz";
+import type { Guard, Principal } from "@waldo/authz";
 import { createMiddleware } from "hono/factory";
+import { ApiProblem } from "../errors";
 
 export interface PrincipalVariables<P extends Principal = Principal> {
   principal: P;
@@ -9,26 +10,36 @@ export interface PrincipalVariables<P extends Principal = Principal> {
  * Requires a signed-in principal and puts it on `c.var.principal`. A signed-out
  * request ends here with 401 `unauthenticated` (through the app's error handler).
  */
-export function requirePrincipal<P extends Principal>(guard: Guard<P>) {
+export function requirePrincipal<P extends Principal, Key extends string>(
+  guard: Guard<P, Key> | undefined,
+) {
   return createMiddleware<{ Variables: PrincipalVariables<P> }>(async (c, next) => {
-    c.set("principal", await guard.requirePrincipal(c.req.raw.headers));
+    c.set("principal", await configured(guard).requirePrincipal(c.req.raw.headers));
     await next();
   });
 }
 
 /**
- * Requires that the principal may perform `action` on the resource the
- * request names. Use it for checks that need no record; record rules run in
+ * Requires that the principal holds `permission`, before the request's body is
+ * read. Use it for checks that need no record; rules about a record run in
  * the use case, which knows the record's attributes.
  */
-export function requireAction<P extends Principal>(
-  guard: Guard<P>,
-  resource: Resource | ((c: { req: { param: (name: string) => string | undefined } }) => Resource),
-  action: string,
+export function requirePermission<P extends Principal, Key extends string>(
+  guard: Guard<P, Key> | undefined,
+  permission: Key,
+  scope?: string,
 ) {
   return createMiddleware<{ Variables: PrincipalVariables<P> }>(async (c, next) => {
-    const target = typeof resource === "function" ? resource(c) : resource;
-    c.set("principal", await guard.authorize(c.req.raw.headers, target, action));
+    const options = scope === undefined ? {} : { scope };
+    c.set("principal", await configured(guard).authorize(c.req.raw.headers, permission, options));
     await next();
   });
+}
+
+/** The guard is optional so the OpenAPI document can be built without one. */
+function configured<P extends Principal, Key extends string>(
+  guard: Guard<P, Key> | undefined,
+): Guard<P, Key> {
+  if (!guard) throw new ApiProblem("unavailable", "Sign-in is not configured");
+  return guard;
 }

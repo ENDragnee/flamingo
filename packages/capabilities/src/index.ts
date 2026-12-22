@@ -1,19 +1,22 @@
 export {
-  CAPABILITY_BY_KEY,
-  CAPABILITY_CATALOG,
-  CAPABILITY_MODULES,
-  capabilitiesForModule,
-  capabilityForKey,
-  type CapabilityDefinition,
-  type CapabilityKey,
-  type CapabilityModule,
-} from "./capability-catalog";
-export { can, screensFor } from "./can";
-export { ROLE_GRANTS, type CanOptions, type GrantKey } from "./role-grants";
+  can,
+  CHANGE_PASSWORD_PATH,
+  createStaffAccess,
+  permissionForScreen,
+  screensFor,
+  type StaffActor,
+} from "./access";
+export { MODULES, type ModuleKey } from "./modules";
 export {
-  capabilityPolicies,
-  createCapabilityAuthorizer,
-  splitCapability,
-  type CapabilityPolicyOptions,
-  type CapabilitySource,
-} from "./policies";
+  PERMISSIONS,
+  type PermissionKey,
+  type PermissionScreen,
+  type StaffPermission,
+} from "./permissions";
+export {
+  ADMIN_ROLE,
+  SYSTEM_ROLE_KEYS,
+  SYSTEM_ROLES,
+  type SystemRole,
+  type SystemRoleKey,
+} from "./system-roles";

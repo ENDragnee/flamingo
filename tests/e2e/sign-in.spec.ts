@@ -46,7 +46,7 @@ test("wrong credentials show one message and keep what was typed", async ({ page
 test("the correct password lands on the role's first screen", async ({ page }) => {
   test.skip(
     !adminEmail || !adminPassword,
-    "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to a seeded admin (pnpm seed:admin, task 2.5)",
+    "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to a seeded admin (pnpm seed:admin)",
   );
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(adminEmail ?? "");

@@ -4,6 +4,7 @@ import {
   INCORRECT_CREDENTIALS,
   SERVER_UNREACHABLE,
   SIGN_IN_FAILED,
+  START_PATH,
   TOO_MANY_ATTEMPTS,
   landingPath,
   signInErrorMessage,
@@ -37,18 +38,11 @@ describe("signInErrorMessage", () => {
 
 describe("landingPath", () => {
   it("sends a temporary password to the change-password screen first", () => {
-    expect(landingPath({ role: "admin", mustChangePassword: true })).toBe(CHANGE_PASSWORD_PATH);
+    expect(landingPath({ mustChangePassword: true })).toBe(CHANGE_PASSWORD_PATH);
   });
 
-  it("sends each role to the first screen of its navigation", () => {
-    expect(landingPath({ role: "admin" })).toBe("/admin/staff");
-    expect(landingPath({ role: "waiter" })).toBe("/floor");
-    expect(landingPath({ role: "kitchen" })).toBe("/station/kitchen");
-    expect(landingPath({ role: "front_desk" })).toBe("/rooms");
-  });
-
-  it("sends an unknown role, or none, to the home page", () => {
-    expect(landingPath({ role: "astronaut" })).toBe("/");
-    expect(landingPath({})).toBe("/");
+  it("sends everyone else where the server picks their first screen", () => {
+    expect(landingPath({ mustChangePassword: false })).toBe(START_PATH);
+    expect(landingPath({})).toBe(START_PATH);
   });
 });

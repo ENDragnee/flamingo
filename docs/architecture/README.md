@@ -8,7 +8,7 @@ How Flamingo is built. Each document has an `ARCH-NNN` ID; cite a section as `AR
 | ARCH-002 | [Monorepo, layers and tooling](ARCH-002-monorepo-and-tooling.md) | Repository layout, package catalog, dependency rules, Turborepo, oxlint, oxfmt, syncpack, root scripts |
 | ARCH-003 | [Domain modules](ARCH-003-domain-modules.md)                     | The modules in `packages/core` and how they call each other                                            |
 | ARCH-004 | [API and request flows](ARCH-004-api-and-request-flows.md)       | Writes, reads, the API surface, the hey-api contract pipeline                                          |
-| ARCH-005 | [Authorization](ARCH-005-authorization.md)                       | Roles, capabilities and where they are checked                                                         |
+| ARCH-005 | [Authorization](ARCH-005-authorization.md)                       | Modules, permissions, roles and rules, and where they are checked                                      |
 | ARCH-006 | [Platform services](ARCH-006-platform-services.md)               | Database, auth, realtime, Redis, payments, jobs, audit, settings                                       |
 | ARCH-007 | [The web app](ARCH-007-web-app.md)                               | Routes, features and shared code in `apps/web`                                                         |
 | ARCH-008 | [Testing](ARCH-008-testing.md)                                   | Vitest, the per-worker test database, Playwright                                                       |

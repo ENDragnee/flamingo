@@ -9,5 +9,11 @@ export {
 export { withTx, type Tx, type TxOptions } from "./tx";
 export { createAuditStore, toAuditEntryData } from "./audit-store";
 export { createFeatureFlagStore } from "./feature-flag-store";
+export { createRoleStore, type StoredRole } from "./role-store";
+export {
+  seedFirstAdmin,
+  type SeedFirstAdminOptions,
+  type SeedFirstAdminResult,
+} from "./seed-first-admin";
 // Model types, enums and the Prisma namespace, for core infrastructure and auth.
 export * from "./generated/prisma/client";

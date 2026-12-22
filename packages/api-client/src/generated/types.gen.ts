@@ -24,6 +24,37 @@ export type EffectiveFlag = {
     enabled: boolean;
 };
 
+export type FeatureFlag = {
+    key: FeatureFlagKey;
+    description: string;
+    deploymentDefault: boolean;
+    stored: {
+        enabled: boolean;
+        defaultValue: boolean;
+        startsAt: string | null;
+        endsAt: string | null;
+        targets: Array<FeatureFlagTarget>;
+        version: number;
+    } | null;
+};
+
+export type FeatureFlagKey = 'stock' | 'lounge' | 'inn' | 'requests' | 'reporting';
+
+export type FeatureFlagTarget = {
+    targetType: 'user' | 'role';
+    subjectId: string;
+    value: boolean;
+};
+
+export type UpdateFeatureFlag = {
+    enabled: boolean;
+    defaultValue: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+    targets: Array<FeatureFlagTarget>;
+    version: number | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -77,3 +108,59 @@ export type GetEffectiveFeatureFlagsResponses = {
 };
 
 export type GetEffectiveFeatureFlagsResponse = GetEffectiveFeatureFlagsResponses[keyof GetEffectiveFeatureFlagsResponses];
+
+export type ListFeatureFlagsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/feature-flags';
+};
+
+export type ListFeatureFlagsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListFeatureFlagsError = ListFeatureFlagsErrors[keyof ListFeatureFlagsErrors];
+
+export type ListFeatureFlagsResponses = {
+    /**
+     * Every declared flag
+     */
+    200: {
+        data: Array<FeatureFlag>;
+    };
+};
+
+export type ListFeatureFlagsResponse = ListFeatureFlagsResponses[keyof ListFeatureFlagsResponses];
+
+export type UpdateFeatureFlagData = {
+    body: UpdateFeatureFlag;
+    path: {
+        key: FeatureFlagKey;
+    };
+    query?: never;
+    url: '/feature-flags/{key}';
+};
+
+export type UpdateFeatureFlagErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateFeatureFlagError = UpdateFeatureFlagErrors[keyof UpdateFeatureFlagErrors];
+
+export type UpdateFeatureFlagResponses = {
+    /**
+     * The flag as stored
+     */
+    200: {
+        data: FeatureFlag;
+    };
+};
+
+export type UpdateFeatureFlagResponse = UpdateFeatureFlagResponses[keyof UpdateFeatureFlagResponses];

@@ -11,7 +11,7 @@ import { env } from "@/env";
 import { db } from "./db";
 
 /** A flag's default for this deployment: on when `FEATURE_FLAGS` lists it, else as declared. */
-function defaultFor(key: FeatureFlagKey): boolean {
+export function defaultFor(key: FeatureFlagKey): boolean {
   return env.FEATURE_FLAGS.includes(key) || FEATURE_FLAGS[key].default;
 }
 

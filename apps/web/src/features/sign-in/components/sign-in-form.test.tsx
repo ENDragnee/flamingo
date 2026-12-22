@@ -43,7 +43,7 @@ describe("SignInForm", () => {
 
     await submit("  hana@flamingo.test ", "correct horse");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/staff"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/start"));
     expect(body).toMatchObject({ email: "hana@flamingo.test", password: "correct horse" });
   });
 

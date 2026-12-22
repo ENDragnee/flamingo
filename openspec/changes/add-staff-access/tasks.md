@@ -25,9 +25,9 @@ Depends on: FEATURE-0101.
 
 - [x] 2.1 [backend] Install a pinned Better Auth version. Check each setting listed in design.md D2 against that version's docs and record any differences in design.md. Verify by quoting the confirmed setting names in the task's PR description
 - [x] 2.2 [backend] Configure Better Auth in `@waldo/auth`: Prisma adapter, UUID ids, email/password with public sign-up turned off, 12-hour sessions that do not extend, no cookie cache, and the admin plugin with the 7 roles and the banned-user message "Email or password is incorrect". Generate and run its migrations; verify the auth tables exist
-- [ ] 2.3 [backend] Add the auth Route Handler and the `nextCookies` plugin; verify that a correct password through the handler sets the session cookie and returns the role's first screen
-- [ ] 2.4 [backend] Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
-- [ ] 2.5 [backend] Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
+- [x] 2.3 [backend] Add the auth Route Handler and the `nextCookies` plugin; verify that a correct password through the handler sets the session cookie and returns the role's first screen
+- [x] 2.4 [backend] Add tests for the sign-in scenarios: wrong password and deactivated account show the same message; no password or hash appears in any server response; a session older than 12 hours is refused
+- [x] 2.5 [backend] Add `pnpm seed:admin`, which creates the first admin from environment settings with `mustChangePassword` set; verify that running it twice does not create a second admin
 - [x] 2.6 [frontend] Add the sign-in page at `/sign-in` styled for phone width; verify with Playwright that the correct password lands on the role's first screen
 
 ## 3. FEATURE-0103 · Roles and authorization (staff-access)
@@ -36,17 +36,17 @@ Depends on: FEATURE-0102, FEATURE-0105 (5.3), FEATURE-0108 (8.1–8.3).
 
 Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DEC-0027), the database feature flags (DEC-0026) and `onDenied` on `createGuard`.
 
-- [ ] 3.1 [backend] Check that the Better Auth admin plugin works with roles held outside its `roles` option: staff use cases call create user, set role, ban and set password server-side, and the browser cannot reach the admin endpoints. Record the result in design.md D2
-- [ ] 3.2 [backend] Rebuild `@waldo/authz` as modules, permissions and rules (`createAccess`), with flags read from the principal (`flagsOf`) and the guard (with `onDenied`) kept; verify by porting `authz.test.ts`: default deny, deny wins, a throwing rule fails closed, module off, scope match, allow rule
-- [ ] 3.3 [backend] Add `Role` and `RolePermission` in a migration after the flag and audit one, move `User.role` to a role key that references `Role.key`, drop the `StaffRole` enum and seed the 7 system roles with their permissions; verify the migration on a database that already holds users
-- [ ] 3.4 [backend] Replace the catalog in `@waldo/capabilities` with `MODULES`, `PERMISSIONS` (`module.resource.action`, with screens and scopes) and `SYSTEM_ROLES`, and add the `lounge`, `inn`, `requests` and `reporting` flags to `FEATURE_FLAGS`; `can()` and `screensFor()` take a principal. Verify with a unit test that every system role has a screen and that admin-only permissions belong only to admin
-- [ ] 3.5 [backend] Load the role and its permissions in the session authenticator (`resolve`), add the `requirePermission` middleware, and change the `onDenied` entry in `apps/web/src/server/auth.ts` to the permission key and `{ permission, module, reason, rule }`; verify that a role edit and a module flag switch each apply on the next request
-- [ ] 3.6 [backend] Add the Data Access Layer (`getStaff`, `requireStaff`, `requirePermission`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a missing permission is refused
-- [ ] 3.7 [backend] Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
+- [x] 3.1 [backend] Check that the Better Auth admin plugin works with roles held outside its `roles` option: staff use cases call create user, set role, ban and set password server-side, and the browser cannot reach the admin endpoints. Record the result in design.md D2
+- [x] 3.2 [backend] Rebuild `@waldo/authz` as modules, permissions and rules (`createAccess`), with flags read from the principal (`flagsOf`) and the guard (with `onDenied`) kept; verify by porting `authz.test.ts`: default deny, deny wins, a throwing rule fails closed, module off, scope match, allow rule
+- [x] 3.3 [backend] Add `Role` and `RolePermission` in a migration after the flag and audit one, move `User.role` to a role key that references `Role.key`, drop the `StaffRole` enum and seed the 7 system roles with their permissions; verify the migration on a database that already holds users
+- [x] 3.4 [backend] Replace the catalog in `@waldo/capabilities` with `MODULES`, `PERMISSIONS` (`module.resource.action`, with screens and scopes) and `SYSTEM_ROLES`, and add the `lounge`, `inn`, `requests` and `reporting` flags to `FEATURE_FLAGS`; `can()` and `screensFor()` take a principal. Verify with a unit test that every system role has a screen and that admin-only permissions belong only to admin
+- [x] 3.5 [backend] Load the role and its permissions in the session authenticator (`resolve`), add the `requirePermission` middleware, and change the `onDenied` entry in `apps/web/src/server/auth.ts` to the permission key and `{ permission, module, reason, rule }`; verify that a role edit and a module flag switch each apply on the next request
+- [x] 3.6 [backend] Add the Data Access Layer (`getStaff`, `requireStaff`, `requirePermission`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a missing permission is refused
+- [x] 3.7 [backend] Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
 - [ ] 3.8 [frontend] Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
-- [ ] 3.9 [backend] Add the forced password change as a deny rule: users with `mustChangePassword` set are refused every permission except changing their own password, and the refusal names `/change-password`; verify through the API with a temporary password
-- [ ] 3.10 [backend] Add a test that calls an admin-only action directly with a waiter's session and checks that it is refused, nothing changes and an `auth.denied` entry is written
-- [ ] 3.11 [backend] Rewrite ARCH-005 for modules, permissions, roles and rules, and correct ARCH-003 (required and switchable modules), ARCH-009 (role tables), `docs/mappings/packages.md` and `packages/authz/README.md`
+- [x] 3.9 [backend] Add the forced password change as a deny rule: users with `mustChangePassword` set are refused every permission except changing their own password, and the refusal names `/change-password`; verify through the API with a temporary password
+- [x] 3.10 [backend] Add a test that calls an admin-only action directly with a waiter's session and checks that it is refused, nothing changes and an `auth.denied` entry is written
+- [x] 3.11 [backend] Rewrite ARCH-005 for modules, permissions, roles and rules, and correct ARCH-003 (required and switchable modules), ARCH-009 (role tables), `docs/mappings/packages.md` and `packages/authz/README.md`
 - [ ] 3.12 [frontend] Add the `/change-password` page and send refused users there; verify the scenario with a temporary password in Playwright
 
 ## 4. FEATURE-0104 · Staff management (staff-access)
@@ -65,7 +65,7 @@ Depends on: FEATURE-0103.
 
 Depends on: FEATURE-0101.
 
-- [ ] 5.1 [backend] Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
+- [x] 5.1 [backend] Add the `audit_entry` table and a migration that gives the app's database user only insert permission and adds a trigger that raises an error on UPDATE or DELETE; verify with a test that both fail, including as the table owner
 - [ ] 5.2 [backend] Add the `audit(tx, entry)` helper and use it for staff create, edit, deactivate, reactivate and password reset, and role create, edit and delete, inside the same transaction; verify each writes an entry with the values before and after
 - [x] 5.3 [backend] Log failed sign-ins through a Better Auth hook, storing the email but never the password typed; verify a wrong password creates one entry
 - [x] 5.4 [backend] Document in ARCH-006 §7 which later epics must call `audit()` (rejections, voids, discounts, comps, payments, folio postings, price changes)
@@ -94,7 +94,7 @@ Depends on: FEATURE-0101.
 - [x] 8.1 [backend] Add `@waldo/feature-flags`: evaluation with user and role targets and a window, OpenFeature server and web providers; verify with its unit tests
 - [x] 8.2 [backend] Add the `FeatureFlag` and `FeatureFlagTarget` tables, Flamingo's declared flags in `@waldo/contracts` and `FEATURE_FLAGS` env defaults; verify the store reads a flag with its targets and the window check refuses an empty window
 - [x] 8.3 [backend] Evaluate the caller's flags in the guard, refuse a flagged capability that is off for them, and add `GET /api/v1/feature-flags/effective`; verify with the capability and API tests
-- [ ] 8.4 [backend] Add `PUT /api/v1/feature-flags/{key}` (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
+- [x] 8.4 [backend] Add `PUT /api/v1/feature-flags/{key}` (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
 - [ ] 8.5 [frontend] Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
 - [ ] 8.6 [frontend] Add the admin flags screen (on or off, default, window, role and user targets) on the route from 8.4; verify with Playwright that a role target can be added and removed
 

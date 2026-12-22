@@ -1,7 +1,14 @@
-import { createAuth, createSessionAuthenticator, type AccountPrincipal } from "@waldo/auth/server";
+import { createAuth, createSessionAuthenticator } from "@waldo/auth/server";
 import { createGuard } from "@waldo/authz";
-import { createCapabilityAuthorizer } from "@waldo/capabilities";
-import { STAFF_ROLES, type FeatureFlagKey, type StaffRole } from "@waldo/contracts";
+import {
+  ADMIN_ROLE,
+  createStaffAccess,
+  PERMISSIONS,
+  type PermissionKey,
+  type StaffActor,
+} from "@waldo/capabilities";
+import { STAFF_PASSWORD_MIN_LENGTH } from "@waldo/contracts";
+import { createRoleStore } from "@waldo/db";
 import { newId } from "@waldo/shared";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "@/env";
@@ -13,18 +20,19 @@ import { auditRequestFrom } from "./request";
 /**
  * Flamingo's staff sign-in (DEC-0015, EPIC-01/D2): Better Auth through
  * `@waldo/auth`, with Flamingo's values. Sessions last 12 hours from sign-in
- * and never extend. Only admin manages accounts. `nextCookies()` lets Server
+ * and never extend. Accounts are managed by the staff use cases, not through
+ * Better Auth's admin endpoints, which are not served. `nextCookies()` lets Server
  * Actions set the session cookie; it is added here because packages do not
  * import Next.
  */
-export const auth = createAuth<StaffRole>({
+export const auth = createAuth({
   prisma: db,
   config: {
     secret: env.BETTER_AUTH_SECRET,
     baseUrl: env.BETTER_AUTH_URL,
     trustedOrigins: [],
     sessionExpirySeconds: 12 * 60 * 60,
-    minPasswordLength: 8,
+    minPasswordLength: STAFF_PASSWORD_MIN_LENGTH,
     rateLimit: {
       enabled: env.NODE_ENV === "production",
       default: { windowSeconds: 60, max: 100 },
@@ -32,8 +40,6 @@ export const auth = createAuth<StaffRole>({
     },
     useSecureCookies: env.NODE_ENV === "production",
   },
-  roles: STAFF_ROLES,
-  managerRoles: ["admin"],
   // Staff management always names the role; this applies only if a call leaves it out.
   defaultRole: "waiter",
   generateId: newId,
@@ -41,6 +47,10 @@ export const auth = createAuth<StaffRole>({
     mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
   },
   plugins: [nextCookies()],
+  // The temporary password is gone, so the account may work again.
+  onPasswordChanged: async ({ userId }) => {
+    await db.user.update({ where: { id: userId }, data: { mustChangePassword: false } });
+  },
   onSignInFailed: ({ email, reason, headers }) =>
     audit.record({
       action: "auth.sign-in-failed",
@@ -55,45 +65,73 @@ export const auth = createAuth<StaffRole>({
     }),
 });
 
-/** A signed-in staff member, with the feature flags that are on for them. */
-export type StaffPrincipal = AccountPrincipal<StaffRole> & { flags: ReadonlySet<FeatureFlagKey> };
+/** A signed-in staff member with their role's grants and the flags on for them. */
+export interface StaffPrincipal extends StaffActor {
+  name: string;
+  email: string;
+  roleName: string;
+  sessionId: string;
+}
 
-const sessionPrincipal = createSessionAuthenticator(auth, STAFF_ROLES);
+const roles = createRoleStore(db);
+const permissionKeys: ReadonlySet<string> = new Set(PERMISSIONS.map(({ key }) => key));
+const reportedStaleGrants = new Set<string>();
+
+/** A grant the code no longer declares does nothing; say so once, so it gets cleaned up. */
+function reportStaleGrants(role: string, grants: readonly { permission: string }[]): void {
+  for (const { permission } of grants) {
+    const id = `${role} ${permission}`;
+    if (permissionKeys.has(permission) || reportedStaleGrants.has(id)) continue;
+    reportedStaleGrants.add(id);
+    console.warn(`access: role "${role}" holds "${permission}", which no longer exists`);
+  }
+}
+
+const authenticate = createSessionAuthenticator<StaffPrincipal>(auth, async (account) => {
+  const [role, flags] = await Promise.all([
+    roles.find(account.role),
+    enabledFlags({ userId: account.id, roles: [account.role] }),
+  ]);
+  if (!role) return null;
+  reportStaleGrants(role.key, role.grants);
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    sessionId: account.sessionId,
+    role: role.key,
+    roleName: role.name,
+    // Admin holds every permission in code, so no edit to the tables can lock it out.
+    grants: role.key === ADMIN_ROLE ? "*" : role.grants,
+    flags,
+    mustChangePassword: account.attributes.mustChangePassword === true,
+  };
+});
+
+/** The access check, with its rules. Use cases get it in their context. */
+export const access = createStaffAccess();
 
 /**
- * The one authentication and authorization handler (`@waldo/authz`): reads
- * the session from the database on every call, evaluates the caller's
- * feature flags, then checks the capability policies, where a flag that is
- * off refuses its capabilities. It runs in this process; there is no policy
- * server beside the app. Every refusal is written to the audit log.
+ * The one authentication and authorization handler (`@waldo/authz`,
+ * DEC-0028): on every call it reads the session, the role with its grants and
+ * the caller's feature flags from the database, so a change to any of them
+ * applies to the next request. Every refusal is written to the audit log.
  */
-export const guard = createGuard<StaffPrincipal>({
-  authenticate: async (headers) => {
-    const principal = await sessionPrincipal(headers);
-    if (!principal) return null;
-    return {
-      ...principal,
-      flags: await enabledFlags({ userId: principal.id, roles: principal.roles }),
-    };
-  },
-  authorizer: createCapabilityAuthorizer({
-    flagsOf: (principal) => (principal as StaffPrincipal).flags,
-  }),
-  onDenied: ({ principal, resource, decision, headers }) =>
+export const guard = createGuard<StaffPrincipal, PermissionKey>({
+  authenticate,
+  access,
+  onDenied: ({ principal, decision, resource, headers }) =>
     audit.record({
       action: "auth.denied",
-      target: {
-        type: "request",
-        id: resource.id ?? null,
-        label: `${decision.kind}.${decision.action}`,
-      },
+      target: { type: "request", id: resource?.id ?? null, label: decision.permission },
       actor: { id: principal.id, label: principal.name },
       category: "security",
       outcome: "denied",
       severity: "warning",
       metadata: {
-        kind: decision.kind,
-        action: decision.action,
+        permission: decision.permission,
+        scope: decision.scope ?? null,
+        module: decision.module ?? null,
         reason: decision.reason,
         rule: decision.rule ?? null,
       },

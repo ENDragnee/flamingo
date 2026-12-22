@@ -1,15 +1,9 @@
-import { staffRoleSchema, type StaffRole } from "@waldo/contracts";
-
 /**
- * The staff navigation: which screens each role sees, in order, grouped as in
- * the v3 prototype's sidebar (DEC-0029). Paths are the routes ARCH-007 and the
- * epics name.
- *
- * STAND-IN: EPIC-01/D4 draws the navigation from the permission map in
- * `@waldo/capabilities`. Until FEATURE-0103 task 3.4 fills that map in, this
- * table says who sees what. It only decides navigation; every screen checks
- * the session and permission on the server (EPIC-01/D3). When 3.4 lands,
- * `screensForRole` filters `STAFF_SCREENS` by permission instead of `roles`.
+ * How each staff screen is drawn in the navigation, grouped as in the v3
+ * prototype's sidebar (DEC-0029). Paths are the routes ARCH-007 and the epics
+ * name. Who sees a screen is not decided here: a permission in
+ * `@waldo/capabilities` names the screens it opens, and `getStaff()` lists
+ * the ones the signed-in person has.
  */
 
 /** The colour family a screen is drawn in (`--role-*` in `@waldo/ui`). */
@@ -47,11 +41,9 @@ export interface StaffScreen {
   group: string;
   tone: ScreenTone;
   icon: ScreenIcon;
-  /** Roles that see it besides admin, who sees every screen. */
-  roles: readonly StaffRole[];
 }
 
-/** Every staff screen, in sidebar order. A role's first screen is where it lands. */
+/** Every staff screen, in sidebar order. The first one a person has is where they land. */
 export const STAFF_SCREENS = [
   {
     path: "/admin/staff",
@@ -60,7 +52,6 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "admin",
     icon: "staff",
-    roles: [],
   },
   {
     path: "/admin/audit",
@@ -69,7 +60,6 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "admin",
     icon: "audit",
-    roles: [],
   },
   {
     path: "/admin/menu",
@@ -78,7 +68,6 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "stock",
     icon: "menu",
-    roles: [],
   },
   {
     path: "/admin/tables",
@@ -87,7 +76,6 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "stock",
     icon: "tables",
-    roles: [],
   },
   {
     path: "/floor",
@@ -96,7 +84,6 @@ export const STAFF_SCREENS = [
     group: "Waiter",
     tone: "waiter",
     icon: "floor",
-    roles: ["waiter"],
   },
   {
     path: "/cashier",
@@ -105,7 +92,6 @@ export const STAFF_SCREENS = [
     group: "Cashier",
     tone: "cashier",
     icon: "cashier",
-    roles: ["cashier"],
   },
   {
     path: "/station/bar",
@@ -114,7 +100,6 @@ export const STAFF_SCREENS = [
     group: "Bar and kitchen",
     tone: "bar",
     icon: "bar",
-    roles: ["bartender"],
   },
   {
     path: "/station/kitchen",
@@ -123,7 +108,6 @@ export const STAFF_SCREENS = [
     group: "Bar and kitchen",
     tone: "kitchen",
     icon: "kitchen",
-    roles: ["kitchen"],
   },
   {
     path: "/rooms",
@@ -132,7 +116,6 @@ export const STAFF_SCREENS = [
     group: "Front desk",
     tone: "front-desk",
     icon: "rooms",
-    roles: ["front_desk"],
   },
   {
     path: "/bookings",
@@ -141,7 +124,6 @@ export const STAFF_SCREENS = [
     group: "Front desk",
     tone: "front-desk",
     icon: "bookings",
-    roles: ["front_desk"],
   },
   {
     path: "/housekeeping",
@@ -150,23 +132,22 @@ export const STAFF_SCREENS = [
     group: "Housekeeping",
     tone: "housekeeping",
     icon: "housekeeping",
-    roles: ["housekeeping"],
   },
 ] as const satisfies readonly StaffScreen[];
 
 export type StaffScreenPath = (typeof STAFF_SCREENS)[number]["path"];
 
-/** The screens a role sees, in sidebar order. Admin sees them all. */
-export function screensForRole(role: StaffRole): StaffScreen[] {
-  return STAFF_SCREENS.filter(
-    (screen) => role === "admin" || (screen.roles as readonly StaffRole[]).includes(role),
-  );
+/** The screens at `paths`, in sidebar order. */
+export function screensAt(paths: readonly string[]): StaffScreen[] {
+  return STAFF_SCREENS.filter((screen) => paths.includes(screen.path));
 }
 
-/** The screens a role sees, under their sidebar headings, in order. */
-export function navigationGroups(role: StaffRole): { group: string; screens: StaffScreen[] }[] {
+/** The screens at `paths`, under their sidebar headings, in order. */
+export function navigationGroups(
+  paths: readonly string[],
+): { group: string; screens: StaffScreen[] }[] {
   const groups: { group: string; screens: StaffScreen[] }[] = [];
-  for (const screen of screensForRole(role)) {
+  for (const screen of screensAt(paths)) {
     const last = groups.at(-1);
     if (last?.group === screen.group) last.screens.push(screen);
     else groups.push({ group: screen.group, screens: [screen] });
@@ -174,11 +155,9 @@ export function navigationGroups(role: StaffRole): { group: string; screens: Sta
   return groups;
 }
 
-/** Where a role lands after sign-in: its first screen, or `/` for an unknown role. */
-export function firstScreenFor(role: string | null | undefined): string {
-  const parsed = staffRoleSchema.safeParse(role);
-  if (!parsed.success) return "/";
-  return screensForRole(parsed.data)[0]?.path ?? "/";
+/** Where someone with these screens lands: the first, or the home page when they have none. */
+export function firstScreen(paths: readonly string[]): string {
+  return screensAt(paths)[0]?.path ?? "/";
 }
 
 /** The screen a path belongs to: itself or the closest screen above it (`/floor/bills/1` → `/floor`). */
@@ -191,19 +170,7 @@ export function screenForPath(pathname: string): StaffScreen | undefined {
   return closest;
 }
 
-/** How each role is named to staff, as in the v3 prototype. */
-export const ROLE_LABELS: Record<StaffRole, string> = {
-  admin: "Admin",
-  waiter: "Waiter",
-  cashier: "Cashier",
-  kitchen: "Kitchen",
-  bartender: "Bartender",
-  front_desk: "Front desk",
-  housekeeping: "Housekeeping",
-};
-
-/** Each role's own colour, for its avatar. */
-export const ROLE_TONES: Record<StaffRole, ScreenTone> = {
+const SYSTEM_ROLE_TONES: Readonly<Record<string, ScreenTone>> = {
   admin: "admin",
   waiter: "waiter",
   cashier: "cashier",
@@ -212,3 +179,8 @@ export const ROLE_TONES: Record<StaffRole, ScreenTone> = {
   front_desk: "front-desk",
   housekeeping: "housekeeping",
 };
+
+/** The colour of a role's avatar: its own, or its first screen's for a role admin created. */
+export function toneForRole(role: string, paths: readonly string[]): ScreenTone {
+  return SYSTEM_ROLE_TONES[role] ?? screensAt(paths)[0]?.tone ?? "admin";
+}

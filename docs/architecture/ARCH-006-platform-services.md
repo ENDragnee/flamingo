@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # ARCH-006 · Platform services
@@ -13,20 +13,21 @@ The cross-cutting packages: database, auth, realtime, Redis, payments, backgroun
 
 - Prisma 7 with the `prisma-client` generator (ESM, output in `src/generated/prisma`) and `@prisma/adapter-pg` over a `pg` pool. No Rust query engine, so the build stays small for shared hosting.
 - Multi-file schema in `prisma/schema/`. Hand-written SQL (constraints, triggers) goes into migrations made with `--create-only`.
-- Two database roles: `flamingo_owner` runs migrations, and `flamingo_app` is used at runtime with `UPDATE`/`DELETE` revoked on append-only tables.
+- Two database users: the one that owns the tables and runs migrations, and a login in the role `flamingo_app` for the running app. A migration creates that role (without a login) with `UPDATE`/`DELETE` revoked on the append-only tables; a deployment adds its login with `CREATE ROLE … LOGIN PASSWORD … IN ROLE flamingo_app`. A host that does not let the migration user create roles skips it with a notice, and the append-only triggers, which hold for the owner too, still apply. Local development connects as the owner.
 - Helpers: `withTx(db, fn)` (interactive transaction, serializable only where a use case asks for it), `conditionalUpdate()`, `lockRow(tx, table, id)` (`SELECT … FOR UPDATE` through `$queryRaw`, used for per-room-type availability), and `advisoryLock(tx, key)` for cron jobs.
-- Seeders: `pnpm db:seed` (demo venue from the v2 prototype: 15 tables, 22 rooms, full menu) and `pnpm seed:admin` (first admin from env, `mustChangePassword`).
+- Seeders: `pnpm db:seed` (demo venue from the v2 prototype: 15 tables, 22 rooms, full menu) and `pnpm seed:admin` (`seedFirstAdmin()`: the first admin, from `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD`, with `mustChangePassword`; does nothing once an admin exists).
 
 ## 2. Auth (`@waldo/auth`)
 
-Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and what the pinned version changed). The package is generic: `createAuth({ prisma, config, roles, managerRoles, defaultRole, generateId, userFields?, rateLimitStore?, plugins? })` takes every value from the app and has no defaults.
+Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and what the pinned version changed). The package is generic: `createAuth({ prisma, config, defaultRole, generateId, userFields?, rateLimitStore?, onSignInFailed?, onPasswordChanged?, plugins? })` takes every value from the app and has no defaults.
 
 - **Adapter:** `prismaAdapter(prisma, { provider: "postgresql" })`. Ids come from the app's `generateId` (Flamingo passes UUID v7 `newId()`) through `advanced.database.generateId`, so they match the `@db.Uuid` columns.
 - **Sessions:** database sessions, `disableSessionRefresh: true` (a session ends `sessionExpirySeconds` after sign-in) and the cookie cache off, so a ban or revocation takes effect on the next request.
 - **Do not pass `secondaryStorage`:** when it is set, Better Auth stores sessions there instead of Postgres. Shared rate-limit counters go through `rateLimitStore`, whose one method `consume(key, rule)` counts and checks atomically (Better Auth 1.7 dropped separate `get` and `set`). Without it, counters stay in the process, which is right for one instance; on Vercel, pass a Redis store.
 - **Deactivated accounts:** the admin plugin answers a banned account's sign-in with 403 `BANNED_USER`. The package's `hideDeactivatedAccounts` plugin refuses it first with the exact wrong-password response (401 `INVALID_EMAIL_OR_PASSWORD`), after hashing the typed password so the timing matches.
-- **Admin endpoints:** only `managerRoles` may call them, without impersonation (ARCH-005).
-- **Exports:** `./server` (`createAuth`, `createSessionAuthenticator`, `AUTH_BASE_PATH`, `INVALID_CREDENTIALS`), `./client` (`createAccountClient`, with `adminClient`), `./access` (`createAccountAccess`).
+- **Admin endpoints:** none are served (`disabledPaths`), because the plugin checks its own role list and the app's roles are in its database (EPIC-01/D2). Staff use cases manage accounts instead (ARCH-005).
+- **Password change:** a new password equal to the current one is refused, and `onPasswordChanged` tells the app after a change; Flamingo clears `mustChangePassword` there.
+- **Exports:** `./server` (`createAuth`, `createSessionAuthenticator`, `hashPassword`, `AUTH_BASE_PATH`, `INVALID_CREDENTIALS`, `PASSWORD_UNCHANGED`), `./client` (`createAccountClient`).
 - **Mounting:** `apps/web/src/server/auth.ts` builds Flamingo's instance and adds `nextCookies()`, because packages do not import Next. `@waldo/api` sends `/api/auth/*` to `auth.handler` when `authHandler` is in its deps.
 
 ## 3. Realtime (`@waldo/realtime`)
@@ -106,7 +107,7 @@ Flamingo's vocabulary is `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in `@waldo/con
 | Recorded by                    | Actions                                                                                                                  | Delivery      |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | `@waldo/auth` `onSignInFailed` | `auth.sign-in-failed` (email typed, never the password)                                                                  | buffered      |
-| The guard's `onDenied`         | `auth.denied` (resource kind, action, rule)                                                                              | buffered      |
+| The guard's `onDenied`         | `auth.denied` (permission, scope, module, reason, rule)                                                                  | buffered      |
 | EPIC-01 staff management       | `staff.created`, `staff.updated`, `staff.role-changed`, `staff.deactivated`, `staff.reactivated`, `staff.password-reset` | transactional |
 | EPIC-03 service                | `round.rejected`, `bill.voided`, `adjustment.applied` (discounts and comps)                                              | transactional |
 | EPIC-04 payments               | `payment.recorded`, `payment.manual`, `payment.refunded`                                                                 | transactional |
@@ -121,7 +122,9 @@ A new audited action is added to `AUDIT_ACTIONS` in the change that first record
 
 All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`. The generic package holds only the helpers; Flamingo's schema is `apps/web/src/env-schema.ts`, which `next.config.ts` runs at start-up after layering the repository root's `.env` under the app's (template: `.env.example`):
 
-`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
+`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
+
+`ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` and `ADMIN_SEED_NAME?` are read only by `pnpm seed:admin` (`apps/web/scripts/seed-admin.mjs`), which checks them itself; the running app never sees the password.
 
 Cross-field rules fail at start-up, for example `REALTIME_DRIVER=ably` without `ABLY_API_KEY`, or `redis-sse` without `REDIS_URL`.
 
@@ -133,4 +136,6 @@ Generic, ported from maya-flix's `@etm/feature-flags` (DEC-0026).
 - **Server:** `createFeatureFlagRuntime({ resolver, domain })` registers an OpenFeature provider over the app's resolver and returns a client. `createDefinitionResolver({ find, now })` evaluates stored definitions and answers the caller's default for a flag with none.
 - **Browser:** `EffectiveFlagsWebProvider` (`./web`) answers from `GET /api/v1/feature-flags/effective` and reloads on `refresh()`.
 
-In Flamingo, `FEATURE_FLAGS` in `@waldo/contracts` declares each flag and its default, and `FEATURE_FLAGS` in env turns defaults on per deployment. A row in `FeatureFlag` (with `FeatureFlagTarget` rows) set by admin wins. `apps/web/src/server/feature-flags.ts` builds the runtime. The guard puts the caller's flags on the principal, and the capability policies refuse a flagged capability that is off for them (ARCH-005).
+In Flamingo, `FEATURE_FLAGS` in `@waldo/contracts` declares each flag and its default, and `FEATURE_FLAGS` in env turns defaults on per deployment. A row in `FeatureFlag` (with `FeatureFlagTarget` rows) set by admin wins. `apps/web/src/server/feature-flags.ts` builds the runtime. The guard puts the caller's flags on the principal, and a module whose flag is off for them is refused (ARCH-005 §1).
+
+Admin changes a flag with `PUT /api/v1/feature-flags/{key}`, which replaces its settings and targets, checks the version (DEC-0020) and writes `feature-flag.changed` in the same transaction (`packages/core/src/settings`). `GET /api/v1/feature-flags` lists every flag for the admin screen.

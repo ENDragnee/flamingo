@@ -1,54 +1,47 @@
-import { STAFF_ROLES } from "@waldo/contracts";
+import { PERMISSIONS, type StaffPermission } from "@waldo/capabilities";
 import { describe, expect, it } from "vitest";
 import {
-  firstScreenFor,
+  firstScreen,
   navigationGroups,
   screenForPath,
-  screensForRole,
   STAFF_SCREENS,
+  toneForRole,
 } from "./staff-navigation";
 
-const paths = (role: Parameters<typeof screensForRole>[0]) =>
-  screensForRole(role).map((s) => s.path);
+const every = STAFF_SCREENS.map((screen) => screen.path);
 
-describe("screensForRole", () => {
-  it("shows kitchen staff only the kitchen queue", () => {
-    expect(paths("kitchen")).toEqual(["/station/kitchen"]);
-  });
-
-  it("shows admin every screen", () => {
-    expect(paths("admin")).toEqual(STAFF_SCREENS.map((s) => s.path));
-  });
-
-  it("keeps admin screens away from every other role", () => {
-    for (const role of STAFF_ROLES.filter((r) => r !== "admin")) {
-      expect(paths(role).some((p) => p.startsWith("/admin"))).toBe(false);
-    }
-  });
-
-  it("gives every role at least one screen", () => {
-    for (const role of STAFF_ROLES) expect(paths(role).length).toBeGreaterThan(0);
+describe("STAFF_SCREENS", () => {
+  it("draws exactly the screens that permissions open", () => {
+    const opened = PERMISSIONS.flatMap((p: StaffPermission) => p.screens ?? []).map((s) => s.path);
+    expect(new Set(opened)).toEqual(new Set(every));
+    expect(opened).toHaveLength(every.length);
   });
 });
 
 describe("navigationGroups", () => {
-  it("groups admin's screens under their headings, in order, each heading once", () => {
-    const groups = navigationGroups("admin").map((g) => g.group);
+  it("groups screens under their headings, in order, each heading once", () => {
+    const groups = navigationGroups(every).map((g) => g.group);
     expect(groups[0]).toBe("Manage");
     expect(new Set(groups).size).toBe(groups.length);
   });
+
+  it("holds only the screens given", () => {
+    const screens = navigationGroups(["/station/kitchen"]).flatMap((g) => g.screens);
+    expect(screens.map((s) => s.path)).toEqual(["/station/kitchen"]);
+  });
 });
 
-describe("firstScreenFor", () => {
-  it("lands each role on its first screen", () => {
-    expect(firstScreenFor("admin")).toBe("/admin/staff");
-    expect(firstScreenFor("bartender")).toBe("/station/bar");
-    expect(firstScreenFor("housekeeping")).toBe("/housekeeping");
+describe("firstScreen", () => {
+  it("is the first in sidebar order, or the home page", () => {
+    expect(firstScreen(["/cashier", "/floor"])).toBe("/floor");
+    expect(firstScreen([])).toBe("/");
   });
+});
 
-  it("lands an unknown or missing role on the home page", () => {
-    expect(firstScreenFor("astronaut")).toBe("/");
-    expect(firstScreenFor(null)).toBe("/");
+describe("toneForRole", () => {
+  it("falls back to the first screen's colour for a role admin created", () => {
+    expect(toneForRole("bartender", [])).toBe("bar");
+    expect(toneForRole("host", ["/bookings"])).toBe("front-desk");
   });
 });
 

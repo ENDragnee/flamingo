@@ -6,10 +6,11 @@ import {
   createAuth,
   createSessionAuthenticator,
   INVALID_CREDENTIALS,
+  PASSWORD_UNCHANGED,
   type AuthConfig,
+  type SessionAccount,
 } from "../src/server";
 
-const ROLES = ["admin", "waiter", "cashier"] as const;
 const EXPIRY = 12 * 60 * 60;
 
 const config: AuthConfig = {
@@ -28,14 +29,13 @@ const config: AuthConfig = {
 
 let db: Db;
 let auth: ReturnType<typeof makeAuth>;
+const passwordChanges: string[] = [];
 const failures: { email: string; reason: string }[] = [];
 
 function makeAuth() {
   return createAuth({
     prisma: db,
     config,
-    roles: ROLES,
-    managerRoles: ["admin"],
     defaultRole: "waiter",
     generateId: newId,
     userFields: {
@@ -45,29 +45,33 @@ function makeAuth() {
       failures.push({ email, reason });
       throw new Error("a failing audit must not change the response");
     },
+    onPasswordChanged: ({ userId }) => {
+      passwordChanges.push(userId);
+    },
   });
 }
 
 /** Signs in over HTTP, through the same handler the app mounts. */
-async function signIn(email: string, password: string) {
-  const response = await auth.handler(
-    new Request(`${config.baseUrl}/api/auth/sign-in/email`, {
+async function post(path: string, body: unknown, cookie = "") {
+  return auth.handler(
+    new Request(`${config.baseUrl}/api/auth${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.baseUrl },
-      body: JSON.stringify({ email, password }),
+      headers: { "content-type": "application/json", origin: config.baseUrl, cookie },
+      body: JSON.stringify(body),
     }),
   );
+}
+
+async function signIn(email: string, password: string) {
+  const response = await post("/sign-in/email", { email, password });
   const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
   return { response, body: await response.text(), headers: new Headers({ cookie }) };
 }
 
-async function createAccount(
-  email: string,
-  role: (typeof ROLES)[number],
-  password = "correct-horse",
-) {
+async function createAccount(email: string, role: string, password = "correct-horse") {
   const { user } = await auth.api.createUser({
-    body: { email, password, name: email.split("@")[0]!, role },
+    // The plugin's type names only its own two roles; it stores any key.
+    body: { email, password, name: email.split("@")[0]!, role: role as "user" },
   });
   return user;
 }
@@ -149,15 +153,53 @@ describe("createAuth", () => {
     expect(await auth.api.getSession({ headers: targetSession.headers })).toBeNull();
   });
 
-  it("lets only manager roles use the admin endpoints", async () => {
-    await createAccount("dee@example.com", "waiter");
-    const waiter = await signIn("dee@example.com", "correct-horse");
-    await expect(
-      auth.api.createUser({
-        body: { email: "new@example.com", password: "correct-horse", name: "New", role: "waiter" },
-        headers: waiter.headers,
-      }),
-    ).rejects.toMatchObject({ statusCode: 403 });
+  it("serves none of the admin endpoints over HTTP, admin included", async () => {
+    await createAccount("dee@example.com", "admin");
+    const admin = await signIn("dee@example.com", "correct-horse");
+    const cookie = admin.headers.get("cookie")!;
+    const paths = Object.values(auth.api)
+      .map((endpoint) => (endpoint as { path?: string }).path)
+      .filter((path) => path?.startsWith("/admin/"));
+    expect(paths).toContain("/admin/create-user");
+    const served: string[] = [];
+    for (const path of paths.flatMap((p) => [p!, `${p}/`])) {
+      if ((await post(path, {}, cookie)).status !== 404) served.push(path);
+    }
+    expect(served).toEqual([]);
+  });
+
+  // EPIC-01/D2: why staff management does not go through these calls.
+  it("creates an account with any role server-side, but knows no app role as a manager", async () => {
+    await db.role.create({ data: { key: "host", name: "Host" } });
+    const host = await createAccount("host@example.com", "host");
+    expect(host.role).toBe("host");
+    const { headers } = await signIn("host@example.com", "correct-horse");
+    const target = await createAccount("target@example.com", "waiter");
+    const body = { userId: target.id };
+    for (const call of [
+      () => auth.api.banUser({ body, headers }),
+      () => auth.api.setRole({ body: { ...body, role: "admin" }, headers }),
+      () => auth.api.setUserPassword({ body: { ...body, newPassword: "another-one" }, headers }),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ statusCode: 403 });
+    }
+  });
+
+  it("reports a changed password, and refuses keeping the same one", async () => {
+    const user = await createAccount("temp@example.com", "waiter");
+    const cookie = (await signIn("temp@example.com", "correct-horse")).headers.get("cookie")!;
+    const change = (currentPassword: string, newPassword: string) =>
+      post("/change-password", { currentPassword, newPassword }, cookie);
+
+    const same = await change("correct-horse", "correct-horse");
+    expect(same.status).toBe(400);
+    expect(await same.json()).toEqual(PASSWORD_UNCHANGED);
+    expect((await change("wrong-guess", "battery-staple")).ok).toBe(false);
+    expect(passwordChanges).toEqual([]);
+
+    expect((await change("correct-horse", "battery-staple")).status).toBe(200);
+    expect(passwordChanges).toEqual([user.id]);
+    expect((await signIn("temp@example.com", "battery-staple")).response.status).toBe(200);
   });
 
   it("refuses public sign-up", async () => {
@@ -184,20 +226,21 @@ describe("createAuth", () => {
 });
 
 describe("createSessionAuthenticator", () => {
-  it("turns the session cookie into a principal with the user's extra fields", async () => {
+  const resolve = async ({ id, role, attributes }: SessionAccount) =>
+    role === "cashier" ? { id, role, grants: [], attributes } : null;
+
+  it("passes the account and its extra fields to resolve", async () => {
     await createAccount("fay@example.com", "cashier");
     const { headers } = await signIn("fay@example.com", "correct-horse");
-    const authenticate = createSessionAuthenticator(auth, ROLES);
+    const authenticate = createSessionAuthenticator(auth, resolve);
     const principal = await authenticate(headers);
-    expect(principal).toMatchObject({ email: "fay@example.com", roles: ["cashier"] });
-    expect(principal!.attributes.mustChangePassword).toBe(false);
+    expect(principal).toMatchObject({ role: "cashier", attributes: { mustChangePassword: false } });
     expect(await authenticate(new Headers())).toBeNull();
   });
 
-  it("refuses an account whose role the app does not know", async () => {
-    const user = await createAccount("gus@example.com", "waiter");
+  it("refuses an account that resolve refuses", async () => {
+    await createAccount("gus@example.com", "waiter");
     const { headers } = await signIn("gus@example.com", "correct-horse");
-    expect(await createSessionAuthenticator(auth, ["admin"] as const)(headers)).toBeNull();
-    expect(user.role).toBe("waiter");
+    expect(await createSessionAuthenticator(auth, resolve)(headers)).toBeNull();
   });
 });

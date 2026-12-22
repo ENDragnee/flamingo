@@ -19,6 +19,7 @@ Only this package, `packages/core/src/*/infrastructure` and `packages/auth` may 
 | `withTx(db, fn, options)`                          | One interactive transaction: commits when `fn` returns, rolls back when it throws.                                                  |
 | `conditionalUpdate(tx.model, { where, data })`     | One `UPDATE … WHERE <expected state>`. Returns `RECORD_CHANGED` ("This record was already handled") when no row matched (DEC-0020). |
 | `versionedUpdate(tx.model, { id, version, data })` | The same for whole-record edits: matches on `version` and bumps it.                                                                 |
+| `seedFirstAdmin(db, { name, email, password, … })` | The first admin account, with a temporary password; does nothing once an admin exists. `pnpm seed:admin` calls it.                  |
 | Model types, enums, `Prisma`                       | Re-exported from the generated client.                                                                                              |
 
 ## Scripts

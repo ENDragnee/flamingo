@@ -1,4 +1,4 @@
-import type { Decision } from "./authorizer";
+import type { Decision } from "./model";
 
 /**
  * No valid session or credentials. `code` and `status` match the API's
@@ -15,8 +15,9 @@ export class AuthenticationError extends Error {
 }
 
 /**
- * Signed in, but not allowed. Carries the decision for logs and tests; the
- * message shown to people stays generic, so it never reveals the policy.
+ * Signed in, but not allowed. Carries the decision for logs and tests. The
+ * message shown to people is generic, so it never reveals the policy, unless
+ * the rule that refused says what to tell them (`Rule.refusal`).
  */
 export class AuthorizationError extends Error {
   readonly code = "forbidden";
@@ -24,7 +25,7 @@ export class AuthorizationError extends Error {
 
   constructor(
     readonly decision: Decision,
-    message = "You do not have permission to do this",
+    message = decision.refusal?.message ?? "You do not have permission to do this",
   ) {
     super(message);
     this.name = "AuthorizationError";
