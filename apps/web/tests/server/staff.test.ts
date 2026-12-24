@@ -5,7 +5,7 @@ import { config, proxy } from "@/proxy";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { getStaff, requirePermission, requireScreen, requireStaff } from "@/server/staff";
-import { STAFF_SCREENS } from "@/shared/staff-navigation";
+import { OPTIONAL_SCREENS, STAFF_SCREENS } from "@/shared/staff-navigation";
 import { auditEntries, ORIGIN, signedInStaff, visitAs } from "./helpers";
 
 afterAll(async () => {
@@ -89,7 +89,8 @@ describe("proxy", () => {
   });
 
   it("covers every staff screen, and never sign-in, the home page or the API", () => {
-    const staff = ["/admin", "/start", ...STAFF_SCREENS.map((screen) => screen.path)];
+    const screens = [...STAFF_SCREENS, ...OPTIONAL_SCREENS].map((screen) => screen.path);
+    const staff = ["/admin", "/start", ...screens];
     const open = ["/", "/sign-in", "/api/v1/health", "/api/auth/sign-in/email"];
     expect([...staff, ...open].filter(runsOn)).toEqual(staff);
   });

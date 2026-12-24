@@ -12,7 +12,7 @@ pnpm + Turborepo monorepo for one venue's bar, lounge, kitchen and inn.
 
 ## Code
 
-- `apps/web`: the one deployable (Next.js). Its own `AGENTS.md` holds the Next.js rules that `next dev` keeps up to date; read it before touching the app. Frontend conventions (feature slices in `components/`, `hooks/`, `view-models/`; client components; tests) are ARCH-007 §1. Screens follow the v3 prototype (DEC-0029).
+- `apps/web`: the one deployable (Next.js). Its own `AGENTS.md` holds the Next.js rules that `next dev` keeps up to date; read it before touching the app. Frontend conventions (feature slices in `components/`, `hooks/`, `view-models/`; client components; tests) are ARCH-007 §1. Screens follow the v4 prototype (DEC-0031).
 - `packages/*`: `@waldo/*` libraries, reusable outside Flamingo, so they take app values as parameters and hold no Flamingo defaults (DEC-0023). Layer rules are in `.dependency-cruiser.cjs` (ARCH-002 §2). `docs/mappings/packages.md` lists every package.
 
 ## Running it locally

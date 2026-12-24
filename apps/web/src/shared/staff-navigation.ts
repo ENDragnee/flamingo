@@ -1,6 +1,6 @@
 /**
- * How each staff screen is drawn in the navigation, grouped as in the v3
- * prototype's sidebar (DEC-0029). Paths are the routes ARCH-007 and the epics
+ * How each staff screen is drawn in the navigation, as in the v4 prototype's
+ * sidebar (DEC-0031). Paths are the routes ARCH-007 and the epics
  * name. Who sees a screen is not decided here: a permission in
  * `@waldo/capabilities` names the screens it opens, and `getStaff()` lists
  * the ones the signed-in person has.
@@ -17,7 +17,7 @@ export type ScreenTone =
   | "stock"
   | "admin";
 
-/** The icons the sidebar draws, from the v3 prototype. */
+/** The icons the sidebar draws, from the prototype. */
 export type ScreenIcon =
   | "floor"
   | "cashier"
@@ -29,7 +29,13 @@ export type ScreenIcon =
   | "staff"
   | "audit"
   | "menu"
-  | "tables";
+  | "tables"
+  | "roster"
+  | "tasks"
+  | "expenses"
+  | "maintenance"
+  | "targets"
+  | "my-day";
 
 export interface StaffScreen {
   path: string;
@@ -37,7 +43,7 @@ export interface StaffScreen {
   label: string;
   /** One line under the title. */
   description: string;
-  /** The sidebar heading admin sees it under; other roles see no headings. */
+  /** The part of the venue it belongs to. Admin's sidebar has its own areas (`navigationFor`). */
   group: string;
   tone: ScreenTone;
   icon: ScreenIcon;
@@ -137,6 +143,76 @@ export const STAFF_SCREENS = [
 
 export type StaffScreenPath = (typeof STAFF_SCREENS)[number]["path"];
 
+/**
+ * The v4 prototype's screens that no epic plans: an optional later addition
+ * (DEC-0031). No permission opens them, so `getStaff()` does not list them;
+ * `optionalScreensFor` says who has them in the navigation.
+ */
+export const OPTIONAL_SCREENS = [
+  {
+    path: "/admin/roster",
+    label: "Shift roster",
+    description: "Who works when, and who is here now",
+    group: "People",
+    tone: "waiter",
+    icon: "roster",
+  },
+  {
+    path: "/admin/tasks",
+    label: "Tasks and notices",
+    description: "Give work and share news with staff",
+    group: "People",
+    tone: "waiter",
+    icon: "tasks",
+  },
+  {
+    path: "/admin/expenses",
+    label: "Expenses",
+    description: "What the inn, restaurant and bar each spend",
+    group: "Money",
+    tone: "cashier",
+    icon: "expenses",
+  },
+  {
+    path: "/admin/maintenance",
+    label: "Maintenance",
+    description: "Faults, technicians and repair costs",
+    group: "Business setup",
+    tone: "stock",
+    icon: "maintenance",
+  },
+  {
+    path: "/admin/targets",
+    label: "Targets",
+    description: "Daily sales goals for the inn, restaurant and bar",
+    group: "Business setup",
+    tone: "stock",
+    icon: "targets",
+  },
+  {
+    path: "/my-day",
+    label: "My day",
+    description: "Your shift and tasks",
+    group: "My day",
+    tone: "admin",
+    icon: "my-day",
+  },
+] as const satisfies readonly StaffScreen[];
+
+export type OptionalScreenPath = (typeof OPTIONAL_SCREENS)[number]["path"];
+
+/** The optional screens a role has: admin the managerial ones, everyone else "My day". */
+export function optionalScreensFor(role: string): StaffScreen[] {
+  return OPTIONAL_SCREENS.filter(
+    (screen) => screen.path.startsWith("/admin/") === (role === "admin"),
+  );
+}
+
+/** Whether a screen is one of the optional later ones. */
+export function isOptionalScreen(path: string): boolean {
+  return OPTIONAL_SCREENS.some((screen) => screen.path === path);
+}
+
 /** The screens at `paths`, in sidebar order. */
 export function screensAt(paths: readonly string[]): StaffScreen[] {
   return STAFF_SCREENS.filter((screen) => paths.includes(screen.path));
@@ -163,7 +239,7 @@ export function firstScreen(paths: readonly string[]): string {
 /** The screen a path belongs to: itself or the closest screen above it (`/floor/bills/1` → `/floor`). */
 export function screenForPath(pathname: string): StaffScreen | undefined {
   let closest: StaffScreen | undefined;
-  for (const screen of STAFF_SCREENS) {
+  for (const screen of [...STAFF_SCREENS, ...OPTIONAL_SCREENS]) {
     const matches = pathname === screen.path || pathname.startsWith(`${screen.path}/`);
     if (matches && screen.path.length > (closest?.path.length ?? -1)) closest = screen;
   }
