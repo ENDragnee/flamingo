@@ -94,8 +94,9 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0026](decisions/DEC-0026-feature-flags-in-the-database-through-openfeature.md) | Feature flags are stored in the database and read through OpenFeature | accepted | 2026-12-19 | EPIC-01, EPIC-09 |
 | [DEC-0027](decisions/DEC-0027-audit-writer-with-transactional-and-buffered-delivery.md) | The audit writer is generic, with transactional and buffered delivery | accepted | 2026-12-19 | EPIC-01 |
 | [DEC-0028](decisions/DEC-0028-rule-based-access-control-modules-permissions-rules-in-code.md) | Rule-based access control: modules, permissions, rules in code; roles in the database | accepted | 2026-12-19 | EPIC-01 |
-| [DEC-0029](decisions/DEC-0029-screens-follow-the-v3-prototype.md) | Screens follow the v3 prototype | accepted | 2026-12-20 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
+| [DEC-0029](decisions/DEC-0029-screens-follow-the-v3-prototype.md) | Screens follow the v3 prototype | superseded | 2026-12-20 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 | [DEC-0030](decisions/DEC-0030-a-dark-theme-beside-the-light-one-chosen-with-a-toggle.md) | A dark theme beside the light one, chosen with a toggle | accepted | 2026-12-21 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
+| [DEC-0031](decisions/DEC-0031-screens-follow-the-v4-prototype.md) | Screens follow the v4 prototype | accepted | 2026-12-24 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 
 ## Architecture (ARCH)
 
@@ -107,7 +108,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-19 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-22 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-21 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-21 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-21 |
 
@@ -178,3 +179,4 @@ Waiting on a decision. They live in [STATUS.md](../STATUS.md); once answered, th
 | [Q-11](../STATUS.md) | Do website room requests take a deposit (v2 prototype)? It conflicts with DEC-0006 |
 | [Q-12](../STATUS.md) | Does guest-call routing need a shift roster, or is "waiters on shift" the same as signed in? |
 | [Q-13](../STATUS.md) | Are reused packages copied into `@waldo/*`, or shared from one registry? |
+| [Q-14](../STATUS.md) | Which v4 behaviours that differ from the specs should replace them (list in DEC-0031)? |

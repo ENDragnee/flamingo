@@ -1,13 +1,13 @@
 ---
 id: DEC-0029
 title: Screens follow the v3 prototype
-status: accepted
+status: superseded
 date: 2026-12-20
 decided-by: user (chose to re-theme `@waldo/ui` to v3, keeping the Flamingo name)
 epics: [EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09]
 answers: —
 supersedes: []
-superseded-by: [DEC-0030]
+superseded-by: [DEC-0030, DEC-0031]
 ---
 
 # DEC-0029 · Screens follow the v3 prototype

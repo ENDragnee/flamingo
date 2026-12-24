@@ -32,7 +32,7 @@ export function SignInScreen() {
           <Brand className="mb-8 min-[860px]:hidden" />
           <h1 className="mb-1.5 text-[1.875rem] font-bold">Staff sign in</h1>
           <p className="mb-5 text-muted-foreground">
-            Each role sees only its own screens. Admin sees everything.
+            Staff do the work on their own screens. Admin oversees, assigns and sets things up.
           </p>
           <SignInForm />
           <p className="mt-5 text-sm text-muted-foreground">

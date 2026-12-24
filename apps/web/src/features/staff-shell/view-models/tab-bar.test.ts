@@ -18,4 +18,10 @@ describe("splitTabBar", () => {
         .map((s) => s.path),
     );
   });
+
+  it("puts optional later screens after the others", () => {
+    const { tabs, more } = splitTabBar([{ path: "/admin/roster" }, ...screens(4)]);
+    expect(tabs).toEqual(screens(4));
+    expect(more).toEqual([{ path: "/admin/roster" }]);
+  });
 });

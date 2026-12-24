@@ -12,7 +12,7 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL("/sign-in", request.url));
 }
 
-/** The staff screens. A test fails when a screen in `STAFF_SCREENS` is missing here. */
+/** The staff screens. A test fails when a screen in the navigation is missing here. */
 export const config = {
   matcher: [
     "/start",
@@ -24,5 +24,6 @@ export const config = {
     "/rooms/:path*",
     "/bookings/:path*",
     "/housekeeping/:path*",
+    "/my-day/:path*",
   ],
 };

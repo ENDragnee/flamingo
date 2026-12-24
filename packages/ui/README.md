@@ -1,7 +1,7 @@
 # @waldo/ui
 
 Design system: shadcn components on Base UI (from maya-flix `@etm/ui`), themed with the v3
-prototype's tokens (DEC-0029). Exports source; `apps/web` compiles it.
+prototype's tokens (DEC-0029), which the v4 prototype shares (DEC-0031). Exports source; `apps/web` compiles it.
 
 - `@waldo/ui/globals.css`: Tailwind, tokens and base styles. Import it once from the app's
   global stylesheet. The app sets `--font-figtree` with `next/font`.

@@ -2,12 +2,12 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # ARCH-007 · The web app
 
-How `apps/web` is organised: routes, features and shared code. Screens follow the v3 prototype (DEC-0029) through `@waldo/ui`.
+How `apps/web` is organised: routes, features and shared code. Screens follow the v4 prototype (DEC-0031) through `@waldo/ui`.
 
 ```text
 apps/web/src/
@@ -49,7 +49,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 
 ## 2. Sign-in
 
-- `/sign-in` (`app/(auth)/sign-in/page.tsx`) renders `SignInScreen` (`features/sign-in/components/`): the v3 brand panel beside the form from 860 px, the form alone on a phone.
+- `/sign-in` (`app/(auth)/sign-in/page.tsx`) renders `SignInScreen` (`features/sign-in/components/`): the prototype's brand panel beside the form from 860 px, the form alone on a phone.
 - `hooks/use-sign-in.ts` holds both fields, so a failed attempt keeps what was typed and one wrong letter can be fixed in place; the password field has a show/hide button (`PasswordInput`).
 - The hook signs in through Better Auth's browser client (`shared/auth-client.ts`, `createAccountClient()` from `@waldo/auth/client`), which posts to `/api/auth/sign-in/email` on the same origin; the response sets the session cookie.
 - Every failure the server can name as bad credentials shows "Email or password is incorrect" (the staff-access spec; ARCH-006 §2 makes a deactivated account answer the same). A rate limit and a lost connection have their own messages.
@@ -57,12 +57,13 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 
 ## 3. The staff frame
 
-- `app/(staff)/layout.tsx` wraps every staff screen in `StaffShell` (`features/staff-shell/`), laid out as the v3 prototype: a white sidebar with the role's screens and the signed-in person, a top bar with the screen's title, the theme toggle (§4) and "Sign out". Below 860 px the sidebar is a tab bar along the bottom, holding at most four screens; the rest open from a "More" menu above the bar (`view-models/tab-bar.ts`), so the bar never scrolls. "More" takes the screen's colour while one of its screens is open.
+- `app/(staff)/layout.tsx` wraps every staff screen in `StaffShell` (`features/staff-shell/`), laid out as the v4 prototype: a white sidebar with the role's screens and the signed-in person, a top bar with the screen's title, the theme toggle (§4) and "Sign out". Below 860 px the sidebar is a tab bar along the bottom, holding at most four screens; the rest open from a "More" menu above the bar (`view-models/tab-bar.ts`), so the bar never scrolls. "More" takes the screen's colour while one of its screens is open.
 - The frame is static. The parts that read the session sit inside `<Suspense>` (EPIC-01/D4). A signed-out visit goes to `/sign-in`, and a temporary password goes to `/change-password`.
-- **Navigation:** the permissions in `@waldo/capabilities` name the screens they open, and `getStaff()` lists the ones the signed-in person has. `shared/staff-navigation.ts` holds how each is drawn (label, description, sidebar group, colour, icon) and their order. Admin sees group headings. A test fails when the two lists differ.
+- **Navigation:** the permissions in `@waldo/capabilities` name the screens they open, and `getStaff()` lists the ones the signed-in person has. `shared/staff-navigation.ts` holds how each is drawn (label, description, sidebar group, colour, icon) and their order. A test fails when the two lists differ. `navigationFor()` (`features/staff-shell/view-models/navigation.ts`) puts them together for a role. Admin's sidebar has v4's areas as headings and leaves out the screens other roles work on (DEC-0031); admin can still open those by address, because the role holds every permission. An `/admin` screen that no area names goes under the last one.
 - **Session read:** `server/staff.ts` is the Data Access Layer (ARCH-005 §4). `getStaff()` uses `use cache: private`, so the browser may keep its answer for up to five minutes: draw with it, never decide with it.
 - **Proxy:** `src/proxy.ts` sends a visit without a session cookie to `/sign-in`. Its `matcher` lists the staff paths; a new top-level staff path is added there, and a test checks it.
 - **Screens not yet built** render `PlaceholderScreen`, which names the task that builds them. `ScreenGuard` checks the screen's permission on the server (`requireScreen`) and sends anyone without it to their own first screen; the refusal is audited.
+- **Optional later screens** (DEC-0031): `OPTIONAL_SCREENS` in `shared/staff-navigation.ts` lists the v4 screens no epic plans. No permission opens them, so `OptionalScreen` draws the same message and checks only that the role has the screen in its navigation; a refusal is not audited, as there is nothing to protect. On a phone they come after the built and planned screens. When an epic takes one on, it gets a permission and moves to `STAFF_SCREENS`.
 
 ## 4. Light and dark
 
