@@ -121,7 +121,7 @@ the way they do.
 - `@waldo/db#generate` (Prisma client into the git-ignored `src/generated/`) runs before the db
   package's `build`, `typecheck` and `test`.
 - `test:e2e` depends on `^build` (the `@waldo/e2e` package lists `@waldo/web`), so the app is
-  built before Playwright starts `next start`.
+  built before Playwright starts the standalone server.
 
 ### 3.2 oxlint (`.oxlintrc.json`)
 

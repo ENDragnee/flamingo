@@ -1,0 +1,130 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import type { RealtimeEvent, RealtimeTopic } from "@waldo/contracts";
+import type { ConnectionState, RealtimeSubscriber } from "@waldo/realtime";
+import { createSseSubscriber } from "@waldo/realtime/sse-browser";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+type Subscriber = RealtimeSubscriber<RealtimeTopic, RealtimeEvent>;
+
+/** Where the browser asks for a listen-only token, and the SSE transport's stream (ARCH-004 §3). */
+export const TOKEN_URL = "/api/realtime/token";
+export const STREAM_URL = "/api/realtime/stream";
+
+/** How long to wait before asking for the first token again after it failed. */
+const FIRST_TOKEN_RETRY_MS = 3_000;
+/** Signals that arrive together cause one refresh. */
+const COALESCE_MS = 100;
+
+async function fetchToken(): Promise<Record<string, unknown>> {
+  const response = await fetch(TOKEN_URL, { cache: "no-store", credentials: "same-origin" });
+  if (!response.ok) throw new Error(`The realtime token was refused (${response.status})`);
+  return (await response.json()) as Record<string, unknown>;
+}
+
+let shared: Promise<Subscriber> | null = null;
+
+/**
+ * The page's realtime subscriber, chosen by the server's transport: the
+ * first token says `transport: "sse"` for Server-Sent Events (`redis-sse`,
+ * and `memory` in tests), and anything else is an Ably token request. Ably's
+ * client is loaded only when it is the transport.
+ */
+function liveSubscriber(): Promise<Subscriber> {
+  shared ??= (async (): Promise<Subscriber> => {
+    const first = await fetchToken();
+    if (first["transport"] === "sse") {
+      let pending: string | null = typeof first["token"] === "string" ? first["token"] : null;
+      return createSseSubscriber<RealtimeTopic, RealtimeEvent>({
+        // The first token is used once; every later connection asks for a new one.
+        token: async () => {
+          const ready = pending;
+          pending = null;
+          return ready ?? String((await fetchToken())["token"]);
+        },
+        streamUrl: STREAM_URL,
+        network: window,
+      });
+    }
+    const { createAblyClient, createAblySubscriber } = await import("@waldo/realtime/ably-browser");
+    return createAblySubscriber<RealtimeTopic, RealtimeEvent>(createAblyClient(fetchToken));
+  })().catch((error: unknown) => {
+    shared = null;
+    throw error;
+  });
+  return shared;
+}
+
+/**
+ * Keeps the open screen current (DEC-0019): a signal on any of `topics`
+ * redraws the server's part of the page (`router.refresh()`) and refetches
+ * the client's queries, both through the normal permission-checked path.
+ * After the connection was lost it refetches once on reconnect, since
+ * signals sent meanwhile are gone. Returns the connection state, for the
+ * offline notice.
+ */
+export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionState {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<ConnectionState>("connecting");
+  const key = [...topics].sort().join(" ");
+
+  useEffect(() => {
+    const wanted = key ? (key.split(" ") as RealtimeTopic[]) : [];
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let coalesce: ReturnType<typeof setTimeout> | undefined;
+    let lost = false;
+
+    const refresh = () => {
+      void queryClient.invalidateQueries();
+      router.refresh();
+    };
+    const soon = () => {
+      clearTimeout(coalesce);
+      coalesce = setTimeout(refresh, COALESCE_MS);
+    };
+    const onState = (next: ConnectionState) => {
+      if (cancelled) return;
+      setState(next);
+      if (next === "disconnected") lost = true;
+      if (next === "connected" && lost) {
+        lost = false;
+        refresh();
+      }
+    };
+
+    const start = () => {
+      liveSubscriber().then(
+        (subscriber) => {
+          if (!cancelled) stop = subscriber.subscribe(wanted, soon, onState);
+        },
+        () => {
+          onState("disconnected");
+          if (!cancelled) retry = setTimeout(start, FIRST_TOKEN_RETRY_MS);
+        },
+      );
+    };
+    // Back online before the first token arrived: try at once.
+    const online = () => {
+      if (stop || cancelled) return;
+      clearTimeout(retry);
+      start();
+    };
+    window.addEventListener("online", online);
+    start();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+      clearTimeout(coalesce);
+      window.removeEventListener("online", online);
+      stop?.();
+    };
+  }, [key, queryClient, router]);
+
+  return state;
+}

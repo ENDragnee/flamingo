@@ -25,5 +25,15 @@ export function realtimeRoutes(deps: ApiDeps) {
     c.header("cache-control", "no-store");
     return c.json(token);
   });
+  /**
+   * `GET /api/realtime/stream?token=…` (ARCH-004 §3): the Server-Sent Events
+   * transport (`redis-sse`). The signed token from `/token` names the topics,
+   * so the stream reads no session; it ends with the token.
+   */
+  app.get("/stream", async (c) => {
+    const stream = deps.realtime?.stream;
+    if (!stream) throw new ApiProblem("unavailable", "Live updates are not streamed here");
+    return stream(c.req.query("token") ?? null, c.req.raw.signal);
+  });
   return app;
 }

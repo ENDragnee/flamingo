@@ -1,0 +1,62 @@
+# A single-VPS deployment (docs/deploy.md): PostgreSQL, Redis, the migrations
+# and the app. Run from the repository root:
+#   docker compose -f deploy/docker-compose.yml --env-file .env.production up -d --build
+# `.env.production` holds the settings in docs/deploy.md; it is never committed.
+
+name: flamingo-prod
+
+services:
+  postgres:
+    image: postgres:18.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flamingo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-flamingo}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flamingo} -d ${POSTGRES_DB:-flamingo}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies pending migrations, then, when ADMIN_SEED_EMAIL is set, creates the
+  # first admin if none exists (running it again changes nothing).
+  migrate:
+    build: { context: .., target: tools }
+    env_file: ../.env.production
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-flamingo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-flamingo}
+    command:
+      - sh
+      - -c
+      - pnpm --filter @waldo/db migrate:deploy && if [ -n "$$ADMIN_SEED_EMAIL" ]; then pnpm --filter @waldo/web seed:admin; fi
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    build: { context: .., target: runtime }
+    restart: unless-stopped
+    env_file: ../.env.production
+    environment:
+      DATABASE_URL: ${APP_DATABASE_URL:-postgres://${POSTGRES_USER:-flamingo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-flamingo}}
+      REALTIME_DRIVER: ${REALTIME_DRIVER:-redis-sse}
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${FLAMINGO_WEB_PORT:-3000}:3000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  postgres-data:

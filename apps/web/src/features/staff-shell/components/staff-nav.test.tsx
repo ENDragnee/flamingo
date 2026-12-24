@@ -1,5 +1,6 @@
+import { OpenFeatureTestProvider } from "@openfeature/react-sdk";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { navigationGroups, STAFF_SCREENS } from "@/shared/staff-navigation";
@@ -8,8 +9,10 @@ import { StaffNav } from "./staff-nav.client";
 let pathname = "/admin/staff";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
-const adminNav = () => (
-  <StaffNav groups={navigationGroups(STAFF_SCREENS.map((s) => s.path))} showHeadings />
+const adminNav = (flagValueMap: Record<string, boolean> = {}) => (
+  <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={flagValueMap}>
+    <StaffNav groups={navigationGroups(STAFF_SCREENS.map((s) => s.path))} showHeadings />
+  </OpenFeatureTestProvider>
 );
 
 beforeEach(() => {
@@ -48,5 +51,25 @@ describe("StaffNav tab bar", () => {
     pathname = "/admin/staff";
     rerender(adminNav());
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+});
+
+describe("StaffNav and feature flags", () => {
+  it("leaves out the screens of a module whose flag the browser loaded as off", async () => {
+    renderWithProviders(adminNav({ inn: false }));
+    const sidebar = screen.getAllByRole("navigation", { name: "Screens" })[0];
+    await vi.waitFor(() =>
+      expect(within(sidebar!).queryByRole("link", { name: "Room board" })).not.toBeInTheDocument(),
+    );
+    expect(within(sidebar!).queryByRole("link", { name: "Room status" })).not.toBeInTheDocument();
+    expect(within(sidebar!).getByRole("link", { name: "Floor" })).toBeInTheDocument();
+    // The heading of a group left empty goes with it.
+    expect(within(sidebar!).queryByText("Front desk")).not.toBeInTheDocument();
+  });
+
+  it("shows every listed screen while the flags are on", () => {
+    renderWithProviders(adminNav({ inn: true }));
+    const sidebar = screen.getAllByRole("navigation", { name: "Screens" })[0];
+    expect(within(sidebar!).getByRole("link", { name: "Room board" })).toBeInTheDocument();
   });
 });

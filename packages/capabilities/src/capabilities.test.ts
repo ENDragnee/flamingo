@@ -82,10 +82,30 @@ describe("screensFor", () => {
     expect(screensFor(as("front_desk", { flags: new Set() }))).toEqual([]);
   });
 
+  it("refuses every permission and screen of each switched-off module, admin included", () => {
+    // `stock` has no permissions until EPIC-09; this covers them when they arrive.
+    for (const [module, definition] of Object.entries(MODULES)) {
+      if (!("flag" in definition)) continue;
+      const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== definition.flag));
+      const admin = as("admin", { flags: off });
+      for (const permission of PERMISSIONS.filter(({ key }) => key.startsWith(`${module}.`))) {
+        expect(can(admin, permission.key)).toBe(false);
+        for (const { path } of (permission as StaffPermission).screens ?? []) {
+          expect(screensFor(admin)).not.toContain(path);
+        }
+      }
+      expect(can(as("admin"), "staff.account.manage")).toBe(true);
+      expect(can(admin, "staff.account.manage")).toBe(true);
+    }
+  });
+
   it("names the permission behind each screen", () => {
     expect(permissionForScreen("/station/bar")).toEqual({
       permission: "service.ticket.advance",
       scope: "bar",
+    });
+    expect(permissionForScreen("/admin/flags")).toEqual({
+      permission: "settings.feature-flag.manage",
     });
     expect(permissionForScreen("/nowhere")).toBeUndefined();
   });

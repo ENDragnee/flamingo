@@ -18,6 +18,16 @@
       "types": "./dist/ably-browser.d.mts",
       "import": "./dist/ably-browser.mjs",
       "default": "./dist/ably-browser.mjs"
+    },
+    "./sse-server": {
+      "types": "./dist/sse-server.d.mts",
+      "import": "./dist/sse-server.mjs",
+      "default": "./dist/sse-server.mjs"
+    },
+    "./sse-browser": {
+      "types": "./dist/sse-browser.d.mts",
+      "import": "./dist/sse-browser.mjs",
+      "default": "./dist/sse-browser.mjs"
     }
   },
   "scripts": {

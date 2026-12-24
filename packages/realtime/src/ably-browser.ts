@@ -1,3 +1,4 @@
+import { Realtime, type TokenRequest } from "ably";
 import type { ConnectionState, RealtimeEvent, RealtimeSubscriber } from "./port";
 
 type AblyMessageListener = (message: { data?: unknown }) => void;
@@ -54,4 +55,20 @@ export function createAblySubscriber<Topic extends string, Event extends Realtim
       };
     },
   };
+}
+
+/**
+ * The app's Ably client, authenticated by `tokenRequest`: the app's token
+ * endpoint, asked again before each token ends. The API key stays on the server.
+ */
+export function createAblyClient(tokenRequest: () => Promise<unknown>): AblyRealtimeLike {
+  const client = new Realtime({
+    authCallback: (_params, callback) => {
+      tokenRequest().then(
+        (request) => callback(null, request as TokenRequest),
+        (error: unknown) => callback(String(error), null),
+      );
+    },
+  });
+  return client as unknown as AblyRealtimeLike;
 }

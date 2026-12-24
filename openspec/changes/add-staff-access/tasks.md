@@ -43,11 +43,11 @@ Rule-based access as in DEC-0028 and design.md D10. Builds on `@waldo/audit` (DE
 - [x] 3.5 [backend] Load the role and its permissions in the session authenticator (`resolve`), add the `requirePermission` middleware, and change the `onDenied` entry in `apps/web/src/server/auth.ts` to the permission key and `{ permission, module, reason, rule }`; verify that a role edit and a module flag switch each apply on the next request
 - [x] 3.6 [backend] Add the Data Access Layer (`getStaff`, `requireStaff`, `requirePermission`) as in design.md D3, with `getStaff` using `use cache: private`; verify with tests that a missing session redirects to `/sign-in` and a missing permission is refused
 - [x] 3.7 [backend] Add `apps/web/src/proxy.ts`, which only redirects to `/sign-in` when there is no session cookie; verify a signed-out visit to `/admin` redirects and `/sign-in` is never redirected
-- [ ] 3.8 [frontend] Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
+- [x] 3.8 [frontend] Add the `(staff)` layout: navigation drawn from `screensFor` and read inside `<Suspense>`, with placeholder landing pages for each system role; verify with Playwright that kitchen staff see only the kitchen screen
 - [x] 3.9 [backend] Add the forced password change as a deny rule: users with `mustChangePassword` set are refused every permission except changing their own password, and the refusal names `/change-password`; verify through the API with a temporary password
 - [x] 3.10 [backend] Add a test that calls an admin-only action directly with a waiter's session and checks that it is refused, nothing changes and an `auth.denied` entry is written
 - [x] 3.11 [backend] Rewrite ARCH-005 for modules, permissions, roles and rules, and correct ARCH-003 (required and switchable modules), ARCH-009 (role tables), `docs/mappings/packages.md` and `packages/authz/README.md`
-- [ ] 3.12 [frontend] Add the `/change-password` page and send refused users there; verify the scenario with a temporary password in Playwright
+- [x] 3.12 [frontend] Add the `/change-password` page and send refused users there; verify the scenario with a temporary password in Playwright
 
 ## 4. FEATURE-0104 · Staff management (staff-access)
 
@@ -59,7 +59,7 @@ Depends on: FEATURE-0103.
 - [x] 4.4 [backend] Add editing a staff member's name and role, using the version check, with a deny rule that keeps the last active admin in the admin role; verify a role change takes effect on that person's next request
 - [x] 4.5 [backend] Add deactivate (ban plus revoke sessions) and reactivate, refused by rule on one's own account and on the last active admin; verify that a deactivated waiter's next request is refused as signed out
 - [x] 4.6 [backend] Add the admin password reset, which sets a temporary password and `mustChangePassword`; verify the staff member is refused everything but changing it at next sign-in
-- [ ] 4.7 [frontend] Add the admin staff screen: the list at desktop width, and the add, edit, deactivate, reactivate and password-reset forms showing the refusals from 4.3 to 4.6; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
+- [x] 4.7 [frontend] Add the admin staff screen: the list at desktop width, and the add, edit, deactivate, reactivate and password-reset forms showing the refusals from 4.3 to 4.6; verify with Playwright that a signed-in waiter is sent to `/sign-in` on their next action after being deactivated
 
 ## 5. FEATURE-0105 · Audit log (audit-log)
 
@@ -76,16 +76,16 @@ Depends on: FEATURE-0103, FEATURE-0104.
 
 - [x] 6.1 [backend] Add the `realtime` interface (`publish(topic, event)` and a client `subscribe`), with an in-memory version for tests; verify with a unit test that a published event reaches a subscriber
 - [x] 6.2 [backend] Add the Ably version: the server publishes using the API key, and a Route Handler gives each browser a listen-only token limited to the topics its permissions allow; verify a waiter's token cannot listen to `cashier`, and that no browser token can publish
-- [ ] 6.3 [frontend] Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
-- [ ] 6.4 [frontend] Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
+- [x] 6.3 [frontend] Add a client `useLiveRefresh(topics)` hook that calls `router.refresh()` when an event arrives; verify with Playwright that a staff change made in one browser shows in another within 3 seconds
+- [x] 6.4 [frontend] Add the offline notice based on the connection state, and one refetch on reconnect; verify with Playwright by taking the page offline and back online at phone width
 - [x] 6.5 [backend] Publish a `staff` event from every staff-management action so open staff lists update; verify with the test from 6.3
 
 ## 7. FEATURE-0107 · Deployment readiness
 
 Depends on: FEATURE-0102, FEATURE-0103, FEATURE-0104, FEATURE-0105, FEATURE-0106, FEATURE-0108, FEATURE-0109.
 
-- [ ] 7.1 [backend] Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
-- [ ] 7.2 [shared] Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
+- [x] 7.1 [backend] Turn on Next's standalone output and add `docs/deploy.md` covering VPS (Docker Compose), shared hosting (standalone Node) and Vercel (with Neon and Ably); verify `pnpm build` succeeds and the standalone server starts locally
+- [x] 7.2 [shared] Run `pnpm lint`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## 8. FEATURE-0108 · Feature flags (DEC-0026)
 
@@ -95,8 +95,8 @@ Depends on: FEATURE-0101.
 - [x] 8.2 [backend] Add the `FeatureFlag` and `FeatureFlagTarget` tables, Flamingo's declared flags in `@waldo/contracts` and `FEATURE_FLAGS` env defaults; verify the store reads a flag with its targets and the window check refuses an empty window
 - [x] 8.3 [backend] Evaluate the caller's flags in the guard, refuse a flagged capability that is off for them, and add `GET /api/v1/feature-flags/effective`; verify with the capability and API tests
 - [x] 8.4 [backend] Add `PUT /api/v1/feature-flags/{key}` (on or off, default, window, role and user targets), audited as `feature-flag.changed` in the same transaction; verify a role target turns `stock` on for bartenders only
-- [ ] 8.5 [frontend] Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
-- [ ] 8.6 [frontend] Add the admin flags screen (on or off, default, window, role and user targets) on the route from 8.4; verify with Playwright that a role target can be added and removed
+- [x] 8.5 [frontend] Mount `EffectiveFlagsWebProvider` with `@openfeature/react-sdk` in the staff app and reload it after a flag change; verify with Playwright that a screen behind an off flag is hidden
+- [x] 8.6 [frontend] Add the admin flags screen (on or off, default, window, role and user targets) on the route from 8.4; verify with Playwright that a role target can be added and removed
 
 ## 9. FEATURE-0109 · Roles and modules admin (staff-access)
 
@@ -104,10 +104,10 @@ Depends on: FEATURE-0104, FEATURE-0105, FEATURE-0108.
 
 - [x] 9.1 [backend] Add the role use cases and routes: list (name, system or custom, number of staff), create and edit with permissions and scopes, stale keys reported as such; audited, with the version check (DEC-0020); verify that the admin role cannot be edited
 - [x] 9.2 [backend] Add deleting a custom role, refused while any account holds it and for every system role; verify both refusals
-- [ ] 9.3 [frontend] Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
+- [x] 9.3 [frontend] Show each switchable module's flag by the module's name in the feature-flag admin, with required modules listed as always on; verify that switching `stock` off hides its screens and refuses its permissions, admin included
 - [x] 9.4 [backend] Publish a `staff` event on every role change; verify with the in-memory realtime that each role write publishes one
-- [ ] 9.5 [frontend] Add the roles list and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such, delete with its refusals; verify at desktop width
-- [ ] 9.6 [frontend] Refresh open screens on the `staff` event; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
+- [x] 9.5 [frontend] Add the roles list and the create and edit role screen: permissions grouped by module, a scope picker where a permission has scopes, stale keys shown as such, delete with its refusals; verify at desktop width
+- [x] 9.6 [frontend] Refresh open screens on the `staff` event; verify with Playwright that removing a permission from a role hides its screen in another signed-in browser on the next action
 
 ## Workflow follow-up
 

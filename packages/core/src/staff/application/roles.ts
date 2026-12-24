@@ -7,6 +7,7 @@ import type {
   RoleView,
   UpdateRole,
 } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
 import { conditionalUpdate, Prisma, withTx, type Tx } from "@waldo/db";
 import { err, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
@@ -74,7 +75,7 @@ export async function createRole(
     if (isUniqueViolation(error)) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result);
+  return await signalled(ctx, result);
 }
 
 /**
@@ -119,7 +120,7 @@ export async function updateRole(
     if (isUniqueViolation(error)) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result);
+  return await signalled(ctx, result);
 }
 
 /**
@@ -141,7 +142,7 @@ export async function deleteRole(ctx: Ctx, key: string): Promise<Result<RoleView
     await record(ctx, tx, "role.deleted", before, null);
     return ok(toView(before));
   });
-  return signalled(ctx, result);
+  return await signalled(ctx, result);
 }
 
 /** Runs the role rules (`ROLE_ACCESS_RULES`) for this change to this role. */
@@ -155,10 +156,22 @@ function assertAllowed(ctx: Ctx, role: RoleRow, change: RoleChange): void {
 
 /**
  * Tells open screens that a role changed, once its transaction has
- * committed: its holders' permissions, screens and topics may differ now.
+ * committed: open staff lists on `staff`, and each account holding the role
+ * on its own `user:{id}` topic, since its permissions, screens and topics
+ * may differ now.
  */
-function signalled(ctx: Ctx, result: Result<RoleView, DomainError>): Result<RoleView, DomainError> {
-  if (result.ok) ctx.events.add("staff", { type: "role.changed", id: result.value.key });
+async function signalled(
+  ctx: Ctx,
+  result: Result<RoleView, DomainError>,
+): Promise<Result<RoleView, DomainError>> {
+  if (!result.ok) return result;
+  const event = { type: "role.changed", id: result.value.key } as const;
+  ctx.events.add("staff", event);
+  const holders = await ctx.db.user.findMany({
+    where: { role: result.value.key },
+    select: { id: true },
+  });
+  for (const { id } of holders) ctx.events.add(userTopic(id), event);
   return result;
 }
 

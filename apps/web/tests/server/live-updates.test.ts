@@ -1,5 +1,5 @@
 import type { RealtimeEvent, RealtimeTopic, StaffMember } from "@waldo/contracts";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { realtime } from "@/server/realtime";
@@ -44,6 +44,16 @@ describe("staff-management actions signal the staff topic", () => {
   it("on add", async () => {
     const created = await addWaiter("live-added@example.et");
     expect(heard).toEqual(changed(created.id));
+  });
+
+  it("and the changed account's own topic, so its open screens follow", async () => {
+    const created = await addWaiter("live-own-topic@example.et");
+    const own: RealtimeEvent[] = [];
+    const stop = memory.subscribe([`user:${created.id}`], (_topic, event) => own.push(event));
+    const response = await post(`/api/v1/staff/${created.id}/deactivate`, {}, admin.cookie);
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(own).toEqual([{ type: "staff.changed", id: created.id }]));
+    stop();
   });
 
   it("on edit, deactivate, reactivate and password reset", async () => {

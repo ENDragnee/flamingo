@@ -8,6 +8,8 @@ import {
   type TokenIssuer,
 } from "@waldo/realtime";
 import { createAblyServer } from "@waldo/realtime/ably-server";
+import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
+import { createRedis, type Redis, type Subscriber } from "@waldo/redis";
 import { after } from "next/server";
 import { env } from "@/env";
 
@@ -21,9 +23,43 @@ type Tokens = TokenIssuer<RealtimeTopic>;
  */
 const TOKEN_TTL_MS = 15 * 60_000;
 
+type Bus = SignalBus<RealtimeTopic, RealtimeEvent>;
+
+/**
+ * Redis pub/sub as the SSE transport's bus: one `rt:{topic}` channel per
+ * topic, and one subscriber connection for every open stream in this
+ * process. Connected on first use, so a build opens nothing.
+ */
+function redisBus(url: string): Bus {
+  let redis: Redis | undefined;
+  let subscriber: Subscriber | undefined;
+  const client = () =>
+    (redis ??= createRedis({ url, keyPrefix: env.REDIS_KEY_PREFIX, environment: env.NODE_ENV }));
+  const channel = (topic: RealtimeTopic) => client().keys.channel("rt", topic);
+  return {
+    publish: (topic, event) => client().publisher.publish(channel(topic), event),
+    subscribe: (topic, onEvent) =>
+      (subscriber ??= client().subscriber()).subscribe<RealtimeEvent>(channel(topic), onEvent),
+  };
+}
+
+/** The memory realtime as the SSE transport's bus: one process, for tests and local work. */
+function memoryBus(memory: MemoryRealtime<RealtimeTopic, RealtimeEvent>): Bus {
+  return {
+    publish: (topic, event) => memory.publish(topic, event),
+    subscribe: (topic, onEvent) => memory.subscribe([topic], (_topic, event) => onEvent(event)),
+  };
+}
+
+/** Browser tokens of the SSE transport are signed with a key derived from the auth secret. */
+function sse(bus: Bus): SseRealtime<RealtimeTopic, RealtimeEvent> {
+  return createSseRealtime({ bus, secret: env.BETTER_AUTH_SECRET, tokenTtlMs: TOKEN_TTL_MS });
+}
+
 function build(): {
   publisher: Publisher;
   tokens: Tokens;
+  stream?: SseRealtime<RealtimeTopic, RealtimeEvent>["stream"];
   memory?: MemoryRealtime<RealtimeTopic, RealtimeEvent>;
 } {
   switch (env.REALTIME_DRIVER) {
@@ -36,11 +72,16 @@ function build(): {
       return { publisher: ably, tokens: ably };
     }
     case "memory": {
+      // One process: browsers listen over SSE, relayed from memory.
       const memory = createMemoryRealtime<RealtimeTopic, RealtimeEvent>();
-      return { publisher: memory, tokens: memory, memory };
+      const relay = sse(memoryBus(memory));
+      return { publisher: memory, tokens: relay, stream: relay.stream, memory };
     }
-    case "redis-sse":
-      throw new Error("REALTIME_DRIVER=redis-sse is not built yet; use ably (ARCH-006 §3)");
+    case "redis-sse": {
+      // env-schema refuses `redis-sse` without a URL.
+      const relay = sse(redisBus(env.REDIS_URL!));
+      return { publisher: relay, tokens: relay, stream: relay.stream };
+    }
   }
 }
 
@@ -52,6 +93,8 @@ export const realtime = {
     console.error(`realtime: ${event.type} on ${topic} was not sent`, error),
   ),
   tokens: built.tokens,
+  /** The SSE stream (`GET /api/realtime/stream`) when the transport is SSE (`redis-sse`, `memory`). */
+  stream: built.stream,
   /** The in-process realtime when `REALTIME_DRIVER=memory`, for tests to listen to. */
   memory: built.memory,
 };
