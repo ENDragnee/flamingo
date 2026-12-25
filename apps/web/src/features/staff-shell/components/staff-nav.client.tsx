@@ -12,12 +12,12 @@ import { ScreenIcon } from "./screen-icon";
 
 interface StaffNavProps {
   groups: { group: string; screens: StaffScreen[] }[];
-  /** Admin sees every area, so its sidebar is headed by area; other roles see one list. */
+  /** Admin's sidebar is headed by area; other roles see one list. */
   showHeadings: boolean;
 }
 
 /**
- * The role's screen links, as in the v3 prototype: a list down the side from
+ * The role's screen links, as in the v4 prototype: a list down the side from
  * 860 px, a tab bar along the bottom on a phone. The tab bar holds at most
  * four screens; the rest open from "More", so the bar never scrolls. The
  * entry for the current screen (or the screen above it) is drawn in its colour.

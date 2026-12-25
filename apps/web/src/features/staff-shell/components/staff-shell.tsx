@@ -4,14 +4,15 @@ import { requireStaff } from "@/server/staff";
 import { Brand } from "@/shared/brand";
 import { LiveUpdates } from "@/shared/live-updates.client";
 import { ThemeToggle } from "@/shared/theme-toggle.client";
-import { navigationGroups, toneForRole } from "@/shared/staff-navigation";
+import { toneForRole } from "@/shared/staff-navigation";
+import { navigationFor } from "../view-models/navigation";
 import { firstName, initials, TONE_CLASSES } from "../view-models/tones";
 import { ScreenTitle } from "./screen-title.client";
 import { SignOutButton } from "./sign-out-button.client";
 import { StaffNav } from "./staff-nav.client";
 
 /**
- * The frame around every staff screen, as in the v3 prototype (DEC-0029): a
+ * The frame around every staff screen, as in the v4 prototype (DEC-0031): a
  * white sidebar with the role's screens and the signed-in person, and a top
  * bar with the screen's title, the theme toggle and "Sign out". Below 860 px the sidebar becomes
  * a tab bar along the bottom.
@@ -58,7 +59,10 @@ async function SidebarForStaff() {
   const tone = TONE_CLASSES[toneForRole(staff.role, staff.screens)];
   return (
     <>
-      <StaffNav groups={navigationGroups(staff.screens)} showHeadings={staff.role === "admin"} />
+      <StaffNav
+        groups={navigationFor(staff.role, staff.screens)}
+        showHeadings={staff.role === "admin"}
+      />
       <div className="hidden min-h-3.5 flex-1 min-[860px]:block" />
       <div className="hidden items-center gap-2.5 border-t px-2.5 py-3 min-[860px]:flex">
         <span
