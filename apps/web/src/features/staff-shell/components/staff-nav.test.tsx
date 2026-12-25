@@ -1,6 +1,6 @@
 import { OpenFeatureTestProvider } from "@openfeature/react-sdk";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { navigationGroups, STAFF_SCREENS } from "@/shared/staff-navigation";
@@ -58,7 +58,7 @@ describe("StaffNav and feature flags", () => {
   it("leaves out the screens of a module whose flag the browser loaded as off", async () => {
     renderWithProviders(adminNav({ inn: false }));
     const sidebar = screen.getAllByRole("navigation", { name: "Screens" })[0];
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(within(sidebar!).queryByRole("link", { name: "Room board" })).not.toBeInTheDocument(),
     );
     expect(within(sidebar!).queryByRole("link", { name: "Room status" })).not.toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +43,7 @@ describe("SignInForm", () => {
 
     await submit("  hana@flamingo.test ", "correct horse");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/start"));
     expect(body).toMatchObject({ email: "hana@flamingo.test", password: "correct horse" });
   });
 
@@ -53,7 +53,7 @@ describe("SignInForm", () => {
 
     await submit("abel@flamingo.test", "temporary1");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/change-password"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/change-password"));
   });
 
   it("shows one message for wrong credentials, keeps both fields and marks them", async () => {
@@ -69,7 +69,9 @@ describe("SignInForm", () => {
 
     await submit("hana@flamingo.test", "wrong");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Email or password is incorrect"),
+    );
     expect(screen.getByLabelText("Email")).toHaveValue("hana@flamingo.test");
     // Kept so a one-letter mistake can be fixed without retyping.
     expect(screen.getByLabelText("Password")).toHaveValue("wrong");
@@ -84,7 +86,9 @@ describe("SignInForm", () => {
 
     await submit("hana@flamingo.test", "again");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Too many sign-in attempts");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Too many sign-in attempts"),
+    );
   });
 
   it("says so when the server cannot be reached", async () => {
@@ -93,7 +97,9 @@ describe("SignInForm", () => {
 
     await submit("hana@flamingo.test", "offline");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Can't reach the server"),
+    );
   });
 
   it("shows and hides the password with the eye button without signing in", async () => {

@@ -1,6 +1,6 @@
 import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,14 +22,14 @@ describe("SignOutButton", () => {
     server.use(http.post(SIGN_OUT_URL, () => HttpResponse.json({ success: true })));
     renderWithProviders(<SignOutButton />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Sign out" }));
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
   });
 
   it("stays and says so when the session could not be ended", async () => {
     server.use(http.post(SIGN_OUT_URL, () => HttpResponse.json({}, { status: 500 })));
     renderWithProviders(<SignOutButton />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Sign out" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(SIGN_OUT_FAILED);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(SIGN_OUT_FAILED));
     expect(replace).not.toHaveBeenCalled();
   });
 });
