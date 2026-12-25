@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { pendingRequest } from "./request";
+import { pendingRequest, write, type IdPath } from "./request";
 
 /**
  * Stands in for the generated menu client until FEATURE-0201 (task 1.4) adds
@@ -95,18 +95,7 @@ export interface ReplaceMenuServes {
   version: number;
 }
 
-interface IdPath {
-  path: { id: string };
-}
 type ItemResponse = { data: MenuItem };
-
-const write = <T>(method: string, path: string, body?: unknown) =>
-  pendingRequest<T>(path, {
-    method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-  });
 
 export const createMenuItemMutation = () => ({
   mutationFn: ({ body }: { body: CreateMenuItem }) =>

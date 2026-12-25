@@ -2,6 +2,7 @@
 
 import { Button } from "@waldo/ui/components/button";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Outcome, Panel, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
 import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
 import { useAddItem, useItemActions } from "../hooks/use-menu-item";
 import {
@@ -15,8 +16,7 @@ import {
   servesKey,
   type Problems,
 } from "../view-models/item-form";
-import { DetailsFields, MENU_BUTTON_CLASSES, Outcome, ServeFields } from "./fields.client";
-import { Panel } from "./panel.client";
+import { DetailsFields, ServeFields } from "./fields.client";
 
 const NONE: Problems = {};
 
@@ -90,7 +90,7 @@ export function AddItemPanel({ categories, categoryId, onClose }: AddItemPanelPr
           }}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending} className={MENU_BUTTON_CLASSES}>
+          <Button type="submit" disabled={pending} className={SETUP_BUTTON_CLASSES}>
             {pending ? "Adding…" : "Add item"}
           </Button>
           <Outcome
@@ -155,7 +155,7 @@ function ServesForm({ item, actions }: { item: MenuItem; actions: Actions["serve
           <Button
             type="submit"
             disabled={actions.pending || !changed}
-            className={MENU_BUTTON_CLASSES}
+            className={SETUP_BUTTON_CLASSES}
           >
             {actions.pending ? "Saving…" : "Save price"}
           </Button>
@@ -205,7 +205,7 @@ function DetailsForm({ item, categories, actions }: DetailsFormProps) {
           <Button
             type="submit"
             disabled={actions.pending || !changed}
-            className={MENU_BUTTON_CLASSES}
+            className={SETUP_BUTTON_CLASSES}
           >
             {actions.pending ? "Saving…" : "Save details"}
           </Button>

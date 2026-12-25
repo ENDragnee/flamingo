@@ -2,9 +2,8 @@
 
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
-import { Label } from "@waldo/ui/components/label";
-import { cn } from "@waldo/ui/lib/utils";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
+import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import type { MenuCategory } from "@/shared/pending-api/menu";
 import {
   showsServeNames,
@@ -12,51 +11,6 @@ import {
   type Problems,
   type ServeDraft,
 } from "../view-models/item-form";
-
-/** The menu screen's main button, in its own tone. */
-export const MENU_BUTTON_CLASSES =
-  "bg-role-stock text-on-tone hover:bg-role-stock hover:brightness-110";
-
-export const SELECT_CLASSES =
-  "min-h-11 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
-
-interface FieldProps {
-  id: string;
-  label: string;
-  error: string | undefined;
-  className?: string;
-  children: ReactNode;
-}
-
-/** A label, its control and the message under it; the control is named by `id`. */
-export function Field({ id, label, error, className, children }: FieldProps) {
-  return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export const invalid = (id: string, error: string | undefined) =>
-  error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
-
-/** What became of a save: done, or refused. */
-export function Outcome({ done, refusal }: { done: string | null; refusal: string | null }) {
-  return (
-    <>
-      <output className="text-sm font-semibold text-ready">{done}</output>
-      <p role="alert" className="text-sm font-medium text-destructive">
-        {refusal}
-      </p>
-    </>
-  );
-}
 
 interface DetailsFieldsProps {
   draft: DetailsDraft;

@@ -34,3 +34,17 @@ async function send(request: Request): Promise<Response> {
   }
   return fetch(request);
 }
+
+/** The path of a route on one record. */
+export interface IdPath {
+  path: { id: string };
+}
+
+/** A write, with its body as JSON. */
+export const write = <T>(method: string, path: string, body?: unknown) =>
+  pendingRequest<T>(path, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  });

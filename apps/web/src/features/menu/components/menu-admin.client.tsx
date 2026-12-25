@@ -7,6 +7,7 @@ import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useState } from "react";
+import { SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
 import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
 import { useMenuAdmin } from "../hooks/use-menu-admin";
 import {
@@ -17,7 +18,6 @@ import {
   type MenuSection,
 } from "../view-models/menu-admin";
 import { CategoryPanel } from "./category-panel.client";
-import { MENU_BUTTON_CLASSES } from "./fields.client";
 import { AddItemPanel, EditItemPanel } from "./item-panel.client";
 
 /**
@@ -68,7 +68,7 @@ export function MenuAdmin() {
           <Button type="button" variant="outline" onClick={() => setOpen("categories")}>
             Categories
           </Button>
-          <Button type="button" className={MENU_BUTTON_CLASSES} onClick={() => setOpen("new")}>
+          <Button type="button" className={SETUP_BUTTON_CLASSES} onClick={() => setOpen("new")}>
             Add item
           </Button>
         </div>

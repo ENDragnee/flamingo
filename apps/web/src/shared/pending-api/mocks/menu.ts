@@ -12,6 +12,7 @@ import type {
   UpdateMenuCategory,
   UpdateMenuItem,
 } from "../menu";
+import { changed, refuse, refuseFields, sameName, type Fields } from "./refusals";
 
 /** Sample categories: name, then the one it sits inside. */
 const CATEGORIES: readonly (readonly [name: string, parent?: string])[] = [
@@ -135,16 +136,6 @@ const sampleItems: MenuItem[] = Object.entries(ITEMS).flatMap(([category, sample
 /** Sample items that count as sold before, so deleting them is refused. */
 const ON_A_BILL = new Set(["Beef tibs", "Doro wat", "St. George", "Mojito"]);
 
-type Fields = Record<string, string>;
-
-const refuse = (status: number, code: string, message: string, details?: object) =>
-  HttpResponse.json({ error: { code, message, ...(details ? { details } : {}) } }, { status });
-
-const refuseFields = (status: number, code: string, message: string, fields: Fields) =>
-  refuse(status, code, message, {
-    fields: Object.entries(fields).map(([field, text]) => ({ field, messages: [text] })),
-  });
-
 function serveProblems(serves: readonly MenuServeInput[]): Fields {
   const problems: Fields = {};
   if (serves.length === 0) problems["serves"] = "Keep at least one serve";
@@ -159,8 +150,6 @@ function serveProblems(serves: readonly MenuServeInput[]): Fields {
   });
   return problems;
 }
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** The menu routes over their own copy of the samples, which writes change until the page reloads. */
 export function createMenuHandlers() {
@@ -202,8 +191,6 @@ export function createMenuHandlers() {
     const message = "This category already has an item with that name";
     return taken ? refuseFields(409, "conflict", message, { name: message }) : null;
   };
-
-  const changed = () => refuse(409, "record_changed", "This record was already handled");
 
   /** The refusal for a category's name or place, or `null` (EPIC-02/D3). */
   const categoryRefusal = ({ name, parentId }: CreateMenuCategory, ownId?: string) => {

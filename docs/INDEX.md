@@ -108,7 +108,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-22 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-25 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-22 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-21 |
 

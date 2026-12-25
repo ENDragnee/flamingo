@@ -4,12 +4,18 @@ import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { cn } from "@waldo/ui/lib/utils";
 import { useId, useState, type FormEvent } from "react";
+import {
+  Field,
+  invalid,
+  Outcome,
+  Panel,
+  SELECT_CLASSES,
+  SETUP_BUTTON_CLASSES,
+} from "@/shared/panel-form.client";
 import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
 import { useAddCategory, useEditCategory, useReorderCategories } from "../hooks/use-categories";
 import { moveTo, possibleParents, withOrder } from "../view-models/categories";
 import { siblings } from "../view-models/menu-admin";
-import { Field, invalid, MENU_BUTTON_CLASSES, Outcome, SELECT_CLASSES } from "./fields.client";
-import { Panel } from "./panel.client";
 
 interface CategoryPanelProps {
   categories: readonly MenuCategory[];
@@ -232,7 +238,7 @@ function AddCategoryForm({ categories }: { categories: readonly MenuCategory[] }
         }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending} className={MENU_BUTTON_CLASSES}>
+        <Button type="submit" disabled={pending} className={SETUP_BUTTON_CLASSES}>
           {pending ? "Adding…" : "Add category"}
         </Button>
         <Outcome done={added ? `Added ${added.name}.` : null} refusal={refusal?.message ?? null} />
@@ -280,7 +286,7 @@ function EditCategoryForm({ category, categories, onDone }: EditCategoryFormProp
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={pending} className={MENU_BUTTON_CLASSES}>
+        <Button type="submit" disabled={pending} className={SETUP_BUTTON_CLASSES}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="ghost" onClick={onDone}>

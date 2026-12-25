@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ARCH-007 · The web app
@@ -109,4 +109,6 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - A screen may be built before its API routes. Its feature then calls `shared/pending-api/<area>.ts`, which stands in for the generated client: types from the epic's design and ARCH-009, and `…Options` named as the generated ones will be. `pendingRequest` throws the same `ApiError`. When the contract lands, the imports move to `@waldo/api-client` and the stand-in is deleted.
 - With `NEXT_PUBLIC_API_MOCKS=1` in `.env`, MSW handlers in `shared/pending-api/mocks/` answer those routes inside the page, without a service worker; tests use the same handlers through `@waldo/testing/msw`. Without the setting the browser never fetches the handlers, and the route renders `PlaceholderScreen`.
 - `/admin/menu` (`features/menu/`, opened by `menu.item.manage`) is the first: every item under its category in menu order, with search and category chips (EPIC-02/D11). "Add item" and each row's "Edit" open a panel beside the list (above it when narrow). Editing has a form per write, as the staff screen (§6): serves and prices, details, then sold out, hide and delete (EPIC-02/D4). The serves are sent as one ordered list, so a serve left out is retired; every item write but sold out, hide and delete carries the item's version. "Categories" opens the category tools in the same place: add, rename, place inside a top-level category, and reorder by dragging a row among its siblings or with its arrows (EPIC-02/D3).
-- `tests/e2e/menu-admin.spec.ts` runs only when the app is built with sample data; drop its skip when the real routes land.
+- `/admin/tables` (`features/tables/`, opened by `venue.table.manage`) lists every table under its section with its seats, waiter and whether it has an open bill or a reservation coming up. "Add table" and "Edit" open the same kind of panel; Remove is disabled, with the reason, while the table is in use (EPIC-02/D7), which needs the list to say so (`inUse`). "Sections" adds, renames, reorders and removes sections (EPIC-02/D8).
+- `shared/panel-form.client.tsx` holds what these screens' panels and forms share.
+- `tests/e2e/menu-admin.spec.ts` and `tables-admin.spec.ts` run only when the app is built with sample data; drop their skip when the real routes land.
