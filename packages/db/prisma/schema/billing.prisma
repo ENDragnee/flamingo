@@ -56,10 +56,15 @@ enum SplitMode {
 enum BillPartStatus {
   due
   paid
+  /// Superseded by a new split before anything was paid (EPIC-04/D3). Kept,
+  /// not deleted, because a failed charge may still point at it.
+  replaced
 }
 
 /// What a guest pays in one go. Created when payment starts; replaced as a
-/// set while none of them is paid.
+/// set while none of them is paid, the old ones moving to `replaced`.
+/// `(billId, index)` is unique among live parts (`bill_part_index_live`, a
+/// partial index in the `bill_payment` migration).
 model BillPart {
   id        String         @id @default(uuid(7)) @db.Uuid
   billId    String         @db.Uuid
@@ -76,7 +81,7 @@ model BillPart {
   payments Payment[]
   charges  GatewayCharge[]
 
-  @@unique([billId, index])
+  @@index([billId])
 }
 
 /// For a by-item split: how many of a line's units are in this part.
@@ -104,8 +109,10 @@ enum PaymentEntry {
   room_charge
 }
 
-/// Money received. Exactly one of billPartId or folioId is set (CHECK).
-/// Never edited; a correction is a new record (refunds: Q-03).
+/// Money received. Exactly one of billPartId or folioId is set (CHECK). One
+/// per bill part, overpayments aside (`payment_one_per_part`). Never edited
+/// but for its review (`payment_immutable`), never on a closed day
+/// (`payment_on_open_day`); no refunds in v1 (DEC-0042).
 model Payment {
   id            String        @id @default(uuid(7)) @db.Uuid
   billPartId    String?       @db.Uuid
@@ -144,7 +151,7 @@ model Payment {
 
 enum PaymentProvider {
   chapa
-  yagout
+  yagoutpay
   simulated
 }
 
@@ -166,7 +173,10 @@ model GatewayCharge {
   method        PaymentMethod
   billPartId    String?         @db.Uuid
   folioId       String?         @db.Uuid
+  /// santim asked of the guest: what the part is due plus `tip`.
   amount        Int
+  /// santim of `amount` that is a tip (EPIC-04/D4).
+  tip           Int             @default(0)
   /// "09•••••123". The full number goes to the provider and is not kept.
   phoneMasked   String
   /// Our reference sent to the provider; also the idempotency key.
@@ -174,7 +184,11 @@ model GatewayCharge {
   providerRef   String?         @unique
   status        ChargeStatus    @default(pending)
   failureReason String?
+  /// A code the guest enters in their wallet or bank app, when the provider
+  /// answers with one (YagoutPay's CBE-MB PRN).
+  paymentCode   String?
   requestedById String          @db.Uuid
+  cancelledById String?         @db.Uuid
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   expiresAt     DateTime        @db.Timestamptz(3)
   settledAt     DateTime?       @db.Timestamptz(3)
@@ -182,7 +196,8 @@ model GatewayCharge {
 
   billPart    BillPart?      @relation(fields: [billPartId], references: [id], onDelete: Restrict)
   folio       Folio?         @relation(fields: [folioId], references: [id], onDelete: Restrict)
-  requestedBy User           @relation(fields: [requestedById], references: [id])
+  requestedBy User           @relation("ChargeRequester", fields: [requestedById], references: [id])
+  cancelledBy User?          @relation("ChargeCanceller", fields: [cancelledById], references: [id])
   payment     Payment?
   events      GatewayEvent[]
 
@@ -204,4 +219,18 @@ model GatewayEvent {
   charge GatewayCharge? @relation(fields: [chargeId], references: [id])
 
   @@unique([provider, eventKey])
+}
+
+/// Which provider charges each gateway method (DEC-0041, EPIC-04/D12). One
+/// row per method; a method with no row uses `simulated` when it is switched
+/// on, otherwise only the manual fallback. A charge keeps the provider it
+/// started with.
+model PaymentMethodProvider {
+  method      PaymentMethod   @id
+  provider    PaymentProvider
+  version     Int             @default(0)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+  updatedById String?         @db.Uuid
+
+  updatedBy User? @relation(fields: [updatedById], references: [id])
 }

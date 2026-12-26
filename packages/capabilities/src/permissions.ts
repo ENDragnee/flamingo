@@ -79,6 +79,21 @@ export const PERMISSIONS = [
   },
   { key: "service.ticket.serve", name: "Mark tickets served" },
   { key: "service.call.attend", name: "Attend guest calls" },
+  // Bill payment (EPIC-04/D1). `take` covers parts, payments and charges on a
+  // bill the actor owns; `take-any` on any bill. Discounts and comps follow
+  // the same row rule, and above the limit wait for `approve`.
+  { key: "billing.payment.take", name: "Take payment on your own bills" },
+  { key: "billing.payment.take-any", name: "Take payment on any bill" },
+  { key: "billing.adjustment.apply", name: "Apply discounts and comps" },
+  { key: "billing.adjustment.approve", name: "Approve discounts and comps above the limit" },
+  { key: "billing.bill.void", name: "Void an open bill with no payments" },
+  // Their screens (EPIC-04/D15) are added with the screens themselves.
+  { key: "billing.payment.review", name: "Review manual payments and overpayments" },
+  { key: "settings.day.close", name: "Close the business day and read closed days" },
+  {
+    key: "settings.payments.manage",
+    name: "Set the discount limit and the payment provider of each method",
+  },
   { key: "inn.room.view", name: "See the room board", screens: [{ path: "/rooms" }] },
   { key: "inn.booking.manage", name: "Manage bookings", screens: [{ path: "/bookings" }] },
   {

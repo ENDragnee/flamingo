@@ -278,7 +278,14 @@ describe("Next business day", () => {
     // Day close is `add-bill-payment`'s, so the day is closed straight in the database.
     await db.businessDay.updateMany({
       where: { status: "open" },
-      data: { status: "closed", closedAt: new Date(), closedById: cashier.id },
+      data: {
+        status: "closed",
+        closedAt: new Date(),
+        closedById: cashier.id,
+        expectedCash: 0,
+        countedCash: 0,
+        cashDifference: 0,
+      },
     });
     await openDay(cashier.cookie);
     const { roundId } = await approvedMixedRound("D2");

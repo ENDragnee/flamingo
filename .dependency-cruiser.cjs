@@ -53,7 +53,7 @@ module.exports = {
       from: { path: "^packages/core/src/[^/]+/domain/" },
       to: {
         path: [
-          "^packages/(db|redis|payments|realtime|audit|auth|api)/",
+          "^packages/(db|redis|payments|chapa|yagoutpay|realtime|audit|auth|api)/",
           "^packages/core/src/[^/]+/(application|infrastructure)/",
           npm("@prisma/[^/]+|hono|@hono/[^/]+|ioredis"),
         ],
@@ -70,6 +70,29 @@ module.exports = {
       },
     },
     {
+      name: "payments-standalone",
+      severity: "error",
+      comment:
+        "@waldo/payments (the provider port, settlement rules, contract tests, simulated provider) imports no other workspace package (EPIC-04/D11).",
+      from: { path: "^packages/payments/" },
+      to: { path: "^packages/", pathNot: "^packages/payments/" },
+    },
+    {
+      name: "provider-adapters-use-only-the-port",
+      severity: "error",
+      comment: "@waldo/chapa and @waldo/yagoutpay import only @waldo/payments (EPIC-04/D11).",
+      from: { path: "^packages/(chapa|yagoutpay)/" },
+      to: { path: "^packages/", pathNot: ["^packages/payments/", "^packages/$1/"] },
+    },
+    {
+      name: "provider-adapters-only-in-the-composition-root",
+      severity: "error",
+      comment:
+        "Only apps/web/src/server builds the Chapa and YagoutPay providers; core and the rest see the port alone (EPIC-04/D11, D12).",
+      from: { pathNot: ["^packages/(chapa|yagoutpay)/", "^apps/web/src/server/"] },
+      to: { path: "^packages/(chapa|yagoutpay)/" },
+    },
+    {
       name: "hono-only-in-api",
       severity: "error",
       comment:
@@ -84,7 +107,7 @@ module.exports = {
       from: { path: ["^apps/web/.*\\.client\\.tsx$", "^packages/ui/"] },
       to: {
         path: [
-          "^packages/(db|core|redis|payments|api|audit)/",
+          "^packages/(db|core|redis|payments|chapa|yagoutpay|api|audit)/",
           "^packages/auth/(src|dist)/server",
           npm("@prisma/[^/]+|ioredis|server-only"),
         ],

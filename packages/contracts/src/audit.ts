@@ -24,9 +24,15 @@ export const AUDIT_ACTIONS = [
   // Service and billing
   "round.rejected",
   "bill.voided",
+  "adjustment.requested",
   "adjustment.applied",
+  "adjustment.approved",
+  "adjustment.declined",
+  "adjustment.removed",
   "payment.recorded",
   "payment.manual",
+  "payment.reviewed",
+  // Unused in v1: no refunds through a provider (DEC-0042).
   "payment.refunded",
   // Lodging
   "folio.posted",
@@ -63,6 +69,8 @@ export const AUDIT_ACTIONS = [
   // Settings
   "feature-flag.changed",
   "day.opened",
+  "day.closed",
+  "settings.payments-changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -74,6 +82,8 @@ export const AUDIT_ENTITY_TYPES = [
   "bill",
   "round",
   "payment",
+  "adjustment",
+  "charge",
   "folio",
   "menu-category",
   "menu-item",
@@ -83,6 +93,7 @@ export const AUDIT_ENTITY_TYPES = [
   "stock-item",
   "feature-flag",
   "business-day",
+  "settings",
   /** A refused request: the entity is the resource kind the caller asked for. */
   "request",
 ] as const;

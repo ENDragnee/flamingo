@@ -28,6 +28,8 @@ Every workspace package, what it is for and where it is described. `pnpm docs:ch
 
 ## Planned
 
-| Package           | Purpose               | Arrives with | Described in          |
-| ----------------- | --------------------- | ------------ | --------------------- |
-| `@waldo/payments` | Payment provider port | EPIC-04      | ARCH-006 §5, DEC-0010 |
+| Package            | Purpose                                                                              | Arrives with | Described in                                 |
+| ------------------ | ------------------------------------------------------------------------------------ | ------------ | -------------------------------------------- |
+| `@waldo/payments`  | Payment provider port, settlement rules, contract tests and the `simulated` provider | FEATURE-0407 | ARCH-006 §5, DEC-0010, DEC-0041, EPIC-04/D11 |
+| `@waldo/chapa`     | Chapa client and adapter onto the payment port                                       | FEATURE-0408 | DEC-0041, EPIC-04/D11                        |
+| `@waldo/yagoutpay` | YagoutPay client and adapter onto the payment port                                   | FEATURE-0409 | DEC-0041, EPIC-04/D11                        |

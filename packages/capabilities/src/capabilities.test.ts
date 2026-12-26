@@ -118,6 +118,42 @@ describe("SYSTEM_ROLES", () => {
     expect(can(as("bartender"), "service.round.approve")).toBe(false);
   });
 
+  it("gives each role the bill payment permissions of EPIC-04/D1", () => {
+    const billing = PERMISSIONS.map(({ key }) => key).filter(
+      (key) =>
+        key.startsWith("billing.") ||
+        key === "settings.day.close" ||
+        key === "settings.payments.manage",
+    );
+    const held = (role: SystemRoleKey) => billing.filter((key) => can(as(role), key));
+    expect(held("waiter")).toEqual(["billing.payment.take", "billing.adjustment.apply"]);
+    expect(held("bartender")).toEqual(["billing.payment.take", "billing.adjustment.apply"]);
+    expect(held("cashier")).toEqual([
+      "billing.payment.take-any",
+      "billing.adjustment.apply",
+      "settings.day.close",
+    ]);
+    for (const role of ["kitchen", "front_desk", "housekeeping"] as const) {
+      expect(held(role)).toEqual([]);
+    }
+    expect(held("admin")).toEqual(billing);
+  });
+
+  it("leaves approving, voiding, reviewing and the payment settings to admin", () => {
+    const adminOnly: PermissionKey[] = [
+      "billing.adjustment.approve",
+      "billing.bill.void",
+      "billing.payment.review",
+      "settings.payments.manage",
+    ];
+    const held = SYSTEM_ROLE_KEYS.flatMap((role) =>
+      adminOnly.filter((key) => can(as(role), key)).map((key) => `${role} ${key}`),
+    );
+    expect(held).toEqual(adminOnly.map((key) => `admin ${key}`));
+    // A waiter takes payment only on their own bills: `take-any` is the cashier's.
+    expect(can(as("waiter"), "billing.payment.take-any")).toBe(false);
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];

@@ -11,7 +11,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | done | — |
 | [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | active | EPIC-01 |
 | [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
-| [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | blocked | EPIC-03 |
+| [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | active | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04 |
 | [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06 |
@@ -53,6 +53,18 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0306 | FEATURE-0308 |
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
+| [FEATURE-0401](../openspec/changes/add-bill-payment/tasks.md#1-feature-0401--schema-permissions-and-contracts) | Schema, permissions and contracts | EPIC-04 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0402, FEATURE-0407 |
+| [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | todo | be 0/7 · fe 0/1 | blocked | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410 |
+| [FEATURE-0403](../openspec/changes/add-bill-payment/tasks.md#3-feature-0403--split-bills-bill-payment) | Split bills (bill-payment) | EPIC-04 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0404, FEATURE-0412 |
+| [FEATURE-0404](../openspec/changes/add-bill-payment/tasks.md#4-feature-0404--discounts-comps-and-the-approval-limit-bill-payment) | Discounts, comps and the approval limit (bill-payment) | EPIC-04 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0403 | FEATURE-0412 |
+| [FEATURE-0405](../openspec/changes/add-bill-payment/tasks.md#5-feature-0405--void-a-bill-bill-payment) | Void a bill (bill-payment) | EPIC-04 | todo | be 0/1 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0412 |
+| [FEATURE-0406](../openspec/changes/add-bill-payment/tasks.md#6-feature-0406--day-close-day-close) | Day close (day-close) | EPIC-04 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0412 |
+| [FEATURE-0407](../openspec/changes/add-bill-payment/tasks.md#7-feature-0407--waldopayments-port-settlement-and-the-simulated-provider) | `@waldo/payments`: port, settlement and the simulated provider | EPIC-04 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0401 | FEATURE-0408, FEATURE-0409, FEATURE-0410 |
+| [FEATURE-0408](../openspec/changes/add-bill-payment/tasks.md#8-feature-0408--waldochapa) | `@waldo/chapa` | EPIC-04 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0407 | FEATURE-0412 |
+| [FEATURE-0409](../openspec/changes/add-bill-payment/tasks.md#9-feature-0409--waldoyagoutpay) | `@waldo/yagoutpay` | EPIC-04 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0407 | FEATURE-0412 |
+| [FEATURE-0410](../openspec/changes/add-bill-payment/tasks.md#10-feature-0410--gateway-charges-in-the-app-payment-gateway) | Gateway charges in the app (payment-gateway) | EPIC-04 | todo | be 0/8 · fe 0/2 | blocked | FEATURE-0402, FEATURE-0407 | FEATURE-0411, FEATURE-0412 |
+| [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--pos-terminal-integration-payment-gateway) | POS terminal integration (payment-gateway) | EPIC-04 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0410 | — |
+| [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | todo | be 0/3 · fe 0/2 | blocked | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -114,6 +126,8 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0038](decisions/DEC-0038-idempotency-keys-are-kept-in-redis-when-it-is-on-in-postgres.md) | Idempotency keys are kept in Redis when it is on, in Postgres otherwise | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
 | [DEC-0039](decisions/DEC-0039-realtime-signals-go-through-an-outbox-and-a-persons-own-topi.md) | Realtime signals go through an outbox, and a person's own topic carries the record | accepted | 2026-12-26 | EPIC-01, EPIC-02, EPIC-03 |
 | [DEC-0040](decisions/DEC-0040-epic-decisions-are-amended-not-rewritten-and-cross-cutting-w.md) | Epic decisions are amended, not rewritten, and cross-cutting work is its own epic | accepted | 2026-12-26 | EPIC-02, EPIC-03, EPIC-10 |
+| [DEC-0041](decisions/DEC-0041-chapa-and-yagoutpay-sit-behind-one-payment-port-and-admin-pi.md) | Chapa and YagoutPay sit behind one payment port, and admin picks the provider for each method | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
+| [DEC-0042](decisions/DEC-0042-no-refunds-through-the-payment-provider-in-v1.md) | No refunds through the payment provider in v1 | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
 
 ## Architecture (ARCH)
 
@@ -167,6 +181,21 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-03/D8](../openspec/changes/add-table-service/design.md#d8-read-models-for-the-boards) | Read models for the boards | `add-table-service` |
 | [EPIC-03/D9](../openspec/changes/add-table-service/design.md#d9-signals-and-idempotency) | Signals and idempotency | `add-table-service` |
 | [EPIC-03/D10](../openspec/changes/add-table-service/design.md#d10-screens) | Screens | `add-table-service` |
+| [EPIC-04/D1](../openspec/changes/add-bill-payment/design.md#d1-the-billing-module-and-its-permissions) | The `billing` module and its permissions | `add-bill-payment` |
+| [EPIC-04/D2](../openspec/changes/add-bill-payment/design.md#d2-payment-unlocks-when-every-round-is-served) | Payment unlocks when every round is served | `add-bill-payment` |
+| [EPIC-04/D3](../openspec/changes/add-bill-payment/design.md#d3-parts-whole-even-and-by-item) | Parts: whole, even and by item | `add-bill-payment` |
+| [EPIC-04/D4](../openspec/changes/add-bill-payment/design.md#d4-taking-a-payment-cash-card-manual-tips-closing-frees-the-table) | Taking a payment: cash, card, manual; tips; closing frees the table | `add-bill-payment` |
+| [EPIC-04/D5](../openspec/changes/add-bill-payment/design.md#d5-discounts-comps-and-the-approval-limit) | Discounts, comps and the approval limit | `add-bill-payment` |
+| [EPIC-04/D6](../openspec/changes/add-bill-payment/design.md#d6-void) | Void | `add-bill-payment` |
+| [EPIC-04/D7](../openspec/changes/add-bill-payment/design.md#d7-day-close-and-the-opening-float) | Day close and the opening float | `add-bill-payment` |
+| [EPIC-04/D8](../openspec/changes/add-bill-payment/design.md#d8-gateway-charges) | Gateway charges | `add-bill-payment` |
+| [EPIC-04/D9](../openspec/changes/add-bill-payment/design.md#d9-late-confirmation-and-overpayment) | Late confirmation and overpayment | `add-bill-payment` |
+| [EPIC-04/D10](../openspec/changes/add-bill-payment/design.md#d10-manual-fallback-and-the-review-list) | Manual fallback and the review list | `add-bill-payment` |
+| [EPIC-04/D11](../openspec/changes/add-bill-payment/design.md#d11-packages-waldopayments-waldochapa-waldoyagoutpay) | Packages: `@waldo/payments`, `@waldo/chapa`, `@waldo/yagoutpay` | `add-bill-payment` |
+| [EPIC-04/D12](../openspec/changes/add-bill-payment/design.md#d12-provider-setting-and-environment) | Provider setting and environment | `add-bill-payment` |
+| [EPIC-04/D13](../openspec/changes/add-bill-payment/design.md#d13-database-rules) | Database rules | `add-bill-payment` |
+| [EPIC-04/D14](../openspec/changes/add-bill-payment/design.md#d14-signals-and-idempotency) | Signals and idempotency | `add-bill-payment` |
+| [EPIC-04/D15](../openspec/changes/add-bill-payment/design.md#d15-screens) | Screens | `add-bill-payment` |
 | [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-one-stock-module-that-owns-the-ledger) | One `stock` module that owns the ledger | `add-stock` |
 | [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-use-stock-inside-the-tickets-transaction) | Use stock inside the ticket's transaction | `add-stock` |
 | [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers) | Amount used, in integers | `add-stock` |
