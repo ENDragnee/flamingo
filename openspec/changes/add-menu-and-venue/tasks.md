@@ -4,7 +4,7 @@
 
 - [ ] 1.1 [backend] Check that `MenuCategory`, `MenuItem`, `MenuServe`, `Section` and `DiningTable` in `packages/db` match ARCH-009 §3.2–3.3, and that the `init` migration has `menu_serve_price_positive`, `dining_table_label_live` and `dining_table_seats`; verify with DB tests that a zero price, zero seats and a second live "v1" label all fail
 - [ ] 1.2 [backend] Add the migration from design.md D8 (`Section.removedAt`, `section_name_live` instead of `Section_name_key`) and update `floor.prisma`; verify `prisma validate` passes and a removed section's name can be reused
-- [ ] 1.3 [backend] Add the capability keys from design.md D1 to `@waldo/capabilities` with their role grants; verify with a unit test that a bartender has `menu.mark-sold-out:bar` but not `:kitchen`, and that only admin has `menu.manage`, `venue.manage` and `venue.assign`
+- [ ] 1.3 [backend] Add the permissions from design.md D1 to `PERMISSIONS` in `@waldo/capabilities`, their grants to `SYSTEM_ROLES`, and a migration that grants them to the system roles; verify with a unit test that a bartender has `menu.item.mark-sold-out` in scope `bar` and not in scope `kitchen`, and that only admin has `menu.item.manage`, `venue.table.manage` and `venue.table.assign`
 - [ ] 1.4 [backend] Add `menu.ts` and `venue.ts` contracts in `@waldo/contracts` (santim as integers, ids as UUIDs) and regenerate the client with `pnpm api:contract`; verify `pnpm api:contract:check` passes
 
 ## 2. FEATURE-0202 · Categories (menu-catalog)
@@ -68,7 +68,7 @@ Depends on: FEATURE-0205, FEATURE-0207.
 
 Depends on: FEATURE-0208.
 
-- [ ] 9.1 [backend] Extend `pnpm db:seed` with the v2 prototype's categories, items, serves, sections and 15 tables; verify running it twice does not duplicate rows
+- [ ] 9.1 [backend] Extend `pnpm db:seed` with the v2 prototype's categories, items, serves, sections and 15 tables (screens follow v4, DEC-0031, but the demo menu is v2's); verify running it twice does not duplicate rows
 - [ ] 9.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up
