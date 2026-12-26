@@ -1,13 +1,13 @@
 ---
 id: DEC-0036
 title: Idempotency keys are stored in Postgres, not Redis
-status: accepted
+status: superseded
 date: 2026-12-26
 decided-by: user (EPIC-03 build plan: "storage needs a table, with an expiry", 2026-12-26)
 epics: [EPIC-03, EPIC-04, EPIC-08]
 answers: —
 supersedes: []
-superseded-by: []
+superseded-by: [DEC-0038]
 ---
 
 # DEC-0036 · Idempotency keys are stored in Postgres, not Redis

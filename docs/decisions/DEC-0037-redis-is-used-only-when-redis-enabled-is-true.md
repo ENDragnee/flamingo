@@ -3,7 +3,7 @@ id: DEC-0037
 title: Redis is used only when REDIS_ENABLED is true, and stays optional
 status: accepted
 date: 2026-12-26
-decided-by: user (Redis build plan: "used only when a new REDIS_ENABLED setting is on", 2026-12-26)
+decided-by: user ("Use redis if the env for redis like REDIS_ENABLED is true. The URL only is a confusing env", 2026-12-26)
 epics: [EPIC-01, EPIC-02, EPIC-03]
 answers: —
 supersedes: []
