@@ -1,5 +1,5 @@
 import type { RealtimeEvent, RealtimeTopic, RoleView } from "@waldo/contracts";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
 import { guard } from "@/server/auth";
 import { db } from "@/server/db";
@@ -190,6 +190,10 @@ describe("PATCH /api/v1/roles/{key}", () => {
     const holder = await signedInStaff(role.key, "roles-cash-runner@example.et");
     await db.user.update({ where: { id: holder.id }, data: { mustChangePassword: false } });
     await expect(guard.authorize(holder.headers, "service.round.approve")).resolves.toBeTruthy();
+    const holderHeard: RealtimeEvent[] = [];
+    const stop = realtime.memory!.subscribe([`user:${holder.id}`], (_topic, event) =>
+      holderHeard.push(event),
+    );
 
     const response = await patch(
       `/api/v1/roles/${role.key}`,
@@ -200,6 +204,9 @@ describe("PATCH /api/v1/roles/{key}", () => {
     await expect(guard.authorize(holder.headers, "service.round.approve")).rejects.toMatchObject({
       decision: { allowed: false },
     });
+    // The holder's own open screens hear it on their topic, and refresh (9.6).
+    await vi.waitFor(() => expect(holderHeard).toEqual([{ type: "role.changed", id: role.key }]));
+    stop();
   });
 
   it("refuses to edit the admin role", async () => {

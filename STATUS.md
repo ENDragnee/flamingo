@@ -20,7 +20,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 
 | Epic    | Change                    | State                                             |
 | ------- | ------------------------- | ------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | In progress: FEATURE-0100 to FEATURE-0102 done    |
+| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive         |
 | EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
 | EPIC-03 | `add-table-service`       | Design and tasks written                          |
 | EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |

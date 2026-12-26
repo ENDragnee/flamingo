@@ -2,6 +2,7 @@ import { cn } from "@waldo/ui/lib/utils";
 import { Suspense, type ReactNode } from "react";
 import { requireStaff } from "@/server/staff";
 import { Brand } from "@/shared/brand";
+import { LiveUpdates } from "@/shared/live-updates.client";
 import { ThemeToggle } from "@/shared/theme-toggle.client";
 import { toneForRole } from "@/shared/staff-navigation";
 import { navigationFor } from "../view-models/navigation";
@@ -43,6 +44,9 @@ export function StaffShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <div className="max-w-[1320px] px-4 pt-4 pb-[110px] min-[860px]:px-7 min-[860px]:pt-[22px] min-[860px]:pb-12">
+          <Suspense fallback={null}>
+            <LiveForStaff />
+          </Suspense>
           {children}
         </div>
       </main>
@@ -77,6 +81,12 @@ async function SidebarForStaff() {
       </div>
     </>
   );
+}
+
+/** Live updates on the topics the person's role may hear, with the offline notice. */
+async function LiveForStaff() {
+  const staff = await requireStaff();
+  return <LiveUpdates topics={staff.topics} />;
 }
 
 async function StaffBadge() {

@@ -4,7 +4,9 @@
     "noEmit": true,
     "declaration": false,
     "declarationMap": false,
-    "types": ["node"]
+    "types": ["node"],
+    // Node runs e2e/support/reset-database.ts as is, so imports name the .ts file.
+    "allowImportingTsExtensions": true
   },
   "include": ["e2e/**/*", "playwright.config.ts"],
   "exclude": ["node_modules"]

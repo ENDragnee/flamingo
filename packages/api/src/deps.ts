@@ -56,7 +56,14 @@ export interface ApiDeps {
    * Live updates (FEATURE-0106): issues the browser's listen-only tokens.
    * Without it, `/api/realtime/token` answers `unavailable`.
    */
-  realtime?: { tokens: TokenIssuer<RealtimeTopic> };
+  realtime?: {
+    tokens: TokenIssuer<RealtimeTopic>;
+    /**
+     * The event stream for a signed token, when the transport is Server-Sent
+     * Events; without it `/api/realtime/stream` answers `unavailable`.
+     */
+    stream?: (token: string | null, signal: AbortSignal) => Promise<Response>;
+  };
   /**
    * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
    * rules itself; `headers` are the request's, for the audit entry.

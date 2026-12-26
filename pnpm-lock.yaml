@@ -195,9 +195,21 @@ importers:
 
   apps/web:
     dependencies:
+      '@openfeature/react-sdk':
+        specifier: ^1.4.1
+        version: 1.4.1(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))(react@19.3.1)
+      '@openfeature/web-sdk':
+        specifier: ^1.10.0
+        version: 1.10.0(@openfeature/core@1.12.0)
+      '@tanstack/react-query':
+        specifier: ^5.104.1
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@waldo/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@waldo/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@waldo/audit':
         specifier: workspace:*
         version: link:../../packages/audit
@@ -228,6 +240,9 @@ importers:
       '@waldo/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
+      '@waldo/redis':
+        specifier: workspace:*
+        version: link:../../packages/redis
       '@waldo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -253,9 +268,6 @@ importers:
       '@tailwindcss/turbopack':
         specifier: 4.3.3
         version: 4.3.3
-      '@tanstack/react-query':
-        specifier: ^5.104.1
-        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@testing-library/jest-dom':
         specifier: ^7.0.1
         version: 7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.12(@types/node@25.9.13)(jsdom@30.1.3(@noble/hashes@2.5.1))(msw@2.15.0(@types/node@25.9.13)(typescript@6.0.3))(vite@8.4.3(@types/node@25.9.13)(jiti@2.7.0)(yaml@2.9.1)))
@@ -845,12 +857,27 @@ importers:
       '@types/node':
         specifier: ^25.3.5
         version: 25.9.13
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      '@waldo/auth':
+        specifier: workspace:*
+        version: link:../packages/auth
+      '@waldo/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@waldo/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
       '@waldo/typescript-config':
         specifier: workspace:*
         version: link:../packages/typescript-config
       '@waldo/web':
         specifier: workspace:*
         version: link:../apps/web
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -1617,6 +1644,12 @@ packages:
 
   '@openfeature/core@1.12.0':
     resolution: {integrity: sha512-7PCPzyd1OC19begz30+CRknFB0ChtyaZUhk7YWrk+Bov1fpVw0HYkTXtoxxsvPfDZB9P9WsT7uixN+Z8f9+bcA==}
+
+  '@openfeature/react-sdk@1.4.1':
+    resolution: {integrity: sha512-xKpXBXVT0w9CIrhl6IzGkIuxmsqy7At+eYUW1XtaZbk+odKW424ZnmmjqiQMrbu31pfAhQrzww36QokTQaIf7g==}
+    peerDependencies:
+      '@openfeature/web-sdk': ^1.9.0
+      react: '>=16.8.0'
 
   '@openfeature/server-sdk@1.23.0':
     resolution: {integrity: sha512-JWeLvltJIV0AFgOfbw7hK9b9Rw/5wWq+RMhCIU9sJtAqarxr8hSPglG+JAGGhYdElAz3Qwe9W3ApWyPNkQEyqg==}
@@ -5111,6 +5144,11 @@ snapshots:
   '@open-draft/until@2.1.0': {}
 
   '@openfeature/core@1.12.0': {}
+
+  '@openfeature/react-sdk@1.4.1(@openfeature/web-sdk@1.10.0(@openfeature/core@1.12.0))(react@19.3.1)':
+    dependencies:
+      '@openfeature/web-sdk': 1.10.0(@openfeature/core@1.12.0)
+      react: 19.3.1
 
   '@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0)':
     dependencies:

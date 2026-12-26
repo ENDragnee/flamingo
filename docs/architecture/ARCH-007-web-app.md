@@ -19,10 +19,10 @@ apps/web/src/
 │   │   ├── station/[station]/ bar and kitchen kanban
 │   │   ├── cashier/         approval queue, payments, day close
 │   │   ├── rooms/  bookings/  housekeeping/
-│   │   └── admin/           today, approvals, menu, stock, staff, reports, audit
+│   │   └── admin/           today, approvals, menu, stock, staff, flags, reports, audit
 │   └── api/[[...route]]/route.ts   createApiHandler() from @waldo/api
 ├── features/<feature>/      components, hooks, view models (isolated slices)
-├── shared/                  api-client setup, realtime hook, query client, layout bits
+├── shared/                  staff providers (api-client, query client, flags), live updates, layout bits
 └── proxy.ts                 cookie-presence redirect only (D3)
 ```
 
@@ -62,6 +62,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Navigation:** the permissions in `@waldo/capabilities` name the screens they open, and `getStaff()` lists the ones the signed-in person has. `shared/staff-navigation.ts` holds how each is drawn (label, description, sidebar group, colour, icon) and their order. A test fails when the two lists differ. `navigationFor()` (`features/staff-shell/view-models/navigation.ts`) puts them together for a role. Admin's sidebar has v4's areas as headings and leaves out the screens other roles work on (DEC-0031); admin can still open those by address, because the role holds every permission. An `/admin` screen that no area names goes under the last one.
 - **Session read:** `server/staff.ts` is the Data Access Layer (ARCH-005 §4). `getStaff()` uses `use cache: private`, so the browser may keep its answer for up to five minutes: draw with it, never decide with it.
 - **Proxy:** `src/proxy.ts` sends a visit without a session cookie to `/sign-in`. Its `matcher` lists the staff paths; a new top-level staff path is added there, and a test checks it.
+- **Providers:** `app/(staff)/layout.tsx` wraps the frame in `StaffProviders` (`shared/staff-providers.client.tsx`): the generated `@waldo/api-client`, configured for `/api/v1` on the page's origin, a TanStack Query client, and the feature flags (§5). Screens outside the frame (sign-in, change password) have none of them.
 - **Screens not yet built** render `PlaceholderScreen`, which names the task that builds them. `ScreenGuard` checks the screen's permission on the server (`requireScreen`) and sends anyone without it to their own first screen; the refusal is audited.
 - **Optional later screens** (DEC-0031): `OPTIONAL_SCREENS` in `shared/staff-navigation.ts` lists the v4 screens no epic plans. No permission opens them, so `OptionalScreen` draws the same message and checks only that the role has the screen in its navigation; a refusal is not audited, as there is nothing to protect. On a phone they come after the built and planned screens. When an epic takes one on, it gets a permission and moves to `STAFF_SCREENS`.
 
@@ -71,3 +72,33 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - `shared/theme.ts` holds the logic: a choice saved in `localStorage` (`flamingo-theme`) wins, otherwise the device's `prefers-color-scheme`. Where storage is blocked, a choice still holds until the page is reloaded.
 - `ThemeScript` (`shared/theme-script.client.tsx`) sits in the root layout's `<head>`. Its inline script sets the attribute while the page is parsed, so a dark page never flashes light (Next's "preventing flash before hydration" guide); `<html>` carries `suppressHydrationWarning` for it. After hydration it applies the theme again, because React's development remount clears it, and it follows a change to the device setting while no choice is saved.
 - `ThemeToggle` (`shared/theme-toggle.client.tsx`) is in the staff top bar and on the sign-in screen. In the top bar it sits outside the `<Suspense>` that reads the session, so it shows at once. Its icon is chosen with `dark:`, so it is right on first paint.
+
+## 5. Feature flags
+
+- `shared/feature-flags.client.tsx` mounts `EffectiveFlagsWebProvider` from `@waldo/feature-flags/web` through `@openfeature/react-sdk`, in the `flamingo-staff` domain (DEC-0026, ARCH-006 §9). It answers from `GET /api/v1/feature-flags/effective` for the signed-in person and never suspends: until the flags arrive each flag answers the default its caller gives. Mounting the staff frame again reloads them, and `reloadFeatureFlags()` reloads them on demand.
+- **Hidden screens:** a screen's flag is its module's (`flagForScreen` in `shared/staff-navigation.ts`, from the permission that opens it: `inn.room.view` → `inn`). The server already leaves a switched-off module's screens out of `getStaff()`; `StaffNav` also leaves out any whose flag the browser has since loaded as off (`useFlagsOff`), so the navigation follows a change without waiting for the cached session. The screen itself is refused on the server either way (ARCH-005).
+- **Admin screen:** `/admin/flags` (`features/feature-flags/`, opened by `settings.feature-flag.manage`) lists every declared flag from `GET /api/v1/feature-flags`, each headed by the name of the module it switches (`stock` → "Stock", `flagLabel` in `view-models/feature-flags.ts`) with a note that switching it off hides the module's screens and refuses its permissions, admin included; the required modules follow, listed as always on. Each flag has its own editor: whether the targets and window apply, the default, an optional window (entered in the browser's time), and role and person targets. Role targets are picked from `GET /api/v1/roles`, custom roles included (the system roles without `staff.role.manage`); people come from the staff list. "Save" sends `PUT /api/v1/feature-flags/{key}` with the version it loaded; a conflict says someone else changed the flag. After a save the list is read again, this browser's flags are reloaded and the server's part of the page refreshed.
+
+## 6. Staff admin
+
+- `/admin/staff` (`features/staff-admin/`, opened by `staff.account.manage`) is laid out as the v3 prototype's staff view: "Add staff" above the list, and at desktop width the chosen account's forms beside it. `StaffAdminScreen` is a server component that names the signed-in account (`getStaff()`), so the list marks it "(you)"; what may be done to it is still the server's to refuse.
+- The list (`GET /api/v1/staff`) shows name, email, role and status, active accounts first, and marks a temporary password in use. No password data reaches the browser.
+- **Add staff** takes a name, an email, one role and a temporary password (typed, or "Suggest" for three groups of four readable characters); the person changes it at first sign-in (§3).
+- **Manage** opens one account's panel, with a form per write: name and role ("Save changes", sent with the version loaded, DEC-0020), a temporary password ("Reset password": the person is signed out on every device), and deactivate (after a confirmation) or reactivate.
+- **Refusals:** `view-models/staff-admin.ts` (`refusalOf`) shows a rule's words as the server sent them (`own-account`, `last-active-admin`), puts field errors beside their field (a taken email, a missing role, a short password), and names a lost race ("Someone else changed this account…"), a lost connection and an ended session. Each form keeps its own refusal.
+- **Roles:** the picker lists `GET /api/v1/roles`. That route takes `staff.role.manage`; without it the picker offers the system roles and any role a listed account holds.
+- After every write the staff list and the role list (its staff counts) are read again.
+
+## 7. Live updates
+
+- `shared/live-refresh.client.ts` holds `useLiveRefresh(topics)` (FEATURE-0106, 6.3). It asks `GET /api/realtime/token` once per page to learn the transport (`transport: "sse"` for the SSE stream; otherwise Ably, whose client is loaded only then) and keeps one subscriber per page. A signal on any of `topics` refetches every TanStack query and calls `router.refresh()`, coalesced over 100 ms, so both client lists and the server's part of the page (navigation included) follow, through the normal permission-checked path. It returns the connection state.
+- The staff frame mounts `LiveUpdates` (`shared/live-updates.client.tsx`) inside `<Suspense>`, on the topics the person's role may hear (`CurrentStaff.topics`, from `topicsFor`). It shows "You're offline…" while the connection is lost (6.4). When it is back, the hook refetches once; TanStack's own refetch on reconnect is off in `StaffProviders`, so it happens once. A first token that fails is asked for again after 3 s, or at once when the browser comes back online.
+- The topics the frame listens on only filter what arrives: the server's token decides what may be heard (ARCH-006 §3).
+
+## 8. Roles
+
+- `/admin/roles` (`features/roles/`, opened by `staff.role.manage`) lists every role from `GET /api/v1/roles`: name and key, system or custom, how many staff hold it, how many permissions it has ("Every permission" for admin), and "Stale permissions" when it holds a grant the code no longer declares.
+- `/admin/roles/new` and `/admin/roles/edit?key=…` hold the editor. The key is a query, not a `[key]` segment, so the path is static and the staff frame's title (`usePathname`) prerenders under Cache Components. The editor offers every permission grouped by module (`moduleGroups()`, the catalog's order), each module marked "Always on" or "Switchable module"; a permission with scopes gets a scope picker ("Every scope", or only some). `staff.own-password.change` is left out: everyone holds it by rule. Stale grants are listed apart and are dropped on save. Saving sends the version loaded (DEC-0020); a new role's key comes from its name and never changes, and the browser moves to its page.
+- **Refusals:** the admin role is shown read-only (the `admin-role` rule) and system roles offer no delete (`system-role`); deleting a role someone holds shows the `role-in-use` refusal as the server words it. A lost race and field errors are shown as on the staff screen (`shared/api-refusal.ts`).
+- **Open screens follow:** every role write signals `staff` and the `user:{id}` topic of each account holding the role, and every staff write signals the changed account's own topic (ARCH-006 §3). The staff frame listens on the person's topics (§7), so a holder's navigation drops a screen whose permission was removed as soon as the role is saved, and the screen itself is refused on their next request.
+- Playwright (`tests/e2e/roles.spec.ts`, desktop): create with a scope, edit, the refusals, and a permission removed in one browser hiding its screen in the holder's.

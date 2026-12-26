@@ -1,3 +1,5 @@
+import { MODULES, permissionForScreen } from "@waldo/capabilities";
+
 /**
  * How each staff screen is drawn in the navigation, as in the v4 prototype's
  * sidebar (DEC-0031). Paths are the routes ARCH-007 and the epics
@@ -27,7 +29,9 @@ export type ScreenIcon =
   | "bookings"
   | "housekeeping"
   | "staff"
+  | "roles"
   | "audit"
+  | "flags"
   | "menu"
   | "tables"
   | "roster"
@@ -60,12 +64,28 @@ export const STAFF_SCREENS = [
     icon: "staff",
   },
   {
+    path: "/admin/roles",
+    label: "Roles",
+    description: "What each role may do",
+    group: "Manage",
+    tone: "admin",
+    icon: "roles",
+  },
+  {
     path: "/admin/audit",
     label: "Audit log",
     description: "Who changed what, and every refused request",
     group: "Manage",
     tone: "admin",
     icon: "audit",
+  },
+  {
+    path: "/admin/flags",
+    label: "Features",
+    description: "Switch modules and features on and off, for everyone or some",
+    group: "Manage",
+    tone: "admin",
+    icon: "flags",
   },
   {
     path: "/admin/menu",
@@ -234,6 +254,17 @@ export function navigationGroups(
 /** Where someone with these screens lands: the first, or the home page when they have none. */
 export function firstScreen(paths: readonly string[]): string {
   return screensAt(paths)[0]?.path ?? "/";
+}
+
+/**
+ * The feature flag that switches the screen at `path` off, if any: the flag
+ * of the module its permission belongs to (`inn.room.view` → `inn`).
+ */
+export function flagForScreen(path: string): string | undefined {
+  const key = permissionForScreen(path)?.permission.split(".")[0];
+  if (!key || !Object.hasOwn(MODULES, key)) return undefined;
+  const definition = MODULES[key as keyof typeof MODULES];
+  return "flag" in definition ? definition.flag : undefined;
 }
 
 /** The screen a path belongs to: itself or the closest screen above it (`/floor/bills/1` → `/floor`). */

@@ -5,8 +5,9 @@ import { z } from "zod";
 
 /**
  * Flamingo's server settings (ARCH-006 §8, EPIC-01/D8). `next.config.ts`
- * calls `parseServerEnv` when the app starts, so a missing or malformed
- * setting stops `next dev`, `next build` and `next start` with a list of what
+ * calls `parseServerEnv` when the app starts, and `src/instrumentation.ts`
+ * when the standalone server starts, so a missing or malformed setting stops
+ * `next dev`, `next build`, `next start` and `server.js` with a list of what
  * to fix. Server code imports `env` from `@/env`, never `process.env`.
  *
  * Settings for later epics (payments, cron, seeding, feature flags) are added

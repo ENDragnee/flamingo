@@ -10,8 +10,13 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^25.3.5",
+    "@types/pg": "^8.23.1",
+    "@waldo/auth": "workspace:*",
+    "@waldo/db": "workspace:*",
+    "@waldo/shared": "workspace:*",
     "@waldo/typescript-config": "workspace:*",
     "@waldo/web": "workspace:*",
+    "pg": "^8.23.1",
     "typescript": "^6.0.3"
   }
 }

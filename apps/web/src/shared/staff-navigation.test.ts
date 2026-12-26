@@ -2,6 +2,7 @@ import { PERMISSIONS, type StaffPermission } from "@waldo/capabilities";
 import { describe, expect, it } from "vitest";
 import {
   firstScreen,
+  flagForScreen,
   navigationGroups,
   screenForPath,
   STAFF_SCREENS,
@@ -28,6 +29,15 @@ describe("navigationGroups", () => {
   it("holds only the screens given", () => {
     const screens = navigationGroups(["/station/kitchen"]).flatMap((g) => g.screens);
     expect(screens.map((s) => s.path)).toEqual(["/station/kitchen"]);
+  });
+});
+
+describe("flagForScreen", () => {
+  it("names the flag of the screen's module, and none for a required one", () => {
+    expect(flagForScreen("/rooms")).toBe("inn");
+    expect(flagForScreen("/housekeeping")).toBe("inn");
+    expect(flagForScreen("/floor")).toBeUndefined();
+    expect(flagForScreen("/nowhere")).toBeUndefined();
   });
 });
 
