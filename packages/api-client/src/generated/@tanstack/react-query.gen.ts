@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addDraftItem, addMenuServe, approveRound, assignWaiter, counterServeTicket, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, editRejectedRound, getBill, getCurrentDay, getEffectiveFeatureFlags, getHealth, getOrderableMenu, getStationQueue, listApprovals, listFeatureFlags, listMenuCategories, listMenuItems, listRoles, listSections, listStaff, listTables, markTicketReady, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, rejectRound, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateDraftItem, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
-import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
+import { addDraftItem, addMenuServe, approveRound, assignWaiter, counterServeTicket, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, editRejectedRound, getBill, getCurrentDay, getEffectiveFeatureFlags, getHealth, getOrderableMenu, getStationQueue, getTableBoard, listApprovals, listFeatureFlags, listMenuCategories, listMenuItems, listOpenTabs, listRoles, listSections, listStaff, listTables, markTicketReady, markTicketServed, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, rejectRound, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateDraftItem, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
+import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -803,6 +803,24 @@ export const getBillOptions = (options: Options<GetBillData>) => queryOptions<Ge
     queryKey: getBillQueryKey(options)
 });
 
+export const listOpenTabsQueryKey = (options?: Options<ListOpenTabsData>) => createQueryKey('listOpenTabs', options);
+
+/**
+ * Open tabs, oldest first, with owner, total and when each was opened
+ */
+export const listOpenTabsOptions = (options?: Options<ListOpenTabsData>) => queryOptions<ListOpenTabsResponse, ListOpenTabsError, ListOpenTabsResponse, ReturnType<typeof listOpenTabsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listOpenTabs({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listOpenTabsQueryKey(options)
+});
+
 /**
  * Open a tab under a guest name
  */
@@ -1025,3 +1043,38 @@ export const counterServeTicketMutation = (options?: Partial<Options<CounterServ
     };
     return mutationOptions;
 };
+
+/**
+ * The bill's owner marks a ready ticket served
+ */
+export const markTicketServedMutation = (options?: Partial<Options<MarkTicketServedData>>): UseMutationOptions<MarkTicketServedResponse, MarkTicketServedError, Options<MarkTicketServedData>> => {
+    const mutationOptions: UseMutationOptions<MarkTicketServedResponse, MarkTicketServedError, Options<MarkTicketServedData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await markTicketServed({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getTableBoardQueryKey = (options?: Options<GetTableBoardData>) => createQueryKey('getTableBoard', options);
+
+/**
+ * Every live table by section, with its bill's status and total
+ */
+export const getTableBoardOptions = (options?: Options<GetTableBoardData>) => queryOptions<GetTableBoardResponse, GetTableBoardError, GetTableBoardResponse, ReturnType<typeof getTableBoardQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getTableBoard({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getTableBoardQueryKey(options)
+});
