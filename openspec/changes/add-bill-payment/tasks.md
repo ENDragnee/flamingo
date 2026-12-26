@@ -43,7 +43,7 @@ Depends on: FEATURE-0403.
 
 Depends on: FEATURE-0402.
 
-- [ ] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
+- [x] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
 - [ ] 5.2 [frontend] Add void on the bill for admin; verify a void with a reason frees the table on the board
 
 ## 6. FEATURE-0406 · Day close (day-close)

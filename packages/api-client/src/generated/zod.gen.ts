@@ -749,6 +749,10 @@ export const zApplyAdjustment = z.union([
     })
 ]);
 
+export const zVoidBill = z.object({
+    reason: z.string().min(1).max(200)
+});
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1543,6 +1547,23 @@ export const zRemoveAdjustmentPath = z.object({
  * The bill with its adjustments and totals
  */
 export const zRemoveAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zVoidBillBody = zVoidBill;
+
+export const zVoidBillHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zVoidBillPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The voided bill
+ */
+export const zVoidBillResponse = z.object({
     data: zBillPayment
 });
 
