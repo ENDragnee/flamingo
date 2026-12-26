@@ -2745,6 +2745,95 @@
           "parts"
         ]
       },
+      "ApplyAdjustment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "discount_percent"
+                ]
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "roundItemId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "kind",
+              "percent",
+              "reason"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "discount_amount"
+                ]
+              },
+              "amount": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              },
+              "roundItemId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "kind",
+              "amount",
+              "reason"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "comp"
+                ]
+              },
+              "roundItemId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "kind",
+              "roundItemId",
+              "reason"
+            ]
+          }
+        ]
+      },
       "Notification": {
         "type": "object",
         "properties": {
@@ -8106,6 +8195,420 @@
           },
           "422": {
             "description": "Some fields are not valid, or an item is in no part or in too many (`details.unassigned`, `details.overAssigned`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bills/{id}/adjustments": {
+      "post": {
+        "operationId": "applyAdjustment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Apply a discount or comp with a reason; above the limit it waits for admin",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyAdjustment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The bill with its adjustments and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or adjustment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adjustments/{id}/approve": {
+      "post": {
+        "operationId": "approveAdjustment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Approve an adjustment waiting for admin",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bill with its adjustments and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or adjustment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adjustments/{id}/decline": {
+      "post": {
+        "operationId": "declineAdjustment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Decline an adjustment waiting for admin",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bill with its adjustments and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or adjustment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adjustments/{id}": {
+      "delete": {
+        "operationId": "removeAdjustment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Remove an adjustment, or withdraw one waiting for admin",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bill with its adjustments and totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or adjustment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
             "content": {
               "application/json": {
                 "schema": {

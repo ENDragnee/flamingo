@@ -729,6 +729,26 @@ export const zSplitBill = z.union([
     zSplitByItem
 ]);
 
+export const zApplyAdjustment = z.union([
+    z.object({
+        kind: z.enum(['discount_percent']),
+        percent: z.int().gte(1).lte(10000),
+        roundItemId: z.uuid().optional(),
+        reason: z.string().min(1).max(200)
+    }),
+    z.object({
+        kind: z.enum(['discount_amount']),
+        amount: z.int().gt(0).lte(2147483647),
+        roundItemId: z.uuid().optional(),
+        reason: z.string().min(1).max(200)
+    }),
+    z.object({
+        kind: z.enum(['comp']),
+        roundItemId: z.uuid(),
+        reason: z.string().min(1).max(200)
+    })
+]);
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1461,6 +1481,68 @@ export const zSplitBillPath = z.object({
  * The bill with its new parts
  */
 export const zSplitBillResponse = z.object({
+    data: zBillPayment
+});
+
+export const zApplyAdjustmentBody = zApplyAdjustment;
+
+export const zApplyAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApplyAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zApplyAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zApproveAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApproveAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zApproveAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zDeclineAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zDeclineAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zDeclineAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zRemoveAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRemoveAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zRemoveAdjustmentResponse = z.object({
     data: zBillPayment
 });
 

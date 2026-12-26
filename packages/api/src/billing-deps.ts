@@ -1,5 +1,5 @@
 import type { StaffActor } from "@waldo/capabilities";
-import type { BillPaymentView, RecordPayment, SplitBill } from "@waldo/contracts";
+import type { ApplyAdjustment, BillPaymentView, RecordPayment, SplitBill } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
 import type { UseCaseError } from "./deps";
 
@@ -23,6 +23,26 @@ export interface BillingDeps {
     actor: StaffActor,
     billId: string,
     input: SplitBill,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0404: a discount or comp; above the limit it waits for admin. */
+  applyAdjustment(
+    actor: StaffActor,
+    billId: string,
+    input: ApplyAdjustment,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0404: admin approves or declines a waiting adjustment. */
+  decideAdjustment(
+    actor: StaffActor,
+    id: string,
+    decision: "approve" | "decline",
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0404: remove an applied adjustment, or withdraw a waiting one. */
+  removeAdjustment(
+    actor: StaffActor,
+    id: string,
     headers: Headers,
   ): Promise<Result<BillPaymentView, UseCaseError>>;
 }

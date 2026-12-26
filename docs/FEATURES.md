@@ -152,7 +152,7 @@ flowchart LR
   FEATURE_0401["FEATURE-0401<br/>Schema, permissions and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
   FEATURE_0403["FEATURE-0403<br/>Split bills (bill-payment)<br/>active 3/4<br/>be 3/3 · fe 0/1"]:::active
-  FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0405["FEATURE-0405<br/>Void a bill (bill-payment)<br/>blocked 0/2<br/>be 0/1 · fe 0/1"]:::blocked
   FEATURE_0406["FEATURE-0406<br/>Day close (day-close)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
   FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
