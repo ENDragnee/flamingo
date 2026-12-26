@@ -34,6 +34,14 @@ export const KITCHEN: E2eAccount = {
   mustChangePassword: false,
 };
 
+export const FRONT_DESK: E2eAccount = {
+  name: "Hana Front Desk",
+  email: "front-desk@e2e.flamingo.test",
+  password: "e2e front desk password",
+  role: "front_desk",
+  mustChangePassword: false,
+};
+
 /** A waiter whose admin has just set a temporary password, one per project. */
 export function temporaryWaiter(project: string): E2eAccount {
   return {
@@ -45,7 +53,12 @@ export function temporaryWaiter(project: string): E2eAccount {
   };
 }
 
-export const ACCOUNTS: readonly E2eAccount[] = [ADMIN, KITCHEN, ...PROJECTS.map(temporaryWaiter)];
+export const ACCOUNTS: readonly E2eAccount[] = [
+  ADMIN,
+  KITCHEN,
+  FRONT_DESK,
+  ...PROJECTS.map(temporaryWaiter),
+];
 
 /** The end-to-end database: its own database on the `postgres-test` server, never the developer one. */
 export const E2E_DATABASE = "flamingo_e2e";
