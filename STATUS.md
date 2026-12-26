@@ -2,7 +2,7 @@
 
 The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/roadmap.md), and each epic's `tasks.md` has the checkboxes. IDs are explained in [`docs/README.md`](docs/README.md); `pnpm docs <ID>` finds any of them.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-26
 
 ## Now
 

@@ -2,7 +2,7 @@
 id: ARCH-002
 title: Monorepo, layers and tooling
 status: draft
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # ARCH-002 · Monorepo, layers and tooling
@@ -147,4 +147,14 @@ copies are not interchangeable); Prisma packages move as one; Better Auth packag
 
 ### 3.5 Root scripts
 
-`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`. CI runs format:check, lint, lint:depcruise, syncpack:lint, typecheck, test, api:contract:check and test:e2e.
+`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`; `docs`, `docs:new`, `docs:index`, `docs:check`, `docs:graph`, `docs:next` (`scripts/docs`, Node) and `board` / `test:board` (`scripts/board`, Python standard library, ARCH-010). `test` runs turbo's tests, then `test:scripts` (`scripts/**/*.test.mjs`) and `test:board`.
+
+### 3.6 CI
+
+GitHub Actions (DEC-0033). `.github/workflows/checks.yml` holds the checks and is called by `ci.yml` on each pull request (and when its base branch changes) and by `preprod.yml` on each push to `main`. Nothing is deployed yet. Each job sets up through `.github/actions/setup-workspace`: pnpm from `packageManager`, Node 24, a `.env` from `.env.example` with a fresh `BETTER_AUTH_SECRET` and `REALTIME_DRIVER=memory`, and its own Turbo cache.
+
+| Job                      | Runs                                                                                                                                  | Services                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Lint, typecheck and docs | format:check, lint, lint:depcruise, syncpack:lint, docs:check, typecheck, api:contract:check; each runs even when one before it fails | none                                   |
+| Tests                    | `pnpm test`                                                                                                                           | `postgres-test` on 5435                |
+| End-to-end               | `pnpm test:e2e` with Playwright's Chromium; its report is kept 7 days when it fails                                                   | `postgres-test` on 5435, Redis on 6379 |

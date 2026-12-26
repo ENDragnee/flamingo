@@ -8,6 +8,7 @@ import { buildGraph, renderFeaturesPage } from "./graph.mjs";
 import {
   check,
   collect,
+  exportDocs,
   find,
   headingAnchor,
   nextId,
@@ -229,6 +230,27 @@ describe("check", () => {
     }).problems.join("\n");
     assert.match(problems, /INDEX\.md is out of date/);
     assert.match(problems, /FEATURES\.md is out of date/);
+  });
+});
+
+describe("exportDocs", () => {
+  it("gives entries with anchors, the graph with states and tracks, and the problems", () => {
+    seed();
+    const { entries, graph, problems } = exportDocs(root);
+    const feature = entries.find((entry) => entry.id === "FEATURE-0101");
+    assert.equal(feature.anchor, headingAnchor(feature.heading));
+    const nodes = Object.fromEntries(graph.map((node) => [node.id, node]));
+    assert.equal(nodes["FEATURE-0101"].state, "active");
+    assert.equal(nodes["FEATURE-0102"].state, "ready");
+    assert.deepEqual(
+      nodes["FEATURE-0101"].tasks.map(({ number, done, track }) => [number, done, track]),
+      [
+        ["1.1", true, "backend"],
+        ["1.2", false, "backend"],
+      ],
+    );
+    assert.deepEqual(problems, []);
+    assert.doesNotThrow(() => JSON.stringify({ entries, graph, problems }));
   });
 });
 

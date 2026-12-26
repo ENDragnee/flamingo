@@ -1,0 +1,129 @@
+name: Checks
+
+# Every check in AGENTS.md, the API contract and the end-to-end tests. Pull
+# requests call it from ci.yml, and main from preprod.yml. No deploy yet.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  # Every step runs even when an earlier one fails, so one run reports all of them.
+  static:
+    name: Lint, typecheck and docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+        id: setup
+        with:
+          turbo_key: static
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Oxlint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint
+
+      - name: Dependency rules
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint:depcruise
+
+      - name: Package versions
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm syncpack:lint
+
+      - name: Docs
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm docs:check
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm typecheck --continue
+
+      - name: API contract
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm api:contract:check
+
+  # Vitest (with a real Postgres), scripts/docs and the project board.
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres-test:
+        image: postgres:18.3
+        env:
+          POSTGRES_USER: flamingo
+          POSTGRES_PASSWORD: flamingo
+          POSTGRES_DB: flamingo_test
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U flamingo -d flamingo_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo_key: tests
+
+      - name: Tests
+        run: pnpm test
+
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres-test:
+        image: postgres:18.3
+        env:
+          POSTGRES_USER: flamingo
+          POSTGRES_PASSWORD: flamingo
+          POSTGRES_DB: flamingo_test
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U flamingo -d flamingo_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+      # Live updates between browsers go through redis-sse (ARCH-008).
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo_key: e2e
+
+      - name: Install Chromium
+        run: pnpm --filter @waldo/e2e exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Keep the report of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            tests/playwright-report
+            tests/test-results
+          retention-days: 7
+          if-no-files-found: ignore

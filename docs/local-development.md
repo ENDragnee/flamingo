@@ -58,6 +58,10 @@ Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEAT
 - **Playwright** reads the root `.env` itself and serves the built app on port 3100 with its own `BETTER_AUTH_URL`. If the browser it downloaded is too old for the installed Playwright, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` (or another Chrome or Chromium) in `.env` instead of downloading one.
 - Playwright never uses the development database. Before it starts the app it rebuilds `flamingo_e2e` on the `postgres-test` server and seeds its own accounts (`tests/e2e/support/accounts.ts`), so every run starts from the same state. It never reuses a server already on port 3100: stop one you started yourself first.
 
+## Project board
+
+`pnpm board` serves the live project board on `http://localhost:9001` (`--port 9100` when that port is taken): epics, features, tracks, pull requests and branches, read from `main` and GitHub (ARCH-010). It needs Python 3.9 or later, Node, git and `gh` signed in (`gh auth login`); nothing to install. Delete `scripts/board/.cache/` to make it read everything again. Its tests (`pnpm test:board`, also run by `pnpm test`) never reach GitHub.
+
 ## Troubleshooting
 
 | Symptom                                                                                                          | Cause                                                                                       | Fix                                                                                                                                                                                                                                    |
