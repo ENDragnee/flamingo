@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./menu": {
+      "types": "./dist/menu/index.d.mts",
+      "import": "./dist/menu/index.mjs",
+      "default": "./dist/menu/index.mjs"
+    },
     "./settings": {
       "types": "./dist/settings/index.d.mts",
       "import": "./dist/settings/index.mjs",
@@ -13,6 +23,11 @@
       "types": "./dist/staff/index.d.mts",
       "import": "./dist/staff/index.mjs",
       "default": "./dist/staff/index.mjs"
+    },
+    "./venue": {
+      "types": "./dist/venue/index.d.mts",
+      "import": "./dist/venue/index.mjs",
+      "default": "./dist/venue/index.mjs"
     }
   },
   "scripts": {

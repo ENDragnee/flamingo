@@ -1,18 +1,47 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
+import { createCore } from "@waldo/core";
+import {
+  addCategory,
+  addItem,
+  addServe,
+  deleteItem,
+  listCategories,
+  listItems,
+  listOrderable,
+  reorderCategories,
+  reorderServes,
+  retireServe,
+  setHidden,
+  setSoldOut,
+  updateCategory,
+  updateItem,
+  updateServe,
+} from "@waldo/core/menu";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
   createRole,
-  deactivateStaff,
   deleteRole,
   listRoles,
   listStaff,
   reactivateStaff,
   resetStaffPassword,
   updateRole,
-  updateStaff,
 } from "@waldo/core/staff";
+import {
+  addSection,
+  assignWaiter,
+  createTable,
+  listSections,
+  listTables,
+  removeSection,
+  removeTable,
+  renameSection,
+  reorderSections,
+  shareTablesEvenly,
+  updateTable,
+} from "@waldo/core/venue";
 import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
 import { audit } from "@/server/audit";
@@ -26,6 +55,7 @@ import { realtime } from "@/server/realtime";
  * (ARCH-004 §3), including `/api/auth/*`, which it passes to Better Auth.
  * It reads the request, so each call is dynamic.
  */
+const core = createCore();
 const api = createApiHandler({
   clock: systemClock,
   authHandler: auth.handler,
@@ -35,6 +65,29 @@ const api = createApiHandler({
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
+  },
+  menu: {
+    listOrderable: (actor) => listOrderable(contextFor(actor)),
+    listCategories: (actor) => listCategories(contextFor(actor)),
+    createCategory: (actor, input, headers) => addCategory(contextFor(actor, headers), input),
+    updateCategory: (actor, id, input, headers) =>
+      updateCategory(contextFor(actor, headers), id, input),
+    reorderCategories: (actor, input, headers) =>
+      reorderCategories(contextFor(actor, headers), input),
+    listItems: (actor) => listItems(contextFor(actor)),
+    createItem: (actor, input, headers) => addItem(contextFor(actor, headers), input),
+    updateItem: (actor, id, input, headers) => updateItem(contextFor(actor, headers), id, input),
+    addServe: (actor, itemId, input, headers) =>
+      addServe(contextFor(actor, headers), itemId, input),
+    updateServe: (actor, itemId, serveId, input, headers) =>
+      updateServe(contextFor(actor, headers), itemId, serveId, input),
+    reorderServes: (actor, itemId, input, headers) =>
+      reorderServes(contextFor(actor, headers), itemId, input),
+    retireServe: (actor, itemId, serveId, headers) =>
+      retireServe(contextFor(actor, headers), itemId, serveId),
+    setSoldOut: (actor, id, input, headers) => setSoldOut(contextFor(actor, headers), id, input),
+    setHidden: (actor, id, input, headers) => setHidden(contextFor(actor, headers), id, input),
+    deleteItem: (actor, id, headers) => deleteItem(contextFor(actor, headers), id),
   },
   realtime: { tokens: realtime.tokens, ...(realtime.stream ? { stream: realtime.stream } : {}) },
   roles: {
@@ -46,11 +99,26 @@ const api = createApiHandler({
   staff: {
     list: (actor) => listStaff(contextFor(actor)),
     create: (actor, input, headers) => addStaff(contextFor(actor, headers), hashPassword, input),
-    update: (actor, id, input, headers) => updateStaff(contextFor(actor, headers), id, input),
-    deactivate: (actor, id, headers) => deactivateStaff(contextFor(actor, headers), id),
+    update: (actor, id, input, headers) => core.staff.update(contextFor(actor, headers), id, input),
+    deactivate: (actor, id, headers) => core.staff.deactivate(contextFor(actor, headers), id),
     reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
     resetPassword: (actor, id, input, headers) =>
       resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
+  },
+  venue: {
+    listSections: (actor) => listSections(contextFor(actor)),
+    addSection: (actor, input, headers) => addSection(contextFor(actor, headers), input),
+    renameSection: (actor, id, input, headers) =>
+      renameSection(contextFor(actor, headers), id, input),
+    reorderSections: (actor, input, headers) => reorderSections(contextFor(actor, headers), input),
+    removeSection: (actor, id, headers) => removeSection(contextFor(actor, headers), id),
+    listTables: (actor) => listTables(contextFor(actor)),
+    createTable: (actor, input, headers) => createTable(contextFor(actor, headers), input),
+    updateTable: (actor, id, input, headers) => updateTable(contextFor(actor, headers), id, input),
+    removeTable: (actor, id, headers) => removeTable(contextFor(actor, headers), id),
+    assignWaiter: (actor, id, input, headers) =>
+      assignWaiter(contextFor(actor, headers), id, input),
+    shareEvenly: (actor, headers) => shareTablesEvenly(contextFor(actor, headers)),
   },
 });
 

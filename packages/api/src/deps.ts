@@ -1,18 +1,40 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateMenuCategory,
+  CreateMenuItem,
+  AssignWaiter,
+  CreateDiningTable,
   CreateRole,
+  CreateSection,
   CreateStaff,
+  DiningTableView,
   ErrorCode,
   FeatureFlagKey,
   FeatureFlagView,
   FieldError,
+  MenuCategoryView,
+  MenuItemView,
+  MenuServeInput,
+  OrderableMenu,
   RealtimeTopic,
+  ReorderMenuCategories,
+  ReorderMenuServes,
+  SetMenuItemHidden,
+  SetMenuItemSoldOut,
+  ReorderSections,
   ResetStaffPassword,
   RoleView,
+  SectionView,
+  ShareEvenlyResult,
   StaffMember,
+  UpdateDiningTable,
   UpdateFeatureFlag,
+  UpdateMenuCategory,
+  UpdateMenuItem,
+  UpdateMenuServe,
   UpdateRole,
+  UpdateSection,
   UpdateStaff,
 } from "@waldo/contracts";
 import type { EffectiveFlag } from "@waldo/feature-flags";
@@ -24,6 +46,8 @@ export interface UseCaseError {
   code: ErrorCode;
   message: string;
   fields?: FieldError[];
+  /** Sent as the error's `details`, next to `fields`. */
+  details?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -63,6 +87,86 @@ export interface ApiDeps {
      * Events; without it `/api/realtime/stream` answers `unavailable`.
      */
     stream?: (token: string | null, signal: AbortSignal) => Promise<Response>;
+  };
+  /**
+   * The menu catalog (EPIC-02). Each call checks its permission and the menu
+   * rules itself; `headers` are the request's, for the audit entry.
+   */
+  menu?: {
+    /** The orderable menu (`menu.item.view`), for every ordering and station screen. */
+    listOrderable(actor: StaffActor): Promise<OrderableMenu>;
+    listCategories(actor: StaffActor): Promise<MenuCategoryView[]>;
+    createCategory(
+      actor: StaffActor,
+      input: CreateMenuCategory,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView, UseCaseError>>;
+    updateCategory(
+      actor: StaffActor,
+      id: string,
+      input: UpdateMenuCategory,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView, UseCaseError>>;
+    reorderCategories(
+      actor: StaffActor,
+      input: ReorderMenuCategories,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView[], UseCaseError>>;
+    listItems(actor: StaffActor): Promise<MenuItemView[]>;
+    createItem(
+      actor: StaffActor,
+      input: CreateMenuItem,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    updateItem(
+      actor: StaffActor,
+      id: string,
+      input: UpdateMenuItem,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    addServe(
+      actor: StaffActor,
+      itemId: string,
+      input: MenuServeInput,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    updateServe(
+      actor: StaffActor,
+      itemId: string,
+      serveId: string,
+      input: UpdateMenuServe,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    reorderServes(
+      actor: StaffActor,
+      itemId: string,
+      input: ReorderMenuServes,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    retireServe(
+      actor: StaffActor,
+      itemId: string,
+      serveId: string,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    /** Checks `menu.item.mark-sold-out` in the scope of the item's station itself. */
+    setSoldOut(
+      actor: StaffActor,
+      id: string,
+      input: SetMenuItemSoldOut,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    setHidden(
+      actor: StaffActor,
+      id: string,
+      input: SetMenuItemHidden,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    deleteItem(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
   };
   /**
    * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
@@ -120,6 +224,63 @@ export interface ApiDeps {
       input: ResetStaffPassword,
       headers: Headers,
     ): Promise<Result<StaffMember, UseCaseError>>;
+  };
+  /**
+   * Sections, tables (FEATURE-0206) and waiter assignment (FEATURE-0207).
+   * Each call checks its permission itself; `headers` are the request's, for the audit
+   * entry.
+   */
+  venue?: {
+    listSections(actor: StaffActor): Promise<SectionView[]>;
+    addSection(
+      actor: StaffActor,
+      input: CreateSection,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    renameSection(
+      actor: StaffActor,
+      id: string,
+      input: UpdateSection,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    reorderSections(
+      actor: StaffActor,
+      input: ReorderSections,
+      headers: Headers,
+    ): Promise<Result<SectionView[], UseCaseError>>;
+    removeSection(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    listTables(actor: StaffActor): Promise<DiningTableView[]>;
+    createTable(
+      actor: StaffActor,
+      input: CreateDiningTable,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    updateTable(
+      actor: StaffActor,
+      id: string,
+      input: UpdateDiningTable,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    removeTable(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    /** FEATURE-0207: each checks `venue.table.assign` itself. */
+    assignWaiter(
+      actor: StaffActor,
+      id: string,
+      input: AssignWaiter,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    shareEvenly(
+      actor: StaffActor,
+      headers: Headers,
+    ): Promise<Result<ShareEvenlyResult, UseCaseError>>;
   };
 }
 

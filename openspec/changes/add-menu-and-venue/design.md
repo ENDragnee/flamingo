@@ -55,10 +55,10 @@
 - `menu.listOrderable(ctx)` returns categories → items → live serves, with sold out and hidden applied, for the ordering screens of epic 3 and the station sold-out lists. It is not cached: sold out must be current.
 - Every menu write adds a `menu.changed` event (`{ type: "menu.changed", id }`, the item or category id) through `ctx.events` on the topics `floor`, `cashier`, `bar` and `kitchen` (`REALTIME_AREAS` in `@waldo/contracts`); the API publishes them after commit. Open menus invalidate their query and refetch. There is no admin area: admin holds every permission, so it may listen to every area (`topicsFor`), and its menu screens follow these topics. A role edited to hold `menu.item.manage` alone would hear none of them; its screens refetch on focus.
 - Venue writes add `venue.changed` (`id`: the section or table id) on `floor` and `cashier`, the screens that show tables and their waiters.
-- The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so `createApiHandler(deps)` gets an `onEvents` callback from `apps/web`, which calls `revalidateTag("menu")` for `menu.*` events. Epic 2 adds the callback; epic 8 adds the cached page.
+- The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so the app does it: signals never pass through `@waldo/api` (use cases add them to `ctx.events`, which `apps/web` builds in `eventCollector`), so the collector calls `revalidateTag("menu", "max")` once per request that adds a `menu.*` event, rather than an `onEvents` callback on `createApiHandler`. Epic 2 adds the call; epic 8 adds the cached page.
 
 ### D6. Money entry
-- Admin types prices in ETB, with up to two decimals. The form parses with `etb()` from `@waldo/shared` into integer santim; the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
+- Admin types prices in ETB, with up to two decimals. The form parses with `parseEtb()` from `@waldo/shared` into integer santim (`etb()` formats santim for display); the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
 - Screens format with `formatEtb`. No float ever reaches the database.
 
 ### D7. Tables: unique live labels, a QR value from the start, soft removal
