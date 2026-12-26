@@ -429,6 +429,85 @@ export type RejectRound = {
     note?: string;
 };
 
+export type StationQueue = {
+    station: Station;
+    queued: Array<Ticket>;
+    ready: Array<Ticket>;
+    served: Array<Ticket>;
+    lateTicketMinutes: number;
+};
+
+export type Ticket = {
+    id: string;
+    station: Station;
+    number: number;
+    label: string;
+    status: TicketStatus;
+    bill: {
+        id: string;
+        label: string;
+        kind: BillKind;
+    };
+    owner: {
+        id: string;
+        name: string;
+    };
+    items: Array<{
+        itemName: string;
+        serveName: string;
+        quantity: number;
+        note: string | null;
+    }>;
+    approvedAt: string;
+    readyAt: string | null;
+    servedAt: string | null;
+    version: number;
+};
+
+export type TicketStatus = 'queued' | 'preparing' | 'on_hold' | 'ready' | 'served' | 'cancelled';
+
+export type TableBoard = {
+    sections: Array<{
+        id: string;
+        name: string;
+        tables: Array<{
+            id: string;
+            label: string;
+            seats: number;
+            waiter: {
+                id: string;
+                name: string;
+            } | null;
+            bill: {
+                id: string;
+                owner: {
+                    id: string;
+                    name: string;
+                };
+                total: number;
+                status: TableStatus;
+            } | null;
+            call: {
+                id: string;
+                createdAt: string;
+            } | null;
+        }>;
+    }>;
+};
+
+export type TableStatus = 'ready_to_serve' | 'sent_back' | 'awaiting_cashier' | 'preparing' | 'not_sent' | 'seated';
+
+export type OpenTabSummary = {
+    id: string;
+    tabName: string;
+    owner: {
+        id: string;
+        name: string;
+    };
+    total: number;
+    openedAt: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -2189,6 +2268,37 @@ export type GetBillResponses = {
 
 export type GetBillResponse = GetBillResponses[keyof GetBillResponses];
 
+export type ListOpenTabsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/tabs';
+};
+
+export type ListOpenTabsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListOpenTabsError = ListOpenTabsErrors[keyof ListOpenTabsErrors];
+
+export type ListOpenTabsResponses = {
+    /**
+     * Open tabs
+     */
+    200: {
+        data: Array<OpenTabSummary>;
+    };
+};
+
+export type ListOpenTabsResponse = ListOpenTabsResponses[keyof ListOpenTabsResponses];
+
 export type OpenTabData = {
     body: OpenTab;
     path?: never;
@@ -2638,3 +2748,208 @@ export type RejectRoundResponses = {
 };
 
 export type RejectRoundResponse = RejectRoundResponses[keyof RejectRoundResponses];
+
+export type GetStationQueueData = {
+    body?: never;
+    path: {
+        station: Station;
+    };
+    query?: never;
+    url: '/stations/{station}/tickets';
+};
+
+export type GetStationQueueErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetStationQueueError = GetStationQueueErrors[keyof GetStationQueueErrors];
+
+export type GetStationQueueResponses = {
+    /**
+     * The station's tickets
+     */
+    200: {
+        data: StationQueue;
+    };
+};
+
+export type GetStationQueueResponse = GetStationQueueResponses[keyof GetStationQueueResponses];
+
+export type MarkTicketReadyData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/ready';
+};
+
+export type MarkTicketReadyErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkTicketReadyError = MarkTicketReadyErrors[keyof MarkTicketReadyErrors];
+
+export type MarkTicketReadyResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type MarkTicketReadyResponse = MarkTicketReadyResponses[keyof MarkTicketReadyResponses];
+
+export type CounterServeTicketData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/counter-serve';
+};
+
+export type CounterServeTicketErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CounterServeTicketError = CounterServeTicketErrors[keyof CounterServeTicketErrors];
+
+export type CounterServeTicketResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type CounterServeTicketResponse = CounterServeTicketResponses[keyof CounterServeTicketResponses];
+
+export type MarkTicketServedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/served';
+};
+
+export type MarkTicketServedErrors = {
+    /**
+     * Not allowed: not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * The ticket is not ready yet, or was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkTicketServedError = MarkTicketServedErrors[keyof MarkTicketServedErrors];
+
+export type MarkTicketServedResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type MarkTicketServedResponse = MarkTicketServedResponses[keyof MarkTicketServedResponses];
+
+export type GetTableBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/floor';
+};
+
+export type GetTableBoardErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetTableBoardError = GetTableBoardErrors[keyof GetTableBoardErrors];
+
+export type GetTableBoardResponses = {
+    /**
+     * The table board
+     */
+    200: {
+        data: TableBoard;
+    };
+};
+
+export type GetTableBoardResponse = GetTableBoardResponses[keyof GetTableBoardResponses];
