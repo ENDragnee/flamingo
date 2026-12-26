@@ -68,7 +68,7 @@ Depends on: FEATURE-0205, FEATURE-0207.
 
 Depends on: FEATURE-0208.
 
-- [ ] 9.1 [backend] Extend `pnpm db:seed` with the v2 prototype's categories, items, serves, sections and 15 tables (screens follow v4, DEC-0031, but the demo menu is v2's); verify running it twice does not duplicate rows
+- [x] 9.1 [backend] Extend `pnpm db:seed` with the v2 prototype's categories, items, serves, sections and 15 tables (screens follow v4, DEC-0031, but the demo menu is v2's); verify running it twice does not duplicate rows
 - [ ] 9.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up
