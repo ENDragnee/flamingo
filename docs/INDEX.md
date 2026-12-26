@@ -42,7 +42,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0206](../openspec/changes/add-menu-and-venue/tasks.md#6-feature-0206--sections-and-tables-venue-layout) | Sections and tables (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0201 | FEATURE-0207 |
 | [FEATURE-0207](../openspec/changes/add-menu-and-venue/tasks.md#7-feature-0207--waiter-assignment-venue-layout) | Waiter assignment (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0206 | FEATURE-0208 |
 | [FEATURE-0208](../openspec/changes/add-menu-and-venue/tasks.md#8-feature-0208--screens) | Screens | EPIC-02 | todo | be 0/0 · fe 0/3 | blocked | FEATURE-0205, FEATURE-0207 | FEATURE-0209 |
-| [FEATURE-0209](../openspec/changes/add-menu-and-venue/tasks.md#9-feature-0209--seed-data-and-finish) | Seed data and finish | EPIC-02 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0208 | — |
+| [FEATURE-0209](../openspec/changes/add-menu-and-venue/tasks.md#9-feature-0209--seed-data-and-finish) | Seed data and finish | EPIC-02 | 1/2 | be 1/2 · fe 0/1 | active | FEATURE-0208 | — |
 | [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | — | FEATURE-0302 |
 | [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0301 | FEATURE-0303 |
 | [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0302 | FEATURE-0304 |

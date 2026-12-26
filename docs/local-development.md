@@ -45,6 +45,14 @@ pnpm seed:admin
 
 It creates the first admin and does nothing once one exists. The password is temporary: sign-in sends the account to `/change-password`, where you choose your own before any other screen opens.
 
+For something to look at, load the demo menu (the v2 prototype's categories, items and serves), its 4 sections and 15 tables:
+
+```bash
+pnpm db:seed
+```
+
+It adds only what is missing, so running it again changes nothing, and it never edits a row that is already there.
+
 Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEATURE-0104). To see another role's screens before then, change the account's `role` the same way (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
 
 ## Tests

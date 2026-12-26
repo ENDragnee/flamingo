@@ -96,7 +96,7 @@ flowchart LR
   FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked 0/3<br/>be 0/0 · fe 0/3"]:::blocked
-  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>blocked 0/2<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>active 1/2<br/>be 1/2 · fe 0/1"]:::active
   FEATURE_0201 --> FEATURE_0202
   FEATURE_0202 --> FEATURE_0203
   FEATURE_0203 --> FEATURE_0204

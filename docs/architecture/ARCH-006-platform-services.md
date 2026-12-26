@@ -15,7 +15,7 @@ The cross-cutting packages: database, auth, realtime, Redis, payments, backgroun
 - Multi-file schema in `prisma/schema/`. Hand-written SQL (constraints, triggers) goes into migrations made with `--create-only`.
 - Two database users: the one that owns the tables and runs migrations, and a login in the role `flamingo_app` for the running app. A migration creates that role (without a login) with `UPDATE`/`DELETE` revoked on the append-only tables; a deployment adds its login with `CREATE ROLE … LOGIN PASSWORD … IN ROLE flamingo_app`. A host that does not let the migration user create roles skips it with a notice, and the append-only triggers, which hold for the owner too, still apply. Local development connects as the owner.
 - Helpers: `withTx(db, fn)` (interactive transaction, serializable only where a use case asks for it), `conditionalUpdate()`, `lockRow(tx, table, id)` (`SELECT … FOR UPDATE` through `$queryRaw`, used for per-room-type availability), and `advisoryLock(tx, key)` for cron jobs.
-- Seeders: `pnpm db:seed` (demo venue from the v2 prototype: 15 tables, 22 rooms, full menu) and `pnpm seed:admin` (`seedFirstAdmin()`: the first admin, from `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD`, with `mustChangePassword`; does nothing once an admin exists).
+- Seeders: `pnpm db:seed` (`apps/web/scripts/seed-demo.mjs`, data in `demo-data.ts`: the v2 prototype's menu, 4 sections and 15 tables; adds only missing rows, so it is safe to run again; later epics add their own demo data, such as rooms) and `pnpm seed:admin` (`seedFirstAdmin()`: the first admin, from `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD`, with `mustChangePassword`; does nothing once an admin exists).
 
 ## 2. Auth (`@waldo/auth`)
 
