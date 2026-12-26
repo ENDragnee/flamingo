@@ -115,6 +115,29 @@ export type UpdateRole = {
     version: number;
 };
 
+export type MenuCategory = {
+    id: string;
+    name: string;
+    parentId: string | null;
+    sortOrder: number;
+    version: number;
+};
+
+export type CreateMenuCategory = {
+    name: string;
+    parentId?: string | null;
+};
+
+export type UpdateMenuCategory = {
+    name: string;
+    parentId: string | null;
+    version: number;
+};
+
+export type ReorderMenuCategories = {
+    ids: Array<string>;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -634,3 +657,161 @@ export type UpdateRoleResponses = {
 };
 
 export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
+
+export type ListMenuCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu/categories';
+};
+
+export type ListMenuCategoriesErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListMenuCategoriesError = ListMenuCategoriesErrors[keyof ListMenuCategoriesErrors];
+
+export type ListMenuCategoriesResponses = {
+    /**
+     * Each top-level category followed by its sub-categories
+     */
+    200: {
+        data: Array<MenuCategory>;
+    };
+};
+
+export type ListMenuCategoriesResponse = ListMenuCategoriesResponses[keyof ListMenuCategoriesResponses];
+
+export type CreateMenuCategoryData = {
+    body: CreateMenuCategory;
+    path?: never;
+    query?: never;
+    url: '/menu/categories';
+};
+
+export type CreateMenuCategoryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateMenuCategoryError = CreateMenuCategoryErrors[keyof CreateMenuCategoryErrors];
+
+export type CreateMenuCategoryResponses = {
+    /**
+     * The new category
+     */
+    201: {
+        data: MenuCategory;
+    };
+};
+
+export type CreateMenuCategoryResponse = CreateMenuCategoryResponses[keyof CreateMenuCategoryResponses];
+
+export type UpdateMenuCategoryData = {
+    body: UpdateMenuCategory;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/categories/{id}';
+};
+
+export type UpdateMenuCategoryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuCategoryError = UpdateMenuCategoryErrors[keyof UpdateMenuCategoryErrors];
+
+export type UpdateMenuCategoryResponses = {
+    /**
+     * The category as saved
+     */
+    200: {
+        data: MenuCategory;
+    };
+};
+
+export type UpdateMenuCategoryResponse = UpdateMenuCategoryResponses[keyof UpdateMenuCategoryResponses];
+
+export type ReorderMenuCategoriesData = {
+    body: ReorderMenuCategories;
+    path?: never;
+    query?: never;
+    url: '/menu/categories/order';
+};
+
+export type ReorderMenuCategoriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, or the name is taken
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderMenuCategoriesError = ReorderMenuCategoriesErrors[keyof ReorderMenuCategoriesErrors];
+
+export type ReorderMenuCategoriesResponses = {
+    /**
+     * Every category, in the new menu order
+     */
+    200: {
+        data: Array<MenuCategory>;
+    };
+};
+
+export type ReorderMenuCategoriesResponse = ReorderMenuCategoriesResponses[keyof ReorderMenuCategoriesResponses];

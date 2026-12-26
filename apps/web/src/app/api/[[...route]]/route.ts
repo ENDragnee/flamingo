@@ -1,5 +1,6 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
+import { addCategory, listCategories, reorderCategories, updateCategory } from "@waldo/core/menu";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
@@ -35,6 +36,14 @@ const api = createApiHandler({
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
     update: (actor, key, input, headers) =>
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
+  },
+  menu: {
+    listCategories: (actor) => listCategories(contextFor(actor)),
+    createCategory: (actor, input, headers) => addCategory(contextFor(actor, headers), input),
+    updateCategory: (actor, id, input, headers) =>
+      updateCategory(contextFor(actor, headers), id, input),
+    reorderCategories: (actor, input, headers) =>
+      reorderCategories(contextFor(actor, headers), input),
   },
   realtime: { tokens: realtime.tokens, ...(realtime.stream ? { stream: realtime.stream } : {}) },
   roles: {

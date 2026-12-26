@@ -32,6 +32,9 @@ export const AUDIT_ACTIONS = [
   "folio.posted",
   "folio.reversed",
   // Menu and venue
+  "menu.category-created",
+  "menu.category-updated",
+  "menu.categories-reordered",
   "menu.price-changed",
   "menu.sold-out",
   "menu.available",
@@ -53,6 +56,7 @@ export const AUDIT_ENTITY_TYPES = [
   "round",
   "payment",
   "folio",
+  "menu-category",
   "menu-item",
   "venue",
   "table",

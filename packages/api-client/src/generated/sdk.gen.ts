@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
+import type { CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -123,6 +123,47 @@ export const deleteRole = <ThrowOnError extends boolean = true>(options: Options
  */
 export const updateRole = <ThrowOnError extends boolean = true>(options: Options<UpdateRoleData, ThrowOnError>): RequestResult<UpdateRoleResponses, UpdateRoleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoleResponses, UpdateRoleErrors, ThrowOnError>({
     url: '/roles/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every category, in menu order
+ */
+export const listMenuCategories = <ThrowOnError extends boolean = true>(options?: Options<ListMenuCategoriesData, ThrowOnError>): RequestResult<ListMenuCategoriesResponses, ListMenuCategoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListMenuCategoriesResponses, ListMenuCategoriesErrors, ThrowOnError>({ url: '/menu/categories', ...options });
+
+/**
+ * Add a category, at the top level or inside a top-level category
+ */
+export const createMenuCategory = <ThrowOnError extends boolean = true>(options: Options<CreateMenuCategoryData, ThrowOnError>): RequestResult<CreateMenuCategoryResponses, CreateMenuCategoryErrors, ThrowOnError> => (options.client ?? client).post<CreateMenuCategoryResponses, CreateMenuCategoryErrors, ThrowOnError>({
+    url: '/menu/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rename a category or move it to another group
+ */
+export const updateMenuCategory = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuCategoryData, ThrowOnError>): RequestResult<UpdateMenuCategoryResponses, UpdateMenuCategoryErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuCategoryResponses, UpdateMenuCategoryErrors, ThrowOnError>({
+    url: '/menu/categories/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Put one group of sibling categories in a new order
+ */
+export const reorderMenuCategories = <ThrowOnError extends boolean = true>(options: Options<ReorderMenuCategoriesData, ThrowOnError>): RequestResult<ReorderMenuCategoriesResponses, ReorderMenuCategoriesErrors, ThrowOnError> => (options.client ?? client).put<ReorderMenuCategoriesResponses, ReorderMenuCategoriesErrors, ThrowOnError>({
+    url: '/menu/categories/order',
     ...options,
     headers: {
         'Content-Type': 'application/json',

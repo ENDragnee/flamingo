@@ -128,6 +128,29 @@ export const zUpdateRole = z.object({
     version: z.int().gte(0)
 });
 
+export const zMenuCategory = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    parentId: z.uuid().nullable(),
+    sortOrder: z.int(),
+    version: z.int()
+});
+
+export const zCreateMenuCategory = z.object({
+    name: z.string().min(1).max(100),
+    parentId: z.uuid().nullish().default(null)
+});
+
+export const zUpdateMenuCategory = z.object({
+    name: z.string().min(1).max(100),
+    parentId: z.uuid().nullable(),
+    version: z.int().gte(0)
+});
+
+export const zReorderMenuCategories = z.object({
+    ids: z.array(z.uuid()).min(1).max(500)
+});
+
 /**
  * The API is up
  */
@@ -264,4 +287,42 @@ export const zUpdateRolePath = z.object({
  */
 export const zUpdateRoleResponse = z.object({
     data: zRole
+});
+
+/**
+ * Each top-level category followed by its sub-categories
+ */
+export const zListMenuCategoriesResponse = z.object({
+    data: z.array(zMenuCategory)
+});
+
+export const zCreateMenuCategoryBody = zCreateMenuCategory;
+
+/**
+ * The new category
+ */
+export const zCreateMenuCategoryResponse = z.object({
+    data: zMenuCategory
+});
+
+export const zUpdateMenuCategoryBody = zUpdateMenuCategory;
+
+export const zUpdateMenuCategoryPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The category as saved
+ */
+export const zUpdateMenuCategoryResponse = z.object({
+    data: zMenuCategory
+});
+
+export const zReorderMenuCategoriesBody = zReorderMenuCategories;
+
+/**
+ * Every category, in the new menu order
+ */
+export const zReorderMenuCategoriesResponse = z.object({
+    data: z.array(zMenuCategory)
 });
