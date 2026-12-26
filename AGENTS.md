@@ -26,4 +26,4 @@ Setup, the databases, a staff account to sign in with, the tests, and fixes for 
 - Progress goes in `STATUS.md` and the `tasks.md` checkboxes, nowhere else. A new task group is headed `## n. FEATURE-NNMM · Title`, followed by its `Depends on:` line; each task carries its track.
 - After changing documents, run `pnpm docs:index`.
 
-Before committing run `pnpm format:check`, `pnpm lint`, `pnpm lint:depcruise`, `pnpm syncpack:lint`, `pnpm typecheck`, `pnpm test` and `pnpm docs:check`.
+Before committing run `pnpm format:check`, `pnpm lint`, `pnpm lint:depcruise`, `pnpm syncpack:lint`, `pnpm typecheck`, `pnpm test` and `pnpm docs:check`. CI runs the same checks, the API contract and the end-to-end tests on every pull request and on `main` (ARCH-002 §3.6).

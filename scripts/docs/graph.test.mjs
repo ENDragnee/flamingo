@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { layout, renderBoard } from "./board.mjs";
 import {
   buildGraph,
   checkGraph,
-  graphData,
   renderBrief,
   renderFeaturesPage,
   renderGraph,
@@ -408,19 +406,5 @@ describe("views", () => {
       /\| Door \| EPIC-01 \| todo \| be 0\/1 · fe 0\/0 \| ready \| FEATURE-0102 \(2\.1\) \| FEATURE-0104 \|/,
     );
     assert.match(index, /\| `add-two` \| blocked \| EPIC-01 \|/);
-  });
-
-  it("lays the board out by depth inside each epic and keeps the data inert", () => {
-    seed();
-    const data = graphData(graph());
-    const depth = layout(data);
-    assert.equal(depth.get("FEATURE-0101"), 0);
-    assert.equal(depth.get("FEATURE-0103"), 2);
-    assert.equal(depth.get("FEATURE-0104"), 3);
-    assert.equal(depth.get("FEATURE-0201"), 0);
-    data[0].title = "</script><script>alert(1)</script>";
-    const html = renderBoard(data, { generated: "now" });
-    assert.ok(!html.includes("</script><script>alert(1)"));
-    assert.match(html, /^<!doctype html>/);
   });
 });

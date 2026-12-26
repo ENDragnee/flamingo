@@ -97,7 +97,8 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0029](decisions/DEC-0029-screens-follow-the-v3-prototype.md) | Screens follow the v3 prototype | superseded | 2026-12-20 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 | [DEC-0030](decisions/DEC-0030-a-dark-theme-beside-the-light-one-chosen-with-a-toggle.md) | A dark theme beside the light one, chosen with a toggle | accepted | 2026-12-21 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 | [DEC-0031](decisions/DEC-0031-screens-follow-the-v4-prototype.md) | Screens follow the v4 prototype | accepted | 2026-12-24 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
-| [DEC-0032](decisions/DEC-0032-a-live-project-board-in-python-beside-the-generated-one.md) | A live project board in Python beside the generated one | proposed | 2026-12-26 | — |
+| [DEC-0032](decisions/DEC-0032-a-live-project-board-in-python-replaces-the-generated-one.md) | A live project board in Python replaces the generated one | accepted | 2026-12-26 | — |
+| [DEC-0033](decisions/DEC-0033-ci-on-github-actions-with-no-deploy-yet.md) | CI on GitHub Actions, with no deploy yet | accepted | 2026-12-26 | — |
 
 ## Architecture (ARCH)
 

@@ -20,9 +20,9 @@ PASSING = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 # CI cancels the runs in the middle of a stack, because the run of the top covers them.
 UNDECIDED = {"PENDING", "CANCELLED"}
 FORGOTTEN_MINUTES = 7 * 24 * 60
-# Flamingo has no CI yet (no .github/workflows), so a pull request with no checks is normal and is not
-# a fault. Set it True once CI runs on pull requests (docs/architecture/ARCH-010-project-board.md, §5).
-HAS_CI = False
+# CI runs on every pull request (.github/workflows/ci.yml), so a pull request with no checks is a fault.
+# False makes no checks normal, for a repository without CI (docs/architecture/ARCH-010-project-board.md, §5).
+HAS_CI = True
 
 
 def feature_id(text):

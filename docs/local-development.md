@@ -60,7 +60,7 @@ Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEAT
 
 ## Project board
 
-`pnpm board` serves the live project board on `http://localhost:9001` (`--port 9100` when that port is taken): epics, features, tracks, pull requests and branches, read from `main` and GitHub (ARCH-010). It needs Python 3.9 or later, Node, git and `gh` signed in (`gh auth login`); nothing to install. Delete `scripts/board/.cache/` to make it read everything again. `pnpm test:board` runs its tests, none of which reaches GitHub. Without Python or `gh`, `pnpm docs:board` writes a static board instead.
+`pnpm board` serves the live project board on `http://localhost:9001` (`--port 9100` when that port is taken): epics, features, tracks, pull requests and branches, read from `main` and GitHub (ARCH-010). It needs Python 3.9 or later, Node, git and `gh` signed in (`gh auth login`); nothing to install. Delete `scripts/board/.cache/` to make it read everything again. Its tests (`pnpm test:board`, also run by `pnpm test`) never reach GitHub.
 
 ## Troubleshooting
 

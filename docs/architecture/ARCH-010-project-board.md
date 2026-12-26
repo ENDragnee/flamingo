@@ -7,7 +7,7 @@ updated: 2026-12-26
 
 # ARCH-010 · Project board
 
-`pnpm board` serves a live page of the project on `http://localhost:9001`: every epic and feature with its tasks and tracks, the pull requests as stacks, the branches being worked on, the questions and decisions waiting for an answer, and the places where GitHub, the documents and `main` disagree. This document covers where its data comes from, the rules it applies on top of the documents' own (`docs/README.md`, "Tracking features"), and its code. Running it is in [`local-development.md`](../local-development.md). Why it exists beside `pnpm docs:board` is DEC-0032.
+`pnpm board` serves a live page of the project on `http://localhost:9001`: every epic and feature with its tasks and tracks, the pull requests as stacks, the branches being worked on, the questions and decisions waiting for an answer, and the places where GitHub, the documents and `main` disagree. This document covers where its data comes from, the rules it applies on top of the documents' own (`docs/README.md`, "Tracking features"), and its code. Running it is in [`local-development.md`](../local-development.md). Why it replaced the generated `pnpm docs:board` is DEC-0032.
 
 The board was copied from another project of the same owner and keeps its pull-request, branch, stack and "is it on main" logic unchanged; only the document reader, the constants and the page's names and colours are Flamingo's (§6).
 
@@ -26,7 +26,7 @@ The page asks every 3 seconds while it is visible. Local branches are read then,
 
 ## 2. Reading the documents
 
-The board does not parse Markdown itself. It copies `STATUS.md`, `docs/decisions/`, `docs/architecture/` and `openspec/changes/` from `origin/main` into `scripts/board/.cache/main/` (`git archive`), then runs `node scripts/docs/cli.mjs json --root <that folder>`. That command prints what `scripts/docs/lib.mjs` collects for `pnpm docs` and `pnpm docs:next`: every entry with its file, line and anchor, the dependency graph with each feature's and task's state, and the problems `pnpm docs:check` would report. So the board, `pnpm docs:next` and `pnpm docs:board` cannot disagree about what a document says.
+The board does not parse Markdown itself. It copies `STATUS.md`, `docs/decisions/`, `docs/architecture/` and `openspec/changes/` from `origin/main` into `scripts/board/.cache/main/` (`git archive`), then runs `node scripts/docs/cli.mjs json --root <that folder>`. That command prints what `scripts/docs/lib.mjs` collects for `pnpm docs` and `pnpm docs:next`: every entry with its file, line and anchor, the dependency graph with each feature's and task's state, and the problems `pnpm docs:check` would report. So the board and `pnpm docs:next` cannot disagree about what a document says.
 
 Reading `main` rather than the checkout is deliberate: a box ticked on a branch is work in flight (§3), not a finished task.
 
@@ -58,12 +58,12 @@ From the export the board builds:
 
 ## 4. What does not add up
 
-| Fault                                 | Rule                                                                         |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| Merged, but its code is not on `main` | It went into a branch that had already landed                                |
-| Merged pull requests not on `main`    | They sit inside a pull request that is still open                            |
-| Open with no checks                   | Nothing tested it for more than 15 minutes; only while `HAS_CI` is true (§5) |
-| Commits with no pull request          | A branch with work that is not on `main`, untouched for 7 days               |
+| Fault                                 | Rule                                                           |
+| ------------------------------------- | -------------------------------------------------------------- |
+| Merged, but its code is not on `main` | It went into a branch that had already landed                  |
+| Merged pull requests not on `main`    | They sit inside a pull request that is still open              |
+| Open with no checks                   | Nothing tested it for more than 15 minutes (`HAS_CI`, §5)      |
+| Commits with no pull request          | A branch with work that is not on `main`, untouched for 7 days |
 
 The faults about issues (finished but open, a dropped blocker, an issue that disagrees with `tasks.md`) need GitHub issues and stay silent while there are none.
 
@@ -75,12 +75,12 @@ Every write needs a `POST` with the page's own `Host` and `Origin` and a random 
 
 Constants to change when Flamingo changes:
 
-| Constant         | File        | Now                          | Change it when                                |
-| ---------------- | ----------- | ---------------------------- | --------------------------------------------- |
-| `HAS_CI`         | `rules.py`  | `False`: no checks is normal | CI runs on pull requests                      |
-| `PROTOTYPE_DIRS` | `repo.py`   | empty                        | a prototype folder should open from the board |
-| `APP_PATHS`      | `repo.py`   | the folders of ARCH-002 §1   | a package or app folder is added              |
-| `REPO`           | `github.py` | the GitHub repository        | the repository moves                          |
+| Constant         | File        | Now                                              | Change it when                                |
+| ---------------- | ----------- | ------------------------------------------------ | --------------------------------------------- |
+| `HAS_CI`         | `rules.py`  | `True`: CI runs on every pull request (DEC-0033) | CI stops running on pull requests             |
+| `PROTOTYPE_DIRS` | `repo.py`   | empty                                            | a prototype folder should open from the board |
+| `APP_PATHS`      | `repo.py`   | the folders of ARCH-002 §1                       | a package or app folder is added              |
+| `REPO`           | `github.py` | the GitHub repository                            | the repository moves                          |
 
 ## 6. Differences from the original
 
@@ -91,7 +91,7 @@ Constants to change when Flamingo changes:
 
 ## Decisions
 
-DEC-0032 (a live board in Python beside the generated one). The track rule and the dependency syntax are `docs/README.md`, "Tracking features".
+DEC-0032 (a live board in Python replaces the generated one), DEC-0033 (CI, which `HAS_CI` follows). The track rule and the dependency syntax are `docs/README.md`, "Tracking features".
 
 ## Code
 
@@ -107,4 +107,4 @@ DEC-0032 (a live board in Python beside the generated one). The track rule and t
 | `scripts/docs/cli.mjs` (`json`), `scripts/docs/lib.mjs` | The export the board reads                                           |
 | `scripts/board/tests/`                                  | `pnpm test:board`; no test reaches GitHub                            |
 
-The tests cover the rules, the reader against a small Flamingo tree read through the real `scripts/docs`, a real small git repository with branches that tick boxes, the writer against a stand-in for `gh`, and every request the server must refuse. They need Python 3.9 or later, git and Node, and are not part of `pnpm test`.
+The tests cover the rules, the reader against a small Flamingo tree read through the real `scripts/docs`, a real small git repository with branches that tick boxes, the writer against a stand-in for `gh`, and every request the server must refuse. They need Python 3.9 or later, git and Node, and run in `pnpm test` and so in CI.

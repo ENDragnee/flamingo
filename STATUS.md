@@ -41,7 +41,6 @@ None.
 | Decision                                                                          | Status   |
 | --------------------------------------------------------------------------------- | -------- |
 | DEC-0024: use cases call Prisma directly; ports only where there are two adapters | Proposed |
-| DEC-0032: a live project board in Python (`pnpm board`) beside `pnpm docs:board`  | Proposed |
 
 ### Open questions
 

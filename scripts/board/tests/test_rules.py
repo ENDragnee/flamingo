@@ -234,6 +234,7 @@ class Faults(unittest.TestCase):
         data = build(issues, [*PULLS, pull(103, state="open")], {103: {**GREEN, "checks": []}}, branches=[branch])
         self.assertEqual(self.ids(data), ["unchecked-103", "branch-feat~1302-old", "dropped-1302-i6"])
 
+    @mock.patch.object(rules, "HAS_CI", False)
     def test_without_ci_no_checks_is_normal(self):
         data = build(prs=[*PULLS, pull(103, state="open")], details={103: {**GREEN, "checks": []}})
         self.assertEqual(self.ids(data), [])
@@ -255,6 +256,7 @@ class Reviews(unittest.TestCase):
         self.assertEqual(self.reviews(checks=[{"name": "Tests", "result": "PENDING"}]), [])
         self.assertEqual(self.reviews(checks=[]), [])
 
+    @mock.patch.object(rules, "HAS_CI", False)
     def test_without_ci_a_pull_request_with_no_checks_asks_for_review(self):
         self.assertEqual(self.reviews(checks=[]), ["r104"])
         self.assertEqual(self.reviews(checks=[{"name": "Tests", "result": "FAILURE"}]), [])

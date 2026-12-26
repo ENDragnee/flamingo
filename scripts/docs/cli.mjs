@@ -5,18 +5,15 @@
 // pnpm docs:check             check IDs, links, dependencies, the package list and the index
 // pnpm docs:graph [ID]        print the dependency chain of everything, or of one ID
 // pnpm docs:next [FEATURE]    list ready and blocked features, or print one feature's brief
-// pnpm docs:board             write .board/index.html, the feature board
 // node scripts/docs/cli.mjs json [--root DIR]  print every entry and the graph as JSON
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { renderBoard } from "./board.mjs";
 import {
   TRACK_VIEWS,
   buildGraph,
-  graphData,
   renderBrief,
   renderFeaturesPage,
   renderGraph,
@@ -70,7 +67,6 @@ function usage(code = 1) {
       "  pnpm docs:graph [ID]          the dependency chain of every epic and feature, or of one ID",
       "  pnpm docs:next [FEATURE-NNMM] features in progress, ready and blocked, or one feature's brief",
       "                                --track backend|frontend for one person's view (default: $DOCS_TRACK)",
-      "  pnpm docs:board               write .board/index.html, the feature board",
       "  node scripts/docs/cli.mjs json [--root DIR]",
       "                                every entry and the graph as JSON, for scripts/board",
     ].join("\n"),
@@ -169,19 +165,6 @@ switch (command) {
     if (node.state === "done") console.error(`\n${id} is already done.`);
     if (node.state !== "done" && (track ? node.tracks[track] : node).waiting.length)
       process.exit(2);
-    break;
-  }
-  case "board": {
-    const { entries } = collect(root);
-    const out = join(root, ".board/index.html");
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(
-      out,
-      renderBoard(graphData(buildGraph(entries)), {
-        generated: new Date().toISOString().slice(0, 16).replace("T", " "),
-      }),
-    );
-    console.log(`Open ${out}`);
     break;
   }
   case "json": {
