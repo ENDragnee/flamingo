@@ -1,6 +1,7 @@
 import type { StaffActor } from "@waldo/capabilities";
 import type {
   AddDraftItem,
+  ApprovalQueueEntry,
   BillView,
   BusinessDayView,
   CurrentDay,
@@ -8,6 +9,12 @@ import type {
   OpenBill,
   OpenDay,
   OpenTab,
+  OpenTabSummary,
+  RejectRound,
+  RoundView,
+  StationQueue,
+  TableBoard,
+  TicketView,
   UpdateDraftItem,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
@@ -76,4 +83,40 @@ export interface ServiceDeps {
     id: string,
     headers: Headers,
   ): Promise<Result<BillView, UseCaseError>>;
+
+  /** FEATURE-0304: the cashier's queue, approve and reject (`service.round.approve`). */
+  listApprovals(actor: StaffActor): Promise<ApprovalQueueEntry[]>;
+  approveRound(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<RoundView, UseCaseError>>;
+  rejectRound(
+    actor: StaffActor,
+    id: string,
+    input: RejectRound,
+    headers: Headers,
+  ): Promise<Result<RoundView, UseCaseError>>;
+
+  /** FEATURE-0305: a station's queue, mark ready and counter serve (`service.ticket.advance` in the station's scope). */
+  stationQueue(actor: StaffActor, station: "bar" | "kitchen"): Promise<StationQueue>;
+  markReady(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
+  counterServe(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
+
+  /** FEATURE-0306: mark served (`service.ticket.serve`, owner only), the table board and open tabs. */
+  markServed(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
+  tableBoard(actor: StaffActor): Promise<TableBoard>;
+  openTabs(actor: StaffActor): Promise<OpenTabSummary[]>;
 }

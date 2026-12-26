@@ -91,3 +91,34 @@ export function listen(topics: RealtimeTopic[]) {
     stop,
   };
 }
+
+/**
+ * Adds `lines` (serve id and quantity) to the bill's draft and sends it to
+ * the cashier, through the API. Returns the sent round's id.
+ */
+export async function sendRound(
+  billId: string,
+  lines: [serveId: string, quantity: number][],
+  cookie: string,
+): Promise<string> {
+  let bill: BillView | undefined;
+  for (const [serveId, quantity] of lines) {
+    const response = await call("POST", `/api/v1/bills/${billId}/draft/items`, cookie, {
+      serveId,
+      quantity,
+    });
+    expect(response.status).toBe(200);
+    bill = await dataOf<BillView>(response);
+  }
+  const draft = bill!.rounds.find((round) => round.status === "draft")!;
+  const sent = await call("POST", `/api/v1/rounds/${draft.id}/send`, cookie);
+  expect(sent.status).toBe(200);
+  return draft.id;
+}
+
+/** The cashier approves a round through the API. */
+export async function approve(roundId: string, cookie: string) {
+  const response = await call("POST", `/api/v1/rounds/${roundId}/approve`, cookie);
+  expect(response.status).toBe(200);
+  return response;
+}
