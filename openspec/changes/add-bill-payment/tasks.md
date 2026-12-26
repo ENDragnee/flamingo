@@ -59,10 +59,10 @@ Depends on: FEATURE-0402.
 
 Depends on: FEATURE-0401.
 
-- [ ] 7.1 [backend] Create `@waldo/payments` with the port and errors from design.md D11, ported from maya-flix without its video specifics, refunds and disputes; add it to `docs/mappings/packages.md` and the layer rules; verify `pnpm lint:depcruise` refuses an import of another workspace package
-- [ ] 7.2 [backend] Port the settlement rules; verify that only an exact amount (or amount plus the provider's fee) for the right reference settles
-- [ ] 7.3 [backend] Port the contract tests (`describePaymentProviderContract`), the fake provider and the settlement scenarios; verify the fake provider passes them
-- [ ] 7.4 [backend] Add the `simulated` provider with the v2 prototype flows (90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down) on an injected clock; verify it passes the contract tests and gives each failure
+- [x] 7.1 [backend] Create `@waldo/payments` with the port and errors from design.md D11, ported from maya-flix without its video specifics, refunds and disputes; add it to `docs/mappings/packages.md` and the layer rules; verify `pnpm lint:depcruise` refuses an import of another workspace package
+- [x] 7.2 [backend] Port the settlement rules; verify that only an exact amount (or amount plus the provider's fee) for the right reference settles
+- [x] 7.3 [backend] Port the contract tests (`describePaymentProviderContract`), the fake provider and the settlement scenarios; verify the fake provider passes them
+- [x] 7.4 [backend] Add the `simulated` provider with the v2 prototype flows (90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down) on an injected clock; verify it passes the contract tests and gives each failure
 
 ## 8. FEATURE-0408 · `@waldo/chapa`
 
