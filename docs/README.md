@@ -74,7 +74,8 @@ Dependencies are declared where the work is, and states are worked out from the 
 
 ## Lifecycle
 
-1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`.
+1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`. Work that changes more than one epic or the platform and is bigger than one DEC is an epic too, even when it was built first; then its tasks are ticked as written (DEC-0040, EPIC-10).
 2. **Picked up for build:** write `design.md` (decisions as `### Dn.`) and `tasks.md` (groups as `## n. FEATURE-NNMM · Title`, each with its `Depends on:` line, and each task with its track). A decision that reaches past the epic is written as a DEC instead and linked from the design.
+   Once building starts, a `Dn`'s text is kept as approved: a change goes under it as an **Amendments** list, each item headed with its date and source (DEC, feature, pull request), and the amendment holds where they differ (DEC-0040). Only a change that alters nothing, such as a typo or a link, is edited in place.
 3. **While building:** tick tasks, update `STATUS.md`, correct the ARCH documents the work changes, and add a pattern the second time a kind of change is made.
 4. **Shipped:** `openspec archive add-<name>` moves its requirements into `openspec/specs/`. Write `docs/features/<capability>/README.md` for each capability it shipped, from [`templates/CAPABILITY.md`](templates/CAPABILITY.md).

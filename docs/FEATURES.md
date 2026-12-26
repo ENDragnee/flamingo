@@ -17,6 +17,7 @@ flowchart LR
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
+  EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_01 --> EPIC_02
   EPIC_01 --> EPIC_03
   EPIC_02 --> EPIC_03
@@ -36,6 +37,9 @@ flowchart LR
   EPIC_01 --> EPIC_09
   EPIC_02 --> EPIC_09
   EPIC_03 --> EPIC_09
+  EPIC_01 --> EPIC_10
+  EPIC_02 --> EPIC_10
+  EPIC_03 --> EPIC_10
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2
@@ -163,6 +167,32 @@ flowchart LR
   FEATURE_0906 --> FEATURE_0908
   FEATURE_0907 --> FEATURE_0908
   FEATURE_0908 --> FEATURE_0909
+  classDef done fill:#d3f9d8,stroke:#2b8a3e
+  classDef active fill:#fff3bf,stroke:#e67700
+  classDef ready fill:#d0ebff,stroke:#1971c2
+  classDef blocked fill:#f1f3f5,stroke:#868e96,color:#868e96
+  classDef planned fill:#fff,stroke:#adb5bd,stroke-dasharray:4
+```
+
+## EPIC-10 · add-redis-infrastructure
+
+```mermaid
+flowchart LR
+  FEATURE_1001["FEATURE-1001<br/>The switch, the client, limits and the access cache<br/>done 4/4<br/>be 4/4 · fe 1/1"]:::done
+  FEATURE_1002["FEATURE-1002<br/>The orderable menu in Redis<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
+  FEATURE_1003["FEATURE-1003<br/>Idempotency in Redis<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
+  FEATURE_1004["FEATURE-1004<br/>The signal outbox<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
+  FEATURE_1005["FEATURE-1005<br/>Records on a person's own topic<br/>done 2/2<br/>be 1/1 · fe 1/1"]:::done
+  FEATURE_1006["FEATURE-1006<br/>Each person's inbox in Redis<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
+  FEATURE_1007["FEATURE-1007<br/>Integration<br/>done 2/2<br/>be 2/2 · fe 1/1"]:::done
+  FEATURE_1001 --> FEATURE_1002
+  FEATURE_1001 --> FEATURE_1003
+  FEATURE_1001 --> FEATURE_1004
+  FEATURE_1004 --> FEATURE_1005
+  FEATURE_1005 --> FEATURE_1006
+  FEATURE_1002 --> FEATURE_1007
+  FEATURE_1003 --> FEATURE_1007
+  FEATURE_1006 --> FEATURE_1007
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2

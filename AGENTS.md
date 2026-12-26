@@ -22,6 +22,7 @@ Setup, the databases, a staff account to sign in with, the tests, and fixes for 
 ## Keeping docs right
 
 - A decision that reaches past one epic is a new DEC (`pnpm docs:new dec "…"`). Accepted decisions are never edited; a new DEC supersedes them.
+- An epic's `Dn` is not rewritten once building starts: add an **Amendments** item under it with date and source. Cross-cutting work bigger than one DEC gets its own epic (DEC-0040).
 - When code changes what an ARCH document says, correct the document in the same change and update its `updated` date.
 - Progress goes in `STATUS.md` and the `tasks.md` checkboxes, nowhere else. A new task group is headed `## n. FEATURE-NNMM · Title`, followed by its `Depends on:` line; each task carries its track.
 - After changing documents, run `pnpm docs:index`.
