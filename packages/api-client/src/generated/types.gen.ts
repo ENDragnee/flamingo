@@ -628,6 +628,25 @@ export type RecordPayment = {
     tip?: number;
 };
 
+export type SplitBill = {
+    mode: 'whole';
+} | SplitEvenly | SplitByItem;
+
+export type SplitEvenly = {
+    mode: 'even';
+    parts: number;
+};
+
+export type SplitByItem = {
+    mode: 'by_item';
+    parts: Array<{
+        lines: Array<{
+            roundItemId: string;
+            quantity: number;
+        }>;
+    }>;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -3202,6 +3221,57 @@ export type RecordPaymentResponses = {
 };
 
 export type RecordPaymentResponse = RecordPaymentResponses[keyof RecordPaymentResponses];
+
+export type SplitBillData = {
+    body: SplitBill;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/split';
+};
+
+export type SplitBillErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked, a part is paid (`bill_paying`) or a charge waits (`charge_pending`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or an item is in no part or in too many (`details.unassigned`, `details.overAssigned`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SplitBillError = SplitBillErrors[keyof SplitBillErrors];
+
+export type SplitBillResponses = {
+    /**
+     * The bill with its new parts
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type SplitBillResponse = SplitBillResponses[keyof SplitBillResponses];
 
 export type ListNotificationsData = {
     body?: never;

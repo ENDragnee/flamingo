@@ -1,4 +1,4 @@
-import { billTotals, paymentLock, percentOf } from "@waldo/core/billing";
+import { billTotals, paymentLock, percentOf, splitByItem, splitEvenly } from "@waldo/core/billing";
 import { describe, expect, it } from "vitest";
 
 /** The billing module's pure rules (EPIC-04/D2, D5). */
@@ -56,5 +56,44 @@ describe("billTotals", () => {
     expect(percentOf(333, 5_000)).toBe(167);
     expect(percentOf(333, 1_000)).toBe(33);
     expect(percentOf(335, 1_000)).toBe(34);
+  });
+});
+
+describe("splitEvenly", () => {
+  it("gives the santim left over to part 1", () => {
+    expect(splitEvenly(100_000, 3)).toEqual([33_334, 33_333, 33_333]);
+    expect(splitEvenly(5, 4)).toEqual([2, 1, 1, 1]);
+  });
+});
+
+describe("splitByItem", () => {
+  const lines = [
+    { id: "a", quantity: 3, net: 100 },
+    { id: "b", quantity: 1, net: 50 },
+  ];
+  it("shares a line's santim by units, the rest to the lowest part, and adds up exactly", () => {
+    const split = splitByItem(lines, 10, [
+      [{ roundItemId: "a", quantity: 1 }],
+      [
+        { roundItemId: "a", quantity: 2 },
+        { roundItemId: "b", quantity: 1 },
+      ],
+    ]);
+    if (!split.ok) throw new Error("refused");
+    // Nets 34 and 116 (33 + 1 left over to part 1, 66 + 50); bill share 2 and 7, 1 left to part 1.
+    expect(split.amounts).toEqual([31, 109]);
+  });
+
+  it("lists lines left out, over-assigned and unknown", () => {
+    const split = splitByItem(lines, 0, [
+      [{ roundItemId: "a", quantity: 4 }],
+      [{ roundItemId: "x", quantity: 1 }],
+    ]);
+    expect(split).toEqual({
+      ok: false,
+      unassigned: [{ roundItemId: "b", quantity: 1, assigned: 0 }],
+      overAssigned: [{ roundItemId: "a", quantity: 3, assigned: 4 }],
+      unknown: ["x"],
+    });
   });
 });

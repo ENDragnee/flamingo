@@ -1,5 +1,5 @@
 import type { StaffActor } from "@waldo/capabilities";
-import type { BillPaymentView, RecordPayment } from "@waldo/contracts";
+import type { BillPaymentView, RecordPayment, SplitBill } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
 import type { UseCaseError } from "./deps";
 
@@ -16,6 +16,13 @@ export interface BillingDeps {
     actor: StaffActor,
     partId: string,
     input: RecordPayment,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0403: whole, even or by item, while no part is paid and no charge waits. */
+  splitBill(
+    actor: StaffActor,
+    billId: string,
+    input: SplitBill,
     headers: Headers,
   ): Promise<Result<BillPaymentView, UseCaseError>>;
 }

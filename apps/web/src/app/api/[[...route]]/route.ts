@@ -1,7 +1,7 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
-import { getBillPayment, recordPayment } from "@waldo/core/billing";
+import { getBillPayment, recordPayment, splitBill } from "@waldo/core/billing";
 import {
   addCategory,
   addItem,
@@ -167,6 +167,8 @@ const api = createApiHandler({
     getBillPayment: (actor, billId) => getBillPayment(contextFor(actor), billId),
     recordPayment: (actor, partId, input, headers) =>
       recordPayment(contextFor(actor, headers), partId, input),
+    splitBill: (actor, billId, input, headers) =>
+      splitBill(contextFor(actor, headers), billId, input),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),

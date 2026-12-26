@@ -706,6 +706,29 @@ export const zRecordPayment = z.union([
     })
 ]);
 
+export const zSplitEvenly = z.object({
+    mode: z.enum(['even']),
+    parts: z.int().gte(2).lte(20)
+});
+
+export const zSplitByItem = z.object({
+    mode: z.enum(['by_item']),
+    parts: z.array(z.object({
+        lines: z.array(z.object({
+            roundItemId: z.uuid(),
+            quantity: z.int().gt(0)
+        })).min(1)
+    })).min(2).max(20)
+});
+
+export const zSplitBill = z.union([
+    z.object({
+        mode: z.enum(['whole'])
+    }),
+    zSplitEvenly,
+    zSplitByItem
+]);
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1421,6 +1444,23 @@ export const zRecordPaymentPath = z.object({
  * The bill after the payment
  */
 export const zRecordPaymentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zSplitBillBody = zSplitBill;
+
+export const zSplitBillHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSplitBillPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its new parts
+ */
+export const zSplitBillResponse = z.object({
     data: zBillPayment
 });
 

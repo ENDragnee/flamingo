@@ -24,9 +24,9 @@ Depends on: FEATURE-0401.
 
 Depends on: FEATURE-0402.
 
-- [ ] 3.1 [backend] Add the even split from design.md D3 (2 to 20 parts, leftover santim to part 1); verify the "Three ways" scenario and that 1 and 21 parts are refused
-- [ ] 3.2 [backend] Add the by-item split with every unit in exactly one part; verify the "Item left unassigned" scenario and that the parts add up to the bill total with an item and a bill discount
-- [ ] 3.3 [backend] Replace a split while no part is paid and no charge is pending, keeping old parts as `replaced`; verify the "Two of three parts paid" scenario and that a split after a paid part is refused
+- [x] 3.1 [backend] Add the even split from design.md D3 (2 to 20 parts, leftover santim to part 1); verify the "Three ways" scenario and that 1 and 21 parts are refused
+- [x] 3.2 [backend] Add the by-item split with every unit in exactly one part; verify the "Item left unassigned" scenario and that the parts add up to the bill total with an item and a bill discount
+- [x] 3.3 [backend] Replace a split while no part is paid and no charge is pending, keeping old parts as `replaced`; verify the "Two of three parts paid" scenario and that a split after a paid part is refused
 - [ ] 3.4 [frontend] Add the split step to the payment sheet (evenly, by item); verify the "Three ways" and "Item left unassigned" scenarios with Playwright
 
 ## 4. FEATURE-0404 · Discounts, comps and the approval limit (bill-payment)
