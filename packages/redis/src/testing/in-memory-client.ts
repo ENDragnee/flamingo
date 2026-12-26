@@ -4,6 +4,11 @@ import {
   RELEASE_SCRIPT as LEASE_RELEASE_SCRIPT,
   RENEW_SCRIPT as LEASE_RENEW_SCRIPT,
 } from "../lease/scripts";
+import {
+  CLAIM_SCRIPT as IDEMPOTENCY_CLAIM_SCRIPT,
+  COMPLETE_SCRIPT as IDEMPOTENCY_COMPLETE_SCRIPT,
+  RELEASE_SCRIPT as IDEMPOTENCY_RELEASE_SCRIPT,
+} from "../idempotency/scripts";
 import { EXTEND_SCRIPT, RELEASE_SCRIPT } from "../lock/scripts";
 import { HIT_SCRIPT } from "../ratelimit/scripts";
 import type { CommandClient, SubscriberClient } from "../client/types";
@@ -116,6 +121,9 @@ export function createInMemoryClient(now: () => number = Date.now): InMemoryClie
       if (script === LEASE_RENEW_SCRIPT) return leaseRenew(keys, args);
       if (script === LEASE_RELEASE_SCRIPT) return leaseRelease(keys, args);
       if (script === LEASE_READ_SCRIPT) return leaseRead(keys);
+      if (script === IDEMPOTENCY_CLAIM_SCRIPT) return idempotencyClaim(keys, args);
+      if (script === IDEMPOTENCY_COMPLETE_SCRIPT) return idempotencyComplete(keys, args);
+      if (script === IDEMPOTENCY_RELEASE_SCRIPT) return idempotencyRelease(keys);
       throw new Error("in-memory client does not implement this script");
     },
 
@@ -174,6 +182,56 @@ export function createInMemoryClient(now: () => number = Date.now): InMemoryClie
     const entry = live(key);
     if (entry?.value !== String(args[0])) return 0;
     entry.expiresAt = now() + Number(args[1] ?? 0);
+    return 1;
+  }
+
+  /**
+   * The idempotency scripts, reimplemented. Semantics only, as above.
+   */
+  interface HeldClaim {
+    f: string;
+    c: number;
+    e: number;
+    a?: unknown;
+  }
+
+  function idempotencyClaim(
+    keys: readonly string[],
+    args: readonly (string | number)[],
+  ): [string] | [string, string] {
+    const key = keys[0] as string;
+    const current = live(key);
+    if (current) {
+      const held = JSON.parse(current.value) as HeldClaim;
+      const free = held.e <= Number(args[1]) || (held.a === undefined && held.c < Number(args[2]));
+      if (!free) {
+        if (held.f !== String(args[3])) return ["mismatch"];
+        if (held.a === undefined) return ["in_progress"];
+        return ["replay", current.value];
+      }
+    }
+    store.set(key, { value: String(args[0]), expiresAt: now() + Number(args[4]) });
+    return ["claimed"];
+  }
+
+  function idempotencyComplete(
+    keys: readonly string[],
+    args: readonly (string | number)[],
+  ): number {
+    const current = live(keys[0] as string);
+    if (!current) return 0;
+    const held = JSON.parse(current.value) as HeldClaim;
+    if (held.a !== undefined) return 0;
+    current.value = JSON.stringify({ ...held, a: JSON.parse(String(args[0])) as unknown });
+    return 1;
+  }
+
+  function idempotencyRelease(keys: readonly string[]): number {
+    const key = keys[0] as string;
+    const current = live(key);
+    if (!current) return 0;
+    if ((JSON.parse(current.value) as HeldClaim).a !== undefined) return 0;
+    store.delete(key);
     return 1;
   }
 

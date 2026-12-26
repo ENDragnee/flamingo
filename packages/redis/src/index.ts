@@ -40,4 +40,5 @@ export type { RateLimiter, RateLimitOptions, RateLimitVerdict } from "./ratelimi
 export type { Publisher, Subscriber, Unsubscribe } from "./pubsub/types";
 export type { Lock, LockManager, LockOptions } from "./lock/types";
 export type { LeaseHolder, LeaseManager, LeaseResult, LeaseState } from "./lease/types";
+export type { IdempotencyClaim, IdempotencyKeys, IdempotentAnswer } from "./idempotency/types";
 export type { RedisEvent, RedisOperation, RedisOutcome, RedisTelemetry } from "./telemetry/types";

@@ -10,17 +10,19 @@ import type { Ctx, DomainError } from "../../context";
 export const MENU_TOPICS = ["floor", "cashier", "bar", "kitchen"] as const satisfies RealtimeArea[];
 
 /**
- * Tells open menus that the category or item `id` changed, once the write's
- * transaction has committed (`withTx` has returned), so no screen refetches
- * a change that then rolled back. A refusal changed nothing and sends
- * nothing.
+ * Clears the cached orderable menu and tells open menus that the category
+ * or item `id` changed, once the write's transaction has committed
+ * (`withTx` has returned), so no screen refetches a change that then rolled
+ * back, and the refetch reads the change. A refusal changed nothing and
+ * sends nothing.
  */
-export function signalled<T>(
+export async function signalled<T>(
   ctx: Ctx,
   result: Result<T, DomainError>,
   id: (value: T) => string,
-): Result<T, DomainError> {
+): Promise<Result<T, DomainError>> {
   if (!result.ok) return result;
+  await ctx.cache.invalidate({ kind: "menu" });
   const event = { type: "menu.changed", id: id(result.value) } as const;
   for (const topic of MENU_TOPICS) ctx.events.add(topic, event);
   return result;

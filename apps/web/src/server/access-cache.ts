@@ -2,6 +2,7 @@ import type { FeatureFlagKey } from "@waldo/contracts";
 import type { CacheInvalidation, CachedData } from "@waldo/core/settings";
 import type { StoredRole } from "@waldo/db";
 import type { Redis } from "@waldo/redis";
+import { createMenuCache } from "./menu-cache";
 import { keySegment } from "./redis";
 
 /**
@@ -31,6 +32,7 @@ const accountTag = (id: string) => `access:account:${keySegment(id)}`;
  * every read goes to Postgres, as it did before.
  */
 export function createAccessCache(client: () => Redis) {
+  const menu = createMenuCache(client);
   const roleKey = (key: string) => client().keys.key("cache", "access", "role", keySegment(key));
   const flagsKey = (userId: string, role: string) =>
     client().keys.key("cache", "access", "flags", keySegment(userId), keySegment(role));
@@ -78,6 +80,8 @@ export function createAccessCache(client: () => Redis) {
                 return cache.delByTag(accountTag(item.id));
               case "feature-flags":
                 return cache.delByTag(FLAGS_TAG);
+              case "menu":
+                return menu.clear();
             }
           }),
         ).catch((error: unknown) => console.error("cache: invalidation failed", error));
