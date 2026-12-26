@@ -49,12 +49,16 @@
 ### D2. A bill needs an open business day
 - `Bill.businessDayId` is required, so a bill cannot exist without a day. This epic adds `settings.openDay(ctx, { openingFloat })` for the cashier, which is the "Opening float" requirement of `add-bill-payment`'s day-close spec. `business_day_one_open` makes a second open day impossible.
 - Opening a bill with no open day returns `day_not_open`, shown as "The day has not been opened yet. Ask the cashier."
-- `add-bill-payment` adds the day close. Until then a day opened in development is closed by a seed script.
+- `add-bill-payment` adds the day close. Until then `pnpm db:seed` opens a demo day on a database that has never had one.
+- `day_not_open` is a `conflict` with `details.reason = "day_not_open"`, not a new error code. `businessDate` is the date in `VenueSettings.timezone`.
+- `GET /api/v1/day` is readable by whoever opens the day or opens bills. Opening a bill or tab is not audited, as approval is not (D5).
 
 ### D3. Opening bills and tabs
 - **Table bill:** look for the open bill on the table and return it if found. Otherwise insert one. If the insert hits `bill_one_open_per_table` (`P2002`) because another waiter opened it at the same moment, read the winner's bill and return it, which is the "Table already has a bill" scenario.
 - **Tab:** `kind = tab`, `tabName` required (`bill_kind_shape`), owner = the actor.
 - **Move a tab to a table:** a conditional update `SET kind = 'table', "tableId" = $t WHERE id = $b AND kind = 'tab' AND status = 'open' AND "ownerId" = $actor`. A `bill_one_open_per_table` violation means the table is no longer free and returns "That table already has a bill". Rounds stay on the bill, so they carry over without copying.
+
+- A table the actor may not use (assigned to another waiter, or assigned at all for a bartender's move) is `forbidden` with `details.reason = "table_locked"`.
 
 ### D4. Drafts, send and the price snapshot
 - **One draft per bill.** A new migration adds `CREATE UNIQUE INDEX round_one_draft_per_bill ON "Round" ("billId") WHERE status = 'draft'`. Adding an item appends to the bill's draft or creates it. `seq` is the bill's next number, taken under `SELECT … FOR UPDATE` on the bill row.
@@ -65,6 +69,9 @@
   - compares each line's copied `itemName`, `serveName`, `station` and `unitPrice` with the current serve. If a price changed, it updates the draft's lines, does not send, and returns `prices_changed` with the old and new prices. The waiter sees the change and sends again.
 - That is how the spec's "a new price applies only to items sent to the cashier after the change" holds: the price the cashier approves is always the current one, and after send the copy never changes.
 - **Edit a rejected round:** a conditional update `rejected → draft`. If the bill already has another draft, `round_one_draft_per_bill` refuses it and the owner is told "Send or clear the current round first".
+- Adding the same serve with the same note again raises that line's quantity instead of adding a line.
+- Send also refreshes a line's copied name and station silently; only a price change stops it (`prices_changed`). A sold-out, hidden or retired line is a 409 with `details.reason = "unavailable"`. Sending clears the round's earlier rejection.
+- Draft edits send no signal: only the owner sees a draft. Editing a rejected round sends `round.changed` on `floor` (D9).
 
 ### D5. Approval creates the tickets
 - As in the architecture's sequence diagram: in one transaction, a conditional update `pending → approved` (zero rows means "This record was already handled"), then per station in the round: take the next number, insert the `Ticket` with the bill's `businessDayId`, and set `RoundItem.ticketId` for that station's lines.
@@ -74,11 +81,15 @@
 - **No ticket without approval** is a database rule too. A migration adds a `BEFORE INSERT` trigger on `Ticket`, `ticket_needs_approved_round`, that raises unless the round's status is `approved` and the ticket's `businessDayId` is its bill's. The approval updates the round first, so its own inserts pass.
 - **Reject:** a conditional update `pending → rejected` with the reason. `round_reject_note` enforces the note for "other", and the domain gives the field message first. It writes `round.rejected` to the audit log and notifies the owner.
 - Approval is not audited: it happens hundreds of times a day, and the round itself records who decided and when (`decidedById`, `decidedAt`).
+- Approve returns the `RoundView`, whose lines carry their `ticketId`. A mixed round makes its bar ticket before its kitchen ticket. The losing decision of two gets "This round was already handled".
+- The reject notification reads "{bill}: round {n} was sent back", with the reason (and the note, when there is one) as its body. The `round.rejected` audit entry has `before.status` and `after { status, reason, note }`.
 
 ### D6. Tickets: ready, served, counter serve, late
 - **Ready:** a conditional update `queued → ready` with `readyAt`, by a role holding `service.ticket.advance` in the ticket's station scope. It notifies the bill's owner unless the owner is the one marking it ready.
 - **Served:** a conditional update `ready → served` by the bill's owner. In the same transaction, `UPDATE "Round" SET status = 'served' WHERE id = $r AND status = 'approved' AND NOT EXISTS (unserved tickets)` closes the round when its last ticket is served.
 - **Counter serve:** a conditional update `queued|ready → served` for a bar ticket on a tab the bartender owns, setting `readyAt` and `servedAt` together.
+- The ready notification reads "Table {label}: B-{n} is ready for pickup" (a tab shows its name). The station scope of `service.ticket.advance` is checked in the use case, behind `requirePrincipal`, as the menu's sold out is.
+- Counter serve closes the round too when its last ticket is served, like Served, and sends `round.changed` when it does (D9).
 - **Stock hook:** ready and counter serve call `stock.useForTicket` inside their transaction once `add-stock` exists. With the `stock` flag off it does nothing.
 - **Late:** not stored. `isLate = now − approvedAt > VenueSettings.lateTicketMinutes` (15 by default). The station board re-renders every 30 seconds, so a ticket turns late without a refetch.
 
@@ -86,7 +97,8 @@
 - `Notification` rows for `round_rejected`, `ticket_ready` and `table_call` (for the assigned waiter), each with an `href` to the bill or table. They stay until dismissed (`dismissedAt`). A signal on `user:{id}` makes the recipient's inbox refetch.
 - **Guest call:** `POST /api/public/tables/{qrCode}/call`, rate-limited per IP. An unknown code returns 404. An insert that hits `table_call_one_open` returns the same "A waiter is on the way" answer, which is the "Table already calling" scenario.
 - **Routing:** with an assigned waiter, a notification for that waiter. Without one, no per-person row: the call shows in the shared calls list of every signed-in waiter, through the `floor` topic. "Waiters on shift" means signed in: an active account with a session that has not expired (DEC-0035).
-- **Attend:** a conditional update `open → attended` (the loser gets "This record was already handled"), which also dismisses the table-call notification, then the client opens the table.
+- **Attend:** a conditional update `open → attended` (the loser gets "This record was already handled"), which also dismisses the table-call notification, then the client opens the table. Any waiter may attend any call. Attend returns the call, and the client opens `call.table.id`.
+- A table-call notification links to `/floor`, where the calls list is. The guest call is limited to 10 a minute per IP; its `Idempotency-Key` is scoped to `ip:{address}`, as it has no staff caller.
 - **The notification service** is in the `staff` module, which owns `Notification` (ARCH-003): `notify(ctx, tx, input)` writes a row inside the caller's transaction and queues a `notification.changed` signal on `user:{recipient}`, which `ctx.events` sends after the response, so a rolled-back write sends nothing. `listNotifications(ctx)` gives the caller's undismissed ones, newest first; `dismissNotification(ctx, id)` is a conditional update on the caller's own row. Other modules call it through `@waldo/core/staff`.
 
 ### D8. Read models for the boards
@@ -95,6 +107,7 @@
 - **Approval queue:** pending rounds by `sentAt`, with bill label, owner, lines and subtotal.
 - **Station queue:** tickets of one station that are queued, then "Ready for pickup", then served in the last two hours, using the `Kanban` component from `@waldo/ui`.
 - **Open tabs:** owner, total and time open.
+- The board and the tabs list are readable with `service.bill.open`, `service.bill.open-tab` or `service.round.approve`. The board's "Preparing" counts queued, preparing and on-hold tickets, and ranks above a new draft (Not sent).
 - All five are plain queries over the existing indexes (`Round(status, sentAt)`, `Ticket(station, status, approvedAt)`, `Bill(status, kind)`).
 
 ### D9. Signals and idempotency
@@ -105,7 +118,8 @@
 | Approve | `cashier`, `floor`, plus `bar` and/or `kitchen` |
 | Reject | `cashier`, `floor`, `user:{owner}` |
 | Ready | the station, `floor`, `user:{owner}` |
-| Served, counter serve | the station, `floor` |
+| Served, counter serve | the station, `floor`; plus `round.changed` on `cashier` and `floor` when it closes the round |
+| Edit a rejected round | `floor` |
 | Call, attend | `floor`, `user:{assigned waiter}` |
 | Open the day | `cashier`, `floor` |
 | Notification written or dismissed | `user:{recipient}` |

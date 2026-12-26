@@ -54,15 +54,17 @@ sequenceDiagram
 
 ## 3. API surface
 
-| Mount                               | Who             | Notes                                                                                    |
-| ----------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                     |
-| `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.              |
-| `/api/public/*`                     | guests          | Menu, `POST /tables/{qrCode}/call`, booking requests. Rate-limited per IP and per phone. |
-| `/api/realtime/token`               | signed-in staff | Listen-only token for the role's topics: Ably's token request, or a signed SSE token.    |
-| `/api/realtime/stream?token=…`      | the SSE token   | Server-Sent Events stream of the token's topics (`redis-sse`, `memory`); ends with it.   |
-| `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                  |
-| `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`. Each job is idempotent.                            |
+| Mount                               | Who             | Notes                                                                                            |
+| ----------------------------------- | --------------- | ------------------------------------------------------------------------------------------------ |
+| `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                             |
+| `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.                      |
+| `/api/public/*`                     | guests          | `POST /tables/{qrCode}/call` (built); menu, booking requests. Rate-limited per IP and per phone. |
+| `/api/realtime/token`               | signed-in staff | Listen-only token for the role's topics: Ably's token request, or a signed SSE token.            |
+| `/api/realtime/stream?token=…`      | the SSE token   | Server-Sent Events stream of the token's topics (`redis-sse`, `memory`); ends with it.           |
+| `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                          |
+| `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`, GET or POST. Each job is idempotent. Built: `cleanup`.     |
+
+`/api/public` is its own Hono app, outside the staff guard and outside the `/api/v1` OpenAPI document. Table service (EPIC-03) adds to `/api/v1`: `GET`/`POST /day`; `POST /bills` (200 with the table's open bill, 201 with a new one), `GET /bills/{id}`, `POST /tabs`, `POST /tabs/{id}/move`; the draft lines, `POST /rounds/{id}/send` and `/edit`; `GET /approvals`, `POST /rounds/{id}/approve` and `/reject`; `GET /stations/{station}/tickets`, `POST /tickets/{id}/ready`, `/counter-serve` and `/served`; `GET /floor` and `GET /tabs`; `GET /notifications`, `POST /notifications/{id}/dismiss`; `GET /calls`, `POST /calls/{id}/attend`. Send, approve, reject, ready, counter serve, served, attend and the public call accept an `Idempotency-Key` (EPIC-03/D9, DEC-0036). A refused send is a 409 whose `details.reason` is `unavailable` or `prices_changed`.
 
 Next mounts it all with one optional catch-all route, `apps/web/src/app/api/[[...route]]/route.ts`, which exports `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` as the fetch handler from `createApiHandler()` in `@waldo/api`.
 
