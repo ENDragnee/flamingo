@@ -54,7 +54,10 @@ describe("notifier", () => {
 
     expect(written).toMatchObject({ kind: "ticket_ready", title: "K-104 is ready", body: null });
     expect(heard).toEqual([
-      [`user:${waiter.id}`, { type: "notification.changed", id: written.id }],
+      [
+        `user:${waiter.id}`,
+        { type: "notification.changed", id: written.id, notification: written },
+      ],
     ]);
   });
 
@@ -124,7 +127,9 @@ describe("the inbox", () => {
 
     heard.length = 0;
     expect(await dismissNotification(ctx, older.id)).toMatchObject({ ok: true });
-    expect(heard).toEqual([[`user:${other.id}`, { type: "notification.changed", id: older.id }]]);
+    expect(heard).toEqual([
+      [`user:${other.id}`, { type: "notification.changed", id: older.id, dismissed: true }],
+    ]);
     expect((await listNotifications(ctx)).map(({ id }) => id)).not.toContain(older.id);
     // It stays in the table, dismissed, for the daily cleanup.
     expect(await db.notification.findUnique({ where: { id: older.id } })).toMatchObject({

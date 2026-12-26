@@ -167,6 +167,7 @@ export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView
     });
     return ok(view);
   });
+  if (result.ok) await notices.cleared();
   return result;
 }
 

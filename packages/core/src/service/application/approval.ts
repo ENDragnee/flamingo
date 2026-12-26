@@ -168,6 +168,7 @@ export async function rejectRound(
     }
     return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
   });
+  if (result.ok) await notices.cleared();
   return result;
 }
 

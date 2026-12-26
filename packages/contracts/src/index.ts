@@ -105,7 +105,9 @@ export {
 } from "./venue";
 export {
   REALTIME_AREAS,
+  isUserTopic,
   realtimeEventSchema,
+  signalFor,
   userTopic,
   type RealtimeArea,
   type RealtimeEvent,

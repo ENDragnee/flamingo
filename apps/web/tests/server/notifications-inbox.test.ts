@@ -36,7 +36,9 @@ beforeEach(() => {
 async function notify(input: NewNotification): Promise<NotificationView> {
   const ctx = contextFor(await guard.requirePrincipal(waiter.headers));
   const notices = notifier(ctx);
-  return withTx(ctx.db, (tx) => notices.notify(tx, input));
+  const view = await withTx(ctx.db, (tx) => notices.notify(tx, input));
+  await notices.cleared();
+  return view;
 }
 
 const inbox = async (cookie: string) =>
@@ -81,7 +83,7 @@ describe("GET /api/v1/notifications", () => {
     expect((await inbox(waiter.cookie)).map(({ id }) => id)).not.toContain(rejected.id);
     expect(heard).toEqual(
       expect.arrayContaining([
-        [`user:${waiter.id}`, { type: "notification.changed", id: rejected.id }],
+        [`user:${waiter.id}`, { type: "notification.changed", id: rejected.id, dismissed: true }],
       ]),
     );
   });
