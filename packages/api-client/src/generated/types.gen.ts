@@ -411,6 +411,24 @@ export type UpdateDraftItem = {
     note?: string | null;
 };
 
+export type ApprovalQueueEntry = {
+    round: Round;
+    bill: {
+        id: string;
+        number: number;
+        label: string;
+    };
+    owner: {
+        id: string;
+        name: string;
+    };
+};
+
+export type RejectRound = {
+    reason: RejectReason;
+    note?: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -2491,3 +2509,132 @@ export type EditRejectedRoundResponses = {
 };
 
 export type EditRejectedRoundResponse = EditRejectedRoundResponses[keyof EditRejectedRoundResponses];
+
+export type ListApprovalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/approvals';
+};
+
+export type ListApprovalsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListApprovalsError = ListApprovalsErrors[keyof ListApprovalsErrors];
+
+export type ListApprovalsResponses = {
+    /**
+     * Pending rounds
+     */
+    200: {
+        data: Array<ApprovalQueueEntry>;
+    };
+};
+
+export type ListApprovalsResponse = ListApprovalsResponses[keyof ListApprovalsResponses];
+
+export type ApproveRoundData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/approve';
+};
+
+export type ApproveRoundErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such round
+     */
+    404: ErrorBody;
+    /**
+     * This round was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApproveRoundError = ApproveRoundErrors[keyof ApproveRoundErrors];
+
+export type ApproveRoundResponses = {
+    /**
+     * The round as decided
+     */
+    200: {
+        data: Round;
+    };
+};
+
+export type ApproveRoundResponse = ApproveRoundResponses[keyof ApproveRoundResponses];
+
+export type RejectRoundData = {
+    body: RejectRound;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/reject';
+};
+
+export type RejectRoundErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such round
+     */
+    404: ErrorBody;
+    /**
+     * This round was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RejectRoundError = RejectRoundErrors[keyof RejectRoundErrors];
+
+export type RejectRoundResponses = {
+    /**
+     * The round as decided
+     */
+    200: {
+        data: Round;
+    };
+};
+
+export type RejectRoundResponse = RejectRoundResponses[keyof RejectRoundResponses];

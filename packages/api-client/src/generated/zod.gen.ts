@@ -439,6 +439,24 @@ export const zUpdateDraftItem = z.object({
     note: z.string().max(200).nullish()
 });
 
+export const zApprovalQueueEntry = z.object({
+    round: zRound,
+    bill: z.object({
+        id: z.uuid(),
+        number: z.int(),
+        label: z.string()
+    }),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+});
+
+export const zRejectRound = z.object({
+    reason: zRejectReason,
+    note: z.string().max(200).optional()
+});
+
 /**
  * The API is up
  */
@@ -972,4 +990,43 @@ export const zEditRejectedRoundPath = z.object({
  */
 export const zEditRejectedRoundResponse = z.object({
     data: zBill
+});
+
+/**
+ * Pending rounds
+ */
+export const zListApprovalsResponse = z.object({
+    data: z.array(zApprovalQueueEntry)
+});
+
+export const zApproveRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApproveRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The round as decided
+ */
+export const zApproveRoundResponse = z.object({
+    data: zRound
+});
+
+export const zRejectRoundBody = zRejectRound;
+
+export const zRejectRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRejectRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The round as decided
+ */
+export const zRejectRoundResponse = z.object({
+    data: zRound
 });

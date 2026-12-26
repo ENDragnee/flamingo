@@ -21,11 +21,14 @@ import {
 } from "@waldo/core/menu";
 import {
   addDraftItem,
+  approveRound,
   editRejectedRound,
   getBill,
+  listApprovals,
   moveTab,
   openTab,
   openTableBill,
+  rejectRound,
   removeDraftItem,
   sendRound,
   updateDraftItem,
@@ -134,6 +137,9 @@ const api = createApiHandler({
       removeDraftItem(contextFor(actor, headers), billId, lineId),
     sendRound: (actor, id, headers) => sendRound(contextFor(actor, headers), id),
     editRejectedRound: (actor, id, headers) => editRejectedRound(contextFor(actor, headers), id),
+    listApprovals: (actor) => listApprovals(contextFor(actor)),
+    approveRound: (actor, id, headers) => approveRound(contextFor(actor, headers), id),
+    rejectRound: (actor, id, input, headers) => rejectRound(contextFor(actor, headers), id, input),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),

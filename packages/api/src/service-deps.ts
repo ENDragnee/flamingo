@@ -1,6 +1,7 @@
 import type { StaffActor } from "@waldo/capabilities";
 import type {
   AddDraftItem,
+  ApprovalQueueEntry,
   BillView,
   BusinessDayView,
   CurrentDay,
@@ -8,6 +9,8 @@ import type {
   OpenBill,
   OpenDay,
   OpenTab,
+  RejectRound,
+  RoundView,
   UpdateDraftItem,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
@@ -76,4 +79,18 @@ export interface ServiceDeps {
     id: string,
     headers: Headers,
   ): Promise<Result<BillView, UseCaseError>>;
+
+  /** FEATURE-0304: the cashier's queue, approve and reject (`service.round.approve`). */
+  listApprovals(actor: StaffActor): Promise<ApprovalQueueEntry[]>;
+  approveRound(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<RoundView, UseCaseError>>;
+  rejectRound(
+    actor: StaffActor,
+    id: string,
+    input: RejectRound,
+    headers: Headers,
+  ): Promise<Result<RoundView, UseCaseError>>;
 }

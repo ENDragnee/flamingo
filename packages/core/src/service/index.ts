@@ -1,4 +1,5 @@
 export { getBill, moveTab, openTab, openTableBill, type OpenedBill } from "./application/bills";
+export { approveRound, listApprovals, rejectRound } from "./application/approval";
 export {
   addDraftItem,
   editRejectedRound,
@@ -7,5 +8,6 @@ export {
   updateDraftItem,
 } from "./application/rounds";
 export { checkDraft, type DraftLine, type SendCheck } from "./domain/send-check";
+export { REJECT_REASON_TEXT, splitByStation, ticketLabel, type Station } from "./domain/tickets";
 export { billLabel, canUseTable, isOwner } from "./domain/rules";
 export type { Ctx, DomainError } from "../context";
