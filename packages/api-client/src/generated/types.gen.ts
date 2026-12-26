@@ -508,6 +508,126 @@ export type OpenTabSummary = {
     openedAt: string;
 };
 
+export type BillPayment = {
+    bill: {
+        id: string;
+        number: number;
+        kind: BillKind;
+        label: string;
+        status: BillStatus;
+        owner: {
+            id: string;
+            name: string;
+        };
+    };
+    lock: PaymentLock;
+    subtotal: number;
+    adjustments: Array<Adjustment>;
+    discountTotal: number;
+    total: number;
+    paid: number;
+    due: number;
+    tips: number;
+    parts: Array<BillPart>;
+    version: number;
+};
+
+export type PaymentLock = 'nothing_served' | 'not_served' | 'adjustment_pending' | 'closed' | null;
+
+export type Adjustment = {
+    id: string;
+    kind: AdjustmentKind;
+    value: number;
+    amount: number;
+    roundItemId: string | null;
+    reason: string;
+    status: AdjustmentStatus;
+    requestedBy: {
+        id: string;
+        name: string;
+    };
+    requestedAt: string;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+};
+
+export type AdjustmentKind = 'discount_percent' | 'discount_amount' | 'comp';
+
+export type AdjustmentStatus = 'pending_approval' | 'applied' | 'declined' | 'removed';
+
+export type BillPart = {
+    id: string;
+    index: number;
+    mode: SplitMode;
+    amountDue: number;
+    status: BillPartStatus;
+    paidAt: string | null;
+    lines: Array<{
+        roundItemId: string;
+        quantity: number;
+    }>;
+    payments: Array<Payment>;
+    pendingCharge: {
+        id: string;
+        method: PaymentMethod;
+        amount: number;
+        expiresAt: string;
+    } | null;
+    version: number;
+};
+
+export type SplitMode = 'whole' | 'even' | 'by_item';
+
+export type BillPartStatus = 'due' | 'paid';
+
+export type Payment = {
+    id: string;
+    method: PaymentMethod;
+    entry: PaymentEntry;
+    amount: number;
+    tip: number;
+    reference: string | null;
+    manualReason: string | null;
+    isOverpayment: boolean;
+    takenBy: {
+        id: string;
+        name: string;
+    };
+    at: string;
+    reviewedBy: {
+        id: string;
+        name: string;
+    } | null;
+    reviewedAt: string | null;
+};
+
+export type PaymentMethod = 'cash' | 'card' | 'telebirr' | 'cbe_birr' | 'mpesa' | 'room';
+
+export type PaymentEntry = 'counter' | 'gateway' | 'pos' | 'manual' | 'room_charge';
+
+export type RecordPayment = {
+    entry: 'counter';
+    method: 'cash';
+    tip?: number;
+} | {
+    entry: 'pos';
+    method: 'card';
+    /**
+     * The POS approval reference
+     */
+    reference: string;
+    tip?: number;
+} | {
+    entry: 'manual';
+    method: 'card' | 'telebirr' | 'cbe_birr';
+    reference: string;
+    reason: string;
+    tip?: number;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -2986,6 +3106,102 @@ export type GetTableBoardResponses = {
 };
 
 export type GetTableBoardResponse = GetTableBoardResponses[keyof GetTableBoardResponses];
+
+export type GetBillPaymentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/payment';
+};
+
+export type GetBillPaymentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or part
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetBillPaymentError = GetBillPaymentErrors[keyof GetBillPaymentErrors];
+
+export type GetBillPaymentResponses = {
+    /**
+     * What the bill owes and how it is being paid
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type GetBillPaymentResponse = GetBillPaymentResponses[keyof GetBillPaymentResponses];
+
+export type RecordPaymentData = {
+    body: RecordPayment;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/payments';
+};
+
+export type RecordPaymentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or part
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RecordPaymentError = RecordPaymentErrors[keyof RecordPaymentErrors];
+
+export type RecordPaymentResponses = {
+    /**
+     * The bill after the payment
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type RecordPaymentResponse = RecordPaymentResponses[keyof RecordPaymentResponses];
 
 export type ListNotificationsData = {
     body?: never;

@@ -14,6 +14,7 @@ export {
   stationQueue,
   ticketView,
 } from "./application/tickets";
+export { closeBill, isPaying } from "./application/closing";
 export { markServed, openTabs, tableBoard } from "./application/floor";
 export {
   attendCall,

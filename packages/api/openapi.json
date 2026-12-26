@@ -2101,6 +2101,557 @@
           "openedAt"
         ]
       },
+      "BillPayment": {
+        "type": "object",
+        "properties": {
+          "bill": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "integer"
+              },
+              "kind": {
+                "$ref": "#/components/schemas/BillKind"
+              },
+              "label": {
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/components/schemas/BillStatus"
+              },
+              "owner": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "kind",
+              "label",
+              "status",
+              "owner"
+            ]
+          },
+          "lock": {
+            "$ref": "#/components/schemas/PaymentLock"
+          },
+          "subtotal": {
+            "type": "integer"
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Adjustment"
+            }
+          },
+          "discountTotal": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "paid": {
+            "type": "integer"
+          },
+          "due": {
+            "type": "integer"
+          },
+          "tips": {
+            "type": "integer"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillPart"
+            }
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bill",
+          "lock",
+          "subtotal",
+          "adjustments",
+          "discountTotal",
+          "total",
+          "paid",
+          "due",
+          "tips",
+          "parts",
+          "version"
+        ]
+      },
+      "PaymentLock": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "nothing_served",
+          "not_served",
+          "adjustment_pending",
+          "closed",
+          null
+        ]
+      },
+      "Adjustment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AdjustmentKind"
+          },
+          "value": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "roundItemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AdjustmentStatus"
+          },
+          "requestedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "amount",
+          "roundItemId",
+          "reason",
+          "status",
+          "requestedBy",
+          "requestedAt",
+          "decidedBy",
+          "decidedAt"
+        ]
+      },
+      "AdjustmentKind": {
+        "type": "string",
+        "enum": [
+          "discount_percent",
+          "discount_amount",
+          "comp"
+        ]
+      },
+      "AdjustmentStatus": {
+        "type": "string",
+        "enum": [
+          "pending_approval",
+          "applied",
+          "declined",
+          "removed"
+        ]
+      },
+      "BillPart": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SplitMode"
+          },
+          "amountDue": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BillPartStatus"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roundItemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "roundItemId",
+                "quantity"
+              ]
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "pendingCharge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "method": {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              "amount": {
+                "type": "integer"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "method",
+              "amount",
+              "expiresAt"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "index",
+          "mode",
+          "amountDue",
+          "status",
+          "paidAt",
+          "lines",
+          "payments",
+          "pendingCharge",
+          "version"
+        ]
+      },
+      "SplitMode": {
+        "type": "string",
+        "enum": [
+          "whole",
+          "even",
+          "by_item"
+        ]
+      },
+      "BillPartStatus": {
+        "type": "string",
+        "enum": [
+          "due",
+          "paid"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/PaymentEntry"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "tip": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manualReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isOverpayment": {
+            "type": "boolean"
+          },
+          "takenBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "entry",
+          "amount",
+          "tip",
+          "reference",
+          "manualReason",
+          "isOverpayment",
+          "takenBy",
+          "at",
+          "reviewedBy",
+          "reviewedAt"
+        ]
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "cash",
+          "card",
+          "telebirr",
+          "cbe_birr",
+          "mpesa",
+          "room"
+        ]
+      },
+      "PaymentEntry": {
+        "type": "string",
+        "enum": [
+          "counter",
+          "gateway",
+          "pos",
+          "manual",
+          "room_charge"
+        ]
+      },
+      "RecordPayment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "counter"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "cash"
+                ]
+              },
+              "tip": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "pos"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "card"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The POS approval reference"
+              },
+              "tip": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method",
+              "reference"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "manual"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "card",
+                  "telebirr",
+                  "cbe_birr"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "tip": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method",
+              "reference",
+              "reason"
+            ]
+          }
+        ]
+      },
       "Notification": {
         "type": "object",
         "properties": {
@@ -7150,6 +7701,207 @@
           },
           "403": {
             "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bills/{id}/payment": {
+      "get": {
+        "operationId": "getBillPayment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "The bill's totals, lock and parts; an unlocked bill gets its whole part",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the bill owes and how it is being paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or part",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bill-parts/{id}/payments": {
+      "post": {
+        "operationId": "recordPayment",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Pay one part: cash, card with its POS reference, or a manual entry",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The bill after the payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed: no permission, or not the bill's owner (`details.reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such bill or part",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
             "content": {
               "application/json": {
                 "schema": {

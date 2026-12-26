@@ -1,0 +1,196 @@
+import type { BillPaymentView, PaymentEntry, PaymentMethod, RecordPayment } from "@waldo/contracts";
+import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import type { Ctx, DomainError } from "../../context";
+import { billLabel, closeBill } from "../../service";
+import { openDayOf } from "../../settings";
+import { billPaymentView, billState, readBillPayment } from "./payment-view";
+import {
+  assertTaker,
+  billChanged,
+  CHARGE_PENDING,
+  lockBill,
+  locked,
+  mayTake,
+  NOT_OWNER,
+  PART_NOT_FOUND,
+  PART_PAID,
+} from "./shared";
+
+const DAY_NOT_OPEN: DomainError = {
+  code: "conflict",
+  message: "The day has not been opened yet. Ask the cashier.",
+  details: { reason: "day_not_open" },
+};
+const NOTHING_TO_TIP: DomainError = {
+  code: "validation",
+  message: "Some fields are not valid",
+  fields: [{ field: "tip", messages: ["This part has nothing to pay, so it takes no tip"] }],
+};
+
+/** How a part is paid: everything a `Payment` records but its amount, which is the part's. */
+export interface PartPayment {
+  method: PaymentMethod;
+  entry: PaymentEntry;
+  /** Santim, credited to the bill's owner (EPIC-04/D4). */
+  tip: number;
+  /** The POS approval code, the provider's reference, or the typed reference. */
+  reference: string | null;
+  /** For `entry = manual`: why it was typed in (D10). */
+  manualReason: string | null;
+  /** For `entry = gateway`: the charge it settles (D8). */
+  chargeId?: string | null;
+  /** Who took it; the bill's owner never changes (D1). */
+  takenById: string;
+}
+
+/** What `payPart` did. */
+export interface PaidPart {
+  billId: string;
+  /** `null` for a part of 0 santim, which is paid with no payment row. */
+  paymentId: string | null;
+  /** The last due part was paid: the bill is `paid` and its table free (D4). */
+  billClosed: boolean;
+}
+
+/**
+ * Pays one due part with one payment of exactly its `amountDue` plus the
+ * tip (EPIC-04/D4), inside the caller's transaction: it takes the bill's
+ * row lock, refuses on a closed business day (`day_not_open`), moves the
+ * part `due → paid` (zero rows: `record_changed`), inserts the `Payment` on
+ * the open day, and, when no due part is left, moves the bill `open → paid`
+ * with `closedAt`, which frees its table. Adds `bill.changed` on `floor` and
+ * `cashier`.
+ *
+ * It checks no permission, row rule or payment lock: `recordPayment` does
+ * for what staff type in, and `settleCharge` decides from a verified charge
+ * (D8, D9). A part of 0 santim (everything on it comped) is paid without a
+ * payment row, since a payment is never 0 (`payment_amounts`).
+ */
+export async function payPart(
+  ctx: Pick<Ctx, "clock" | "events">,
+  tx: Tx,
+  partId: string,
+  payment: PartPayment,
+): Promise<Result<PaidPart, DomainError>> {
+  const found = await tx.billPart.findUnique({ where: { id: partId }, select: { billId: true } });
+  if (!found) return err(PART_NOT_FOUND);
+  const { billId } = found;
+  const bill = await lockBill(tx, billId);
+  if (!bill) return err(PART_NOT_FOUND);
+  if (bill.status !== "open") return err(locked("closed"));
+  const day = await openDayOf(tx);
+  if (!day) return err(DAY_NOT_OPEN);
+
+  const part = await tx.billPart.findUniqueOrThrow({
+    where: { id: partId },
+    select: { amountDue: true },
+  });
+  if (part.amountDue === 0 && payment.tip > 0) return err(NOTHING_TO_TIP);
+
+  const now = ctx.clock.now();
+  const paid = await conditionalUpdate(tx.billPart, {
+    where: { id: partId, status: "due" },
+    data: { status: "paid", paidAt: now, version: { increment: 1 } },
+  });
+  if (!paid.ok) return err(PART_PAID);
+
+  let paymentId: string | null = null;
+  if (part.amountDue > 0) {
+    paymentId = newId();
+    await tx.payment.create({
+      data: {
+        id: paymentId,
+        billPartId: partId,
+        method: payment.method,
+        entry: payment.entry,
+        amount: part.amountDue,
+        tip: payment.tip,
+        reference: payment.reference,
+        manualReason: payment.manualReason,
+        chargeId: payment.chargeId ?? null,
+        takenById: payment.takenById,
+        businessDayId: day.id,
+        at: now,
+      },
+    });
+  }
+
+  const left = await tx.billPart.count({ where: { billId, status: "due" } });
+  let billClosed = false;
+  if (left === 0) {
+    billClosed = await closeBill(ctx, tx, billId);
+  }
+  billChanged(ctx, billId);
+  return ok({ billId, paymentId, billClosed });
+}
+
+/**
+ * Records a payment staff type in (EPIC-04/D4, D10): cash at the counter,
+ * card with the POS approval reference, or a manual entry with a reference
+ * and a reason. The taker is the bill's owner holding
+ * `billing.payment.take`, or anyone holding `billing.payment.take-any`
+ * (D1). Under the bill's row lock the payment lock is checked (D2) and a
+ * part with a charge waiting is refused (`charge_pending`); then `payPart`.
+ * A manual payment is audited as `payment.manual`; routine ones are not.
+ */
+export async function recordPayment(
+  ctx: Ctx,
+  partId: string,
+  input: RecordPayment,
+): Promise<Result<BillPaymentView, DomainError>> {
+  const taker = assertTaker(ctx);
+  if (!isUuid(partId)) return err(PART_NOT_FOUND);
+
+  return withTx(ctx.db, async (tx): Promise<Result<BillPaymentView, DomainError>> => {
+    const found = await tx.billPart.findUnique({
+      where: { id: partId },
+      select: { billId: true },
+    });
+    if (!found) return err(PART_NOT_FOUND);
+    const owner = await lockBill(tx, found.billId);
+    if (!owner) return err(PART_NOT_FOUND);
+    if (!mayTake(ctx, taker, owner)) return err(NOT_OWNER);
+
+    const bill = await readBillPayment(tx, found.billId);
+    const { lock } = billState(bill);
+    if (lock !== null) return err(locked(lock));
+    const part = bill.parts.find((candidate) => candidate.id === partId);
+    if (!part || part.status !== "due") return err(PART_PAID);
+    if (part.charges.length > 0) return err(CHARGE_PENDING);
+
+    const payment: PartPayment = {
+      method: input.method,
+      entry: input.entry,
+      tip: input.tip ?? 0,
+      reference: input.entry === "counter" ? null : input.reference,
+      manualReason: input.entry === "manual" ? input.reason : null,
+      takenById: ctx.actor.id,
+    };
+    const paid = await payPart(ctx, tx, partId, payment);
+    if (!paid.ok) return paid;
+
+    if (input.entry === "manual" && paid.value.paymentId !== null) {
+      await ctx.audit.inTransaction(tx, {
+        action: "payment.manual",
+        target: {
+          type: "payment",
+          id: paid.value.paymentId,
+          label: `${billLabel(bill)} part ${part.index}`,
+        },
+        actor: { id: ctx.actor.id, label: ctx.actor.name },
+        before: null,
+        after: {
+          billId: bill.id,
+          method: input.method,
+          amount: part.amountDue,
+          tip: payment.tip,
+          reference: input.reference,
+          reason: input.reason,
+        },
+        request: ctx.request,
+      });
+    }
+    return ok(billPaymentView(await readBillPayment(tx, found.billId)));
+  });
+}

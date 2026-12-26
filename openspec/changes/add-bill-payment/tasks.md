@@ -11,13 +11,13 @@
 
 Depends on: FEATURE-0401.
 
-- [ ] 2.1 [backend] Add the `billing` module with `paymentLock` and `billTotals` from design.md D2 and D5, and the bill's payment view; verify the "One ticket still preparing" scenario and that a draft, pending or rejected round locks payment
-- [ ] 2.2 [backend] Add `recordPayment` for cash (`counter`) and card (`pos` with the approval reference) with the row rule from design.md D1; verify the "Cashier closes a waiter's bill", "Pay by Telebirr" (shape of a payment) and "Card without approval code" scenarios, and that another waiter is refused
-- [ ] 2.3 [backend] Add the manual fallback with reference and reason, audited as `payment.manual` (design.md D10); verify the "Provider down" scenario's payment half and that a manual payment without a reason is refused
-- [ ] 2.4 [backend] Add tips (design.md D4); verify the "Card payment with tip" scenario: the payment is 1,100 ETB, the tip 100 ETB credited to the owner, and the tip is not in the bill's paid total
-- [ ] 2.5 [backend] Close the bill when its last part is paid, freeing the table, and freeze the bill against new rounds once money is fixed (design.md D2, `bill_paying` in the service module); verify the "Last part paid" scenario on the table board and that adding a round to a part-paid bill is refused
-- [ ] 2.6 [backend] Put payments on the open business day (design.md D4); verify the "Payment after midnight" scenario with a fixed clock
-- [ ] 2.7 [backend] Add the routes, signals and `Idempotency-Key` of design.md D14 for this feature; verify a repeated payment with the same key returns the first answer and records one payment
+- [x] 2.1 [backend] Add the `billing` module with `paymentLock` and `billTotals` from design.md D2 and D5, and the bill's payment view; verify the "One ticket still preparing" scenario and that a draft, pending or rejected round locks payment
+- [x] 2.2 [backend] Add `recordPayment` for cash (`counter`) and card (`pos` with the approval reference) with the row rule from design.md D1; verify the "Cashier closes a waiter's bill", "Pay by Telebirr" (shape of a payment) and "Card without approval code" scenarios, and that another waiter is refused
+- [x] 2.3 [backend] Add the manual fallback with reference and reason, audited as `payment.manual` (design.md D10); verify the "Provider down" scenario's payment half and that a manual payment without a reason is refused
+- [x] 2.4 [backend] Add tips (design.md D4); verify the "Card payment with tip" scenario: the payment is 1,100 ETB, the tip 100 ETB credited to the owner, and the tip is not in the bill's paid total
+- [x] 2.5 [backend] Close the bill when its last part is paid, freeing the table, and freeze the bill against new rounds once money is fixed (design.md D2, `bill_paying` in the service module); verify the "Last part paid" scenario on the table board and that adding a round to a part-paid bill is refused
+- [x] 2.6 [backend] Put payments on the open business day (design.md D4); verify the "Payment after midnight" scenario with a fixed clock
+- [x] 2.7 [backend] Add the routes, signals and `Idempotency-Key` of design.md D14 for this feature; verify a repeated payment with the same key returns the first answer and records one payment
 - [ ] 2.8 [frontend] Add the payment sheet (lock message, totals, cash, card with reference, manual, tip) on `/floor/bills/[id]` and `/cashier`; verify the "One ticket still preparing" and "Card payment with tip" scenarios with Playwright at phone width
 
 ## 3. FEATURE-0403 · Split bills (bill-payment)

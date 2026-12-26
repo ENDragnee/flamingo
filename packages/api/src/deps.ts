@@ -43,6 +43,7 @@ import type {
 import type { EffectiveFlag } from "@waldo/feature-flags";
 import type { TokenIssuer } from "@waldo/realtime";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
+import type { BillingDeps } from "./billing-deps";
 import type { IdempotencyStore } from "./middleware/idempotency";
 import type { ServiceDeps } from "./service-deps";
 
@@ -237,6 +238,8 @@ export interface ApiDeps {
   };
   /** Table service (EPIC-03): the business day, bills, rounds, tickets and the floor. */
   service?: ServiceDeps;
+  /** Bill payment (EPIC-04): payments, splits, adjustments, void and the day close. */
+  billing?: BillingDeps;
   /**
    * Sections, tables (FEATURE-0206) and waiter assignment (FEATURE-0207).
    * Each call checks its permission itself; `headers` are the request's, for the audit

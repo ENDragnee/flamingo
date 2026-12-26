@@ -9,6 +9,11 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
+    "./billing": {
+      "types": "./dist/billing/index.d.mts",
+      "import": "./dist/billing/index.mjs",
+      "default": "./dist/billing/index.mjs"
+    },
     "./menu": {
       "types": "./dist/menu/index.d.mts",
       "import": "./dist/menu/index.mjs",
