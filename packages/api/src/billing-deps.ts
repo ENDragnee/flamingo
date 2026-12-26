@@ -1,5 +1,11 @@
 import type { StaffActor } from "@waldo/capabilities";
-import type { ApplyAdjustment, BillPaymentView, RecordPayment, SplitBill } from "@waldo/contracts";
+import type {
+  ApplyAdjustment,
+  BillPaymentView,
+  RecordPayment,
+  SplitBill,
+  VoidBill,
+} from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
 import type { UseCaseError } from "./deps";
 
@@ -43,6 +49,13 @@ export interface BillingDeps {
   removeAdjustment(
     actor: StaffActor,
     id: string,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0405: admin voids an open bill with no payments, with a reason. */
+  voidBill(
+    actor: StaffActor,
+    billId: string,
+    input: VoidBill,
     headers: Headers,
   ): Promise<Result<BillPaymentView, UseCaseError>>;
 }

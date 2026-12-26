@@ -663,6 +663,10 @@ export type ApplyAdjustment = {
     reason: string;
 };
 
+export type VoidBill = {
+    reason: string;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -3492,6 +3496,57 @@ export type RemoveAdjustmentResponses = {
 };
 
 export type RemoveAdjustmentResponse = RemoveAdjustmentResponses[keyof RemoveAdjustmentResponses];
+
+export type VoidBillData = {
+    body: VoidBill;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/void';
+};
+
+export type VoidBillErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such bill
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, has a payment (`bill_has_payments`) or a waiting charge (`charge_pending`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type VoidBillError = VoidBillErrors[keyof VoidBillErrors];
+
+export type VoidBillResponses = {
+    /**
+     * The voided bill
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type VoidBillResponse = VoidBillResponses[keyof VoidBillResponses];
 
 export type ListNotificationsData = {
     body?: never;

@@ -8,6 +8,7 @@ import {
   recordPayment,
   removeAdjustment,
   splitBill,
+  voidBill,
 } from "@waldo/core/billing";
 import {
   addCategory,
@@ -181,6 +182,8 @@ const api = createApiHandler({
     decideAdjustment: (actor, id, decision, headers) =>
       decideAdjustment(contextFor(actor, headers), id, decision),
     removeAdjustment: (actor, id, headers) => removeAdjustment(contextFor(actor, headers), id),
+    voidBill: (actor, billId, input, headers) =>
+      voidBill(contextFor(actor, headers), billId, input),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),
