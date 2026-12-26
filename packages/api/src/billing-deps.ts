@@ -1,0 +1,21 @@
+import type { StaffActor } from "@waldo/capabilities";
+import type { BillPaymentView, RecordPayment } from "@waldo/contracts";
+import type { Result } from "@waldo/shared";
+import type { UseCaseError } from "./deps";
+
+/**
+ * Bill payment (EPIC-04). Each call checks its permission and the row rule
+ * (the bill's owner, or `billing.payment.take-any`) itself; `headers` are
+ * the request's, for the audit entry.
+ */
+export interface BillingDeps {
+  /** FEATURE-0402: the bill's payment view; an unlocked bill gets its whole part. */
+  getBillPayment(actor: StaffActor, billId: string): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0402: cash, card with its POS reference, or a manual entry, on one part. */
+  recordPayment(
+    actor: StaffActor,
+    partId: string,
+    input: RecordPayment,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+}

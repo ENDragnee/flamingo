@@ -8,6 +8,7 @@ import { healthRoutes } from "./routes/health";
 import { menuRoutes } from "./routes/menu";
 import { realtimeRoutes } from "./routes/realtime";
 import { roleRoutes } from "./routes/roles";
+import { billingRoutes } from "./routes/billing";
 import { serviceRoutes } from "./routes/service";
 import { staffRoutes } from "./routes/staff";
 import { venueRoutes } from "./routes/venue";
@@ -51,6 +52,7 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", menuRoutes(deps));
   v1.route("/", venueRoutes(deps));
   v1.route("/", serviceRoutes(deps));
+  v1.route("/", billingRoutes(deps));
   // calls (FEATURE-0307)
   v1.route("/", notificationRoutes(deps));
   v1.route("/", callRoutes(deps));

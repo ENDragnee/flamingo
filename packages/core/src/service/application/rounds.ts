@@ -5,6 +5,7 @@ import type { Ctx, DomainError } from "../../context";
 import { isOwner } from "../domain/rules";
 import { checkDraft } from "../domain/send-check";
 import { readBill } from "./bill-view";
+import { isPaying } from "./closing";
 import { BILL_CLOSED, BILL_NOT_FOUND, isUniqueViolationOf, NOT_OWNER, SEND } from "./shared";
 
 const ROUND_NOT_FOUND: DomainError = { code: "not_found", message: "No such round" };
@@ -19,6 +20,11 @@ const ROUND_SENT: DomainError = {
   message: "This round was sent to the cashier and can no longer be changed",
 };
 const EMPTY: DomainError = { code: "conflict", message: "Add an item before sending" };
+const BILL_PAYING: DomainError = {
+  code: "conflict",
+  message: "Payment has started on this bill, so it takes no new rounds. Open a new bill",
+  details: { reason: "bill_paying" },
+};
 const OTHER_DRAFT: DomainError = {
   code: "conflict",
   message: "Send or clear the current round first",
@@ -49,7 +55,9 @@ async function ownOpenBill(ctx: Ctx, tx: Tx, id: string): Promise<DomainError | 
  * lock. The item's name, serve, station and price are copied onto the line.
  * The same serve with the same note adds to that line. Owner only (D1). A
  * sold-out item is refused with its name; a hidden item or retired serve is
- * not on the menu.
+ * not on the menu. Once a part is paid or a charge waits, the bill takes no
+ * new rounds (`bill_paying`, EPIC-04/D2); before that, a new line drops the
+ * bill's parts back to none, since its total changes (EPIC-04/D3).
  */
 export async function addDraftItem(
   ctx: Ctx,
@@ -81,6 +89,13 @@ export async function addDraftItem(
     if (serve.item.soldOutReason !== null) {
       return err({ code: "conflict", message: `${serve.item.name} is sold out` });
     }
+
+    if (await isPaying(tx, billId)) return err(BILL_PAYING);
+    // The parts are made again when payment is next asked for (EPIC-04/D3).
+    await tx.billPart.updateMany({
+      where: { billId, status: "due" },
+      data: { status: "replaced", version: { increment: 1 } },
+    });
 
     const round = await draftOf(ctx, tx, billId);
     const same = await tx.roundItem.findFirst({
