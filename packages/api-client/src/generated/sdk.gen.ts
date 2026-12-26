@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
+import type { AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -189,6 +189,13 @@ export const createMenuItem = <ThrowOnError extends boolean = true>(options: Opt
 });
 
 /**
+ * Delete an item that was never on a bill
+ *
+ * An item on a bill is refused with 409 `conflict` and `details: { offer: "hide" }`: hide it instead.
+ */
+export const deleteMenuItem = <ThrowOnError extends boolean = true>(options: Options<DeleteMenuItemData, ThrowOnError>): RequestResult<DeleteMenuItemResponses, DeleteMenuItemErrors, ThrowOnError> => (options.client ?? client).delete<DeleteMenuItemResponses, DeleteMenuItemErrors, ThrowOnError>({ url: '/menu/items/{id}', ...options });
+
+/**
  * Edit an item's name, category, station, description and tags
  */
 export const updateMenuItem = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuItemData, ThrowOnError>): RequestResult<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError>({
@@ -240,3 +247,29 @@ export const updateMenuServe = <ThrowOnError extends boolean = true>(options: Op
  * Stop selling a serve; it stays on past bills
  */
 export const retireMenuServe = <ThrowOnError extends boolean = true>(options: Options<RetireMenuServeData, ThrowOnError>): RequestResult<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError> => (options.client ?? client).post<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError>({ url: '/menu/items/{id}/serves/{serveId}/retire', ...options });
+
+/**
+ * Mark an item sold out, or available again
+ *
+ * Needs `menu.item.mark-sold-out` in the scope of the item's station: bartenders bar items, kitchen staff kitchen items, cashier and admin any.
+ */
+export const setMenuItemSoldOut = <ThrowOnError extends boolean = true>(options: Options<SetMenuItemSoldOutData, ThrowOnError>): RequestResult<SetMenuItemSoldOutResponses, SetMenuItemSoldOutErrors, ThrowOnError> => (options.client ?? client).put<SetMenuItemSoldOutResponses, SetMenuItemSoldOutErrors, ThrowOnError>({
+    url: '/menu/items/{id}/sold-out',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Hide an item from every menu, or show it again
+ */
+export const setMenuItemHidden = <ThrowOnError extends boolean = true>(options: Options<SetMenuItemHiddenData, ThrowOnError>): RequestResult<SetMenuItemHiddenResponses, SetMenuItemHiddenErrors, ThrowOnError> => (options.client ?? client).put<SetMenuItemHiddenResponses, SetMenuItemHiddenErrors, ThrowOnError>({
+    url: '/menu/items/{id}/hide',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

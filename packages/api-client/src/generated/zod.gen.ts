@@ -217,6 +217,14 @@ export const zUpdateMenuServe = z.object({
     version: z.int().gte(0)
 });
 
+export const zSetMenuItemSoldOut = z.object({
+    soldOut: z.boolean()
+});
+
+export const zSetMenuItemHidden = z.object({
+    hidden: z.boolean()
+});
+
 /**
  * The API is up
  */
@@ -409,6 +417,17 @@ export const zCreateMenuItemResponse = z.object({
     data: zMenuItem
 });
 
+export const zDeleteMenuItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as it was
+ */
+export const zDeleteMenuItemResponse = z.object({
+    data: zMenuItem
+});
+
 export const zUpdateMenuItemBody = zUpdateMenuItem;
 
 export const zUpdateMenuItemPath = z.object({
@@ -471,5 +490,31 @@ export const zRetireMenuServePath = z.object({
  * The item with its serves
  */
 export const zRetireMenuServeResponse = z.object({
+    data: zMenuItem
+});
+
+export const zSetMenuItemSoldOutBody = zSetMenuItemSoldOut;
+
+export const zSetMenuItemSoldOutPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as saved
+ */
+export const zSetMenuItemSoldOutResponse = z.object({
+    data: zMenuItem
+});
+
+export const zSetMenuItemHiddenBody = zSetMenuItemHidden;
+
+export const zSetMenuItemHiddenPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as saved
+ */
+export const zSetMenuItemHiddenResponse = z.object({
     data: zMenuItem
 });

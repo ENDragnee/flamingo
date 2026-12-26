@@ -15,6 +15,8 @@ import type {
   RealtimeTopic,
   ReorderMenuCategories,
   ReorderMenuServes,
+  SetMenuItemHidden,
+  SetMenuItemSoldOut,
   ResetStaffPassword,
   RoleView,
   StaffMember,
@@ -34,6 +36,8 @@ export interface UseCaseError {
   code: ErrorCode;
   message: string;
   fields?: FieldError[];
+  /** Sent as the error's `details`, next to `fields`. */
+  details?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -131,6 +135,24 @@ export interface ApiDeps {
       actor: StaffActor,
       itemId: string,
       serveId: string,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    /** Checks `menu.item.mark-sold-out` in the scope of the item's station itself. */
+    setSoldOut(
+      actor: StaffActor,
+      id: string,
+      input: SetMenuItemSoldOut,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    setHidden(
+      actor: StaffActor,
+      id: string,
+      input: SetMenuItemHidden,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    deleteItem(
+      actor: StaffActor,
+      id: string,
       headers: Headers,
     ): Promise<Result<MenuItemView, UseCaseError>>;
   };

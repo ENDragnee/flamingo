@@ -28,9 +28,9 @@ Depends on: FEATURE-0202.
 
 Depends on: FEATURE-0203.
 
-- [ ] 4.1 [backend] Add mark sold out and available (`manual` reason only), checking the item's station against the caller's grant, with audit entries; verify the "Kitchen runs out" and "Bartender and a kitchen item" scenarios
-- [ ] 4.2 [backend] Add hide and unhide; verify a hidden item is missing from the orderable menu but still shown in the admin list
-- [ ] 4.3 [backend] Add delete with the foreign-key mapping from design.md D4; verify with a DB test that an item on a past bill is refused with the "Hide from menu" offer and an item never ordered is deleted
+- [x] 4.1 [backend] Add mark sold out and available (`manual` reason only), checking the item's station against the caller's grant, with audit entries; verify the "Kitchen runs out" and "Bartender and a kitchen item" scenarios
+- [x] 4.2 [backend] Add hide and unhide; verify a hidden item is missing from the orderable menu but still shown in the admin list
+- [x] 4.3 [backend] Add delete with the foreign-key mapping from design.md D4; verify with a DB test that an item on a past bill is refused with the "Hide from menu" offer and an item never ordered is deleted
 
 ## 5. FEATURE-0205 · Orderable menu and live updates
 

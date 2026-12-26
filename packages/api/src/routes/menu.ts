@@ -9,13 +9,15 @@ import {
   menuServeInputSchema,
   reorderMenuCategoriesSchema,
   reorderMenuServesSchema,
+  setMenuItemHiddenSchema,
+  setMenuItemSoldOutSchema,
   updateMenuCategorySchema,
   updateMenuItemSchema,
   updateMenuServeSchema,
 } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { requirePermission } from "../middleware/principal";
+import { requirePermission, requirePrincipal } from "../middleware/principal";
 import { unwrapped } from "./staff";
 
 const problem = (description: string) => ({
@@ -38,6 +40,9 @@ export function menuRoutes(deps: ApiDeps) {
     return deps.menu;
   };
   const manage = requirePermission(deps.guard, "menu.item.manage");
+  // The sold-out grant is scoped to a station; the use case checks it
+  // against the item's station.
+  const signedIn = requirePrincipal(deps.guard);
   const refusals = {
     403: problem("Not allowed"),
     404: problem("No such category, item or serve"),
@@ -196,6 +201,43 @@ export function menuRoutes(deps: ApiDeps) {
     responses: { 200: { description: "The item with its serves", content: item }, ...refusals },
   });
 
+  const setSoldOut = createRoute({
+    method: "put",
+    path: "/menu/items/{id}/sold-out",
+    operationId: "setMenuItemSoldOut",
+    tags: ["menu"],
+    summary: "Mark an item sold out, or available again",
+    description:
+      "Needs `menu.item.mark-sold-out` in the scope of the item's station: bartenders bar items, kitchen staff kitchen items, cashier and admin any.",
+    middleware: [signedIn] as const,
+    request: { params: idParam, body: json(setMenuItemSoldOutSchema) },
+    responses: { 200: { description: "The item as saved", content: item }, ...refusals },
+  });
+
+  const setHidden = createRoute({
+    method: "put",
+    path: "/menu/items/{id}/hide",
+    operationId: "setMenuItemHidden",
+    tags: ["menu"],
+    summary: "Hide an item from every menu, or show it again",
+    middleware: [manage] as const,
+    request: { params: idParam, body: json(setMenuItemHiddenSchema) },
+    responses: { 200: { description: "The item as saved", content: item }, ...refusals },
+  });
+
+  const deleteItem = createRoute({
+    method: "delete",
+    path: "/menu/items/{id}",
+    operationId: "deleteMenuItem",
+    tags: ["menu"],
+    summary: "Delete an item that was never on a bill",
+    description:
+      'An item on a bill is refused with 409 `conflict` and `details: { offer: "hide" }`: hide it instead.',
+    middleware: [manage] as const,
+    request: { params: idParam },
+    responses: { 200: { description: "The item as it was", content: item }, ...refusals },
+  });
+
   return new OpenAPIHono({ defaultHook: validationHook })
     .openapi(listCategories, async (c) =>
       c.json({ data: await menu().listCategories(c.var.principal) }, 200),
@@ -279,6 +321,31 @@ export function menuRoutes(deps: ApiDeps) {
     .openapi(retireServe, async (c) => {
       const { id, serveId } = c.req.valid("param");
       const result = await menu().retireServe(c.var.principal, id, serveId, c.req.raw.headers);
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(setSoldOut, async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await menu().setSoldOut(
+        c.var.principal,
+        id,
+        c.req.valid("json"),
+        c.req.raw.headers,
+      );
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(setHidden, async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await menu().setHidden(
+        c.var.principal,
+        id,
+        c.req.valid("json"),
+        c.req.raw.headers,
+      );
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(deleteItem, async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await menu().deleteItem(c.var.principal, id, c.req.raw.headers);
       return c.json({ data: unwrapped(result) }, 200);
     });
 }
