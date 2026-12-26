@@ -2,6 +2,9 @@ import type { StaffActor } from "@waldo/capabilities";
 import type {
   ApplyAdjustment,
   BillPaymentView,
+  ClosedDayView,
+  CloseDay,
+  DayClosePreview,
   RecordPayment,
   SplitBill,
   VoidBill,
@@ -58,4 +61,14 @@ export interface BillingDeps {
     input: VoidBill,
     headers: Headers,
   ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0406 (`settings.day.close`): what closing the open day would record. */
+  dayClosePreview(actor: StaffActor): Promise<Result<DayClosePreview, UseCaseError>>;
+  /** FEATURE-0406: close the open day with the cash count. */
+  closeDay(
+    actor: StaffActor,
+    input: CloseDay,
+    headers: Headers,
+  ): Promise<Result<ClosedDayView, UseCaseError>>;
+  /** FEATURE-0406: a closed day's record, read-only. */
+  getClosedDay(actor: StaffActor, id: string): Promise<Result<ClosedDayView, UseCaseError>>;
 }

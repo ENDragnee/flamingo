@@ -20,7 +20,7 @@ const ALREADY_OPEN: DomainError = {
   details: { reason: "day_already_open" },
 };
 
-const DAY_SELECT = {
+export const DAY_SELECT = {
   id: true,
   number: true,
   businessDate: true,
@@ -106,7 +106,7 @@ async function timeZoneOf(tx: Tx): Promise<string> {
   return settings?.timezone ?? DEFAULT_TIME_ZONE;
 }
 
-function dayView(day: DayRow): BusinessDayView {
+export function dayView(day: DayRow): BusinessDayView {
   return {
     id: day.id,
     number: day.number,
