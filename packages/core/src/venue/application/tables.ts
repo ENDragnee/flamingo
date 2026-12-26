@@ -69,13 +69,13 @@ export async function createTable(
         select: TABLE_SELECT,
       });
       await record(ctx, tx, "venue.table-created", tableTarget(created), null, snapshot(created));
-      return ok(await tableView(tx, created));
+      return signalled(ctx, ok(await tableView(tx, created)), (table) => table.id);
     });
   } catch (error) {
     if (isUniqueViolationOf(error, "dining_table_label_live")) return err(LABEL_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, (table) => table.id);
+  return result;
 }
 
 /**
@@ -111,13 +111,13 @@ export async function updateTable(
         snapshot(before),
         snapshot(after),
       );
-      return ok(await tableView(tx, after));
+      return signalled(ctx, ok(await tableView(tx, after)), (table) => table.id);
     });
   } catch (error) {
     if (isUniqueViolationOf(error, "dining_table_label_live")) return err(LABEL_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, (table) => table.id);
+  return result;
 }
 
 /**
@@ -147,9 +147,9 @@ export async function removeTable(
     if (!removed.ok) return removed;
     const after = await tx.diningTable.findUniqueOrThrow({ where: { id }, select: TABLE_SELECT });
     await record(ctx, tx, "venue.table-removed", tableTarget(before), snapshot(before), null);
-    return ok(toView(after, false));
+    return signalled(ctx, ok(toView(after, false)), (table) => table.id);
   });
-  return signalled(ctx, result, (table) => table.id);
+  return result;
 }
 
 /** Every live table as the screens show it, in floor order. */

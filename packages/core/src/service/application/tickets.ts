@@ -167,11 +167,6 @@ export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView
     });
     return ok(view);
   });
-
-  if (result.ok) {
-    sent.send();
-    notices.signal();
-  }
   return result;
 }
 
@@ -215,8 +210,6 @@ export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketV
     sent.add(["bar", "floor"], { type: "ticket.changed", id: ticket.id });
     return ok(await readTicket(tx, ticket.id));
   });
-
-  if (result.ok) sent.send();
   return result;
 }
 

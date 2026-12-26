@@ -10,8 +10,8 @@ import {
 import { createAblyServer } from "@waldo/realtime/ably-server";
 import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
 import { revalidateTag } from "next/cache";
-import { after } from "next/server";
 import { env } from "@/env";
+import { createOutbox } from "./outbox";
 import { redis } from "./redis";
 
 type Publisher = RealtimePublisher<RealtimeTopic, RealtimeEvent>;
@@ -98,20 +98,27 @@ export const realtime = {
 };
 
 /**
- * The collector a use case is given. Each signal goes out with Next's
- * `after()`, once the response is sent (ARCH-004 §1): the use case adds it
- * after its transaction commits, and a lost one is covered by the screens'
- * refetch on reconnect.
+ * The realtime outbox (`./outbox`): signals are saved with their write and
+ * sent through the transport, which throws on a failed send so the message
+ * stays unsent for the `outbox` job.
+ */
+export const outbox = createOutbox((topic, event) => built.publisher.publish(topic, event));
+
+/**
+ * The collector a use case is given. It adds each signal inside its write's
+ * transaction, and the outbox sends it once that has committed, after the
+ * response (ARCH-004 §1); the `outbox` job sends any that were lost.
  */
 export function eventCollector(): EventCollector<RealtimeTopic, RealtimeEvent> {
   let menuChanged = false;
+  const signals = outbox.collector();
   return {
     add(topic, event) {
       if (event.type.startsWith("menu.") && !menuChanged) {
         menuChanged = true;
         invalidateMenuCache();
       }
-      after(() => realtime.publisher.publish(topic, event));
+      signals.add(topic, event);
     },
   };
 }

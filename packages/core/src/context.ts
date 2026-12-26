@@ -29,8 +29,10 @@ export interface Ctx {
   access: Access<StaffActor, PermissionKey>;
   audit: Pick<AuditService<Tx, AuditAction, AuditEntityType>, "inTransaction">;
   /**
-   * Live-update signals (DEC-0019). A use case adds one only after its
-   * transaction has committed; the app sends them after the response.
+   * Live-update signals (DEC-0019). A use case adds them inside the
+   * transaction of the write they announce, on its success path: the app
+   * saves them with the write (its outbox) and sends them once it commits,
+   * so a rollback or a refusal sends nothing.
    */
   events: EventCollector<RealtimeTopic, RealtimeEvent>;
   /**

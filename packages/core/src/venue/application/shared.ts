@@ -22,9 +22,10 @@ export function isUniqueViolationOf(error: unknown, index: string): boolean {
 }
 
 /**
- * Tells the table board and the cashier that a section or table changed,
- * once its transaction has committed, so no screen refetches a change that
- * then rolled back. A refusal changed nothing and sends nothing.
+ * Tells the table board and the cashier that a section or table changed.
+ * Called inside the write's transaction, as its last step: the signal is
+ * sent once it commits, so no screen refetches a change that then rolled
+ * back. A refusal changed nothing and sends nothing.
  */
 export function signalled<T>(
   ctx: Ctx,

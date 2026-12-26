@@ -78,7 +78,7 @@ import { contextFor, guestContext } from "@/server/context";
 import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
 import { rateLimit } from "@/server/rate-limit";
-import { realtime } from "@/server/realtime";
+import { outbox, realtime } from "@/server/realtime";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
@@ -188,7 +188,7 @@ const api = createApiHandler({
   },
   rateLimit,
   // The scheduler's jobs (task 9.2).
-  cron: { secret: env.CRON_SECRET, jobs: { cleanup } },
+  cron: { secret: env.CRON_SECRET, jobs: { cleanup, outbox: outbox.job } },
 });
 
 /**

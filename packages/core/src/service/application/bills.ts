@@ -83,6 +83,7 @@ export async function openTableBill(
         },
         select: { id: true },
       });
+      billChanged(ctx, id);
       return ok({ bill: await readBill(tx, id), created: true });
     });
   } catch (error) {
@@ -95,8 +96,6 @@ export async function openTableBill(
     if (!winner) throw error;
     return ok({ bill: await readBill(ctx.db, winner.id), created: false });
   }
-
-  if (result.ok && result.value.created) billChanged(ctx, result.value.bill.id);
   return result;
 }
 
@@ -120,9 +119,9 @@ export async function openTab(ctx: Ctx, input: OpenTab): Promise<Result<BillView
       },
       select: { id: true },
     });
+    billChanged(ctx, id);
     return ok(await readBill(tx, id));
   });
-  if (result.ok) billChanged(ctx, result.value.id);
   return result;
 }
 
@@ -161,13 +160,13 @@ export async function moveTab(
         data: { kind: "table", tableId, version: { increment: 1 } },
       });
       if (!moved.ok) return err(NOT_A_TAB);
+      billChanged(ctx, id);
       return ok(await readBill(tx, id));
     });
   } catch (error) {
     if (isUniqueViolationOf(error, ONE_OPEN_PER_TABLE)) return err(TABLE_TAKEN);
     throw error;
   }
-  if (result.ok) billChanged(ctx, id);
   return result;
 }
 
@@ -186,6 +185,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Result<BillView, Do
   return ok(await readBill(ctx.db, id));
 }
 
+/** `bill.changed` on `floor` and `cashier`, added inside the write's transaction. */
 function billChanged(ctx: Ctx, id: string): void {
   const event = { type: "bill.changed", id } as const;
   ctx.events.add("floor", event);

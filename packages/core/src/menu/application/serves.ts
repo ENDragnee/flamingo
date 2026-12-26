@@ -201,12 +201,12 @@ async function serveWrite(
 ): Promise<Result<MenuItemView, DomainError>> {
   let result: Result<MenuItemView, DomainError>;
   try {
-    result = await withTx(ctx.db, write);
+    result = await withTx(ctx.db, async (tx) => signalled(ctx, await write(tx), ({ id }) => id));
   } catch (error) {
     if (isUniqueViolation(error, "MenuServe_itemId_name_key")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, ({ id }) => id);
+  return result;
 }
 
 function liveServes(tx: Tx, itemId: string) {

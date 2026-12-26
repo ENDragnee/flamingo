@@ -63,9 +63,9 @@ export async function assignWaiter(
       snapshot(before),
       snapshot(after),
     );
-    return ok(await tableView(tx, after));
+    return signalled(ctx, ok(await tableView(tx, after)), (table) => table.id);
   });
-  return signalled(ctx, result, (table) => table.id);
+  return result;
 }
 
 /**
@@ -114,11 +114,12 @@ export async function shareTablesEvenly(ctx: Ctx): Promise<Result<ShareEvenlyRes
           })),
         },
       );
-      return ok({ tables: after });
+      // No live table: nothing changed to tell anyone about.
+      if (after.length === 0) return ok({ tables: after });
+      return signalled(ctx, ok({ tables: after }), (shared) => shared.tables[0]!.id);
     },
   );
-  if (result.ok && result.value.tables.length === 0) return result;
-  return signalled(ctx, result, (shared) => shared.tables[0]!.id);
+  return result;
 }
 
 /**
@@ -147,11 +148,10 @@ export async function unassignWaiter(
       waiterId: null,
     });
   }
-  return () => {
-    for (const table of tables) {
-      const event = { type: "venue.changed", id: table.id } as const;
-      ctx.events.add("floor", event);
-      ctx.events.add("cashier", event);
-    }
-  };
+  // In the staff change's transaction, so they are sent once it commits.
+  for (const table of tables) {
+    const event = { type: "venue.changed", id: table.id } as const;
+    ctx.events.add("floor", event);
+    ctx.events.add("cashier", event);
+  }
 }

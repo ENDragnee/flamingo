@@ -51,14 +51,11 @@ describe("notifier", () => {
       expect(heard).toEqual([]);
       return view;
     });
-    notices.signal();
 
     expect(written).toMatchObject({ kind: "ticket_ready", title: "K-104 is ready", body: null });
     expect(heard).toEqual([
       [`user:${waiter.id}`, { type: "notification.changed", id: written.id }],
     ]);
-    notices.signal();
-    expect(heard).toHaveLength(1);
   });
 
   it("leaves nothing and sends nothing when the transaction rolls back", async () => {
@@ -88,7 +85,6 @@ describe("notifier", () => {
     const count = await withTx(ctx.db, (tx) =>
       close.dismiss(tx, { kind: "table_call", entityType: "ticket", entityId: "call-1" }),
     );
-    close.signal();
     expect(count).toBe(2);
     expect(heard.map(([topic]) => topic).sort()).toEqual(
       [`user:${waiter.id}`, `user:${other.id}`].sort(),

@@ -36,9 +36,7 @@ beforeEach(() => {
 async function notify(input: NewNotification): Promise<NotificationView> {
   const ctx = contextFor(await guard.requirePrincipal(waiter.headers));
   const notices = notifier(ctx);
-  const view = await withTx(ctx.db, (tx) => notices.notify(tx, input));
-  notices.signal();
-  return view;
+  return withTx(ctx.db, (tx) => notices.notify(tx, input));
 }
 
 const inbox = async (cookie: string) =>

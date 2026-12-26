@@ -99,8 +99,6 @@ export async function approveRound(ctx: Ctx, id: string): Promise<Result<RoundVi
     sent.add(["cashier", "floor"], { type: "round.changed", id });
     return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
   });
-
-  if (result.ok) sent.send();
   return result;
 }
 
@@ -127,7 +125,6 @@ export async function rejectRound(
     });
   }
   const notices = notifier(ctx);
-  let ownerId = "";
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<RoundView, DomainError>> => {
     const rejected = await conditionalUpdate(tx.round, {
@@ -144,7 +141,7 @@ export async function rejectRound(
     if (!rejected.ok) return err(await missingOr(tx, id));
     const { seq, billId } = rejected.value;
     const bill = await tx.bill.findUniqueOrThrow({ where: { id: billId }, select: BILL_OF_ROUND });
-    ownerId = bill.owner.id;
+    const ownerId = bill.owner.id;
     const label = billLabel(bill);
     const reason = REJECT_REASON_TEXT[input.reason];
 
@@ -165,16 +162,12 @@ export async function rejectRound(
       entityType: "round",
       entityId: id,
     });
-    return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
-  });
-
-  if (result.ok) {
     const event = { type: "round.changed", id } as const;
     for (const topic of ["cashier", "floor", userTopic(ownerId)] as const) {
       ctx.events.add(topic, event);
     }
-    notices.signal();
-  }
+    return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
+  });
   return result;
 }
 

@@ -88,14 +88,14 @@ export async function addStaff(
       });
       const created = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
       await record(ctx, tx, "staff.created", null, created);
-      return ok(toView(created));
+      return staffChanged(ctx, ok(toView(created)));
     });
   } catch (error) {
     // Two admins adding the same email at once: the unique index decides.
     if (isUniqueViolation(error)) return err(EMAIL_TAKEN);
     throw error;
   }
-  return signalled(ctx, result);
+  return committed(ctx, result);
 }
 
 /**
@@ -135,9 +135,9 @@ export async function updateStaff(
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, roleChanged ? "staff.role-changed" : "staff.updated", before, after);
-    return ok(toView(after));
+    return staffChanged(ctx, ok(toView(after)));
   });
-  return signalled(ctx, result, afterCommit);
+  return committed(ctx, result, afterCommit);
 }
 
 /**
@@ -175,9 +175,9 @@ export async function deactivateStaff(
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, "staff.deactivated", before, after);
-    return ok(toView(after));
+    return staffChanged(ctx, ok(toView(after)));
   });
-  return signalled(ctx, result, afterCommit);
+  return committed(ctx, result, afterCommit);
 }
 
 /** Lets a deactivated account sign in again. `record_changed` when it is already active. */
@@ -201,9 +201,9 @@ export async function reactivateStaff(
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, "staff.reactivated", before, after);
-    return ok(toView(after));
+    return staffChanged(ctx, ok(toView(after)));
   });
-  return signalled(ctx, result);
+  return committed(ctx, result);
 }
 
 /**
@@ -242,21 +242,35 @@ export async function resetStaffPassword(
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, "staff.password-reset", before, after);
-    return ok(toView(after));
+    return staffChanged(ctx, ok(toView(after)));
   });
-  return signalled(ctx, result);
+  return committed(ctx, result);
 }
 
 /**
- * Clears what is cached for the account (`ctx.cache`), so its next request
- * reads the change, and tells open staff lists that it changed, once its
- * transaction has committed (`withTx` has returned), so no screen refetches a change that
- * then rolled back, and the account's own open screens on its `user:{id}`
- * topic: a new role or a deactivation applies there at once. A refusal
- * changed nothing and sends nothing; nor do the listeners' `afterCommit`
- * steps, which run here too.
+ * Tells open staff lists that the account changed, and the account's own
+ * open screens on its `user:{id}` topic: a new role or a deactivation
+ * applies there at once. Called inside the write's transaction, as its last
+ * step, so the signals are sent once it commits and never if it rolls back.
  */
-async function signalled(
+function staffChanged(
+  ctx: Ctx,
+  result: Result<StaffMember, DomainError>,
+): Result<StaffMember, DomainError> {
+  if (!result.ok) return result;
+  const event = { type: "staff.changed", id: result.value.id } as const;
+  ctx.events.add("staff", event);
+  ctx.events.add(userTopic(result.value.id), event);
+  return result;
+}
+
+/**
+ * Once the write's transaction has committed (`withTx` has returned): clears
+ * what is cached for the account (`ctx.cache`), so its next request reads
+ * the change, then runs the listeners' `afterCommit` steps. A refusal
+ * changed nothing, and runs neither.
+ */
+async function committed(
   ctx: Ctx,
   result: Result<StaffMember, DomainError>,
   afterCommit: readonly (() => void)[] = [],
@@ -264,9 +278,6 @@ async function signalled(
   if (!result.ok) return result;
   await ctx.cache.invalidate({ kind: "account", id: result.value.id });
   for (const step of afterCommit) step();
-  const event = { type: "staff.changed", id: result.value.id } as const;
-  ctx.events.add("staff", event);
-  ctx.events.add(userTopic(result.value.id), event);
   return result;
 }
 

@@ -61,9 +61,8 @@ export async function callWaiter(
   if (!table) return err(NO_TABLE);
 
   const notices = notifier(ctx);
-  let callId: string;
   try {
-    callId = await withTx(ctx.db, async (tx) => {
+    await withTx(ctx.db, async (tx) => {
       const call = await tx.tableCall.create({
         data: { tableId: table.id, createdAt: ctx.clock.now() },
         select: { id: true },
@@ -78,14 +77,12 @@ export async function callWaiter(
           entityId: call.id,
         });
       }
-      return call.id;
+      signalCall(ctx, call.id, table.waiterId);
     });
   } catch (error) {
     if (isUniqueViolation(error, "table_call_one_open")) return ok(ON_THE_WAY);
     throw error;
   }
-  notices.signal();
-  signalCall(ctx, callId, table.waiterId);
   return ok(ON_THE_WAY);
 }
 
@@ -126,15 +123,19 @@ export async function attendCall(
     });
     if (!attended.ok) return (await exists(tx, id)) ? attended : err(NO_CALL);
     await notices.dismiss(tx, { kind: "table_call", entityType: ENTITY, entityId: id });
-    return ok(await tx.tableCall.findUniqueOrThrow({ where: { id }, select: CALL_SELECT }));
+    const call = await tx.tableCall.findUniqueOrThrow({ where: { id }, select: CALL_SELECT });
+    signalCall(ctx, id, call.table.waiter?.id ?? null);
+    return ok(call);
   });
   if (!result.ok) return result;
-  notices.signal();
-  signalCall(ctx, id, result.value.table.waiter?.id ?? null);
   return ok(toView(result.value));
 }
 
-/** `call.changed` on `floor`, and on the table's waiter's own topic when it has one (D9). */
+/**
+ * `call.changed` on `floor`, and on the table's waiter's own topic when it
+ * has one (D9). Added inside the call's transaction, so it is sent once that
+ * commits.
+ */
 function signalCall(ctx: Pick<Ctx, "events">, id: string, waiterId: string | null): void {
   const event = { type: "call.changed", id } as const;
   ctx.events.add("floor", event);

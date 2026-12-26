@@ -37,19 +37,21 @@ export function isUniqueViolationOf(error: unknown, index: string): boolean {
 }
 
 /**
- * The signals of one write (EPIC-03/D9), sent only once its transaction has
- * committed: call `send()` after `withTx` returns ok. A refusal changed
- * nothing and sends nothing. The same signal is added once per topic.
+ * The signals of one write (EPIC-03/D9). Add them inside its transaction:
+ * they are sent once it commits, and never when it rolls back or the use
+ * case refuses (`withTx` in `@waldo/db`). The same signal is added once per
+ * topic.
  */
-export function signals(ctx: Ctx) {
-  const queued = new Map<string, [RealtimeTopic, RealtimeEvent]>();
+export function signals(ctx: Pick<Ctx, "events">) {
+  const added = new Set<string>();
   return {
     add(topics: readonly RealtimeTopic[], event: RealtimeEvent) {
-      for (const topic of topics) queued.set(`${topic} ${event.type} ${event.id}`, [topic, event]);
-    },
-    send() {
-      for (const [topic, event] of queued.values()) ctx.events.add(topic, event);
-      queued.clear();
+      for (const topic of topics) {
+        const key = `${topic} ${event.type} ${event.id}`;
+        if (added.has(key)) continue;
+        added.add(key);
+        ctx.events.add(topic, event);
+      }
     },
   };
 }

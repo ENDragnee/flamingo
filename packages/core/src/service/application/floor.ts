@@ -71,8 +71,6 @@ export async function markServed(ctx: Ctx, id: string): Promise<Result<TicketVie
     sent.add([ticket.station, "floor"], { type: "ticket.changed", id });
     return ok(await readTicket(tx, id));
   });
-
-  if (result.ok) sent.send();
   return result;
 }
 

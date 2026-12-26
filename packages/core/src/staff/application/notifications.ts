@@ -26,7 +26,9 @@ export interface NotificationMatch {
 
 /**
  * Writes and dismisses notifications inside another use case's transaction,
- * and signals each recipient once that transaction has committed:
+ * and adds `notification.changed` on `user:{recipient}` for each row in that
+ * same transaction, so the signals are sent once it commits and never if it
+ * rolls back or the use case refuses (`withTx` in `@waldo/db`):
  *
  *   const notices = notifier(ctx);
  *   const result = await withTx(ctx.db, async (tx) => {
@@ -34,18 +36,12 @@ export interface NotificationMatch {
  *     await notices.notify(tx, { recipientId, kind: "ticket_ready", title, href });
  *     return ok(view);
  *   });
- *   notices.signal(); // after withTx: nothing is sent if it threw
  */
 export interface Notifier {
-  /** Inserts one notification through `tx`. */
+  /** Inserts one notification through `tx`, and signals its recipient. */
   notify(tx: Tx, input: NewNotification): Promise<NotificationView>;
-  /** Dismisses every undismissed match through `tx`; returns how many. */
+  /** Dismisses every undismissed match through `tx`, and signals each recipient; returns how many. */
   dismiss(tx: Tx, match: NotificationMatch): Promise<number>;
-  /**
-   * Adds `notification.changed` on `user:{recipient}` for each row written or
-   * dismissed so far, then forgets them. Call it once `withTx` has returned.
-   */
-  signal(): void;
 }
 
 const SELECT = {
@@ -72,7 +68,8 @@ const NOT_FOUND: DomainError = { code: "not_found", message: "No such notificati
 
 /** Needs only the clock and the signals, so a guest's request (no actor) can use it too. */
 export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
-  let pending: { recipientId: string; id: string }[] = [];
+  const signal = (recipientId: string, id: string) =>
+    ctx.events.add(userTopic(recipientId), { type: "notification.changed", id });
   return {
     async notify(tx, input) {
       const row = await tx.notification.create({
@@ -88,7 +85,7 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
         },
         select: SELECT,
       });
-      pending.push({ recipientId: row.recipientId, id: row.id });
+      signal(row.recipientId, row.id);
       return toView(row);
     },
     async dismiss(tx, match) {
@@ -97,14 +94,8 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
         data: { dismissedAt: ctx.clock.now() },
         select: { id: true, recipientId: true },
       });
-      pending.push(...rows);
+      for (const { recipientId, id } of rows) signal(recipientId, id);
       return rows.length;
-    },
-    signal() {
-      for (const { recipientId, id } of pending) {
-        ctx.events.add(userTopic(recipientId), { type: "notification.changed", id });
-      }
-      pending = [];
     },
   };
 }
@@ -142,14 +133,14 @@ export async function dismissNotification(
         data: { dismissedAt: ctx.clock.now() },
         select: SELECT,
       });
-      if (changed.ok) return ok(toView(changed.value));
-      return (await tx.notification.count({ where: mine })) > 0 ? changed : err(NOT_FOUND);
+      if (!changed.ok) {
+        return (await tx.notification.count({ where: mine })) > 0 ? changed : err(NOT_FOUND);
+      }
+      // The inbox on the caller's other screens drops it too.
+      ctx.events.add(userTopic(ctx.actor.id), { type: "notification.changed", id });
+      return ok(toView(changed.value));
     },
   );
-  if (result.ok) {
-    // The inbox on the caller's other screens drops it too.
-    ctx.events.add(userTopic(ctx.actor.id), { type: "notification.changed", id });
-  }
   return result;
 }
 
