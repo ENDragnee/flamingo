@@ -40,6 +40,7 @@ import type {
 import type { EffectiveFlag } from "@waldo/feature-flags";
 import type { TokenIssuer } from "@waldo/realtime";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
+import type { IdempotencyStore } from "./middleware/idempotency";
 
 /** An expected failure from a use case, as the API reports it. */
 export interface UseCaseError {
@@ -65,6 +66,11 @@ export interface ApiDeps {
   authHandler?: (request: Request) => Promise<Response>;
   /** Authenticates and authorizes `/api/v1` requests (`@waldo/authz`). */
   guard?: Guard<StaffActor, PermissionKey>;
+  /**
+   * Stored answers for routes that use `idempotent()` (EPIC-03/D9,
+   * DEC-0036). Without it, those routes ignore `Idempotency-Key`.
+   */
+  idempotency?: IdempotencyStore;
   featureFlags?: {
     /** Every declared flag, evaluated for one person (`@waldo/feature-flags`). */
     effective(actor: StaffActor): Promise<EffectiveFlag[]>;

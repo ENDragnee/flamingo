@@ -1,6 +1,7 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
+import { createIdempotencyStore } from "@waldo/db";
 import {
   addCategory,
   addItem,
@@ -42,11 +43,12 @@ import {
   shareTablesEvenly,
   updateTable,
 } from "@waldo/core/venue";
-import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
+import { clock } from "@/server/clock";
 import { contextFor } from "@/server/context";
+import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
 import { realtime } from "@/server/realtime";
 
@@ -57,9 +59,10 @@ import { realtime } from "@/server/realtime";
  */
 const core = createCore();
 const api = createApiHandler({
-  clock: systemClock,
+  clock,
   authHandler: auth.handler,
   guard,
+  idempotency: createIdempotencyStore(db),
   featureFlags: {
     effective: (actor) => effectiveFlags({ userId: actor.id, roles: [actor.role] }),
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),

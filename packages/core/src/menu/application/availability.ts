@@ -95,7 +95,7 @@ export async function setHidden(
 
     const changed = await conditionalUpdate(tx.menuItem, {
       where: input.hidden ? { id, hiddenAt: null } : { id, hiddenAt: { not: null } },
-      data: { hiddenAt: input.hidden ? new Date() : null },
+      data: { hiddenAt: input.hidden ? ctx.clock.now() : null },
     });
     if (!changed.ok) return changed;
 

@@ -142,7 +142,7 @@ export async function removeTable(
 
     const removed = await conditionalUpdate(tx.diningTable, {
       where: { id, removedAt: null },
-      data: { removedAt: new Date(), waiterId: null, version: { increment: 1 } },
+      data: { removedAt: ctx.clock.now(), waiterId: null, version: { increment: 1 } },
     });
     if (!removed.ok) return removed;
     const after = await tx.diningTable.findUniqueOrThrow({ where: { id }, select: TABLE_SELECT });

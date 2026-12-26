@@ -6,3 +6,14 @@ export {
   requirePrincipal,
   type PrincipalVariables,
 } from "./middleware/principal";
+export {
+  createMemoryIdempotencyStore,
+  IDEMPOTENCY_HEADER,
+  idempotencyHeaders,
+  idempotent,
+  REPLAYED_HEADER,
+  type IdempotencyClaim,
+  type IdempotencyOptions,
+  type IdempotencyStore,
+  type StoredAnswer,
+} from "./middleware/idempotency";

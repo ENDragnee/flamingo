@@ -9,6 +9,11 @@ export {
 export { withTx, type Tx, type TxOptions } from "./tx";
 export { createAuditStore, toAuditEntryData } from "./audit-store";
 export { createFeatureFlagStore } from "./feature-flag-store";
+export {
+  createIdempotencyStore,
+  type IdempotencyRecords,
+  type IdempotentAnswer,
+} from "./idempotency-store";
 export { createRoleStore, type StoredRole } from "./role-store";
 export {
   seedFirstAdmin,

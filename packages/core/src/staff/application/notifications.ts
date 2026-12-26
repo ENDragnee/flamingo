@@ -1,0 +1,164 @@
+import type { NotificationKind, NotificationView } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
+import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
+import type { Ctx, DomainError } from "../../context";
+
+/** What another module asks to tell one staff member (EPIC-03/D7). */
+export interface NewNotification {
+  recipientId: string;
+  kind: NotificationKind;
+  title: string;
+  body?: string;
+  /** The staff screen to open, such as `/floor/bills/<id>`. */
+  href?: string;
+  /** What it is about, so a later change can dismiss it (`ticket`, `table-call`). */
+  entityType?: string;
+  entityId?: string;
+}
+
+/** Which undismissed notifications `Notifier.dismiss` closes, for every recipient. */
+export interface NotificationMatch {
+  kind: NotificationKind;
+  entityType: string;
+  entityId: string;
+}
+
+/**
+ * Writes and dismisses notifications inside another use case's transaction,
+ * and signals each recipient once that transaction has committed:
+ *
+ *   const notices = notifier(ctx);
+ *   const result = await withTx(ctx.db, async (tx) => {
+ *     // … the use case's own writes …
+ *     await notices.notify(tx, { recipientId, kind: "ticket_ready", title, href });
+ *     return ok(view);
+ *   });
+ *   notices.signal(); // after withTx: nothing is sent if it threw
+ */
+export interface Notifier {
+  /** Inserts one notification through `tx`. */
+  notify(tx: Tx, input: NewNotification): Promise<NotificationView>;
+  /** Dismisses every undismissed match through `tx`; returns how many. */
+  dismiss(tx: Tx, match: NotificationMatch): Promise<number>;
+  /**
+   * Adds `notification.changed` on `user:{recipient}` for each row written or
+   * dismissed so far, then forgets them. Call it once `withTx` has returned.
+   */
+  signal(): void;
+}
+
+const SELECT = {
+  id: true,
+  recipientId: true,
+  kind: true,
+  title: true,
+  body: true,
+  href: true,
+  createdAt: true,
+} as const;
+
+interface NotificationRow {
+  id: string;
+  recipientId: string;
+  kind: NotificationKind;
+  title: string;
+  body: string | null;
+  href: string | null;
+  createdAt: Date;
+}
+
+const NOT_FOUND: DomainError = { code: "not_found", message: "No such notification" };
+
+export function notifier(ctx: Ctx): Notifier {
+  let pending: { recipientId: string; id: string }[] = [];
+  return {
+    async notify(tx, input) {
+      const row = await tx.notification.create({
+        data: {
+          recipientId: input.recipientId,
+          kind: input.kind,
+          title: input.title,
+          body: input.body ?? null,
+          href: input.href ?? null,
+          entityType: input.entityType ?? null,
+          entityId: input.entityId ?? null,
+          createdAt: ctx.clock.now(),
+        },
+        select: SELECT,
+      });
+      pending.push({ recipientId: row.recipientId, id: row.id });
+      return toView(row);
+    },
+    async dismiss(tx, match) {
+      const rows = await tx.notification.updateManyAndReturn({
+        where: { ...match, dismissedAt: null },
+        data: { dismissedAt: ctx.clock.now() },
+        select: { id: true, recipientId: true },
+      });
+      pending.push(...rows);
+      return rows.length;
+    },
+    signal() {
+      for (const { recipientId, id } of pending) {
+        ctx.events.add(userTopic(recipientId), { type: "notification.changed", id });
+      }
+      pending = [];
+    },
+  };
+}
+
+/**
+ * The caller's notifications that are not dismissed, newest first (the
+ * inbox). They are the caller's own, so no permission is checked.
+ */
+export async function listNotifications(ctx: Ctx, limit = 100): Promise<NotificationView[]> {
+  const rows = await ctx.db.notification.findMany({
+    where: { recipientId: ctx.actor.id, dismissedAt: null },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    select: SELECT,
+  });
+  return rows.map(toView);
+}
+
+/**
+ * Dismisses one of the caller's own notifications. Someone else's answers
+ * `not_found`, as if it did not exist; one already dismissed answers
+ * `record_changed`.
+ */
+export async function dismissNotification(
+  ctx: Ctx,
+  id: string,
+): Promise<Result<NotificationView, DomainError>> {
+  if (!isUuid(id)) return err(NOT_FOUND);
+  const result = await withTx(
+    ctx.db,
+    async (tx): Promise<Result<NotificationView, DomainError>> => {
+      const mine = { id, recipientId: ctx.actor.id };
+      const changed = await conditionalUpdate(tx.notification, {
+        where: { ...mine, dismissedAt: null },
+        data: { dismissedAt: ctx.clock.now() },
+        select: SELECT,
+      });
+      if (changed.ok) return ok(toView(changed.value));
+      return (await tx.notification.count({ where: mine })) > 0 ? changed : err(NOT_FOUND);
+    },
+  );
+  if (result.ok) {
+    // The inbox on the caller's other screens drops it too.
+    ctx.events.add(userTopic(ctx.actor.id), { type: "notification.changed", id });
+  }
+  return result;
+}
+
+function toView(row: NotificationRow): NotificationView {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    body: row.body,
+    href: row.href,
+    createdAt: row.createdAt.toISOString(),
+  };
+}

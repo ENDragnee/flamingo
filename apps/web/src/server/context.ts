@@ -3,6 +3,7 @@ import type { StaffActor } from "@waldo/capabilities";
 import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
 import { access, recordDenied, type StaffPrincipal } from "./auth";
+import { clock } from "./clock";
 import { db } from "./db";
 import { eventCollector } from "./realtime";
 import { auditRequestFrom } from "./request";
@@ -17,6 +18,7 @@ export function contextFor(actor: StaffActor, headers: Headers = new Headers()):
   return {
     actor: principal,
     db,
+    clock,
     access: auditedAccess(headers),
     audit,
     events: eventCollector(),

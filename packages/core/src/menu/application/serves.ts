@@ -177,7 +177,7 @@ export async function retireServe(
 
     const retired = await conditionalUpdate(tx.menuServe, {
       where: { id: serveId, retiredAt: null },
-      data: { retiredAt: new Date(), version: { increment: 1 } },
+      data: { retiredAt: ctx.clock.now(), version: { increment: 1 } },
     });
     if (!retired.ok) return retired;
 
