@@ -22,10 +22,10 @@ The API stores the first answer to a write sent with an `Idempotency-Key` in the
 
 ## Options considered
 
-| Option                  | For                                                      | Against                                                |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
-| Postgres table (chosen) | Works on every host; one row per write sent with a key     | A write per keyed request; expired rows need a cleanup |
-| Redis with expiry       | Expiry is free; no load on the database                  | No replay at all on hosts without Redis                |
+| Option                  | For                                                    | Against                                                |
+| ----------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| Postgres table (chosen) | Works on every host; one row per write sent with a key | A write per keyed request; expired rows need a cleanup |
+| Redis with expiry       | Expiry is free; no load on the database                | No replay at all on hosts without Redis                |
 
 ## Consequences
 

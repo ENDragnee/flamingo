@@ -13,6 +13,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **Done:** FEATURE-0206 (sections and tables). `packages/core/src/venue` and `/api/v1/venue/sections` and `/venue/tables`: add, rename, reorder and soft-remove sections (refused while they have live tables), add, edit and move tables with a random `qrCode`, and soft-remove them (refused with an open bill or a booked or seated reservation that has not ended by the database's clock; the table list says `removable`). Each write is audited (`venue.section-*`, `venue.table-*`) and signals `venue.changed` after commit.
 - **Done:** FEATURE-0207 (waiter assignment). `PUT /api/v1/venue/tables/{id}/waiter` gives a table to an active waiter (role `waiter`, not deactivated) or unassigns it, and `POST /venue/tables/share-evenly` shares every live table between the active waiters in blocks of neighbouring tables (EPIC-02/D9), both behind `venue.table.assign`. Deactivating a waiter or changing their role unassigns their tables in the same transaction, through the `waiterRoleLost` listener `createCore()` registers (EPIC-02/D10).
 - **FEATURE-0209:** 9.1 (seed data) done: `pnpm db:seed` loads the v2 menu (14 categories, 46 items, 65 serves), 4 sections and 15 tables with random QR codes; it matches rows on their natural keys and adds only what is missing, so a second run changes nothing (`apps/web/tests/server/demo-seed.test.ts`). 9.2 (the full check) waits for the screens.
+- **EPIC-03, FEATURE-0301** (schema, permissions and contracts) done: the `table_service` migration adds `round_one_draft_per_bill`, the `ticket_needs_approved_round` trigger and ticket numbers per business day and station (DEC-0034); `service_permissions` grants EPIC-03/D1's permissions (`service.bill.open-tab`, `service.round.send`, `service.ticket.serve`, `service.call.attend`, `settings.day.open`); `@waldo/contracts` has `service.ts`, `day.ts`, `notifications.ts` and the table service signals (D9). Shared pieces for the next features: `ctx.clock`, the notification service in `@waldo/core/staff` (`notifier`, `listNotifications`, `dismissNotification`) and `idempotent()` in `@waldo/api` over the `IdempotencyKey` table (DEC-0036). DEC-0035 settles who counts as a waiter on shift. Next: FEATURE-0302 (business day and bills) and FEATURE-0307 (notifications and calls).
 - **Next:** the backend of FEATURE-0201 to 0207 and the seed (9.1) are done. Left in EPIC-02: the screens (5.3 and FEATURE-0208, frontend) and the full check (9.2).
 
 ## Epics
@@ -21,7 +22,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 | ------- | ------------------------- | ------------------------------------------------- |
 | EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive         |
 | EPIC-02 | `add-menu-and-venue`      | In progress: FEATURE-0201 done                    |
-| EPIC-03 | `add-table-service`       | Design and tasks written                          |
+| EPIC-03 | `add-table-service`       | In progress: FEATURE-0301 done                    |
 | EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
 | EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |
 | EPIC-06 | `add-inn-stays`           | Specs drafted                                     |

@@ -10,7 +10,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | --- | --- | --- | --- | --- |
 | [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | done | — |
 | [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | active | EPIC-01 |
-| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | blocked | EPIC-01, EPIC-02 |
+| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | blocked | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04 |
@@ -43,7 +43,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0207](../openspec/changes/add-menu-and-venue/tasks.md#7-feature-0207--waiter-assignment-venue-layout) | Waiter assignment (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0206 | FEATURE-0208 |
 | [FEATURE-0208](../openspec/changes/add-menu-and-venue/tasks.md#8-feature-0208--screens) | Screens | EPIC-02 | todo | be 0/0 · fe 0/3 | blocked | FEATURE-0205, FEATURE-0207 | FEATURE-0209 |
 | [FEATURE-0209](../openspec/changes/add-menu-and-venue/tasks.md#9-feature-0209--seed-data-and-finish) | Seed data and finish | EPIC-02 | 1/2 | be 1/2 · fe 0/1 | active | FEATURE-0208 | — |
-| [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | — | FEATURE-0302 |
+| [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0302 |
 | [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0301 | FEATURE-0303 |
 | [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0302 | FEATURE-0304 |
 | [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0303 | FEATURE-0305 |

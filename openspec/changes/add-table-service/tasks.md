@@ -2,10 +2,10 @@
 
 ## 1. FEATURE-0301 · Schema, capabilities and contracts
 
-- [ ] 1.1 [backend] Check that `Bill`, `Round`, `RoundItem`, `Ticket`, `TicketCounter`, `TableCall` and `Notification` in `packages/db` match ARCH-009 §3.3, and that the `init` migration has `bill_one_open_per_table`, `bill_kind_shape`, `round_reject_note` and `table_call_one_open`; verify with DB tests that a second open bill on a table and a second open call on a table both fail
-- [ ] 1.2 [backend] Add the migration from design.md D4 and D5 (`round_one_draft_per_bill`, trigger `ticket_needs_approved_round`) and key `TicketCounter` and `Ticket` numbers by business day and station (DEC-0034); verify a second draft on a bill fails, a ticket insert for a pending round fails, and the counter gives 1, 2 per day and station and 1 again on the next day
-- [ ] 1.3 [backend] Add the permissions from design.md D1 with their role grants; verify with a unit test that a kitchen session has `service.ticket.advance` in scope `kitchen` only and a waiter has no `service.round.approve`
-- [ ] 1.4 [backend] Add `service.ts` and `day.ts` contracts and regenerate the client; verify `pnpm api:contract:check` passes
+- [x] 1.1 [backend] Check that `Bill`, `Round`, `RoundItem`, `Ticket`, `TicketCounter`, `TableCall` and `Notification` in `packages/db` match ARCH-009 §3.3, and that the `init` migration has `bill_one_open_per_table`, `bill_kind_shape`, `round_reject_note` and `table_call_one_open`; verify with DB tests that a second open bill on a table and a second open call on a table both fail
+- [x] 1.2 [backend] Add the migration from design.md D4 and D5 (`round_one_draft_per_bill`, trigger `ticket_needs_approved_round`) and key `TicketCounter` and `Ticket` numbers by business day and station (DEC-0034); verify a second draft on a bill fails, a ticket insert for a pending round fails, and the counter gives 1, 2 per day and station and 1 again on the next day
+- [x] 1.3 [backend] Add the permissions from design.md D1 with their role grants; verify with a unit test that a kitchen session has `service.ticket.advance` in scope `kitchen` only and a waiter has no `service.round.approve`
+- [x] 1.4 [backend] Add `service.ts` and `day.ts` contracts and regenerate the client; verify `pnpm api:contract:check` passes
 
 ## 2. FEATURE-0302 · Business day and bills (table-service)
 
