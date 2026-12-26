@@ -13,6 +13,9 @@ import type {
   FeatureFlagKey,
   FeatureFlagView,
   FieldError,
+  GuestCallResult,
+  NotificationView,
+  TableCallView,
   MenuCategoryView,
   MenuItemView,
   MenuServeInput,
@@ -291,6 +294,54 @@ export interface ApiDeps {
       headers: Headers,
     ): Promise<Result<ShareEvenlyResult, UseCaseError>>;
   };
+  /**
+   * Notifications (FEATURE-0307): the caller's own inbox, so no permission
+   * is checked; `headers` are the request's.
+   */
+  notifications?: {
+    list(actor: StaffActor): Promise<NotificationView[]>;
+    dismiss(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<NotificationView, UseCaseError>>;
+  };
+  /**
+   * Guest calls (FEATURE-0307, EPIC-03/D7). `list` and `attend` check
+   * `service.call.attend` themselves; `guestCall` is the public, signed-out
+   * call from a table's QR page.
+   */
+  calls?: {
+    list(actor: StaffActor): Promise<TableCallView[]>;
+    attend(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<TableCallView, UseCaseError>>;
+    guestCall(qrCode: string, headers: Headers): Promise<Result<GuestCallResult, UseCaseError>>;
+  };
+  /**
+   * Counts one request of `subject` (an IP address) against the app's
+   * budget for `bucket`, such as `guest-call`. The app sets each bucket's
+   * window and limit. Routes that need it answer `unavailable` without it.
+   */
+  rateLimit?: (bucket: string, subject: string) => Promise<RateLimitVerdict>;
+  /**
+   * Scheduled jobs (ARCH-006 §6), run by `/api/cron/{job}` for a caller with
+   * `Authorization: Bearer <secret>`. Each job is idempotent and returns what
+   * it did. Without a secret, every job answers `unavailable`.
+   */
+  cron?: {
+    secret: string | undefined;
+    jobs: Readonly<Record<string, () => Promise<Record<string, unknown>>>>;
+  };
+}
+
+/** What `ApiDeps.rateLimit` decided for one request. */
+export interface RateLimitVerdict {
+  allowed: boolean;
+  /** When the caller may try again, in milliseconds. */
+  resetAfterMs: number;
 }
 
 export const defaultDeps: ApiDeps = { clock: systemClock };

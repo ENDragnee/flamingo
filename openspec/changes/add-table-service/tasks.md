@@ -11,39 +11,39 @@
 
 Depends on: FEATURE-0301.
 
-- [ ] 2.1 [backend] Add `settings.openDay` with the opening float; verify a second open day is refused and the float is stored in santim
-- [ ] 2.2 [backend] Add open table bill with the table rules from design.md D1 and the race handling from D3; verify the "Table assigned to another waiter", "Table already has a bill" and "First waiter in before the cashier" scenarios, and that two waiters opening one table at once get the same bill
-- [ ] 2.3 [backend] Add open tab (waiter, bartender) with a required guest name; verify the "Bartender opens a tab at the counter" scenario
-- [ ] 2.4 [backend] Add move tab to table (owner only, free table the owner may use); verify the "Guest moves from the bar to the lounge" scenario and that moving onto a table that just got a bill returns "That table already has a bill"
+- [x] 2.1 [backend] Add `settings.openDay` with the opening float; verify a second open day is refused and the float is stored in santim
+- [x] 2.2 [backend] Add open table bill with the table rules from design.md D1 and the race handling from D3; verify the "Table assigned to another waiter", "Table already has a bill" and "First waiter in before the cashier" scenarios, and that two waiters opening one table at once get the same bill
+- [x] 2.3 [backend] Add open tab (waiter, bartender) with a required guest name; verify the "Bartender opens a tab at the counter" scenario
+- [x] 2.4 [backend] Add move tab to table (owner only, free table the owner may use); verify the "Guest moves from the bar to the lounge" scenario and that moving onto a table that just got a bill returns "That table already has a bill"
 - [ ] 2.5 [frontend] Add the cashier's "Open the day" form; verify at tablet width (768 px) that a second open day shows the refusal
 
 ## 3. FEATURE-0303 · Rounds (table-service)
 
 Depends on: FEATURE-0302.
 
-- [ ] 3.1 [backend] Add add, change and remove draft lines (owner only), deleting the draft when its last line goes; verify the "Change quantities in a draft" and "Empty draft" scenarios
-- [ ] 3.2 [backend] Add send with the checks and the price refresh from design.md D4; verify the "Send a round" scenario, that a sold-out line is refused with its name, and that a changed price stops the send once and shows the old and new price
-- [ ] 3.3 [backend] Refuse any change to a pending, approved or served round; verify by calling the API directly on a pending round
-- [ ] 3.4 [backend] Add edit of a rejected round (back to draft), refused while another draft exists; verify the "Item unavailable" scenario and the "Send or clear the current round first" refusal
+- [x] 3.1 [backend] Add add, change and remove draft lines (owner only), deleting the draft when its last line goes; verify the "Change quantities in a draft" and "Empty draft" scenarios
+- [x] 3.2 [backend] Add send with the checks and the price refresh from design.md D4; verify the "Send a round" scenario, that a sold-out line is refused with its name, and that a changed price stops the send once and shows the old and new price
+- [x] 3.3 [backend] Refuse any change to a pending, approved or served round; verify by calling the API directly on a pending round
+- [x] 3.4 [backend] Add edit of a rejected round (back to draft), refused while another draft exists; verify the "Item unavailable" scenario and the "Send or clear the current round first" refusal
 
 ## 4. FEATURE-0304 · Cashier approval (cashier-approval)
 
 Depends on: FEATURE-0303.
 
-- [ ] 4.1 [backend] Add the approval queue query and route; verify the "Two rounds waiting" scenario
-- [ ] 4.2 [backend] Add approve as in design.md D5 (conditional update, counter, one ticket per station, line links); verify the "Mixed round" and "Drinks only" scenarios and that two cashiers approving at once give one set of tickets and one "This round was already handled"
-- [ ] 4.3 [backend] Add reject with the four reasons, a required note for "Other", an audit entry and an owner notification; verify the "Reject with other" scenario and the audit entry
-- [ ] 4.4 [backend] Verify "Rounds never skip the cashier": a bartender's round on their own tab waits in the queue, and no API route creates a ticket for a round that is not approved
+- [x] 4.1 [backend] Add the approval queue query and route; verify the "Two rounds waiting" scenario
+- [x] 4.2 [backend] Add approve as in design.md D5 (conditional update, counter, one ticket per station, line links); verify the "Mixed round" and "Drinks only" scenarios and that two cashiers approving at once give one set of tickets and one "This round was already handled"
+- [x] 4.3 [backend] Add reject with the four reasons, a required note for "Other", an audit entry and an owner notification; verify the "Reject with other" scenario and the audit entry
+- [x] 4.4 [backend] Verify "Rounds never skip the cashier": a bartender's round on their own tab waits in the queue, and no API route creates a ticket for a round that is not approved
 - [ ] 4.5 [frontend] Add `/cashier` at tablet width (768 px) with approve and reject; verify the "Two rounds waiting" scenario with Playwright
 
 ## 5. FEATURE-0305 · Station tickets (station-tickets)
 
 Depends on: FEATURE-0304.
 
-- [ ] 5.1 [backend] Add the station queue query and route; verify the "Bartender opens the bar queue" scenario
-- [ ] 5.2 [backend] Verify ticket numbering: the first mixed round of a business day gets B-1 and K-1, numbers count up per station with no gaps after a failed approval, and the next business day starts again at B-1 and K-1 (DEC-0034)
-- [ ] 5.3 [backend] Add mark ready (station role only) with the owner notification; verify the "Kitchen marks ready" scenario and that a bartender cannot mark a kitchen ticket ready
-- [ ] 5.4 [backend] Add counter serve for a bartender's own tab; verify the "Drink handed over at the counter" scenario and that it is refused on a waiter's bill
+- [x] 5.1 [backend] Add the station queue query and route; verify the "Bartender opens the bar queue" scenario
+- [x] 5.2 [backend] Verify ticket numbering: the first mixed round of a business day gets B-1 and K-1, numbers count up per station with no gaps after a failed approval, and the next business day starts again at B-1 and K-1 (DEC-0034)
+- [x] 5.3 [backend] Add mark ready (station role only) with the owner notification; verify the "Kitchen marks ready" scenario and that a bartender cannot mark a kitchen ticket ready
+- [x] 5.4 [backend] Add counter serve for a bartender's own tab; verify the "Drink handed over at the counter" scenario and that it is refused on a waiter's bill
 - [ ] 5.5 [frontend] Add the late highlight from design.md D6 using `VenueSettings.lateTicketMinutes`; verify the "Slow ticket" scenario with a fixed clock
 - [ ] 5.6 [frontend] Add `/station/bar` and `/station/kitchen` at tablet width with mark ready; verify the "Bartender opens the bar queue" scenario with Playwright
 
@@ -51,9 +51,9 @@ Depends on: FEATURE-0304.
 
 Depends on: FEATURE-0305.
 
-- [ ] 6.1 [backend] Add mark served (owner only) and the round's move to served when its last ticket is served; verify the "Round with drinks and food" scenario
-- [ ] 6.2 [backend] Add the table board query with the status order from design.md D8; verify the "Ready and preparing at one table" scenario
-- [ ] 6.3 [backend] Add the open tabs query with owner, total and age; verify the "Long-running tab" scenario with a fixed clock
+- [x] 6.1 [backend] Add mark served (owner only) and the round's move to served when its last ticket is served; verify the "Round with drinks and food" scenario
+- [x] 6.2 [backend] Add the table board query with the status order from design.md D8; verify the "Ready and preparing at one table" scenario
+- [x] 6.3 [backend] Add the open tabs query with owner, total and age; verify the "Long-running tab" scenario with a fixed clock
 - [ ] 6.4 [frontend] Add `/floor/bills/[id]` with the epic 2 menu, the draft, round statuses, rejection reasons and "Mark served"; verify the whole order flow with Playwright at phone width, from opening a table to serving both tickets
 - [ ] 6.5 [frontend] Add `/floor` at phone width (375 px) with the table board and open tabs; verify the "Ready and preparing at one table" scenario with Playwright
 
@@ -61,26 +61,26 @@ Depends on: FEATURE-0305.
 
 Depends on: FEATURE-0306.
 
-- [ ] 7.1 [backend] Add notifications for rejected rounds, ready tickets and calls on assigned tables, with list and dismiss routes; verify the "Ticket ready" scenario and that a notification stays until dismissed
-- [ ] 7.2 [backend] Add `POST /api/public/tables/{qrCode}/call` with the per-IP rate limit; verify the "Table already calling" scenario and that an unknown code returns 404
-- [ ] 7.3 [backend] Add call routing as in design.md D7; verify the "Unassigned table" scenario with two signed-in waiters
-- [ ] 7.4 [backend] Add attend (conditional update, dismisses the notification, opens the table); verify the "Waiter attends" scenario and that a second waiter attending the same call sees "This record was already handled"
+- [x] 7.1 [backend] Add notifications for rejected rounds, ready tickets and calls on assigned tables, with list and dismiss routes; verify the "Ticket ready" scenario and that a notification stays until dismissed
+- [x] 7.2 [backend] Add `POST /api/public/tables/{qrCode}/call` with the per-IP rate limit; verify the "Table already calling" scenario and that an unknown code returns 404
+- [x] 7.3 [backend] Add call routing as in design.md D7; verify the "Unassigned table" scenario with two signed-in waiters
+- [x] 7.4 [backend] Add attend (conditional update, dismisses the notification, opens the table); verify the "Waiter attends" scenario and that a second waiter attending the same call sees "This record was already handled"
 - [ ] 7.5 [frontend] Add the notification inbox with dismiss; verify that a notification stays after a reload until dismissed
 
 ## 8. FEATURE-0308 · Live updates
 
 Depends on: FEATURE-0307.
 
-- [ ] 8.1 [backend] Publish the signals in design.md D9 after commit; verify with the in-memory realtime that each write publishes its signal once
-- [ ] 8.2 [backend] Accept `Idempotency-Key` on send, approve, reject, ready, served, counter serve, attend and the public call; verify a repeated send with the same key returns the first answer and creates nothing new
+- [x] 8.1 [backend] Publish the signals in design.md D9 after commit; verify with the in-memory realtime that each write publishes its signal once
+- [x] 8.2 [backend] Accept `Idempotency-Key` on send, approve, reject, ready, served, counter serve, attend and the public call; verify a repeated send with the same key returns the first answer and creates nothing new
 - [ ] 8.3 [frontend] Refresh each board with `useLive`; verify with two browser contexts that an approval shows on the bar board, and a ready ticket on the waiter's phone, within 3 seconds
 
 ## 9. FEATURE-0309 · Seed data and finish
 
 Depends on: FEATURE-0308.
 
-- [ ] 9.1 [backend] Extend `pnpm db:seed` with an open business day and the v2 prototype's open bills, tabs and tickets; verify every board shows data on a fresh database
-- [ ] 9.2 [backend] Add the dismissed-notification cleanup to the daily `cleanup` job; verify a notification dismissed 8 days ago is removed and an undismissed one stays
+- [x] 9.1 [backend] Extend `pnpm db:seed` with an open business day and the v2 prototype's open bills, tabs and tickets; verify every board shows data on a fresh database
+- [x] 9.2 [backend] Add the dismissed-notification cleanup to the daily `cleanup` job; verify a notification dismissed 8 days ago is removed and an undismissed one stays
 - [ ] 9.3 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up

@@ -16,6 +16,7 @@ export {
   type NotificationMatch,
   type Notifier,
 } from "./application/notifications";
+export { deleteDismissedNotifications } from "./application/notification-cleanup";
 export {
   createStaffListeners,
   lockActiveWaiter,

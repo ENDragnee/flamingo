@@ -11,6 +11,7 @@ Object.assign(process.env, {
   BETTER_AUTH_URL: "http://localhost:3000",
   REALTIME_DRIVER: "memory",
   FEATURE_FLAGS: "",
+  CRON_SECRET: "test-cron-secret-that-is-at-least-32-characters",
 });
 
 // Next runs `after` callbacks once a response is sent; there is no Next

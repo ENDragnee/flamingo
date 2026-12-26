@@ -22,10 +22,13 @@ import {
 import {
   addDraftItem,
   approveRound,
+  attendCall,
+  callWaiter,
   counterServe,
   editRejectedRound,
   getBill,
   listApprovals,
+  listOpenCalls,
   markReady,
   markServed,
   moveTab,
@@ -44,6 +47,8 @@ import {
   addStaff,
   createRole,
   deleteRole,
+  dismissNotification,
+  listNotifications,
   listRoles,
   listStaff,
   reactivateStaff,
@@ -64,12 +69,15 @@ import {
   updateTable,
 } from "@waldo/core/venue";
 import { after } from "next/server";
+import { env } from "@/env";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { clock } from "@/server/clock";
-import { contextFor } from "@/server/context";
+import { cleanup } from "@/server/cleanup";
+import { contextFor, guestContext } from "@/server/context";
 import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { rateLimit } from "@/server/rate-limit";
 import { realtime } from "@/server/realtime";
 
 /**
@@ -168,6 +176,19 @@ const api = createApiHandler({
       assignWaiter(contextFor(actor, headers), id, input),
     shareEvenly: (actor, headers) => shareTablesEvenly(contextFor(actor, headers)),
   },
+  // calls (FEATURE-0307)
+  notifications: {
+    list: (actor) => listNotifications(contextFor(actor)),
+    dismiss: (actor, id, headers) => dismissNotification(contextFor(actor, headers), id),
+  },
+  calls: {
+    list: (actor) => listOpenCalls(contextFor(actor)),
+    attend: (actor, id, headers) => attendCall(contextFor(actor, headers), id),
+    guestCall: (qrCode) => callWaiter(guestContext(), qrCode),
+  },
+  rateLimit,
+  // The scheduler's jobs (task 9.2).
+  cron: { secret: env.CRON_SECRET, jobs: { cleanup } },
 });
 
 /**

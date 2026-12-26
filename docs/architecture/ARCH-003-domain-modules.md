@@ -28,6 +28,7 @@ The business modules in `packages/core`, what each owns and how they call each o
 Built so far: the feature-flag use cases in `settings`, and the staff-account use cases in `staff` (list, add, edit, deactivate, reactivate, password reset) with its rules in `staff/domain/access-rules.ts`.
 In `staff`, the notification service (EPIC-03/D7): `notifier(ctx)` writes and dismisses `Notification` rows inside another module's transaction and signals `user:{recipient}` once it has committed; `listNotifications` and `dismissNotification` are the caller's own inbox.
 In `venue`: sections and tables (add, rename, reorder, move, soft removal; FEATURE-0206), and waiter assignment and "Share evenly" (FEATURE-0207).
+In `service` (EPIC-03): bills and tabs, rounds, approval, station tickets, serving, the table board and open tabs, and guest calls, all served as `@waldo/core/service`. `settings` exports `openDayOf` for it, and the business day use cases (`openDay`, `currentDay`).
 `createCore()` (`packages/core/src/core.ts`, exported as `@waldo/core`) wires listeners between modules once at start-up, so no two modules import each other: `staff` runs the `waiterRoleLost` listeners inside its deactivate and role-change transactions, and `venue.unassignWaiter` is registered there (EPIC-02/D10). The use cases that run listeners (`core.staff.update`, `core.staff.deactivate`) are called through it.
 Each module has the same shape:
 
