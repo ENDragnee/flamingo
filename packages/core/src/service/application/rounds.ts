@@ -304,14 +304,11 @@ export async function sendRound(ctx: Ctx, id: string): Promise<Result<BillView, 
       },
     });
     if (!sent.ok) return sent;
-    return ok(await readBill(tx, round.billId));
-  });
-
-  if (result.ok) {
     const event = { type: "round.changed", id } as const;
     ctx.events.add("cashier", event);
     ctx.events.add("floor", event);
-  }
+    return ok(await readBill(tx, round.billId));
+  });
   return result;
 }
 
@@ -342,13 +339,12 @@ export async function editRejectedRound(
         data: { status: "draft", version: { increment: 1 } },
       });
       if (!edited.ok) return edited;
+      ctx.events.add("floor", { type: "round.changed", id });
       return ok(await readBill(tx, round.billId));
     });
   } catch (error) {
     if (isUniqueViolationOf(error, "round_one_draft_per_bill")) return err(OTHER_DRAFT);
     throw error;
   }
-
-  if (result.ok) ctx.events.add("floor", { type: "round.changed", id });
   return result;
 }

@@ -86,13 +86,13 @@ export async function addItem(
       });
       const created = await readItem(tx, id);
       await recordItem(ctx, tx, "menu.item-created", created, null, itemSnapshot(created));
-      return ok(toItemView(created));
+      return signalled(ctx, ok(toItemView(created)), ({ id }) => id);
     });
   } catch (error) {
     if (isUniqueViolation(error, "MenuItem_categoryId_name_key")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, ({ id }) => id);
+  return result;
 }
 
 /**
@@ -138,13 +138,13 @@ export async function updateItem(
         itemSnapshot(before),
         itemSnapshot(after),
       );
-      return ok(toItemView(after));
+      return signalled(ctx, ok(toItemView(after)), ({ id: changed }) => changed);
     });
   } catch (error) {
     if (isUniqueViolation(error, "MenuItem_categoryId_name_key")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, ({ id: changed }) => changed);
+  return result;
 }
 
 async function categoryExists(tx: Tx, id: string): Promise<boolean> {

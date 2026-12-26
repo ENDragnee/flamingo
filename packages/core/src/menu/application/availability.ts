@@ -68,9 +68,9 @@ export async function setSoldOut(
       { soldOut: !input.soldOut },
       { soldOut: input.soldOut },
     );
-    return ok(toItemView(await readItem(tx, id)));
+    return signalled(ctx, ok(toItemView(await readItem(tx, id))), (item) => item.id);
   });
-  return signalled(ctx, result, ({ id: changed }) => changed);
+  return result;
 }
 
 /**
@@ -107,9 +107,9 @@ export async function setHidden(
       { hidden: !input.hidden },
       { hidden: input.hidden },
     );
-    return ok(toItemView(await readItem(tx, id)));
+    return signalled(ctx, ok(toItemView(await readItem(tx, id))), (item) => item.id);
   });
-  return signalled(ctx, result, ({ id: changed }) => changed);
+  return result;
 }
 
 /**
@@ -131,11 +131,11 @@ export async function deleteItem(ctx: Ctx, id: string): Promise<Result<MenuItemV
       await recordItem(ctx, tx, "menu.item-deleted", before, itemSnapshot(before), {
         deleted: true,
       });
-      return ok(toItemView(before));
+      return signalled(ctx, ok(toItemView(before)), ({ id: deleted }) => deleted);
     });
   } catch (error) {
     if (isForeignKeyViolation(error, "RoundItem_")) return err(ON_A_BILL);
     throw error;
   }
-  return signalled(ctx, result, ({ id: deleted }) => deleted);
+  return result;
 }

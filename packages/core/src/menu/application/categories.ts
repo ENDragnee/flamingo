@@ -80,13 +80,13 @@ export async function addCategory(
         select: CATEGORY_SELECT,
       });
       await record(ctx, tx, "menu.category-created", null, created);
-      return ok(created);
+      return signalled(ctx, ok(created), ({ id }) => id);
     });
   } catch (error) {
     if (isUniqueViolation(error, "MenuCategory_name_key")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, ({ id }) => id);
+  return result;
 }
 
 /**
@@ -132,13 +132,13 @@ export async function updateCategory(
         select: CATEGORY_SELECT,
       });
       await record(ctx, tx, "menu.category-updated", before, after);
-      return ok(after);
+      return signalled(ctx, ok(after), ({ id: changed }) => changed);
     });
   } catch (error) {
     if (isUniqueViolation(error, "MenuCategory_name_key")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, ({ id: changed }) => changed);
+  return result;
 }
 
 /**
@@ -186,11 +186,14 @@ export async function reorderCategories(
         after: { order: input.ids },
         request: ctx.request,
       });
-      return ok({ parentId: first.parentId });
+      return signalled(
+        ctx,
+        ok({ parentId: first.parentId }),
+        ({ parentId }) => parentId ?? input.ids[0]!,
+      );
     },
   );
-  const signal = await signalled(ctx, result, ({ parentId }) => parentId ?? input.ids[0]!);
-  if (!signal.ok) return signal;
+  if (!result.ok) return result;
   return ok(await listCategories(ctx));
 }
 

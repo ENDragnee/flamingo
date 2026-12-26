@@ -124,13 +124,18 @@ describe("Call routing", () => {
     expect((await inbox(abebe.cookie)).map(({ title }) => title)).not.toContain(
       "Table A5 is calling",
     );
-    expect((await openCalls(abebe.cookie)).map(({ id }) => id)).toContain(call.id);
+    const listed = (await openCalls(abebe.cookie)).find(({ id }) => id === call.id);
+    expect(listed).toBeDefined();
 
     expect(signals()).toEqual(
       expect.arrayContaining([
         ["floor", { type: "call.changed", id: call.id }],
-        [`user:${bethel.id}`, { type: "call.changed", id: call.id }],
-        [`user:${bethel.id}`, { type: "notification.changed", id: notice!.id }],
+        // The waiter's own topic carries the call and the notification.
+        [`user:${bethel.id}`, { type: "call.changed", id: call.id, call: listed }],
+        [
+          `user:${bethel.id}`,
+          { type: "notification.changed", id: notice!.id, notification: notice },
+        ],
       ]),
     );
     expect(signals()).toHaveLength(3);

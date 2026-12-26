@@ -72,13 +72,14 @@ import { env } from "@/env";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { clock } from "@/server/clock";
+import { inboxCache } from "@/server/cache";
 import { cleanup } from "@/server/cleanup";
 import { contextFor, guestContext } from "@/server/context";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
 import { idempotency } from "@/server/idempotency";
 import { menuCache } from "@/server/menu-cache";
 import { rateLimit } from "@/server/rate-limit";
-import { realtime } from "@/server/realtime";
+import { outbox, realtime } from "@/server/realtime";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
@@ -178,7 +179,8 @@ const api = createApiHandler({
   },
   // calls (FEATURE-0307)
   notifications: {
-    list: (actor) => listNotifications(contextFor(actor)),
+    // Read through each person's cached inbox (`inboxCache`, ARCH-006 §4).
+    list: (actor) => inboxCache.read(actor.id, () => listNotifications(contextFor(actor))),
     dismiss: (actor, id, headers) => dismissNotification(contextFor(actor, headers), id),
   },
   calls: {
@@ -188,7 +190,7 @@ const api = createApiHandler({
   },
   rateLimit,
   // The scheduler's jobs (task 9.2).
-  cron: { secret: env.CRON_SECRET, jobs: { cleanup } },
+  cron: { secret: env.CRON_SECRET, jobs: { cleanup, outbox: outbox.job } },
 });
 
 /**

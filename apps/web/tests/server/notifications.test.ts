@@ -51,14 +51,14 @@ describe("notifier", () => {
       expect(heard).toEqual([]);
       return view;
     });
-    notices.signal();
 
     expect(written).toMatchObject({ kind: "ticket_ready", title: "K-104 is ready", body: null });
     expect(heard).toEqual([
-      [`user:${waiter.id}`, { type: "notification.changed", id: written.id }],
+      [
+        `user:${waiter.id}`,
+        { type: "notification.changed", id: written.id, notification: written },
+      ],
     ]);
-    notices.signal();
-    expect(heard).toHaveLength(1);
   });
 
   it("leaves nothing and sends nothing when the transaction rolls back", async () => {
@@ -88,7 +88,6 @@ describe("notifier", () => {
     const count = await withTx(ctx.db, (tx) =>
       close.dismiss(tx, { kind: "table_call", entityType: "ticket", entityId: "call-1" }),
     );
-    close.signal();
     expect(count).toBe(2);
     expect(heard.map(([topic]) => topic).sort()).toEqual(
       [`user:${waiter.id}`, `user:${other.id}`].sort(),
@@ -128,7 +127,9 @@ describe("the inbox", () => {
 
     heard.length = 0;
     expect(await dismissNotification(ctx, older.id)).toMatchObject({ ok: true });
-    expect(heard).toEqual([[`user:${other.id}`, { type: "notification.changed", id: older.id }]]);
+    expect(heard).toEqual([
+      [`user:${other.id}`, { type: "notification.changed", id: older.id, dismissed: true }],
+    ]);
     expect((await listNotifications(ctx)).map(({ id }) => id)).not.toContain(older.id);
     // It stays in the table, dismissed, for the daily cleanup.
     expect(await db.notification.findUnique({ where: { id: older.id } })).toMatchObject({

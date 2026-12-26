@@ -1,9 +1,9 @@
-import type { RoundView, StationQueue, TicketView } from "@waldo/contracts";
+import type { NotificationView, RoundView, StationQueue, TicketView } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
-import { signedInStaff } from "./helpers";
+import { get, signedInStaff } from "./helpers";
 import {
   approve,
   call,
@@ -16,7 +16,7 @@ import {
   openTab,
   sendRound,
 } from "./service-helpers";
-import { addSection, addTable } from "./venue-helpers";
+import { addSection, addTable, data } from "./venue-helpers";
 
 /**
  * Station tickets (FEATURE-0305, tasks 5.1 to 5.4; station-tickets spec;
@@ -168,6 +168,9 @@ describe("Mark ready", () => {
       where: { recipientId: waiter.id, kind: "ticket_ready" },
       select: { id: true, title: true, href: true, entityId: true },
     });
+    const [written] = await data<NotificationView[]>(
+      await get("/api/v1/notifications", waiter.cookie),
+    );
     expect(notes).toEqual([
       {
         id: expect.any(String),
@@ -181,7 +184,10 @@ describe("Mark ready", () => {
         ["kitchen", { type: "ticket.changed", id: ticket.id }],
         ["floor", { type: "ticket.changed", id: ticket.id }],
         [userTopic(waiter.id), { type: "ticket.changed", id: ticket.id }],
-        [userTopic(waiter.id), { type: "notification.changed", id: notes[0]!.id }],
+        [
+          userTopic(waiter.id),
+          { type: "notification.changed", id: notes[0]!.id, notification: written },
+        ],
       ]),
     );
     expect(heard).toHaveLength(4);

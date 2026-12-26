@@ -1,4 +1,5 @@
 import type { RealtimeArea } from "@waldo/contracts";
+import { currentTx } from "@waldo/db";
 import type { Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 
@@ -10,19 +11,23 @@ import type { Ctx, DomainError } from "../../context";
 export const MENU_TOPICS = ["floor", "cashier", "bar", "kitchen"] as const satisfies RealtimeArea[];
 
 /**
- * Clears the cached orderable menu and tells open menus that the category
- * or item `id` changed, once the write's transaction has committed
- * (`withTx` has returned), so no screen refetches a change that then rolled
- * back, and the refetch reads the change. A refusal changed nothing and
- * sends nothing.
+ * Tells open menus that the category or item `id` changed, and clears the
+ * cached orderable menu. Called inside the write's transaction, as its last
+ * step: the signal is sent once it commits, and the cache is cleared after
+ * the commit and before the response, so no screen refetches a change that
+ * then rolled back, and the writer's own refetch reads the change. A refusal
+ * changed nothing, so it sends and clears nothing.
  */
-export async function signalled<T>(
+export function signalled<T>(
   ctx: Ctx,
   result: Result<T, DomainError>,
   id: (value: T) => string,
-): Promise<Result<T, DomainError>> {
+): Result<T, DomainError> {
   if (!result.ok) return result;
-  await ctx.cache.invalidate({ kind: "menu" });
+  const clear = () => ctx.cache.invalidate({ kind: "menu" });
+  const scope = currentTx();
+  if (scope) scope.afterCommit(clear);
+  else void clear();
   const event = { type: "menu.changed", id: id(result.value) } as const;
   for (const topic of MENU_TOPICS) ctx.events.add(topic, event);
   return result;

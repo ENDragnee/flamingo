@@ -214,3 +214,23 @@ model IdempotencyKey {
   @@id([callerId, key])
   @@index([expiresAt])
 }
+
+/// The live-update signals of one committed write (the realtime outbox),
+/// written in that write's transaction so none is lost if the process dies
+/// before publishing. The app publishes them once the transaction commits and
+/// sets `sentAt`; the `outbox` job republishes rows left unsent and deletes
+/// sent ones after a day. Delivery is at least once.
+model OutboxMessage {
+  /// UUID v7, made by the app.
+  id            String    @id @db.Uuid
+  /// `[{ topic, event }]`, in the order the use case added them.
+  signals       Json
+  createdAt     DateTime  @db.Timestamptz(3)
+  sentAt        DateTime? @db.Timestamptz(3)
+  /// How many times the `outbox` job has tried to send it.
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime? @db.Timestamptz(3)
+
+  // Plus a partial index on ("createdAt") WHERE "sentAt" IS NULL, in the migration.
+  @@index([sentAt])
+}
