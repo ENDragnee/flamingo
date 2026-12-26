@@ -7,6 +7,7 @@ import {
   menuCategorySchema,
   menuItemSchema,
   menuServeInputSchema,
+  orderableMenuSchema,
   reorderMenuCategoriesSchema,
   reorderMenuServesSchema,
   setMenuItemHiddenSchema,
@@ -50,6 +51,23 @@ export function menuRoutes(deps: ApiDeps) {
     422: problem("Some fields are not valid, such as nesting more than one level"),
     ...errorResponses,
   };
+
+  const listOrderable = createRoute({
+    method: "get",
+    path: "/menu",
+    operationId: "getOrderableMenu",
+    tags: ["menu"],
+    summary: "The menu to order from: live items and serves, sold out marked",
+    middleware: [requirePermission(deps.guard, "menu.item.view")] as const,
+    responses: {
+      200: {
+        description: "Categories in order, nested once, without hidden items or retired serves",
+        content: { "application/json": { schema: dataEnvelope(orderableMenuSchema) } },
+      },
+      403: problem("Not allowed"),
+      ...errorResponses,
+    },
+  });
 
   const listCategories = createRoute({
     method: "get",
@@ -239,6 +257,9 @@ export function menuRoutes(deps: ApiDeps) {
   });
 
   return new OpenAPIHono({ defaultHook: validationHook })
+    .openapi(listOrderable, async (c) =>
+      c.json({ data: await menu().listOrderable(c.var.principal) }, 200),
+    )
     .openapi(listCategories, async (c) =>
       c.json({ data: await menu().listCategories(c.var.principal) }, 200),
     )

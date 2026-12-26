@@ -12,6 +12,7 @@ import type {
   MenuCategoryView,
   MenuItemView,
   MenuServeInput,
+  OrderableMenu,
   RealtimeTopic,
   ReorderMenuCategories,
   ReorderMenuServes,
@@ -83,6 +84,8 @@ export interface ApiDeps {
    * rules itself; `headers` are the request's, for the audit entry.
    */
   menu?: {
+    /** The orderable menu (`menu.item.view`), for every ordering and station screen. */
+    listOrderable(actor: StaffActor): Promise<OrderableMenu>;
     listCategories(actor: StaffActor): Promise<MenuCategoryView[]>;
     createCategory(
       actor: StaffActor,

@@ -475,6 +475,139 @@
           "version"
         ]
       },
+      "OrderableMenu": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderableItem"
+                  }
+                },
+                "children": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/OrderableItem"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "items"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "items",
+                "children"
+              ]
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "OrderableItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "soldOut": {
+            "type": "boolean"
+          },
+          "serves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderableServe"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "station",
+          "tags",
+          "soldOut",
+          "serves"
+        ]
+      },
+      "Station": {
+        "type": "string",
+        "enum": [
+          "bar",
+          "kitchen"
+        ]
+      },
+      "OrderableServe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price"
+        ]
+      },
       "MenuCategory": {
         "type": "object",
         "properties": {
@@ -635,13 +768,6 @@
           "hiddenAt",
           "serves",
           "version"
-        ]
-      },
-      "Station": {
-        "type": "string",
-        "enum": [
-          "bar",
-          "kitchen"
         ]
       },
       "SoldOutReason": {
@@ -1860,6 +1986,55 @@
           },
           "422": {
             "description": "Some fields are not valid, such as an undeclared permission or scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/menu": {
+      "get": {
+        "operationId": "getOrderableMenu",
+        "tags": [
+          "menu"
+        ],
+        "summary": "The menu to order from: live items and serves, sold out marked",
+        "responses": {
+          "200": {
+            "description": "Categories in order, nested once, without hidden items or retired serves",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderableMenu"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
             "content": {
               "application/json": {
                 "schema": {

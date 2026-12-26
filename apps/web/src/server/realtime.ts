@@ -10,6 +10,7 @@ import {
 import { createAblyServer } from "@waldo/realtime/ably-server";
 import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
 import { createRedis, type Redis, type Subscriber } from "@waldo/redis";
+import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { env } from "@/env";
 
@@ -106,9 +107,27 @@ export const realtime = {
  * refetch on reconnect.
  */
 export function eventCollector(): EventCollector<RealtimeTopic, RealtimeEvent> {
+  let menuChanged = false;
   return {
     add(topic, event) {
+      if (event.type.startsWith("menu.") && !menuChanged) {
+        menuChanged = true;
+        invalidateMenuCache();
+      }
       after(() => realtime.publisher.publish(topic, event));
     },
   };
+}
+
+/** The cache tag of the public menu, which epic 8 caches (EPIC-02/D5). */
+export const MENU_CACHE_TAG = "menu";
+
+/**
+ * Marks the cached public menu stale after a menu write, once per request.
+ * It runs here, in the app, because packages may not import Next
+ * (EPIC-02/D5). With `max`, the next visitor is served the old page while
+ * the new one is made.
+ */
+function invalidateMenuCache(): void {
+  revalidateTag(MENU_CACHE_TAG, "max");
 }

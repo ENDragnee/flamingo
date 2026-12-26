@@ -36,6 +36,7 @@ beforeEach(() => {
 });
 
 const menu: NonNullable<ApiDeps["menu"]> = {
+  listOrderable: async () => ({ categories: [] }),
   listCategories: async () => [category],
   createCategory: async (by, input) => {
     calls.push(["createCategory", by.id, input]);
@@ -100,6 +101,22 @@ const send = (method: string, path: string, id: string, body?: unknown) =>
     headers: { ...signedInAs(id), "content-type": "application/json" },
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
+
+describe("orderable menu route", () => {
+  it("serves a role with menu.item.view and refuses one without", async () => {
+    const { app: withView } = createApp({
+      clock: fixedClock("2026-12-26T08:00:00Z"),
+      guard: guardFor(
+        actor("w2", "waiter", [{ permission: "menu.item.view" }]),
+        actor("h1", "housekeeping", [{ permission: "inn.room.clean" }]),
+      ),
+      menu,
+    });
+    const as = (id: string) => withView.request("/api/v1/menu", { headers: signedInAs(id) });
+    expect((await as("w2")).status).toBe(200);
+    expect((await as("h1")).status).toBe(403);
+  });
+});
 
 describe("menu category routes", () => {
   it("lists for admin and refuses a waiter", async () => {

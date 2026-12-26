@@ -36,8 +36,8 @@ Depends on: FEATURE-0203.
 
 Depends on: FEATURE-0204.
 
-- [ ] 5.1 [backend] Add `menu.listOrderable(ctx)` (categories in order, nested once, items with live serves, sold out applied, hidden removed) and `GET /api/v1/menu`; verify a waiter's session gets it and a housekeeping session is refused
-- [ ] 5.2 [backend] Publish `menu.changed` after every menu write on the topics in design.md D5, and add the `onEvents` callback in `createApiHandler` that calls `revalidateTag("menu")`; verify with two browser contexts that a sold-out item shows on another screen within 3 seconds
+- [x] 5.1 [backend] Add `menu.listOrderable(ctx)` (categories in order, nested once, items with live serves, sold out applied, hidden removed) and `GET /api/v1/menu`; verify a waiter's session gets it and a housekeeping session is refused
+- [x] 5.2 [backend] Publish `menu.changed` after every menu write on the topics in design.md D5, and call `revalidateTag("menu")` from the app's event collector (design.md D5); verify with two browser contexts that a sold-out item shows on another screen within 3 seconds
 - [ ] 5.3 [frontend] Add the shared orderable-menu component in `apps/web/src/features/menu/` with serve choice when an item has several serves; verify at phone width (375 px) that a one-serve item adds in one tap and a three-serve item asks for the serve
 
 ## 6. FEATURE-0206 · Sections and tables (venue-layout)

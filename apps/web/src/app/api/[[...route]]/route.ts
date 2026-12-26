@@ -7,6 +7,7 @@ import {
   deleteItem,
   listCategories,
   listItems,
+  listOrderable,
   reorderCategories,
   reorderServes,
   retireServe,
@@ -53,6 +54,7 @@ const api = createApiHandler({
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
   },
   menu: {
+    listOrderable: (actor) => listOrderable(contextFor(actor)),
     listCategories: (actor) => listCategories(contextFor(actor)),
     createCategory: (actor, input, headers) => addCategory(contextFor(actor, headers), input),
     updateCategory: (actor, id, input, headers) =>
