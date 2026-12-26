@@ -14,5 +14,7 @@ export default defineTestDatabase({
     fileEnv.TEST_DATABASE_URL ??
     "postgresql://flamingo:flamingo@localhost:5435/flamingo_test",
   prefix: "waldo_db",
+  // Set it to test this package in two checkouts on one server at once.
+  namespace: process.env.TEST_DATABASE_NAMESPACE ?? fileEnv.TEST_DATABASE_NAMESPACE,
   migrationsDir: path.join(packageDir, "prisma/migrations"),
 });

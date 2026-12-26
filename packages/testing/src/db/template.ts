@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
-import { databaseName, templateName, urlFor } from "./names";
+import { databaseName, namespacedPrefix, templateName, urlFor } from "./names";
 
 export interface TestDatabaseConfig {
   /**
@@ -18,6 +18,13 @@ export interface TestDatabaseConfig {
    */
   prefix: string;
   /**
+   * Added to every database name (`<prefix>_<namespace>_template`, …), so
+   * two checkouts can test the same package on one server at once.
+   * Defaults to `TEST_DATABASE_NAMESPACE`; unset or empty keeps the plain
+   * names.
+   */
+  namespace?: string;
+  /**
    * A Prisma migrations folder: one sub-folder per migration, each holding a
    * `migration.sql`, applied in name order.
    */
@@ -27,6 +34,7 @@ export interface TestDatabaseConfig {
 /** What the global setup hands to each worker through Vitest's `provide`. */
 export interface ProvidedTestDatabase {
   adminUrl: string;
+  /** The configured prefix with the namespace already added. */
   prefix: string;
   template: string;
 }
@@ -68,7 +76,11 @@ async function connect(url: string): Promise<Client> {
  * no Prisma engine. Each file runs as one multi-statement query.
  */
 export async function ensureTemplate(config: TestDatabaseConfig): Promise<ProvidedTestDatabase> {
-  const template = templateName(config.prefix);
+  const prefix = namespacedPrefix(
+    config.prefix,
+    config.namespace ?? process.env.TEST_DATABASE_NAMESPACE,
+  );
+  const template = templateName(prefix);
   const files = migrationFiles(config.migrationsDir);
   const expected = fingerprint(files);
 
@@ -104,7 +116,7 @@ export async function ensureTemplate(config: TestDatabaseConfig): Promise<Provid
   } finally {
     await admin.end();
   }
-  return { adminUrl: config.adminUrl, prefix: config.prefix, template };
+  return { adminUrl: config.adminUrl, prefix, template };
 }
 
 /**

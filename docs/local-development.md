@@ -56,6 +56,7 @@ Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEAT
 | `pnpm test:e2e`                 | both databases, `.env`, and a Chromium                                                 |
 
 - **Playwright** reads the root `.env` itself and serves the built app on port 3100 with its own `BETTER_AUTH_URL`. If the browser it downloaded is too old for the installed Playwright, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome` (or another Chrome or Chromium) in `.env` instead of downloading one.
+- **Two checkouts at once:** the Vitest harness names its databases per package (`waldo_db_template`, `waldo_db_w1`, …), so two worktrees testing the same package on one server wipe each other's. Give each its own `TEST_DATABASE_NAMESPACE` (lowercase letters, digits and `_`, up to 20) in its `.env`, and the names become `waldo_db_<namespace>_template`, `waldo_db_<namespace>_w1`.
 - Playwright never uses the development database. Before it starts the app it rebuilds `flamingo_e2e` on the `postgres-test` server and seeds its own accounts (`tests/e2e/support/accounts.ts`), so every run starts from the same state. It never reuses a server already on port 3100: stop one you started yourself first.
 
 ## Project board

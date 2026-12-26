@@ -10,7 +10,8 @@
     "REDIS_KEY_PREFIX",
     "VENUE_TIME_ZONE",
     "DATABASE_POOL_MAX",
-    "TEST_DATABASE_URL"
+    "TEST_DATABASE_URL",
+    "TEST_DATABASE_NAMESPACE"
   ],
   "tasks": {
     "build": {
