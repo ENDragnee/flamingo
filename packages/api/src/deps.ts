@@ -2,6 +2,7 @@ import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
   CreateMenuCategory,
+  CreateMenuItem,
   CreateRole,
   CreateStaff,
   ErrorCode,
@@ -9,13 +10,18 @@ import type {
   FeatureFlagView,
   FieldError,
   MenuCategoryView,
+  MenuItemView,
+  MenuServeInput,
   RealtimeTopic,
   ReorderMenuCategories,
+  ReorderMenuServes,
   ResetStaffPassword,
   RoleView,
   StaffMember,
   UpdateFeatureFlag,
   UpdateMenuCategory,
+  UpdateMenuItem,
+  UpdateMenuServe,
   UpdateRole,
   UpdateStaff,
 } from "@waldo/contracts";
@@ -90,6 +96,43 @@ export interface ApiDeps {
       input: ReorderMenuCategories,
       headers: Headers,
     ): Promise<Result<MenuCategoryView[], UseCaseError>>;
+    listItems(actor: StaffActor): Promise<MenuItemView[]>;
+    createItem(
+      actor: StaffActor,
+      input: CreateMenuItem,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    updateItem(
+      actor: StaffActor,
+      id: string,
+      input: UpdateMenuItem,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    addServe(
+      actor: StaffActor,
+      itemId: string,
+      input: MenuServeInput,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    updateServe(
+      actor: StaffActor,
+      itemId: string,
+      serveId: string,
+      input: UpdateMenuServe,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    reorderServes(
+      actor: StaffActor,
+      itemId: string,
+      input: ReorderMenuServes,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
+    retireServe(
+      actor: StaffActor,
+      itemId: string,
+      serveId: string,
+      headers: Headers,
+    ): Promise<Result<MenuItemView, UseCaseError>>;
   };
   /**
    * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role

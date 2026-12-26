@@ -9,7 +9,7 @@ Legend: done (green), active (yellow), ready (blue), blocked (grey), planned (da
 ```mermaid
 flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
-  EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 2/9"]:::active
+  EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 3/9"]:::active
   EPIC_03["EPIC-03<br/>add-table-service<br/>blocked 0/9"]:::blocked
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>blocked"]:::blocked
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked"]:::blocked
@@ -90,8 +90,8 @@ flowchart LR
 flowchart LR
   FEATURE_0201["FEATURE-0201<br/>Schema and capabilities<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0202["FEATURE-0202<br/>Categories (menu-catalog)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
-  FEATURE_0203["FEATURE-0203<br/>Items, serves and prices (menu-catalog)<br/>ready 0/4<br/>be 0/4 · fe 0/0"]:::ready
-  FEATURE_0204["FEATURE-0204<br/>Sold out, hide and delete (menu-catalog)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0203["FEATURE-0203<br/>Items, serves and prices (menu-catalog)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0204["FEATURE-0204<br/>Sold out, hide and delete (menu-catalog)<br/>ready 0/3<br/>be 0/3 · fe 0/0"]:::ready
   FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>ready 0/3<br/>be 0/3 · fe 0/0"]:::ready
   FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked

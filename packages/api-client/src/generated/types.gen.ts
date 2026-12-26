@@ -138,6 +138,72 @@ export type ReorderMenuCategories = {
     ids: Array<string>;
 };
 
+export type MenuItem = {
+    id: string;
+    categoryId: string;
+    name: string;
+    description: string | null;
+    station: Station;
+    tags: Array<string>;
+    sortOrder: number;
+    soldOutReason: SoldOutReason;
+    hiddenAt: string | null;
+    serves: Array<MenuServe>;
+    version: number;
+};
+
+export type Station = 'bar' | 'kitchen';
+
+export type SoldOutReason = 'manual' | 'out_of_stock' | null;
+
+export type MenuServe = {
+    id: string;
+    name: string;
+    price: number;
+    sortOrder: number;
+    retiredAt: string | null;
+    version: number;
+};
+
+export type CreateMenuItem = {
+    categoryId: string;
+    name: string;
+    station: Station;
+    description?: string;
+    tags?: Array<string>;
+    price?: Price;
+    serves?: Array<MenuServeInput>;
+};
+
+/**
+ * Santim (1 ETB = 100 santim), above zero.
+ */
+export type Price = number;
+
+export type MenuServeInput = {
+    name: string;
+    price: Price;
+};
+
+export type UpdateMenuItem = {
+    categoryId: string;
+    name: string;
+    station: Station;
+    description: string | null;
+    tags?: Array<string>;
+    version: number;
+};
+
+export type ReorderMenuServes = {
+    ids: Array<string>;
+};
+
+export type UpdateMenuServe = {
+    name: string;
+    price: Price;
+    version: number;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -698,11 +764,11 @@ export type CreateMenuCategoryErrors = {
      */
     403: ErrorBody;
     /**
-     * No such category
+     * No such category, item or serve
      */
     404: ErrorBody;
     /**
-     * Changed since it was loaded, or the name is taken
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
      */
     409: ErrorBody;
     /**
@@ -743,11 +809,11 @@ export type UpdateMenuCategoryErrors = {
      */
     403: ErrorBody;
     /**
-     * No such category
+     * No such category, item or serve
      */
     404: ErrorBody;
     /**
-     * Changed since it was loaded, or the name is taken
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
      */
     409: ErrorBody;
     /**
@@ -786,11 +852,11 @@ export type ReorderMenuCategoriesErrors = {
      */
     403: ErrorBody;
     /**
-     * No such category
+     * No such category, item or serve
      */
     404: ErrorBody;
     /**
-     * Changed since it was loaded, or the name is taken
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
      */
     409: ErrorBody;
     /**
@@ -815,3 +881,300 @@ export type ReorderMenuCategoriesResponses = {
 };
 
 export type ReorderMenuCategoriesResponse = ReorderMenuCategoriesResponses[keyof ReorderMenuCategoriesResponses];
+
+export type ListMenuItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu/items';
+};
+
+export type ListMenuItemsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListMenuItemsError = ListMenuItemsErrors[keyof ListMenuItemsErrors];
+
+export type ListMenuItemsResponses = {
+    /**
+     * Items in category order, then by name
+     */
+    200: {
+        data: Array<MenuItem>;
+    };
+};
+
+export type ListMenuItemsResponse = ListMenuItemsResponses[keyof ListMenuItemsResponses];
+
+export type CreateMenuItemData = {
+    body: CreateMenuItem;
+    path?: never;
+    query?: never;
+    url: '/menu/items';
+};
+
+export type CreateMenuItemErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateMenuItemError = CreateMenuItemErrors[keyof CreateMenuItemErrors];
+
+export type CreateMenuItemResponses = {
+    /**
+     * The new item
+     */
+    201: {
+        data: MenuItem;
+    };
+};
+
+export type CreateMenuItemResponse = CreateMenuItemResponses[keyof CreateMenuItemResponses];
+
+export type UpdateMenuItemData = {
+    body: UpdateMenuItem;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}';
+};
+
+export type UpdateMenuItemErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuItemError = UpdateMenuItemErrors[keyof UpdateMenuItemErrors];
+
+export type UpdateMenuItemResponses = {
+    /**
+     * The item as saved
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type UpdateMenuItemResponse = UpdateMenuItemResponses[keyof UpdateMenuItemResponses];
+
+export type AddMenuServeData = {
+    body: MenuServeInput;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves';
+};
+
+export type AddMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AddMenuServeError = AddMenuServeErrors[keyof AddMenuServeErrors];
+
+export type AddMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    201: {
+        data: MenuItem;
+    };
+};
+
+export type AddMenuServeResponse = AddMenuServeResponses[keyof AddMenuServeResponses];
+
+export type ReorderMenuServesData = {
+    body: ReorderMenuServes;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/order';
+};
+
+export type ReorderMenuServesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderMenuServesError = ReorderMenuServesErrors[keyof ReorderMenuServesErrors];
+
+export type ReorderMenuServesResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type ReorderMenuServesResponse = ReorderMenuServesResponses[keyof ReorderMenuServesResponses];
+
+export type UpdateMenuServeData = {
+    body: UpdateMenuServe;
+    path: {
+        id: string;
+        serveId: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/{serveId}';
+};
+
+export type UpdateMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuServeError = UpdateMenuServeErrors[keyof UpdateMenuServeErrors];
+
+export type UpdateMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type UpdateMenuServeResponse = UpdateMenuServeResponses[keyof UpdateMenuServeResponses];
+
+export type RetireMenuServeData = {
+    body?: never;
+    path: {
+        id: string;
+        serveId: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/{serveId}/retire';
+};
+
+export type RetireMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RetireMenuServeError = RetireMenuServeErrors[keyof RetireMenuServeErrors];
+
+export type RetireMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type RetireMenuServeResponse = RetireMenuServeResponses[keyof RetireMenuServeResponses];

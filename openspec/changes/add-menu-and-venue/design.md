@@ -58,7 +58,7 @@
 - The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so `createApiHandler(deps)` gets an `onEvents` callback from `apps/web`, which calls `revalidateTag("menu")` for `menu.*` events. Epic 2 adds the callback; epic 8 adds the cached page.
 
 ### D6. Money entry
-- Admin types prices in ETB, with up to two decimals. The form parses with `etb()` from `@waldo/shared` into integer santim; the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
+- Admin types prices in ETB, with up to two decimals. The form parses with `parseEtb()` from `@waldo/shared` into integer santim (`etb()` formats santim for display); the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
 - Screens format with `formatEtb`. No float ever reaches the database.
 
 ### D7. Tables: unique live labels, a QR value from the start, soft removal

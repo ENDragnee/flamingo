@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
+import type { AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -170,3 +170,73 @@ export const reorderMenuCategories = <ThrowOnError extends boolean = true>(optio
         ...options.headers
     }
 });
+
+/**
+ * Every item, hidden and sold out ones too, with every serve
+ */
+export const listMenuItems = <ThrowOnError extends boolean = true>(options?: Options<ListMenuItemsData, ThrowOnError>): RequestResult<ListMenuItemsResponses, ListMenuItemsErrors, ThrowOnError> => (options?.client ?? client).get<ListMenuItemsResponses, ListMenuItemsErrors, ThrowOnError>({ url: '/menu/items', ...options });
+
+/**
+ * Add an item with its serves, or with one price for a single Regular serve
+ */
+export const createMenuItem = <ThrowOnError extends boolean = true>(options: Options<CreateMenuItemData, ThrowOnError>): RequestResult<CreateMenuItemResponses, CreateMenuItemErrors, ThrowOnError> => (options.client ?? client).post<CreateMenuItemResponses, CreateMenuItemErrors, ThrowOnError>({
+    url: '/menu/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Edit an item's name, category, station, description and tags
+ */
+export const updateMenuItem = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuItemData, ThrowOnError>): RequestResult<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError>({
+    url: '/menu/items/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a serve with its price at the end of the item's serves
+ */
+export const addMenuServe = <ThrowOnError extends boolean = true>(options: Options<AddMenuServeData, ThrowOnError>): RequestResult<AddMenuServeResponses, AddMenuServeErrors, ThrowOnError> => (options.client ?? client).post<AddMenuServeResponses, AddMenuServeErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Put the item's live serves in a new order
+ */
+export const reorderMenuServes = <ThrowOnError extends boolean = true>(options: Options<ReorderMenuServesData, ThrowOnError>): RequestResult<ReorderMenuServesResponses, ReorderMenuServesErrors, ThrowOnError> => (options.client ?? client).put<ReorderMenuServesResponses, ReorderMenuServesErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rename a serve or change its price
+ */
+export const updateMenuServe = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuServeData, ThrowOnError>): RequestResult<UpdateMenuServeResponses, UpdateMenuServeErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuServeResponses, UpdateMenuServeErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves/{serveId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Stop selling a serve; it stays on past bills
+ */
+export const retireMenuServe = <ThrowOnError extends boolean = true>(options: Options<RetireMenuServeData, ThrowOnError>): RequestResult<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError> => (options.client ?? client).post<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError>({ url: '/menu/items/{id}/serves/{serveId}/retire', ...options });
