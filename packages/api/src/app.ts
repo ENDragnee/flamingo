@@ -8,6 +8,7 @@ import { healthRoutes } from "./routes/health";
 import { menuRoutes } from "./routes/menu";
 import { realtimeRoutes } from "./routes/realtime";
 import { roleRoutes } from "./routes/roles";
+import { serviceRoutes } from "./routes/service";
 import { staffRoutes } from "./routes/staff";
 import { venueRoutes } from "./routes/venue";
 
@@ -45,6 +46,7 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", roleRoutes(deps));
   v1.route("/", menuRoutes(deps));
   v1.route("/", venueRoutes(deps));
+  v1.route("/", serviceRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);

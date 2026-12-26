@@ -19,7 +19,8 @@ import {
   updateItem,
   updateServe,
 } from "@waldo/core/menu";
-import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
+import { getBill, moveTab, openTab, openTableBill } from "@waldo/core/service";
+import { currentDay, listFeatureFlags, openDay, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
   createRole,
@@ -107,6 +108,14 @@ const api = createApiHandler({
     reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
     resetPassword: (actor, id, input, headers) =>
       resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
+  },
+  service: {
+    currentDay: (actor) => currentDay(contextFor(actor)),
+    openDay: (actor, input, headers) => openDay(contextFor(actor, headers), input),
+    openBill: (actor, input, headers) => openTableBill(contextFor(actor, headers), input),
+    openTab: (actor, input, headers) => openTab(contextFor(actor, headers), input),
+    moveTab: (actor, id, input, headers) => moveTab(contextFor(actor, headers), id, input),
+    getBill: (actor, id) => getBill(contextFor(actor), id),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),

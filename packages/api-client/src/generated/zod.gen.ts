@@ -309,6 +309,125 @@ export const zShareEvenlyResult = z.object({
     tables: z.array(zDiningTable)
 });
 
+export const zBusinessDayStatus = z.enum(['open', 'closed']);
+
+export const zCurrentDay = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    status: zBusinessDayStatus,
+    openingFloat: z.int(),
+    openedAt: z.iso.datetime(),
+    openedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+}).nullable();
+
+export const zBusinessDay = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    status: zBusinessDayStatus,
+    openingFloat: z.int(),
+    openedAt: z.iso.datetime(),
+    openedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+});
+
+export const zOpenDay = z.object({
+    openingFloat: z.int().gte(0).lte(2147483647)
+});
+
+export const zBillKind = z.enum(['table', 'tab']);
+
+export const zBillStatus = z.enum([
+    'open',
+    'paid',
+    'voided'
+]);
+
+export const zRoundStatus = z.enum([
+    'draft',
+    'pending',
+    'rejected',
+    'approved',
+    'served'
+]);
+
+export const zRoundItem = z.object({
+    id: z.uuid(),
+    menuItemId: z.uuid(),
+    serveId: z.uuid(),
+    itemName: z.string(),
+    serveName: z.string(),
+    station: zStation,
+    unitPrice: z.int(),
+    quantity: z.int(),
+    note: z.string().nullable(),
+    ticketId: z.uuid().nullable()
+});
+
+export const zRejectReason = z.enum([
+    'item_unavailable',
+    'wrong_table',
+    'needs_clarification',
+    'other'
+]).nullable();
+
+export const zRound = z.object({
+    id: z.uuid(),
+    billId: z.uuid(),
+    seq: z.int(),
+    status: zRoundStatus,
+    items: z.array(zRoundItem),
+    subtotal: z.int(),
+    sentAt: z.iso.datetime().nullable(),
+    decidedAt: z.iso.datetime().nullable(),
+    decidedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    rejectReason: zRejectReason,
+    rejectNote: z.string().nullable(),
+    version: z.int()
+});
+
+export const zBill = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: zBillKind,
+    status: zBillStatus,
+    table: z.object({
+        id: z.uuid(),
+        label: z.string()
+    }).nullable(),
+    tabName: z.string().nullable(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    openedAt: z.iso.datetime(),
+    total: z.int(),
+    pendingTotal: z.int(),
+    rounds: z.array(zRound),
+    version: z.int()
+});
+
+export const zOpenBill = z.object({
+    tableId: z.uuid()
+});
+
+export const zOpenTab = z.object({
+    tabName: z.string().min(1).max(60)
+});
+
+export const zMoveTab = z.object({
+    tableId: z.uuid()
+});
+
 /**
  * The API is up
  */
@@ -717,4 +836,64 @@ export const zAssignWaiterResponse = z.object({
  */
 export const zShareTablesEvenlyResponse = z.object({
     data: zShareEvenlyResult
+});
+
+/**
+ * The open day or null
+ */
+export const zGetCurrentDayResponse = z.object({
+    data: zCurrentDay
+});
+
+export const zOpenDayBody = zOpenDay;
+
+/**
+ * The day as opened
+ */
+export const zOpenDayResponse = z.object({
+    data: zBusinessDay
+});
+
+export const zOpenBillBody = zOpenBill;
+
+export const zOpenBillResponse = z.union([
+    z.object({
+        data: zBill
+    }),
+    z.object({
+        data: zBill
+    })
+]);
+
+export const zGetBillPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zGetBillResponse = z.object({
+    data: zBill
+});
+
+export const zOpenTabBody = zOpenTab;
+
+/**
+ * The new tab
+ */
+export const zOpenTabResponse = z.object({
+    data: zBill
+});
+
+export const zMoveTabBody = zMoveTab;
+
+export const zMoveTabPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zMoveTabResponse = z.object({
+    data: zBill
 });

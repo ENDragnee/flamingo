@@ -296,6 +296,110 @@ export type ShareEvenlyResult = {
     tables: Array<DiningTable>;
 };
 
+export type CurrentDay = {
+    id: string;
+    number: number;
+    businessDate: string;
+    status: BusinessDayStatus;
+    openingFloat: number;
+    openedAt: string;
+    openedBy: {
+        id: string;
+        name: string;
+    };
+} | null;
+
+export type BusinessDayStatus = 'open' | 'closed';
+
+export type BusinessDay = {
+    id: string;
+    number: number;
+    businessDate: string;
+    status: BusinessDayStatus;
+    openingFloat: number;
+    openedAt: string;
+    openedBy: {
+        id: string;
+        name: string;
+    };
+};
+
+export type OpenDay = {
+    openingFloat: number;
+};
+
+export type Bill = {
+    id: string;
+    number: number;
+    kind: BillKind;
+    status: BillStatus;
+    table: {
+        id: string;
+        label: string;
+    } | null;
+    tabName: string | null;
+    owner: {
+        id: string;
+        name: string;
+    };
+    openedAt: string;
+    total: number;
+    pendingTotal: number;
+    rounds: Array<Round>;
+    version: number;
+};
+
+export type BillKind = 'table' | 'tab';
+
+export type BillStatus = 'open' | 'paid' | 'voided';
+
+export type Round = {
+    id: string;
+    billId: string;
+    seq: number;
+    status: RoundStatus;
+    items: Array<RoundItem>;
+    subtotal: number;
+    sentAt: string | null;
+    decidedAt: string | null;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    rejectReason: RejectReason;
+    rejectNote: string | null;
+    version: number;
+};
+
+export type RoundStatus = 'draft' | 'pending' | 'rejected' | 'approved' | 'served';
+
+export type RoundItem = {
+    id: string;
+    menuItemId: string;
+    serveId: string;
+    itemName: string;
+    serveName: string;
+    station: Station;
+    unitPrice: number;
+    quantity: number;
+    note: string | null;
+    ticketId: string | null;
+};
+
+export type RejectReason = 'item_unavailable' | 'wrong_table' | 'needs_clarification' | 'other' | null;
+
+export type OpenBill = {
+    tableId: string;
+};
+
+export type OpenTab = {
+    tabName: string;
+};
+
+export type MoveTab = {
+    tableId: string;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -1887,3 +1991,259 @@ export type ShareTablesEvenlyResponses = {
 };
 
 export type ShareTablesEvenlyResponse = ShareTablesEvenlyResponses[keyof ShareTablesEvenlyResponses];
+
+export type GetCurrentDayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/day';
+};
+
+export type GetCurrentDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetCurrentDayError = GetCurrentDayErrors[keyof GetCurrentDayErrors];
+
+export type GetCurrentDayResponses = {
+    /**
+     * The open day or null
+     */
+    200: {
+        data: CurrentDay;
+    };
+};
+
+export type GetCurrentDayResponse = GetCurrentDayResponses[keyof GetCurrentDayResponses];
+
+export type OpenDayData = {
+    body: OpenDay;
+    path?: never;
+    query?: never;
+    url: '/day';
+};
+
+export type OpenDayErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenDayError = OpenDayErrors[keyof OpenDayErrors];
+
+export type OpenDayResponses = {
+    /**
+     * The day as opened
+     */
+    201: {
+        data: BusinessDay;
+    };
+};
+
+export type OpenDayResponse = OpenDayResponses[keyof OpenDayResponses];
+
+export type OpenBillData = {
+    body: OpenBill;
+    path?: never;
+    query?: never;
+    url: '/bills';
+};
+
+export type OpenBillErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenBillError = OpenBillErrors[keyof OpenBillErrors];
+
+export type OpenBillResponses = {
+    /**
+     * The table's bill, already open
+     */
+    200: {
+        data: Bill;
+    };
+    /**
+     * The new bill
+     */
+    201: {
+        data: Bill;
+    };
+};
+
+export type OpenBillResponse = OpenBillResponses[keyof OpenBillResponses];
+
+export type GetBillData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}';
+};
+
+export type GetBillErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetBillError = GetBillErrors[keyof GetBillErrors];
+
+export type GetBillResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type GetBillResponse = GetBillResponses[keyof GetBillResponses];
+
+export type OpenTabData = {
+    body: OpenTab;
+    path?: never;
+    query?: never;
+    url: '/tabs';
+};
+
+export type OpenTabErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenTabError = OpenTabErrors[keyof OpenTabErrors];
+
+export type OpenTabResponses = {
+    /**
+     * The new tab
+     */
+    201: {
+        data: Bill;
+    };
+};
+
+export type OpenTabResponse = OpenTabResponses[keyof OpenTabResponses];
+
+export type MoveTabData = {
+    body: MoveTab;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tabs/{id}/move';
+};
+
+export type MoveTabErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MoveTabError = MoveTabErrors[keyof MoveTabErrors];
+
+export type MoveTabResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type MoveTabResponse = MoveTabResponses[keyof MoveTabResponses];
