@@ -222,6 +222,9 @@ importers:
       '@waldo/capabilities':
         specifier: workspace:*
         version: link:../../packages/capabilities
+      '@waldo/chapa':
+        specifier: workspace:*
+        version: link:../../packages/chapa
       '@waldo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -237,6 +240,9 @@ importers:
       '@waldo/feature-flags':
         specifier: workspace:*
         version: link:../../packages/feature-flags
+      '@waldo/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@waldo/realtime':
         specifier: workspace:*
         version: link:../../packages/realtime
@@ -249,6 +255,9 @@ importers:
       '@waldo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@waldo/yagoutpay':
+        specifier: workspace:*
+        version: link:../../packages/yagoutpay
       better-auth:
         specifier: 1.7.31
         version: 1.7.31(@prisma/client@7.10.1(prisma@7.10.1(@types/node@25.9.13)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3))(mysql2@3.24.4(@types/node@25.9.13))(next@16.5.1(@babel/core@7.29.19(supports-color@7.2.0))(@playwright/test@1.66.0)(@types/node@25.9.13)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(prisma@7.10.1(@types/node@25.9.13)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@types/node@25.9.13)(jsdom@30.1.3(@noble/hashes@2.5.1))(msw@2.15.0(@types/node@25.9.13)(typescript@6.0.3))(vite@8.4.3(@types/node@25.9.13)(jiti@2.7.0)(yaml@2.9.1)))
@@ -559,6 +568,9 @@ importers:
       '@waldo/db':
         specifier: workspace:*
         version: link:../db
+      '@waldo/payments':
+        specifier: workspace:*
+        version: link:../payments
       '@waldo/realtime':
         specifier: workspace:*
         version: link:../realtime

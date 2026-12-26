@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addDraftItem, addMenuServe, applyAdjustment, approveAdjustment, approveRound, assignWaiter, attendCall, closeDay, counterServeTicket, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, declineAdjustment, deleteMenuItem, deleteRole, dismissNotification, editRejectedRound, getBill, getBillPayment, getClosedDay, getCurrentDay, getDayClosePreview, getEffectiveFeatureFlags, getHealth, getOrderableMenu, getStationQueue, getTableBoard, listApprovals, listCalls, listFeatureFlags, listMenuCategories, listMenuItems, listNotifications, listOpenTabs, listRoles, listSections, listStaff, listTables, markTicketReady, markTicketServed, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, recordPayment, rejectRound, removeAdjustment, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, splitBill, updateDraftItem, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable, voidBill } from '../sdk.gen';
-import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApplyAdjustmentData, ApplyAdjustmentError, ApplyAdjustmentResponse, ApproveAdjustmentData, ApproveAdjustmentError, ApproveAdjustmentResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, AttendCallData, AttendCallError, AttendCallResponse, CloseDayData, CloseDayError, CloseDayResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeclineAdjustmentData, DeclineAdjustmentError, DeclineAdjustmentResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, DismissNotificationData, DismissNotificationError, DismissNotificationResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillPaymentData, GetBillPaymentError, GetBillPaymentResponse, GetBillResponse, GetClosedDayData, GetClosedDayError, GetClosedDayResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetDayClosePreviewData, GetDayClosePreviewError, GetDayClosePreviewResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListCallsData, ListCallsError, ListCallsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RecordPaymentData, RecordPaymentError, RecordPaymentResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveAdjustmentData, RemoveAdjustmentError, RemoveAdjustmentResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, SplitBillData, SplitBillError, SplitBillResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse, VoidBillData, VoidBillError, VoidBillResponse } from '../types.gen';
+import { addDraftItem, addMenuServe, applyAdjustment, approveAdjustment, approveRound, assignWaiter, attendCall, authorizeCharge, cancelCharge, closeDay, counterServeTicket, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, declineAdjustment, deleteMenuItem, deleteRole, dismissNotification, editRejectedRound, getBill, getBillPayment, getCharge, getClosedDay, getCurrentDay, getDayClosePreview, getEffectiveFeatureFlags, getHealth, getOrderableMenu, getPaymentSettings, getStationQueue, getTableBoard, listApprovals, listCalls, listFeatureFlags, listMenuCategories, listMenuItems, listNotifications, listOpenTabs, listPaymentReview, listRoles, listSections, listStaff, listTables, markPaymentReviewed, markTicketReady, markTicketServed, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, recordPayment, rejectRound, removeAdjustment, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, splitBill, startCharge, updateDraftItem, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updatePaymentSettings, updateRole, updateSection, updateStaff, updateTable, voidBill } from '../sdk.gen';
+import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApplyAdjustmentData, ApplyAdjustmentError, ApplyAdjustmentResponse, ApproveAdjustmentData, ApproveAdjustmentError, ApproveAdjustmentResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, AttendCallData, AttendCallError, AttendCallResponse, AuthorizeChargeData, AuthorizeChargeError, AuthorizeChargeResponse, CancelChargeData, CancelChargeError, CancelChargeResponse, CloseDayData, CloseDayError, CloseDayResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeclineAdjustmentData, DeclineAdjustmentError, DeclineAdjustmentResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, DismissNotificationData, DismissNotificationError, DismissNotificationResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillPaymentData, GetBillPaymentError, GetBillPaymentResponse, GetBillResponse, GetChargeData, GetChargeError, GetChargeResponse, GetClosedDayData, GetClosedDayError, GetClosedDayResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetDayClosePreviewData, GetDayClosePreviewError, GetDayClosePreviewResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetPaymentSettingsData, GetPaymentSettingsError, GetPaymentSettingsResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListCallsData, ListCallsError, ListCallsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListPaymentReviewData, ListPaymentReviewError, ListPaymentReviewResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, MarkPaymentReviewedData, MarkPaymentReviewedError, MarkPaymentReviewedResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RecordPaymentData, RecordPaymentError, RecordPaymentResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveAdjustmentData, RemoveAdjustmentError, RemoveAdjustmentResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, SplitBillData, SplitBillError, SplitBillResponse, StartChargeData, StartChargeError, StartChargeResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdatePaymentSettingsData, UpdatePaymentSettingsError, UpdatePaymentSettingsResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse, VoidBillData, VoidBillError, VoidBillResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -1268,6 +1268,145 @@ export const getClosedDayOptions = (options: Options<GetClosedDayData>) => query
     },
     queryKey: getClosedDayQueryKey(options)
 });
+
+/**
+ * Send a push charge for one part to the guest's phone
+ */
+export const startChargeMutation = (options?: Partial<Options<StartChargeData>>): UseMutationOptions<StartChargeResponse, StartChargeError, Options<StartChargeData>> => {
+    const mutationOptions: UseMutationOptions<StartChargeResponse, StartChargeError, Options<StartChargeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await startCharge({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getChargeQueryKey = (options: Options<GetChargeData>) => createQueryKey('getCharge', options);
+
+/**
+ * The charge, checked with its provider when last checked over 3 s ago
+ */
+export const getChargeOptions = (options: Options<GetChargeData>) => queryOptions<GetChargeResponse, GetChargeError, GetChargeResponse, ReturnType<typeof getChargeQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getCharge({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getChargeQueryKey(options)
+});
+
+/**
+ * Enter the one-time code the guest received
+ */
+export const authorizeChargeMutation = (options?: Partial<Options<AuthorizeChargeData>>): UseMutationOptions<AuthorizeChargeResponse, AuthorizeChargeError, Options<AuthorizeChargeData>> => {
+    const mutationOptions: UseMutationOptions<AuthorizeChargeResponse, AuthorizeChargeError, Options<AuthorizeChargeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await authorizeCharge({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Cancel a waiting charge; the part takes another method at once
+ */
+export const cancelChargeMutation = (options?: Partial<Options<CancelChargeData>>): UseMutationOptions<CancelChargeResponse, CancelChargeError, Options<CancelChargeData>> => {
+    const mutationOptions: UseMutationOptions<CancelChargeResponse, CancelChargeError, Options<CancelChargeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await cancelCharge({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listPaymentReviewQueryKey = (options?: Options<ListPaymentReviewData>) => createQueryKey('listPaymentReview', options);
+
+/**
+ * Manual payments and overpayments not yet reviewed, oldest first
+ */
+export const listPaymentReviewOptions = (options?: Options<ListPaymentReviewData>) => queryOptions<ListPaymentReviewResponse, ListPaymentReviewError, ListPaymentReviewResponse, ReturnType<typeof listPaymentReviewQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPaymentReview({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPaymentReviewQueryKey(options)
+});
+
+/**
+ * Mark a manual payment or an overpayment reviewed
+ */
+export const markPaymentReviewedMutation = (options?: Partial<Options<MarkPaymentReviewedData>>): UseMutationOptions<MarkPaymentReviewedResponse, MarkPaymentReviewedError, Options<MarkPaymentReviewedData>> => {
+    const mutationOptions: UseMutationOptions<MarkPaymentReviewedResponse, MarkPaymentReviewedError, Options<MarkPaymentReviewedData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await markPaymentReviewed({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getPaymentSettingsQueryKey = (options?: Options<GetPaymentSettingsData>) => createQueryKey('getPaymentSettings', options);
+
+/**
+ * The discount limit and the provider of each mobile method
+ */
+export const getPaymentSettingsOptions = (options?: Options<GetPaymentSettingsData>) => queryOptions<GetPaymentSettingsResponse, GetPaymentSettingsError, GetPaymentSettingsResponse, ReturnType<typeof getPaymentSettingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getPaymentSettings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getPaymentSettingsQueryKey(options)
+});
+
+/**
+ * Change the discount limit and the provider of each mobile method
+ */
+export const updatePaymentSettingsMutation = (options?: Partial<Options<UpdatePaymentSettingsData>>): UseMutationOptions<UpdatePaymentSettingsResponse, UpdatePaymentSettingsError, Options<UpdatePaymentSettingsData>> => {
+    const mutationOptions: UseMutationOptions<UpdatePaymentSettingsResponse, UpdatePaymentSettingsError, Options<UpdatePaymentSettingsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updatePaymentSettings({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listNotificationsQueryKey = (options?: Options<ListNotificationsData>) => createQueryKey('listNotifications', options);
 

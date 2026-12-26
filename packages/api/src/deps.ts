@@ -324,6 +324,18 @@ export interface ApiDeps {
     guestCall(qrCode: string, headers: Headers): Promise<Result<GuestCallResult, UseCaseError>>;
   };
   /**
+   * Provider webhooks (`POST /api/webhooks/payments/{provider}`, EPIC-04/D8):
+   * public, authenticated by the provider's signature. `headers` are
+   * lowercase; `rawBody` is the body exactly as sent, which the signature
+   * covers. Without it, the route answers `unavailable`.
+   */
+  webhooks?: {
+    payments(
+      provider: "chapa" | "yagoutpay" | "simulated",
+      raw: { headers: Readonly<Record<string, string>>; rawBody: Uint8Array },
+    ): Promise<Result<Record<string, unknown>, UseCaseError>>;
+  };
+  /**
    * Counts one request of `subject` (an IP address) against the app's
    * budget for `bucket`, such as `guest-call`. The app sets each bucket's
    * window and limit. Routes that need it answer `unavailable` without it.

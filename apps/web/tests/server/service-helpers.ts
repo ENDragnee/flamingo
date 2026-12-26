@@ -6,14 +6,14 @@ import type {
   RealtimeTopic,
 } from "@waldo/contracts";
 import { expect } from "vitest";
-import { DELETE, GET, PATCH, POST } from "@/app/api/[[...route]]/route";
+import { DELETE, GET, PATCH, POST, PUT } from "@/app/api/[[...route]]/route";
 import { realtime } from "@/server/realtime";
 import { ORIGIN } from "./helpers";
 import { addCategory, addItem } from "./menu-helpers";
 
 /** Table service (EPIC-03) requests and test factories. */
 
-const handlers = { DELETE, GET, PATCH, POST };
+const handlers = { DELETE, GET, PATCH, POST, PUT };
 
 /** A request to the mounted `/api` route, with an `Idempotency-Key` when given. */
 export function call(

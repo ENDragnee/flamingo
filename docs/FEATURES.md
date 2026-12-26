@@ -158,7 +158,7 @@ flowchart LR
   FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0408["FEATURE-0408<br/>`@waldo/chapa`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
-  FEATURE_0410["FEATURE-0410<br/>Gateway charges in the app (payment-gateway)<br/>blocked 0/10<br/>be 0/8 · fe 0/2"]:::blocked
+  FEATURE_0410["FEATURE-0410<br/>Gateway charges in the app (payment-gateway)<br/>active 8/10<br/>be 8/8 · fe 0/2"]:::active
   FEATURE_0411["FEATURE-0411<br/>POS terminal integration (payment-gateway)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0412["FEATURE-0412<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/2"]:::blocked
   FEATURE_0401 --> FEATURE_0402
