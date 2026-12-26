@@ -174,6 +174,15 @@ export const zUpdateDiningTable = z.object({
     version: z.int().gte(0)
 });
 
+export const zAssignWaiter = z.object({
+    waiterId: z.uuid().nullable(),
+    version: z.int().gte(0)
+});
+
+export const zShareEvenlyResult = z.object({
+    tables: z.array(zDiningTable)
+});
+
 /**
  * The API is up
  */
@@ -399,4 +408,24 @@ export const zUpdateTablePath = z.object({
  */
 export const zUpdateTableResponse = z.object({
     data: zDiningTable
+});
+
+export const zAssignWaiterBody = zAssignWaiter;
+
+export const zAssignWaiterPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The table as saved
+ */
+export const zAssignWaiterResponse = z.object({
+    data: zDiningTable
+});
+
+/**
+ * Every live table with its waiter
+ */
+export const zShareTablesEvenlyResponse = z.object({
+    data: zShareEvenlyResult
 });

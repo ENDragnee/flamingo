@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses } from './types.gen';
+import type { AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -209,3 +209,20 @@ export const updateTable = <ThrowOnError extends boolean = true>(options: Option
         ...options.headers
     }
 });
+
+/**
+ * Give a table to an active waiter, or leave it unassigned
+ */
+export const assignWaiter = <ThrowOnError extends boolean = true>(options: Options<AssignWaiterData, ThrowOnError>): RequestResult<AssignWaiterResponses, AssignWaiterErrors, ThrowOnError> => (options.client ?? client).put<AssignWaiterResponses, AssignWaiterErrors, ThrowOnError>({
+    url: '/venue/tables/{id}/waiter',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Share every live table between the active waiters, in blocks
+ */
+export const shareTablesEvenly = <ThrowOnError extends boolean = true>(options?: Options<ShareTablesEvenlyData, ThrowOnError>): RequestResult<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError> => (options?.client ?? client).post<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError>({ url: '/venue/tables/share-evenly', ...options });

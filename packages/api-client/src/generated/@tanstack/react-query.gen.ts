@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createRole, createSection, createStaff, createTable, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderSections, resetStaffPassword, updateFeatureFlag, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
-import type { CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
+import { assignWaiter, createRole, createSection, createStaff, createTable, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderSections, resetStaffPassword, shareTablesEvenly, updateFeatureFlag, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
+import type { AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -427,6 +427,40 @@ export const updateTableMutation = (options?: Partial<Options<UpdateTableData>>)
     const mutationOptions: UseMutationOptions<UpdateTableResponse, UpdateTableError, Options<UpdateTableData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateTable({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Give a table to an active waiter, or leave it unassigned
+ */
+export const assignWaiterMutation = (options?: Partial<Options<AssignWaiterData>>): UseMutationOptions<AssignWaiterResponse, AssignWaiterError, Options<AssignWaiterData>> => {
+    const mutationOptions: UseMutationOptions<AssignWaiterResponse, AssignWaiterError, Options<AssignWaiterData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await assignWaiter({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Share every live table between the active waiters, in blocks
+ */
+export const shareTablesEvenlyMutation = (options?: Partial<Options<ShareTablesEvenlyData>>): UseMutationOptions<ShareTablesEvenlyResponse, ShareTablesEvenlyError, Options<ShareTablesEvenlyData>> => {
+    const mutationOptions: UseMutationOptions<ShareTablesEvenlyResponse, ShareTablesEvenlyError, Options<ShareTablesEvenlyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await shareTablesEvenly({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

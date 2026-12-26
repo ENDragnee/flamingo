@@ -37,6 +37,16 @@ const venue: NonNullable<ApiDeps["venue"]> = {
   },
   updateTable: async (_by, id, input) => ok({ ...table, id, ...input }),
   removeTable: async (_by, id) => ok({ ...table, id }),
+  assignWaiter: async (_by, id, input) =>
+    input.waiterId === null
+      ? ok({ ...table, id })
+      : err({
+          code: "validation",
+          message: "Some fields are not valid",
+          fields: [{ field: "waiterId", messages: ["Choose an active waiter"] }],
+        }),
+  shareEvenly: async () =>
+    err({ code: "conflict", message: "There are no active waiters to share the tables between" }),
 };
 const guard = guardFor(actor("a1", "admin", "*"), actor("w1", "waiter", []));
 const { app } = createApp({ clock: fixedClock("2026-12-26T08:00:00Z"), guard, venue });
@@ -95,6 +105,19 @@ describe("venue routes", () => {
       seats: 2,
     });
     expect(response.status).toBe(201);
+  });
+
+  it("assigns and shares only with venue.table.assign", async () => {
+    const path = `/api/v1/venue/tables/${table.id}/waiter`;
+    expect((await send("PUT", path, "w1", { waiterId: null, version: 0 })).status).toBe(403);
+    expect((await send("PUT", path, "a1", { waiterId: null, version: 0 })).status).toBe(200);
+    const refused = await send("PUT", path, "a1", { waiterId: SECTION_ID, version: 0 });
+    expect(refused.status).toBe(422);
+    expect((await send("PUT", path, "a1", { waiterId: "w1", version: 0 })).status).toBe(422);
+
+    expect((await send("POST", "/api/v1/venue/tables/share-evenly", "w1")).status).toBe(403);
+    const none = await send("POST", "/api/v1/venue/tables/share-evenly", "a1");
+    expect(none.status).toBe(409);
   });
 
   it("answers unavailable when venue is not configured", async () => {

@@ -26,7 +26,8 @@ The business modules in `packages/core`, what each owns and how they call each o
 `staff`, `settings`, `menu`, `venue`, `service` and `billing` are required. `lounge`, `inn`, `stock`, `requests` and `reporting` are switchable: each follows a feature flag, and while it is off every permission in it is refused and its screens are hidden (DEC-0028, ARCH-005).
 
 Built so far: the feature-flag use cases in `settings`, and the staff-account use cases in `staff` (list, add, edit, deactivate, reactivate, password reset) with its rules in `staff/domain/access-rules.ts`.
-In `venue`: sections and tables (add, rename, reorder, move, soft removal; FEATURE-0206).
+In `venue`: sections and tables (add, rename, reorder, move, soft removal; FEATURE-0206), and waiter assignment and "Share evenly" (FEATURE-0207).
+`createCore()` (`packages/core/src/core.ts`, exported as `@waldo/core`) wires listeners between modules once at start-up, so no two modules import each other: `staff` runs the `waiterRoleLost` listeners inside its deactivate and role-change transactions, and `venue.unassignWaiter` is registered there (EPIC-02/D10). The use cases that run listeners (`core.staff.update`, `core.staff.deactivate`) are called through it.
 Each module has the same shape:
 
 ```text

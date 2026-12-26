@@ -11,6 +11,7 @@ import { conditionalUpdate, Prisma, versionedUpdate, withTx, type Tx } from "@wa
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { staffCheck, type StaffChange } from "../domain/access-rules";
+import { WAITER_ROLE, waiterRoleLost, type StaffListeners } from "./waiters";
 
 const MANAGE = "staff.account.manage";
 
@@ -101,16 +102,19 @@ export async function addStaff(
  * Changes a staff member's name and role. Refused with `record_changed` when
  * the account changed since the editor loaded `version` (DEC-0020), and by
  * rule when it would leave no active admin. A new role applies from that
- * person's next request, since every request loads the role.
+ * person's next request, since every request loads the role. A waiter given
+ * another role runs the `waiterRoleLost` listeners in this transaction.
  */
 export async function updateStaff(
   ctx: Ctx,
+  listeners: StaffListeners,
   id: string,
   input: UpdateStaff,
 ): Promise<Result<StaffMember, DomainError>> {
   ctx.access.assert(ctx.actor, MANAGE);
   if (!isUuid(id)) return err(NOT_FOUND);
 
+  const afterCommit: (() => void)[] = [];
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
@@ -125,12 +129,15 @@ export async function updateStaff(
       data: { name: input.name, role: input.role },
     });
     if (!updated.ok) return updated;
+    if (before.role === WAITER_ROLE && input.role !== WAITER_ROLE && !before.banned) {
+      afterCommit.push(...(await waiterRoleLost(listeners, ctx, tx, before)));
+    }
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, roleChanged ? "staff.role-changed" : "staff.updated", before, after);
     return ok(toView(after));
   });
-  return signalled(ctx, result);
+  return signalled(ctx, result, afterCommit);
 }
 
 /**
@@ -138,15 +145,18 @@ export async function updateStaff(
  * transaction, so its next request is refused as signed out and its next
  * sign-in fails as a wrong password would. Refused by rule on one's own
  * account and on the last active admin; `record_changed` when it is already
- * deactivated.
+ * deactivated. A waiter runs the `waiterRoleLost` listeners in this
+ * transaction.
  */
 export async function deactivateStaff(
   ctx: Ctx,
+  listeners: StaffListeners,
   id: string,
 ): Promise<Result<StaffMember, DomainError>> {
   ctx.access.assert(ctx.actor, MANAGE);
   if (!isUuid(id)) return err(NOT_FOUND);
 
+  const afterCommit: (() => void)[] = [];
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
     const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
@@ -159,12 +169,15 @@ export async function deactivateStaff(
     });
     if (!updated.ok) return updated;
     await tx.session.deleteMany({ where: { userId: id } });
+    if (before.role === WAITER_ROLE) {
+      afterCommit.push(...(await waiterRoleLost(listeners, ctx, tx, before)));
+    }
 
     const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
     await record(ctx, tx, "staff.deactivated", before, after);
     return ok(toView(after));
   });
-  return signalled(ctx, result);
+  return signalled(ctx, result, afterCommit);
 }
 
 /** Lets a deactivated account sign in again. `record_changed` when it is already active. */
@@ -239,13 +252,16 @@ export async function resetStaffPassword(
  * committed (`withTx` has returned), so no screen refetches a change that
  * then rolled back, and the account's own open screens on its `user:{id}`
  * topic: a new role or a deactivation applies there at once. A refusal
- * changed nothing and sends nothing.
+ * changed nothing and sends nothing; nor do the listeners' `afterCommit`
+ * steps, which run here too.
  */
 function signalled(
   ctx: Ctx,
   result: Result<StaffMember, DomainError>,
+  afterCommit: readonly (() => void)[] = [],
 ): Result<StaffMember, DomainError> {
   if (!result.ok) return result;
+  for (const step of afterCommit) step();
   const event = { type: "staff.changed", id: result.value.id } as const;
   ctx.events.add("staff", event);
   ctx.events.add(userTopic(result.value.id), event);

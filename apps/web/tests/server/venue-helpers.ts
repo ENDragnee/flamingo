@@ -26,7 +26,11 @@ export async function data<T>(response: Response): Promise<T> {
 }
 
 export async function errorOf(response: Response) {
-  return ((await response.json()) as { error: { code: string; message: string } }).error;
+  return (
+    (await response.json()) as {
+      error: { code: string; message: string; details?: Record<string, unknown> };
+    }
+  ).error;
 }
 
 /** Adds a section through the API. */

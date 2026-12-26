@@ -161,6 +161,15 @@ export type UpdateDiningTable = {
     version: number;
 };
 
+export type AssignWaiter = {
+    waiterId: string | null;
+    version: number;
+};
+
+export type ShareEvenlyResult = {
+    tables: Array<DiningTable>;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -1043,3 +1052,91 @@ export type UpdateTableResponses = {
 };
 
 export type UpdateTableResponse = UpdateTableResponses[keyof UpdateTableResponses];
+
+export type AssignWaiterData = {
+    body: AssignWaiter;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}/waiter';
+};
+
+export type AssignWaiterErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AssignWaiterError = AssignWaiterErrors[keyof AssignWaiterErrors];
+
+export type AssignWaiterResponses = {
+    /**
+     * The table as saved
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type AssignWaiterResponse = AssignWaiterResponses[keyof AssignWaiterResponses];
+
+export type ShareTablesEvenlyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables/share-evenly';
+};
+
+export type ShareTablesEvenlyErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ShareTablesEvenlyError = ShareTablesEvenlyErrors[keyof ShareTablesEvenlyErrors];
+
+export type ShareTablesEvenlyResponses = {
+    /**
+     * Every live table with its waiter
+     */
+    200: {
+        data: ShareEvenlyResult;
+    };
+};
+
+export type ShareTablesEvenlyResponse = ShareTablesEvenlyResponses[keyof ShareTablesEvenlyResponses];

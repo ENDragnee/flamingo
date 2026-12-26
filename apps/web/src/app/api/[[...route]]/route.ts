@@ -1,20 +1,20 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
+import { createCore } from "@waldo/core";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
   createRole,
-  deactivateStaff,
   deleteRole,
   listRoles,
   listStaff,
   reactivateStaff,
   resetStaffPassword,
   updateRole,
-  updateStaff,
 } from "@waldo/core/staff";
 import {
   addSection,
+  assignWaiter,
   createTable,
   listSections,
   listTables,
@@ -22,6 +22,7 @@ import {
   removeTable,
   renameSection,
   reorderSections,
+  shareTablesEvenly,
   updateTable,
 } from "@waldo/core/venue";
 import { systemClock } from "@waldo/shared";
@@ -37,6 +38,7 @@ import { realtime } from "@/server/realtime";
  * (ARCH-004 §3), including `/api/auth/*`, which it passes to Better Auth.
  * It reads the request, so each call is dynamic.
  */
+const core = createCore();
 const api = createApiHandler({
   clock: systemClock,
   authHandler: auth.handler,
@@ -57,8 +59,8 @@ const api = createApiHandler({
   staff: {
     list: (actor) => listStaff(contextFor(actor)),
     create: (actor, input, headers) => addStaff(contextFor(actor, headers), hashPassword, input),
-    update: (actor, id, input, headers) => updateStaff(contextFor(actor, headers), id, input),
-    deactivate: (actor, id, headers) => deactivateStaff(contextFor(actor, headers), id),
+    update: (actor, id, input, headers) => core.staff.update(contextFor(actor, headers), id, input),
+    deactivate: (actor, id, headers) => core.staff.deactivate(contextFor(actor, headers), id),
     reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
     resetPassword: (actor, id, input, headers) =>
       resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
@@ -74,6 +76,9 @@ const api = createApiHandler({
     createTable: (actor, input, headers) => createTable(contextFor(actor, headers), input),
     updateTable: (actor, id, input, headers) => updateTable(contextFor(actor, headers), id, input),
     removeTable: (actor, id, headers) => removeTable(contextFor(actor, headers), id),
+    assignWaiter: (actor, id, input, headers) =>
+      assignWaiter(contextFor(actor, headers), id, input),
+    shareEvenly: (actor, headers) => shareTablesEvenly(contextFor(actor, headers)),
   },
 });
 

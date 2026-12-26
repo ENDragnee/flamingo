@@ -43,6 +43,8 @@ export const AUDIT_ACTIONS = [
   "venue.table-created",
   "venue.table-updated",
   "venue.table-removed",
+  "venue.waiter-assigned",
+  "venue.waiter-unassigned",
   "venue.tables-shared",
   // Stock
   "stock.wasted",
