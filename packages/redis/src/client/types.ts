@@ -1,4 +1,5 @@
 import type { Cache } from "../cache/types";
+import type { IdempotencyKeys } from "../idempotency/types";
 import type { KeyBuilder } from "../keys/keys";
 import type { LeaseManager } from "../lease/types";
 import type { LockManager } from "../lock/types";
@@ -144,6 +145,12 @@ export interface Redis {
    * component.
    */
   readonly lease: LeaseManager;
+  /**
+   * Idempotency keys: the first answer to a request, replayed to its
+   * repeats. Answers `unavailable` when Redis cannot, so the caller can fall
+   * back to a durable store.
+   */
+  readonly idempotency: IdempotencyKeys;
   health(): Promise<RedisHealth>;
   /** Closes both connections. Safe to call more than once. */
   quit(): Promise<void>;
