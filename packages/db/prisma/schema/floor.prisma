@@ -1,12 +1,17 @@
 // The floor (epic 2) and table service (epic 3): sections, tables, bills,
 // rounds, station tickets and guest calls.
 
+/// A part of the floor ("Lounge", "Garden"). Removed sections are
+/// soft-deleted because past tables, reservations and booking requests point
+/// at them (EPIC-02/D8).
 model Section {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String   @unique @db.Citext
+  id        String    @id @default(uuid(7)) @db.Uuid
+  /// Unique among sections that are not removed (section_name_live).
+  name      String    @db.Citext
   sortOrder Int
-  version   Int      @default(0)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  removedAt DateTime? @db.Timestamptz(3)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   tables       DiningTable[]
   reservations Reservation[]

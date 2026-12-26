@@ -53,11 +53,29 @@ describe("SYSTEM_ROLES", () => {
       "settings.feature-flag.manage",
       "menu.item.manage",
       "venue.table.manage",
+      "venue.table.assign",
     ];
     const held = SYSTEM_ROLE_KEYS.flatMap((role) =>
       adminOnly.filter((key) => can(as(role), key)).map((key) => `${role} ${key}`),
     );
     expect(held).toEqual(adminOnly.map((key) => `admin ${key}`));
+  });
+
+  it("lets each station mark only its own items sold out, and the cashier both", () => {
+    const soldOut = (role: SystemRoleKey) =>
+      (["bar", "kitchen"] as const).filter((scope) =>
+        can(as(role), "menu.item.mark-sold-out", { scope }),
+      );
+    expect(soldOut("bartender")).toEqual(["bar"]);
+    expect(soldOut("kitchen")).toEqual(["kitchen"]);
+    expect(soldOut("cashier")).toEqual(["bar", "kitchen"]);
+    expect(soldOut("admin")).toEqual(["bar", "kitchen"]);
+    expect(soldOut("waiter")).toEqual([]);
+  });
+
+  it("shows the menu to the roles that order or prepare, and not to the inn", () => {
+    const viewers = SYSTEM_ROLE_KEYS.filter((role) => can(as(role), "menu.item.view"));
+    expect(viewers).toEqual(["admin", "waiter", "cashier", "kitchen", "bartender"]);
   });
 
   it("grants only scopes the permission declares", () => {

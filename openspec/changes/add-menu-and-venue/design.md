@@ -2,7 +2,7 @@
 
 ## Context
 
-- Epic 1 gives sign-in, roles, `@waldo/capabilities`, the audit helper, the realtime port and the conditional-write helper. The monorepo layout, layers and request flow are in ARCH-002 to ARCH-005 ().
+- Epic 1 gives sign-in, roles stored in the database with permissions declared in `@waldo/capabilities` (DEC-0028), the audit helper, the realtime port and the conditional-write helper. The monorepo layout, layers and request flow are in ARCH-002 to ARCH-005 ().
 - The menu and floor tables already exist in the `init` migration in `packages/db`: `MenuCategory` (one optional `parentId`), `MenuItem` (`station`, `soldOutReason`, `hiddenAt`), `MenuServe` (`price`, `retiredAt`), `Section`, `DiningTable` (`label`, `seats`, `waiterId`, floor-plan box, `qrCode`, `removedAt`). Constraints: `menu_serve_price_positive`, `dining_table_label_live` (unique among live tables, citext), `dining_table_seats`.
 - `Bill`, `RoundItem` and `Reservation` are also in the schema already, although epics 3 and 5 build their behavior. Epic 2 can therefore query them for its "has this ever been on a bill" and "open bill or future reservation" checks.
 - The v2 prototype sells drinks in serves (Single 40 ml, Double 80 ml, Bottle) and nests categories one level ("Alcohol drinks" › "Cocktails"). The specs now say so (see the changes to `menu-catalog`).
@@ -24,13 +24,14 @@
 
 ## Decisions
 
-### D1. Two modules, three capability groups
+### D1. Two modules, five permissions
 - `packages/core/src/menu/` owns `MenuCategory`, `MenuItem`, `MenuServe`. `packages/core/src/venue/` owns `Section` and `DiningTable`.
-- Capability keys in `@waldo/capabilities`:
-  - `menu.manage` (admin): categories, items, serves, prices, hide and delete.
-  - `menu.mark-sold-out:bar` and `menu.mark-sold-out:kitchen`: cashier gets both, bartender `:bar`, kitchen `:kitchen`, admin through `*`. The use case compares the item's station with the grant, which is how the "bartender and a kitchen item" scenario is refused.
-  - `menu.view` (every role that orders or prepares: waiter, bartender, cashier, kitchen, admin).
-  - `venue.manage` and `venue.assign` (admin).
+- Permissions follow DEC-0028: keyed `module.resource.action`, declared in `PERMISSIONS` (`packages/capabilities/src/permissions.ts`), some with scopes. The 7 system roles get their grants in `SYSTEM_ROLES` (`system-roles.ts`) and in a migration that inserts the same `RolePermission` rows; admin holds every permission and has no rows. Admin may later edit the other roles' grants.
+  - `menu.item.manage` (admin, already declared by epic 1): categories, items, serves, prices, hide and delete.
+  - `menu.item.mark-sold-out`, scopes `bar` and `kitchen`: cashier gets both, bartender `bar`, kitchen `kitchen`. The use case checks the permission in the scope of the item's station (`{ scope: item.station }`), which is how the "bartender and a kitchen item" scenario is refused.
+  - `menu.item.view`: the orderable menu, for every role that orders or prepares (waiter, cashier, bartender, kitchen).
+  - `venue.table.manage` (admin, already declared by epic 1): sections and tables.
+  - `venue.table.assign` (admin): assign waiters and "Share evenly".
 - API: `/api/v1/menu/categories`, `/menu/items`, `/menu/items/{id}/serves`, `/menu/items/{id}/sold-out`, `/menu/items/{id}/hide`, `/venue/sections`, `/venue/tables`, `/venue/tables/{id}/waiter`, `/venue/tables/share-evenly`. Contracts in `@waldo/contracts` (`menu.ts`, `venue.ts`).
 
 ### D2. Serves carry the price
@@ -52,7 +53,8 @@
 
 ### D5. One orderable-menu read model, refreshed by signals
 - `menu.listOrderable(ctx)` returns categories → items → live serves, with sold out and hidden applied, for the ordering screens of epic 3 and the station sold-out lists. It is not cached: sold out must be current.
-- Every menu write adds a `menu.changed` event. After commit the API publishes it on `floor`, `bar`, `kitchen`, `cashier` and `admin`. Open menus invalidate their query and refetch.
+- Every menu write adds a `menu.changed` event (`{ type: "menu.changed", id }`, the item or category id) through `ctx.events` on the topics `floor`, `cashier`, `bar` and `kitchen` (`REALTIME_AREAS` in `@waldo/contracts`); the API publishes them after commit. Open menus invalidate their query and refetch. There is no admin area: admin holds every permission, so it may listen to every area (`topicsFor`), and its menu screens follow these topics. A role edited to hold `menu.item.manage` alone would hear none of them; its screens refetch on focus.
+- Venue writes add `venue.changed` (`id`: the section or table id) on `floor` and `cashier`, the screens that show tables and their waiters.
 - The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so `createApiHandler(deps)` gets an `onEvents` callback from `apps/web`, which calls `revalidateTag("menu")` for `menu.*` events. Epic 2 adds the callback; epic 8 adds the cached page.
 
 ### D6. Money entry
@@ -81,7 +83,8 @@
 - After commit a `venue.changed` event refreshes the table board and the admin tables screen.
 
 ### D11. Screens
-- `/admin/menu`: categories (drag to reorder, nest one level), item list with search and category chips as in the v2 prototype, item form with serves and prices. Desktop width (1280 px).
+- Screens follow the v4 prototype (DEC-0031); this epic was written against v2, and where v4's menu or tables screens differ from what is described here, v4 wins. The seed data still comes from v2's menu (task 9.1).
+- `/admin/menu`: categories (drag to reorder, nest one level), item list with search and category chips as in the prototype, item form with serves and prices. Desktop width (1280 px).
 - `/admin/tables`: sections and their tables, assigned waiter per table, "Share evenly", disabled remove for occupied tables. Desktop width.
 - A sold-out list on the station screens (tablet, 768 px) and the cashier screen, filtered to the items the role may change.
 - The orderable menu component lives in `apps/web/src/features/menu/` so epic 3's waiter screen (375 px) can reuse it.
@@ -96,10 +99,13 @@
 ## Migration Plan
 
 1. One migration made with `--create-only`: add `Section.removedAt`, drop `Section_name_key`, add `section_name_live`. Update `floor.prisma` so `prisma validate` and the migration agree.
-2. `pnpm db:seed` loads the v2 demo menu, sections and 15 tables.
-3. Rollback: deploy the previous build. The new column is nullable and unused by older code.
+2. One migration grants the new permissions to the system roles (D1), as `SYSTEM_ROLES` says.
+3. `pnpm db:seed` loads the v2 demo menu, sections and 15 tables.
+4. Rollback: deploy the previous build. The new column is nullable and unused by older code.
 
 ## Open Questions
 
-- Should "share evenly" consider only waiters who are signed in, rather than every active waiter? v0 used every active waiter, which this design keeps.
-- Does the client want a drawn floor plan with table positions in v1? The schema has the fields; this epic leaves them at their defaults and shows a grid.
+None. Both were settled when FEATURE-0201 started:
+
+- "Share evenly" uses every active waiter, as v0 did, not only those signed in (D9).
+- Tables show as a grid per section, not a drawn floor plan; the floor-plan columns keep their defaults (Non-Goals).

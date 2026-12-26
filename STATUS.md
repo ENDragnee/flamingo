@@ -6,22 +6,17 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 
 ## Now
 
-- **Active epic:** EPIC-01 (`add-staff-access`).
-- **Done:** FEATURE-0100 (monorepo foundation), FEATURE-0101 (database, settings check, test harness) and FEATURE-0102 (sign-in, sessions and `pnpm seed:admin`).
-- **In progress:** FEATURE-0103 (roles and authorization): the backend is done (3.1 to 3.7, 3.9 to 3.11), so roles are in the database and every request checks modules, permissions and rules (ARCH-005). Left, frontend: the Playwright check of the staff layout (3.8), which now draws from `screensFor`, and the `/change-password` page (3.12). Until 3.12, an account with a temporary password is sent to a page that does not exist.
+- **Active epic:** EPIC-02 (`add-menu-and-venue`). EPIC-01 is done: every task is ticked and it is ready to archive.
 - **Design:** screens follow the v4 prototype (DEC-0031); `@waldo/ui` carries its tokens and role colours. Its screens that no epic plans show a placeholder.
-- **In progress:** FEATURE-0104 (staff management): the backend is done (4.1 to 4.6). `/api/v1/staff` lists, adds, edits, deactivates, reactivates and resets the password of staff accounts through `packages/core/src/staff`, audited in the same transaction, with the `own-account` and `last-active-admin` rules (ARCH-005 §2). Left, frontend: the admin staff screen (4.7). New accounts get a temporary password from admin, so they must change it at first sign-in; that needs `/change-password` (3.12). The screen picks roles from `GET /api/v1/roles` (9.1), which takes `staff.role.manage`; admin holds both.
-- **Done:** FEATURE-0105 (audit log): `@waldo/audit` records failed sign-ins and refused requests (5.3, 5.4), the table is append-only for its owner and for the app's database role (5.1), and staff and role changes are audited in their transaction with the values before and after (5.2).
-- **In progress:** FEATURE-0108 (feature flags): `@waldo/feature-flags`, the flag tables, per-caller evaluation and the admin route are done (8.1 to 8.4). Next are the browser provider and admin screen (8.5, 8.6, frontend).
-- **In progress:** FEATURE-0106 (live updates): the backend is done (6.1, 6.2, 6.5). `@waldo/realtime` holds the port with memory and Ably adapters; `GET /api/realtime/token` gives a listen-only token for the topics the caller's permissions allow (`topicsFor`); every staff-management action signals `staff` after its transaction commits. 6.5 is checked against the memory realtime (`apps/web/tests/server/live-updates.test.ts`); its end-to-end check, a staff change in one browser showing in another within 3 seconds, waits for the Playwright test of 6.3. Left, frontend: `useLiveRefresh` (6.3) and the offline notice (6.4). `REALTIME_DRIVER=redis-sse` is not built and stops the app at start. The 6.3 Playwright test needs a transport two browsers can reach: ARCH-008 names `redis-sse`, which is not built, so 6.3 must either build it or run against an Ably test key.
-- **In progress:** FEATURE-0109 (roles admin): the backend is done (9.1, 9.2, 9.4). `/api/v1/roles` lists roles (system or custom, staff count, stale permissions marked), creates and edits them with permissions and scopes (version-checked, DEC-0020) and deletes custom ones, audited as `role.created`, `role.updated` and `role.deleted`, and each write signals `staff` (`role.changed`) after commit. The `admin-role`, `system-role` and `role-in-use` rules refuse editing admin, deleting a system role and deleting a held role (ARCH-005 §2). Left, frontend: 9.3, 9.5, 9.6.
+- **Done:** FEATURE-0201 (schema and permissions). The design now uses DEC-0028's permissions: `menu.item.manage`, `menu.item.mark-sold-out` (scopes `bar` and `kitchen`), `menu.item.view`, `venue.table.manage` and `venue.table.assign` (EPIC-02/D1), granted to the system roles by a migration. Sections are soft-removed with `Section.removedAt` and `section_name_live` (EPIC-02/D8). `@waldo/contracts` has `menu.ts` and `venue.ts`, the `menu.changed` and `venue.changed` signals (published on `floor`, `cashier`, `bar` and `kitchen`, EPIC-02/D5) and the `menu.available` audit action.
+- **Next:** FEATURE-0202 (categories) and FEATURE-0206 (sections and tables) can start, in parallel.
 
 ## Epics
 
 | Epic    | Change                    | State                                             |
 | ------- | ------------------------- | ------------------------------------------------- |
 | EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive         |
-| EPIC-02 | `add-menu-and-venue`      | Design and tasks written                          |
+| EPIC-02 | `add-menu-and-venue`      | In progress: FEATURE-0201 done                    |
 | EPIC-03 | `add-table-service`       | Design and tasks written                          |
 | EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
 | EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |

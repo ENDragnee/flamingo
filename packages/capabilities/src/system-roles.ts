@@ -17,15 +17,34 @@ export interface SystemRole {
  */
 export const SYSTEM_ROLES = {
   admin: { name: "Admin", grants: "*" },
-  waiter: { name: "Waiter", grants: [{ permission: "service.bill.open" }] },
-  cashier: { name: "Cashier", grants: [{ permission: "service.round.approve" }] },
+  waiter: {
+    name: "Waiter",
+    grants: [{ permission: "service.bill.open" }, { permission: "menu.item.view" }],
+  },
+  cashier: {
+    name: "Cashier",
+    grants: [
+      { permission: "service.round.approve" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "bar" },
+      { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+    ],
+  },
   kitchen: {
     name: "Kitchen",
-    grants: [{ permission: "service.ticket.advance", scope: "kitchen" }],
+    grants: [
+      { permission: "service.ticket.advance", scope: "kitchen" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+    ],
   },
   bartender: {
     name: "Bartender",
-    grants: [{ permission: "service.ticket.advance", scope: "bar" }],
+    grants: [
+      { permission: "service.ticket.advance", scope: "bar" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "bar" },
+    ],
   },
   front_desk: {
     name: "Front desk",
