@@ -128,6 +128,37 @@ export const zUpdateRole = z.object({
     version: z.int().gte(0)
 });
 
+export const zStation = z.enum(['bar', 'kitchen']);
+
+export const zOrderableServe = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    price: z.int()
+});
+
+export const zOrderableItem = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    description: z.string().nullable(),
+    station: zStation,
+    tags: z.array(z.string()),
+    soldOut: z.boolean(),
+    serves: z.array(zOrderableServe)
+});
+
+export const zOrderableMenu = z.object({
+    categories: z.array(z.object({
+        id: z.uuid(),
+        name: z.string(),
+        items: z.array(zOrderableItem),
+        children: z.array(z.object({
+            id: z.uuid(),
+            name: z.string(),
+            items: z.array(zOrderableItem)
+        }))
+    }))
+});
+
 export const zMenuCategory = z.object({
     id: z.uuid(),
     name: z.string(),
@@ -150,8 +181,6 @@ export const zUpdateMenuCategory = z.object({
 export const zReorderMenuCategories = z.object({
     ids: z.array(z.uuid()).min(1).max(500)
 });
-
-export const zStation = z.enum(['bar', 'kitchen']);
 
 export const zSoldOutReason = z.enum(['manual', 'out_of_stock']).nullable();
 
@@ -361,6 +390,13 @@ export const zUpdateRolePath = z.object({
  */
 export const zUpdateRoleResponse = z.object({
     data: zRole
+});
+
+/**
+ * Categories in order, nested once, without hidden items or retired serves
+ */
+export const zGetOrderableMenuResponse = z.object({
+    data: zOrderableMenu
 });
 
 /**

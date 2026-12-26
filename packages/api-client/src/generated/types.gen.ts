@@ -115,6 +115,37 @@ export type UpdateRole = {
     version: number;
 };
 
+export type OrderableMenu = {
+    categories: Array<{
+        id: string;
+        name: string;
+        items: Array<OrderableItem>;
+        children: Array<{
+            id: string;
+            name: string;
+            items: Array<OrderableItem>;
+        }>;
+    }>;
+};
+
+export type OrderableItem = {
+    id: string;
+    name: string;
+    description: string | null;
+    station: Station;
+    tags: Array<string>;
+    soldOut: boolean;
+    serves: Array<OrderableServe>;
+};
+
+export type Station = 'bar' | 'kitchen';
+
+export type OrderableServe = {
+    id: string;
+    name: string;
+    price: number;
+};
+
 export type MenuCategory = {
     id: string;
     name: string;
@@ -151,8 +182,6 @@ export type MenuItem = {
     serves: Array<MenuServe>;
     version: number;
 };
-
-export type Station = 'bar' | 'kitchen';
 
 export type SoldOutReason = 'manual' | 'out_of_stock' | null;
 
@@ -731,6 +760,37 @@ export type UpdateRoleResponses = {
 };
 
 export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
+
+export type GetOrderableMenuData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu';
+};
+
+export type GetOrderableMenuErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetOrderableMenuError = GetOrderableMenuErrors[keyof GetOrderableMenuErrors];
+
+export type GetOrderableMenuResponses = {
+    /**
+     * Categories in order, nested once, without hidden items or retired serves
+     */
+    200: {
+        data: OrderableMenu;
+    };
+};
+
+export type GetOrderableMenuResponse = GetOrderableMenuResponses[keyof GetOrderableMenuResponses];
 
 export type ListMenuCategoriesData = {
     body?: never;

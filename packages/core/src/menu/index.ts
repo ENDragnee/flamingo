@@ -7,6 +7,7 @@ export {
 export { deleteItem, setHidden, setSoldOut } from "./application/availability";
 export { addItem, listItems, REGULAR_SERVE, updateItem } from "./application/items";
 export { addServe, reorderServes, retireServe, updateServe } from "./application/serves";
+export { listOrderable } from "./application/orderable-menu";
 export { MENU_TOPICS } from "./application/signals";
 export { isWholeSiblingGroup, nestingError, type NestingFacts } from "./domain/category-rules";
 export type { Ctx, DomainError } from "../context";
