@@ -11,7 +11,7 @@ flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 6/9"]:::active
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
-  EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 1/12"]:::active
+  EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked"]:::blocked
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>blocked"]:::blocked
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
@@ -155,9 +155,9 @@ flowchart LR
   FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0405["FEATURE-0405<br/>Void a bill (bill-payment)<br/>active 1/2<br/>be 1/1 · fe 0/1"]:::active
   FEATURE_0406["FEATURE-0406<br/>Day close (day-close)<br/>active 3/4<br/>be 3/3 · fe 0/1"]:::active
-  FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0408["FEATURE-0408<br/>`@waldo/chapa`<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
-  FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0408["FEATURE-0408<br/>`@waldo/chapa`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
+  FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0410["FEATURE-0410<br/>Gateway charges in the app (payment-gateway)<br/>blocked 0/10<br/>be 0/8 · fe 0/2"]:::blocked
   FEATURE_0411["FEATURE-0411<br/>POS terminal integration (payment-gateway)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
   FEATURE_0412["FEATURE-0412<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/2"]:::blocked

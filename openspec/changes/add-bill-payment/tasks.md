@@ -59,26 +59,26 @@ Depends on: FEATURE-0402.
 
 Depends on: FEATURE-0401.
 
-- [ ] 7.1 [backend] Create `@waldo/payments` with the port and errors from design.md D11, ported from maya-flix without its video specifics, refunds and disputes; add it to `docs/mappings/packages.md` and the layer rules; verify `pnpm lint:depcruise` refuses an import of another workspace package
-- [ ] 7.2 [backend] Port the settlement rules; verify that only an exact amount (or amount plus the provider's fee) for the right reference settles
-- [ ] 7.3 [backend] Port the contract tests (`describePaymentProviderContract`), the fake provider and the settlement scenarios; verify the fake provider passes them
-- [ ] 7.4 [backend] Add the `simulated` provider with the v2 prototype flows (90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down) on an injected clock; verify it passes the contract tests and gives each failure
+- [x] 7.1 [backend] Create `@waldo/payments` with the port and errors from design.md D11, ported from maya-flix without its video specifics, refunds and disputes; add it to `docs/mappings/packages.md` and the layer rules; verify `pnpm lint:depcruise` refuses an import of another workspace package
+- [x] 7.2 [backend] Port the settlement rules; verify that only an exact amount (or amount plus the provider's fee) for the right reference settles
+- [x] 7.3 [backend] Port the contract tests (`describePaymentProviderContract`), the fake provider and the settlement scenarios; verify the fake provider passes them
+- [x] 7.4 [backend] Add the `simulated` provider with the v2 prototype flows (90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down) on an injected clock; verify it passes the contract tests and gives each failure
 
 ## 8. FEATURE-0408 · `@waldo/chapa`
 
 Depends on: FEATURE-0407.
 
-- [ ] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
-- [ ] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
-- [ ] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
+- [x] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
+- [x] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
+- [x] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
 
 ## 9. FEATURE-0409 · `@waldo/yagoutpay`
 
 Depends on: FEATURE-0407.
 
-- [ ] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
-- [ ] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
-- [ ] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
+- [x] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
+- [x] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
+- [x] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
 
 ## 10. FEATURE-0410 · Gateway charges in the app (payment-gateway)
 
