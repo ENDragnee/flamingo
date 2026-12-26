@@ -7,6 +7,7 @@ import {
   type RealtimePublisher,
   type TokenIssuer,
 } from "@waldo/realtime";
+import { currentTx } from "@waldo/db";
 import { createAblyServer } from "@waldo/realtime/ably-server";
 import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
 import { revalidateTag } from "next/cache";
@@ -116,7 +117,12 @@ export function eventCollector(): EventCollector<RealtimeTopic, RealtimeEvent> {
     add(topic, event) {
       if (event.type.startsWith("menu.") && !menuChanged) {
         menuChanged = true;
-        invalidateMenuCache();
+        // Signals are added inside the write's transaction: mark the page
+        // stale only once it has committed, or a page made in between would
+        // keep the old menu.
+        const scope = currentTx();
+        if (scope) scope.afterCommit(invalidateMenuCache);
+        else invalidateMenuCache();
       }
       signals.add(topic, event);
     },
