@@ -57,8 +57,11 @@ describe("GET /api/v1/roles", () => {
     });
     const bartender = roles.find((role) => role.key === "bartender")!;
     expect(bartender.staffCount).toBeGreaterThanOrEqual(1);
-    // By permission, then scope (EPIC-02 added the menu grants, EPIC-03/D1 the service ones).
+    // By permission, then scope (EPIC-02 added the menu grants, EPIC-03/D1 the service
+    // ones, EPIC-04/D1 the billing ones).
     expect(bartender.permissions).toEqual([
+      { permission: "billing.adjustment.apply", scope: null, stale: false },
+      { permission: "billing.payment.take", scope: null, stale: false },
       { permission: "menu.item.mark-sold-out", scope: "bar", stale: false },
       { permission: "menu.item.view", scope: null, stale: false },
       { permission: "service.bill.open-tab", scope: null, stale: false },

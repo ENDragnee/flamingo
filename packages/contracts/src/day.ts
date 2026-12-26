@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { paymentMethodSchema } from "./billing";
 import { MAX_PRICE_SANTIM } from "./menu";
+import { billKindSchema } from "./service";
 
 /**
  * The business day (EPIC-03/D2; `add-bill-payment`'s day-close spec,
@@ -40,3 +42,76 @@ export const openDaySchema = z
   })
   .meta({ id: "OpenDay" });
 export type OpenDay = z.infer<typeof openDaySchema>;
+
+// ── Day close (EPIC-04/D7; DEC-0008, DEC-0009) ─────────────────────────────
+
+/** One method's takings for the day, overpayments left out. */
+export const dayMethodTotalSchema = z
+  .object({
+    method: paymentMethodSchema,
+    /** Santim, tips left out. */
+    amount: z.int(),
+    tips: z.int(),
+    count: z.int(),
+  })
+  .meta({ id: "DayMethodTotal" });
+export type DayMethodTotalView = z.infer<typeof dayMethodTotalSchema>;
+
+/** A bill or tab still open, which keeps the day from closing. */
+export const openBillBlockingCloseSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: billKindSchema,
+    /** "Table 4" or the tab's name. */
+    label: z.string(),
+    owner: z.object({ id: z.uuid(), name: z.string() }),
+    total: z.int(),
+  })
+  .meta({ id: "OpenBillBlockingClose" });
+export type OpenBillBlockingClose = z.infer<typeof openBillBlockingCloseSchema>;
+
+/** `GET /day/close`: what closing the open day would record. */
+export const dayClosePreviewSchema = z
+  .object({
+    day: businessDaySchema,
+    /** Empty when the day may close (spec "Tab still open"). */
+    openBills: z.array(openBillBlockingCloseSchema),
+    totals: z.array(dayMethodTotalSchema),
+    /** Float plus the day's cash payments and their tips, bills and folios alike (ARCH-009 §6). */
+    expectedCash: z.int(),
+  })
+  .meta({ id: "DayClosePreview" });
+export type DayClosePreview = z.infer<typeof dayClosePreviewSchema>;
+
+/**
+ * `POST /day/close`. The note is required when the count differs from
+ * expected cash; only the server knows that, so it answers `validation` on
+ * `note` (spec "Close with a difference and no note").
+ */
+export const closeDaySchema = z
+  .object({
+    countedCash: z
+      .int("Enter the cash in whole santim")
+      .nonnegative("The count cannot be negative")
+      .max(MAX_PRICE_SANTIM, "Enter a smaller count"),
+    note: z.string().trim().max(500, "Keep the note under 500 characters").optional(),
+  })
+  .meta({ id: "CloseDay" });
+export type CloseDay = z.infer<typeof closeDaySchema>;
+
+/** `GET /days/{id}` for a closed day: read-only (spec "View a closed day"). */
+export const closedDaySchema = z
+  .object({
+    day: businessDaySchema,
+    closedAt: z.iso.datetime({ offset: true }),
+    closedBy: z.object({ id: z.uuid(), name: z.string() }),
+    totals: z.array(dayMethodTotalSchema),
+    expectedCash: z.int(),
+    countedCash: z.int(),
+    /** Counted less expected: negative means the drawer is short. */
+    cashDifference: z.int(),
+    note: z.string().nullable(),
+  })
+  .meta({ id: "ClosedDay" });
+export type ClosedDayView = z.infer<typeof closedDaySchema>;

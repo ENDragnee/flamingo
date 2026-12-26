@@ -11,7 +11,7 @@ flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 6/9"]:::active
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
-  EPIC_04["EPIC-04<br/>add-bill-payment<br/>blocked"]:::blocked
+  EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 1/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked"]:::blocked
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>blocked"]:::blocked
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
@@ -138,6 +138,47 @@ flowchart LR
   FEATURE_0306 --> FEATURE_0307
   FEATURE_0307 --> FEATURE_0308
   FEATURE_0308 --> FEATURE_0309
+  classDef done fill:#d3f9d8,stroke:#2b8a3e
+  classDef active fill:#fff3bf,stroke:#e67700
+  classDef ready fill:#d0ebff,stroke:#1971c2
+  classDef blocked fill:#f1f3f5,stroke:#868e96,color:#868e96
+  classDef planned fill:#fff,stroke:#adb5bd,stroke-dasharray:4
+```
+
+## EPIC-04 · add-bill-payment
+
+```mermaid
+flowchart LR
+  FEATURE_0401["FEATURE-0401<br/>Schema, permissions and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>blocked 0/8<br/>be 0/7 · fe 0/1"]:::blocked
+  FEATURE_0403["FEATURE-0403<br/>Split bills (bill-payment)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0405["FEATURE-0405<br/>Void a bill (bill-payment)<br/>blocked 0/2<br/>be 0/1 · fe 0/1"]:::blocked
+  FEATURE_0406["FEATURE-0406<br/>Day close (day-close)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0408["FEATURE-0408<br/>`@waldo/chapa`<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0410["FEATURE-0410<br/>Gateway charges in the app (payment-gateway)<br/>blocked 0/10<br/>be 0/8 · fe 0/2"]:::blocked
+  FEATURE_0411["FEATURE-0411<br/>POS terminal integration (payment-gateway)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
+  FEATURE_0412["FEATURE-0412<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/2"]:::blocked
+  FEATURE_0401 --> FEATURE_0402
+  FEATURE_0402 --> FEATURE_0403
+  FEATURE_0403 --> FEATURE_0404
+  FEATURE_0402 --> FEATURE_0405
+  FEATURE_0402 --> FEATURE_0406
+  FEATURE_0401 --> FEATURE_0407
+  FEATURE_0407 --> FEATURE_0408
+  FEATURE_0407 --> FEATURE_0409
+  FEATURE_0402 --> FEATURE_0410
+  FEATURE_0407 --> FEATURE_0410
+  FEATURE_0410 --> FEATURE_0411
+  FEATURE_0403 --> FEATURE_0412
+  FEATURE_0404 --> FEATURE_0412
+  FEATURE_0405 --> FEATURE_0412
+  FEATURE_0406 --> FEATURE_0412
+  FEATURE_0408 --> FEATURE_0412
+  FEATURE_0409 --> FEATURE_0412
+  FEATURE_0410 --> FEATURE_0412
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2

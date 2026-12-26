@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chargeSchema } from "./charges";
 import { notificationSchema } from "./notifications";
 import { tableCallSchema } from "./service";
 
@@ -45,7 +46,11 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
   /** A section or table changed, waiters included; `id` is its id. Sent on `floor` and `cashier`. */
   z.object({ type: z.literal("venue.changed"), id: z.string() }),
   // Table service (EPIC-03/D9 lists the topics of each action).
-  /** A bill or tab was opened or a tab moved to a table; `id` is the bill. On `floor` and `cashier`. */
+  /**
+   * A bill or tab was opened or a tab moved to a table, or (EPIC-04/D14) its
+   * parts, adjustments or payments changed, or it closed or was voided; `id`
+   * is the bill. On `floor` and `cashier`.
+   */
   z.object({ type: z.literal("bill.changed"), id: z.string() }),
   /**
    * A round was sent, approved, rejected or served; `id` is the round. On
@@ -63,8 +68,15 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * as it is now.
    */
   z.object({ type: z.literal("call.changed"), id: z.string(), call: tableCallSchema.optional() }),
-  /** The business day was opened; `id` is the day. On `cashier` and `floor`. */
+  /** The business day was opened or closed; `id` is the day. On `cashier` and `floor`. */
   z.object({ type: z.literal("day.changed"), id: z.string() }),
+  /**
+   * A gateway charge started, was cancelled or given a code, or ended
+   * (EPIC-04/D14); `id` is the charge. On `cashier` and `user:{requester}`,
+   * where it carries the charge as it is now, so the waiting sheet updates
+   * without a refetch.
+   */
+  z.object({ type: z.literal("charge.changed"), id: z.string(), charge: chargeSchema.optional() }),
   /**
    * One of the listener's notifications was written or dismissed; `id` is
    * it. On `user:{recipient}` only. A new one carries the `notification`, a

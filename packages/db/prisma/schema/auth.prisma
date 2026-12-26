@@ -61,25 +61,27 @@ model User {
   sessions Session[]
   accounts Account[]
 
-  assignedTables    DiningTable[]    @relation("TableWaiter")
-  ownedBills        Bill[]           @relation("BillOwner")
+  assignedTables    DiningTable[]           @relation("TableWaiter")
+  ownedBills        Bill[]                  @relation("BillOwner")
   notifications     Notification[]
   auditEntries      AuditEntry[]
   flagsUpdated      FeatureFlag[]
-  payments          Payment[]        @relation("PaymentTaker")
-  createdRounds     Round[]          @relation("RoundCreator")
-  decidedRounds     Round[]          @relation("RoundDecider")
+  payments          Payment[]               @relation("PaymentTaker")
+  createdRounds     Round[]                 @relation("RoundCreator")
+  decidedRounds     Round[]                 @relation("RoundDecider")
   attendedCalls     TableCall[]
-  requestedAdjusts  Adjustment[]     @relation("AdjustmentRequester")
-  decidedAdjusts    Adjustment[]     @relation("AdjustmentDecider")
+  requestedAdjusts  Adjustment[]            @relation("AdjustmentRequester")
+  decidedAdjusts    Adjustment[]            @relation("AdjustmentDecider")
   stockMovements    StockMovement[]
   folioLines        FolioLine[]
-  openedDays        BusinessDay[]    @relation("DayOpener")
-  closedDays        BusinessDay[]    @relation("DayCloser")
-  gatewayCharges    GatewayCharge[]
-  reviewedPayments  Payment[]        @relation("PaymentReviewer")
-  voidedBills       Bill[]           @relation("BillVoider")
-  servedTickets     Ticket[]         @relation("TicketServer")
+  openedDays        BusinessDay[]           @relation("DayOpener")
+  closedDays        BusinessDay[]           @relation("DayCloser")
+  gatewayCharges    GatewayCharge[]         @relation("ChargeRequester")
+  cancelledCharges  GatewayCharge[]         @relation("ChargeCanceller")
+  providerSettings  PaymentMethodProvider[]
+  reviewedPayments  Payment[]               @relation("PaymentReviewer")
+  voidedBills       Bill[]                  @relation("BillVoider")
+  servedTickets     Ticket[]                @relation("TicketServer")
   reservations      Reservation[]
   bookings          Booking[]
   roomMoves         RoomMove[]

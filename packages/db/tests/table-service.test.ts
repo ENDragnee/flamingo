@@ -27,6 +27,11 @@ const day = () =>
       openingFloat: 0,
       openedById: cashier.id,
       status: "closed",
+      closedAt: new Date(),
+      closedById: cashier.id,
+      expectedCash: 0,
+      countedCash: 0,
+      cashDifference: 0,
     },
   });
 const today = await day();
@@ -66,7 +71,10 @@ describe("bills (init)", () => {
       });
     const first = await open();
     await expect(open()).rejects.toMatchObject({ code: "P2002" });
-    await db.bill.update({ where: { id: first.id }, data: { status: "paid" } });
+    await db.bill.update({
+      where: { id: first.id },
+      data: { status: "paid", closedAt: new Date() },
+    });
     await expect(open()).resolves.toMatchObject({ tableId });
   });
 

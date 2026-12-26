@@ -200,7 +200,10 @@ describe("removing tables", () => {
   it("removes a table whose bill was paid", async () => {
     const table = await addTable(vip.id, "B2", admin.cookie);
     const bill = await openBillOn(table.id, admin.id);
-    await db.bill.update({ where: { id: bill.id }, data: { status: "paid" } });
+    await db.bill.update({
+      where: { id: bill.id },
+      data: { status: "paid", closedAt: new Date() },
+    });
     expect((await removeTable(table.id)).status).toBe(200);
   });
 });
