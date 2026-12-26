@@ -153,6 +153,7 @@ export function staffRoutes(deps: ApiDeps) {
 /** The value, or the use case's error as the `{ error }` response. */
 export function unwrapped<T>(result: Result<T, UseCaseError>): T {
   if (result.ok) return result.value;
-  const { code, message, fields } = result.error;
-  throw new ApiProblem(code, message, fields && { fields });
+  const { code, message, fields, details } = result.error;
+  const all = { ...details, ...(fields && { fields }) };
+  throw new ApiProblem(code, message, Object.keys(all).length > 0 ? all : undefined);
 }

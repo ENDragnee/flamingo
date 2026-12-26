@@ -71,10 +71,26 @@ const menu: NonNullable<ApiDeps["menu"]> = {
       code: "conflict",
       message: "An item needs at least one serve. Hide the item from the menu instead",
     }),
+  setSoldOut: async (by, id, input) => {
+    calls.push(["setSoldOut", by.id, id, input]);
+    return ok({ ...item, soldOutReason: input.soldOut ? "manual" : null });
+  },
+  setHidden: async (_by, id) => ok({ ...item, id, hiddenAt: "2026-12-26T08:00:00.000Z" }),
+  deleteItem: async () =>
+    err({
+      code: "conflict",
+      message:
+        "This item is on a past bill, so it cannot be deleted. Hide it from the menu instead",
+      details: { offer: "hide" },
+    }),
 };
 const { app } = createApp({
   clock: fixedClock("2026-12-26T08:00:00Z"),
-  guard: guardFor(actor("a1", "admin", "*"), actor("w1", "waiter", [])),
+  guard: guardFor(
+    actor("a1", "admin", "*"),
+    actor("w1", "waiter", []),
+    actor("b1", "bartender", [{ permission: "menu.item.mark-sold-out", scope: "bar" }]),
+  ),
   menu,
 });
 
@@ -201,5 +217,32 @@ describe("menu item and serve routes", () => {
       price: 48000,
     });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("sold out, hide and delete routes", () => {
+  it("lets any signed-in caller reach sold out; the use case checks the station", async () => {
+    const res = await send("PUT", `/api/v1/menu/items/${ITEM_ID}/sold-out`, "b1", {
+      soldOut: true,
+    });
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([["setSoldOut", "b1", ITEM_ID, { soldOut: true }]]);
+  });
+
+  it("keeps hide for admin", async () => {
+    const body = { hidden: true };
+    expect((await send("PUT", `/api/v1/menu/items/${ITEM_ID}/hide`, "b1", body)).status).toBe(403);
+    expect((await send("PUT", `/api/v1/menu/items/${ITEM_ID}/hide`, "a1", body)).status).toBe(200);
+  });
+
+  it("answers a delete of an ordered item with the hide offer", async () => {
+    const res = await send("DELETE", `/api/v1/menu/items/${ITEM_ID}`, "a1");
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: unknown }).error).toEqual({
+      code: "conflict",
+      message:
+        "This item is on a past bill, so it cannot be deleted. Hide it from the menu instead",
+      details: { offer: "hide" },
+    });
   });
 });
