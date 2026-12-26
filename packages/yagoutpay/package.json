@@ -1,0 +1,33 @@
+{
+  "name": "@waldo/yagoutpay",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@waldo/payments": "workspace:*",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.5",
+    "@waldo/typescript-config": "workspace:*",
+    "msw": "^2.11.6",
+    "tsdown": "^0.21.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.2"
+  }
+}

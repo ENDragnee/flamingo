@@ -21,6 +21,7 @@ Every workspace package, what it is for and where it is described. `pnpm docs:ch
 | `@waldo/env`               | `packages/env`               | Settings checked at start-up, `.env` loading                                                        | ARCH-006 §8                                                                     |
 | `@waldo/redis`             | `packages/redis`             | Optional Redis: rate limits, cache, idempotency store, pub/sub for `redis-sse`, in-memory fallbacks | ARCH-006 §4, [README](../../packages/redis/README.md)                           |
 | `@waldo/payments`          | `packages/payments`          | Payment provider port, settlement rules, contract tests and the `simulated` provider                | ARCH-006 §5, DEC-0041, EPIC-04/D11, [README](../../packages/payments/README.md) |
+| `@waldo/yagoutpay`         | `packages/yagoutpay`         | YagoutPay client and adapter onto the payment port                                                  | DEC-0041, EPIC-04/D11, [README](../../packages/yagoutpay/README.md)             |
 | `@waldo/realtime`          | `packages/realtime`          | Realtime port: publish, subscribe, listen-only tokens; memory, Ably and SSE adapters                | ARCH-006 §3, DEC-0019                                                           |
 | `@waldo/shared`            | `packages/shared`            | Money in santim, business dates, `Clock`, `Result`, UUID v7                                         | DEC-0021                                                                        |
 | `@waldo/ui`                | `packages/ui`                | Components and theme tokens                                                                         | ARCH-007, [README](../../packages/ui/README.md)                                 |
@@ -30,6 +31,4 @@ Every workspace package, what it is for and where it is described. `pnpm docs:ch
 
 ## Planned
 
-| Package            | Purpose                                            | Arrives with | Described in          |
-| ------------------ | -------------------------------------------------- | ------------ | --------------------- |
-| `@waldo/yagoutpay` | YagoutPay client and adapter onto the payment port | FEATURE-0409 | DEC-0041, EPIC-04/D11 |
+None at present.
