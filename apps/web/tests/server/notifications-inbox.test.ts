@@ -81,7 +81,7 @@ describe("GET /api/v1/notifications", () => {
     expect((await inbox(waiter.cookie)).map(({ id }) => id)).not.toContain(rejected.id);
     expect(heard).toEqual(
       expect.arrayContaining([
-        [`user:${waiter.id}`, { type: "notification.changed", id: rejected.id }],
+        [`user:${waiter.id}`, { type: "notification.changed", id: rejected.id, dismissed: true }],
       ]),
     );
   });

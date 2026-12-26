@@ -1,4 +1,4 @@
-import type { RealtimeEvent, RealtimeTopic } from "@waldo/contracts";
+import { signalFor, type RealtimeEvent, type RealtimeTopic } from "@waldo/contracts";
 import { createOutboxStore, currentTx, type OutboxEntry, type TxScope } from "@waldo/db";
 import type { EventCollector } from "@waldo/realtime";
 import { newId } from "@waldo/shared";
@@ -75,6 +75,7 @@ export function createOutbox(send: SendSignal) {
      * joins that transaction's message, which is written as its last step
      * and sent once it commits; a rollback or a refusal (`err`) sends
      * nothing. Called outside one, the signal gets a message of its own.
+     * A signal on a shared topic keeps only `{ type, id }` (`signalFor`).
      */
     collector(): EventCollector<RealtimeTopic, RealtimeEvent> {
       let loose: OutboxSignal[] | null = null;
@@ -90,7 +91,7 @@ export function createOutbox(send: SendSignal) {
               scope.beforeCommit((tx) => store.write(tx, { ...entry, createdAt: clock.now() }));
               scope.afterCommit(() => deliverAfterResponse(entry));
             }
-            signals.push({ topic, event });
+            signals.push({ topic, event: signalFor(topic, event) });
             return;
           }
           if (env.NODE_ENV !== "production") {
@@ -106,7 +107,7 @@ export function createOutbox(send: SendSignal) {
             });
             after(() => written.then(() => deliver([entry])));
           }
-          loose.push({ topic, event });
+          loose.push({ topic, event: signalFor(topic, event) });
         },
       };
     },

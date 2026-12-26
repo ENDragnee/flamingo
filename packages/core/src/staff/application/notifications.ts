@@ -1,4 +1,4 @@
-import type { NotificationKind, NotificationView } from "@waldo/contracts";
+import type { NotificationKind, NotificationView, RealtimeEvent } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
 import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
@@ -68,8 +68,6 @@ const NOT_FOUND: DomainError = { code: "not_found", message: "No such notificati
 
 /** Needs only the clock and the signals, so a guest's request (no actor) can use it too. */
 export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
-  const signal = (recipientId: string, id: string) =>
-    ctx.events.add(userTopic(recipientId), { type: "notification.changed", id });
   return {
     async notify(tx, input) {
       const row = await tx.notification.create({
@@ -85,8 +83,9 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
         },
         select: SELECT,
       });
-      signal(row.recipientId, row.id);
-      return toView(row);
+      const view = toView(row);
+      ctx.events.add(userTopic(row.recipientId), notificationWritten(view));
+      return view;
     },
     async dismiss(tx, match) {
       const rows = await tx.notification.updateManyAndReturn({
@@ -94,7 +93,9 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
         data: { dismissedAt: ctx.clock.now() },
         select: { id: true, recipientId: true },
       });
-      for (const { recipientId, id } of rows) signal(recipientId, id);
+      for (const { recipientId, id } of rows) {
+        ctx.events.add(userTopic(recipientId), notificationDismissed(id));
+      }
       return rows.length;
     },
   };
@@ -137,11 +138,24 @@ export async function dismissNotification(
         return (await tx.notification.count({ where: mine })) > 0 ? changed : err(NOT_FOUND);
       }
       // The inbox on the caller's other screens drops it too.
-      ctx.events.add(userTopic(ctx.actor.id), { type: "notification.changed", id });
+      ctx.events.add(userTopic(ctx.actor.id), notificationDismissed(id));
       return ok(toView(changed.value));
     },
   );
   return result;
+}
+
+/**
+ * `notification.changed` for a new notification, carrying it: it goes only
+ * to its recipient's own topic, so their inbox adds it without a refetch.
+ */
+function notificationWritten(notification: NotificationView): RealtimeEvent {
+  return { type: "notification.changed", id: notification.id, notification };
+}
+
+/** `notification.changed` for a dismissed notification: the inbox drops it. */
+function notificationDismissed(id: string): RealtimeEvent {
+  return { type: "notification.changed", id, dismissed: true };
 }
 
 function toView(row: NotificationRow): NotificationView {
