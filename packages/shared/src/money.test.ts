@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etb, fromBirr, percentOf, santim, splitEven, sum } from "./money";
+import { etb, fromBirr, parseEtb, percentOf, santim, splitEven, sum } from "./money";
 
 describe("santim", () => {
   it("rejects fractions of a santim", () => {
@@ -42,5 +42,22 @@ describe("etb", () => {
   it("formats santim as birr", () => {
     expect(etb(santim(123450))).toBe("1,234.50 ETB");
     expect(etb(santim(-5))).toBe("-0.05 ETB");
+  });
+});
+
+describe("parseEtb", () => {
+  it("reads typed ETB as santim, without float drift", () => {
+    expect(parseEtb("350")).toBe(35000);
+    expect(parseEtb("350.5")).toBe(35050);
+    expect(parseEtb("350.50")).toBe(35050);
+    expect(parseEtb(" 5,200 ")).toBe(520000);
+    expect(parseEtb("0.07")).toBe(7);
+    expect(parseEtb("0")).toBe(0);
+  });
+
+  it("refuses fractions of a santim, negatives and anything else", () => {
+    for (const text of ["350.555", "-5", "", "abc", "3.", ".5", "1,20", "12e3", "1 000"]) {
+      expect(parseEtb(text)).toBeNull();
+    }
   });
 });

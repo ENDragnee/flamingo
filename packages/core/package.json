@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./menu": {
+      "types": "./dist/menu/index.d.mts",
+      "import": "./dist/menu/index.mjs",
+      "default": "./dist/menu/index.mjs"
+    },
     "./settings": {
       "types": "./dist/settings/index.d.mts",
       "import": "./dist/settings/index.mjs",

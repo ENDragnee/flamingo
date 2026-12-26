@@ -11,33 +11,33 @@
 
 Depends on: FEATURE-0201.
 
-- [ ] 2.1 [backend] Add the `menu` module with add and rename category, with a unique name and the version check; verify a duplicate name is refused
-- [ ] 2.2 [backend] Add one-level nesting with the domain checks from design.md D3; verify the sub-category and "too deep" scenarios
-- [ ] 2.3 [backend] Add reorder of a sibling group in one transaction; verify the reorder scenario through the orderable-menu query
+- [x] 2.1 [backend] Add the `menu` module with add and rename category, with a unique name and the version check; verify a duplicate name is refused
+- [x] 2.2 [backend] Add one-level nesting with the domain checks from design.md D3; verify the sub-category and "too deep" scenarios
+- [x] 2.3 [backend] Add reorder of a sibling group in one transaction; verify the reorder scenario through the orderable-menu query
 
 ## 3. FEATURE-0203 · Items, serves and prices (menu-catalog)
 
 Depends on: FEATURE-0202.
 
-- [ ] 3.1 [backend] Add create and edit item (name, category, station, description, tags) with at least one serve; an item created with only a price gets one "Regular" serve; verify the "Add a drink" and "Missing station" scenarios
-- [ ] 3.2 [backend] Add serves: add, rename, reorder, retire (never the last live serve); verify the whisky-with-three-serves scenario and that retiring the last serve is refused
-- [ ] 3.3 [backend] Add price change on a serve with the version check and a `menu.price-changed` audit entry holding the old and new price; verify the entry and that two concurrent edits give one "This record was already handled"
-- [ ] 3.4 [backend] Parse ETB input with `etb()` and refuse zero, negative and sub-santim amounts at the contract; verify "350" stores 35000, "350.5" and "350.50" store 35050, and "0" and "350.555" are refused
+- [x] 3.1 [backend] Add create and edit item (name, category, station, description, tags) with at least one serve; an item created with only a price gets one "Regular" serve; verify the "Add a drink" and "Missing station" scenarios
+- [x] 3.2 [backend] Add serves: add, rename, reorder, retire (never the last live serve); verify the whisky-with-three-serves scenario and that retiring the last serve is refused
+- [x] 3.3 [backend] Add price change on a serve with the version check and a `menu.price-changed` audit entry holding the old and new price; verify the entry and that two concurrent edits give one "This record was already handled"
+- [x] 3.4 [backend] Parse ETB input with `parseEtb()` and refuse zero, negative and sub-santim amounts at the contract; verify "350" stores 35000, "350.5" and "350.50" store 35050, and "0" and "350.555" are refused
 
 ## 4. FEATURE-0204 · Sold out, hide and delete (menu-catalog)
 
 Depends on: FEATURE-0203.
 
-- [ ] 4.1 [backend] Add mark sold out and available (`manual` reason only), checking the item's station against the caller's grant, with audit entries; verify the "Kitchen runs out" and "Bartender and a kitchen item" scenarios
-- [ ] 4.2 [backend] Add hide and unhide; verify a hidden item is missing from the orderable menu but still shown in the admin list
-- [ ] 4.3 [backend] Add delete with the foreign-key mapping from design.md D4; verify with a DB test that an item on a past bill is refused with the "Hide from menu" offer and an item never ordered is deleted
+- [x] 4.1 [backend] Add mark sold out and available (`manual` reason only), checking the item's station against the caller's grant, with audit entries; verify the "Kitchen runs out" and "Bartender and a kitchen item" scenarios
+- [x] 4.2 [backend] Add hide and unhide; verify a hidden item is missing from the orderable menu but still shown in the admin list
+- [x] 4.3 [backend] Add delete with the foreign-key mapping from design.md D4; verify with a DB test that an item on a past bill is refused with the "Hide from menu" offer and an item never ordered is deleted
 
 ## 5. FEATURE-0205 · Orderable menu and live updates
 
 Depends on: FEATURE-0204.
 
-- [ ] 5.1 [backend] Add `menu.listOrderable(ctx)` (categories in order, nested once, items with live serves, sold out applied, hidden removed) and `GET /api/v1/menu`; verify a waiter's session gets it and a housekeeping session is refused
-- [ ] 5.2 [backend] Publish `menu.changed` after every menu write on the topics in design.md D5, and add the `onEvents` callback in `createApiHandler` that calls `revalidateTag("menu")`; verify with two browser contexts that a sold-out item shows on another screen within 3 seconds
+- [x] 5.1 [backend] Add `menu.listOrderable(ctx)` (categories in order, nested once, items with live serves, sold out applied, hidden removed) and `GET /api/v1/menu`; verify a waiter's session gets it and a housekeeping session is refused
+- [x] 5.2 [backend] Publish `menu.changed` after every menu write on the topics in design.md D5, and call `revalidateTag("menu")` from the app's event collector (design.md D5); verify with two browser contexts that a sold-out item shows on another screen within 3 seconds
 - [ ] 5.3 [frontend] Add the shared orderable-menu component in `apps/web/src/features/menu/` with serve choice when an item has several serves; verify at phone width (375 px) that a one-serve item adds in one tap and a three-serve item asks for the serve
 
 ## 6. FEATURE-0206 · Sections and tables (venue-layout)

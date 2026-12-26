@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createRole, createSection, createStaff, createTable, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderSections, resetStaffPassword, updateFeatureFlag, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
-import type { CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
+import { addMenuServe, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, getEffectiveFeatureFlags, getHealth, getOrderableMenu, listFeatureFlags, listMenuCategories, listMenuItems, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, setMenuItemHidden, setMenuItemSoldOut, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
+import type { AddMenuServeData, AddMenuServeError, AddMenuServeResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -427,6 +427,268 @@ export const updateTableMutation = (options?: Partial<Options<UpdateTableData>>)
     const mutationOptions: UseMutationOptions<UpdateTableResponse, UpdateTableError, Options<UpdateTableData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateTable({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getOrderableMenuQueryKey = (options?: Options<GetOrderableMenuData>) => createQueryKey('getOrderableMenu', options);
+
+/**
+ * The menu to order from: live items and serves, sold out marked
+ */
+export const getOrderableMenuOptions = (options?: Options<GetOrderableMenuData>) => queryOptions<GetOrderableMenuResponse, GetOrderableMenuError, GetOrderableMenuResponse, ReturnType<typeof getOrderableMenuQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getOrderableMenu({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getOrderableMenuQueryKey(options)
+});
+
+export const listMenuCategoriesQueryKey = (options?: Options<ListMenuCategoriesData>) => createQueryKey('listMenuCategories', options);
+
+/**
+ * Every category, in menu order
+ */
+export const listMenuCategoriesOptions = (options?: Options<ListMenuCategoriesData>) => queryOptions<ListMenuCategoriesResponse, ListMenuCategoriesError, ListMenuCategoriesResponse, ReturnType<typeof listMenuCategoriesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMenuCategories({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMenuCategoriesQueryKey(options)
+});
+
+/**
+ * Add a category, at the top level or inside a top-level category
+ */
+export const createMenuCategoryMutation = (options?: Partial<Options<CreateMenuCategoryData>>): UseMutationOptions<CreateMenuCategoryResponse, CreateMenuCategoryError, Options<CreateMenuCategoryData>> => {
+    const mutationOptions: UseMutationOptions<CreateMenuCategoryResponse, CreateMenuCategoryError, Options<CreateMenuCategoryData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createMenuCategory({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a category or move it to another group
+ */
+export const updateMenuCategoryMutation = (options?: Partial<Options<UpdateMenuCategoryData>>): UseMutationOptions<UpdateMenuCategoryResponse, UpdateMenuCategoryError, Options<UpdateMenuCategoryData>> => {
+    const mutationOptions: UseMutationOptions<UpdateMenuCategoryResponse, UpdateMenuCategoryError, Options<UpdateMenuCategoryData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateMenuCategory({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Put one group of sibling categories in a new order
+ */
+export const reorderMenuCategoriesMutation = (options?: Partial<Options<ReorderMenuCategoriesData>>): UseMutationOptions<ReorderMenuCategoriesResponse, ReorderMenuCategoriesError, Options<ReorderMenuCategoriesData>> => {
+    const mutationOptions: UseMutationOptions<ReorderMenuCategoriesResponse, ReorderMenuCategoriesError, Options<ReorderMenuCategoriesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reorderMenuCategories({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMenuItemsQueryKey = (options?: Options<ListMenuItemsData>) => createQueryKey('listMenuItems', options);
+
+/**
+ * Every item, hidden and sold out ones too, with every serve
+ */
+export const listMenuItemsOptions = (options?: Options<ListMenuItemsData>) => queryOptions<ListMenuItemsResponse, ListMenuItemsError, ListMenuItemsResponse, ReturnType<typeof listMenuItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMenuItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMenuItemsQueryKey(options)
+});
+
+/**
+ * Add an item with its serves, or with one price for a single Regular serve
+ */
+export const createMenuItemMutation = (options?: Partial<Options<CreateMenuItemData>>): UseMutationOptions<CreateMenuItemResponse, CreateMenuItemError, Options<CreateMenuItemData>> => {
+    const mutationOptions: UseMutationOptions<CreateMenuItemResponse, CreateMenuItemError, Options<CreateMenuItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createMenuItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete an item that was never on a bill
+ *
+ * An item on a bill is refused with 409 `conflict` and `details: { offer: "hide" }`: hide it instead.
+ */
+export const deleteMenuItemMutation = (options?: Partial<Options<DeleteMenuItemData>>): UseMutationOptions<DeleteMenuItemResponse, DeleteMenuItemError, Options<DeleteMenuItemData>> => {
+    const mutationOptions: UseMutationOptions<DeleteMenuItemResponse, DeleteMenuItemError, Options<DeleteMenuItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteMenuItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Edit an item's name, category, station, description and tags
+ */
+export const updateMenuItemMutation = (options?: Partial<Options<UpdateMenuItemData>>): UseMutationOptions<UpdateMenuItemResponse, UpdateMenuItemError, Options<UpdateMenuItemData>> => {
+    const mutationOptions: UseMutationOptions<UpdateMenuItemResponse, UpdateMenuItemError, Options<UpdateMenuItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateMenuItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a serve with its price at the end of the item's serves
+ */
+export const addMenuServeMutation = (options?: Partial<Options<AddMenuServeData>>): UseMutationOptions<AddMenuServeResponse, AddMenuServeError, Options<AddMenuServeData>> => {
+    const mutationOptions: UseMutationOptions<AddMenuServeResponse, AddMenuServeError, Options<AddMenuServeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await addMenuServe({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Put the item's live serves in a new order
+ */
+export const reorderMenuServesMutation = (options?: Partial<Options<ReorderMenuServesData>>): UseMutationOptions<ReorderMenuServesResponse, ReorderMenuServesError, Options<ReorderMenuServesData>> => {
+    const mutationOptions: UseMutationOptions<ReorderMenuServesResponse, ReorderMenuServesError, Options<ReorderMenuServesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reorderMenuServes({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a serve or change its price
+ */
+export const updateMenuServeMutation = (options?: Partial<Options<UpdateMenuServeData>>): UseMutationOptions<UpdateMenuServeResponse, UpdateMenuServeError, Options<UpdateMenuServeData>> => {
+    const mutationOptions: UseMutationOptions<UpdateMenuServeResponse, UpdateMenuServeError, Options<UpdateMenuServeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateMenuServe({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Stop selling a serve; it stays on past bills
+ */
+export const retireMenuServeMutation = (options?: Partial<Options<RetireMenuServeData>>): UseMutationOptions<RetireMenuServeResponse, RetireMenuServeError, Options<RetireMenuServeData>> => {
+    const mutationOptions: UseMutationOptions<RetireMenuServeResponse, RetireMenuServeError, Options<RetireMenuServeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await retireMenuServe({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Mark an item sold out, or available again
+ *
+ * Needs `menu.item.mark-sold-out` in the scope of the item's station: bartenders bar items, kitchen staff kitchen items, cashier and admin any.
+ */
+export const setMenuItemSoldOutMutation = (options?: Partial<Options<SetMenuItemSoldOutData>>): UseMutationOptions<SetMenuItemSoldOutResponse, SetMenuItemSoldOutError, Options<SetMenuItemSoldOutData>> => {
+    const mutationOptions: UseMutationOptions<SetMenuItemSoldOutResponse, SetMenuItemSoldOutError, Options<SetMenuItemSoldOutData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setMenuItemSoldOut({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Hide an item from every menu, or show it again
+ */
+export const setMenuItemHiddenMutation = (options?: Partial<Options<SetMenuItemHiddenData>>): UseMutationOptions<SetMenuItemHiddenResponse, SetMenuItemHiddenError, Options<SetMenuItemHiddenData>> => {
+    const mutationOptions: UseMutationOptions<SetMenuItemHiddenResponse, SetMenuItemHiddenError, Options<SetMenuItemHiddenData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await setMenuItemHidden({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
