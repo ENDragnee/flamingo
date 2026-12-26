@@ -14,6 +14,11 @@
       "import": "./dist/menu/index.mjs",
       "default": "./dist/menu/index.mjs"
     },
+    "./service": {
+      "types": "./dist/service/index.d.mts",
+      "import": "./dist/service/index.mjs",
+      "default": "./dist/service/index.mjs"
+    },
     "./settings": {
       "types": "./dist/settings/index.d.mts",
       "import": "./dist/settings/index.mjs",

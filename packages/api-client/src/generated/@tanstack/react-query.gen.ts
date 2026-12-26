@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addMenuServe, assignWaiter, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, getEffectiveFeatureFlags, getHealth, getOrderableMenu, listFeatureFlags, listMenuCategories, listMenuItems, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
-import type { AddMenuServeData, AddMenuServeError, AddMenuServeResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
+import { addDraftItem, addMenuServe, approveRound, assignWaiter, counterServeTicket, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, editRejectedRound, getBill, getCurrentDay, getEffectiveFeatureFlags, getHealth, getOrderableMenu, getStationQueue, getTableBoard, listApprovals, listFeatureFlags, listMenuCategories, listMenuItems, listOpenTabs, listRoles, listSections, listStaff, listTables, markTicketReady, markTicketServed, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, rejectRound, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateDraftItem, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
+import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -732,3 +732,349 @@ export const shareTablesEvenlyMutation = (options?: Partial<Options<ShareTablesE
     };
     return mutationOptions;
 };
+
+export const getCurrentDayQueryKey = (options?: Options<GetCurrentDayData>) => createQueryKey('getCurrentDay', options);
+
+/**
+ * The open business day, or null before the cashier opens it
+ */
+export const getCurrentDayOptions = (options?: Options<GetCurrentDayData>) => queryOptions<GetCurrentDayResponse, GetCurrentDayError, GetCurrentDayResponse, ReturnType<typeof getCurrentDayQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getCurrentDay({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getCurrentDayQueryKey(options)
+});
+
+/**
+ * Open the business day with the opening float
+ */
+export const openDayMutation = (options?: Partial<Options<OpenDayData>>): UseMutationOptions<OpenDayResponse, OpenDayError, Options<OpenDayData>> => {
+    const mutationOptions: UseMutationOptions<OpenDayResponse, OpenDayError, Options<OpenDayData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await openDay({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Open a bill on a table, or get the one already open there
+ */
+export const openBillMutation = (options?: Partial<Options<OpenBillData>>): UseMutationOptions<OpenBillResponse, OpenBillError, Options<OpenBillData>> => {
+    const mutationOptions: UseMutationOptions<OpenBillResponse, OpenBillError, Options<OpenBillData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await openBill({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getBillQueryKey = (options: Options<GetBillData>) => createQueryKey('getBill', options);
+
+/**
+ * One bill with its rounds
+ */
+export const getBillOptions = (options: Options<GetBillData>) => queryOptions<GetBillResponse, GetBillError, GetBillResponse, ReturnType<typeof getBillQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getBill({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getBillQueryKey(options)
+});
+
+export const listOpenTabsQueryKey = (options?: Options<ListOpenTabsData>) => createQueryKey('listOpenTabs', options);
+
+/**
+ * Open tabs, oldest first, with owner, total and when each was opened
+ */
+export const listOpenTabsOptions = (options?: Options<ListOpenTabsData>) => queryOptions<ListOpenTabsResponse, ListOpenTabsError, ListOpenTabsResponse, ReturnType<typeof listOpenTabsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listOpenTabs({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listOpenTabsQueryKey(options)
+});
+
+/**
+ * Open a tab under a guest name
+ */
+export const openTabMutation = (options?: Partial<Options<OpenTabData>>): UseMutationOptions<OpenTabResponse, OpenTabError, Options<OpenTabData>> => {
+    const mutationOptions: UseMutationOptions<OpenTabResponse, OpenTabError, Options<OpenTabData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await openTab({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Move one's own tab to a free table; its rounds carry over
+ */
+export const moveTabMutation = (options?: Partial<Options<MoveTabData>>): UseMutationOptions<MoveTabResponse, MoveTabError, Options<MoveTabData>> => {
+    const mutationOptions: UseMutationOptions<MoveTabResponse, MoveTabError, Options<MoveTabData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await moveTab({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a serve of a menu item to the bill's draft round
+ */
+export const addDraftItemMutation = (options?: Partial<Options<AddDraftItemData>>): UseMutationOptions<AddDraftItemResponse, AddDraftItemError, Options<AddDraftItemData>> => {
+    const mutationOptions: UseMutationOptions<AddDraftItemResponse, AddDraftItemError, Options<AddDraftItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await addDraftItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a draft line; the draft goes with its last line
+ */
+export const removeDraftItemMutation = (options?: Partial<Options<RemoveDraftItemData>>): UseMutationOptions<RemoveDraftItemResponse, RemoveDraftItemError, Options<RemoveDraftItemData>> => {
+    const mutationOptions: UseMutationOptions<RemoveDraftItemResponse, RemoveDraftItemError, Options<RemoveDraftItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removeDraftItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a draft line's quantity or note
+ */
+export const updateDraftItemMutation = (options?: Partial<Options<UpdateDraftItemData>>): UseMutationOptions<UpdateDraftItemResponse, UpdateDraftItemError, Options<UpdateDraftItemData>> => {
+    const mutationOptions: UseMutationOptions<UpdateDraftItemResponse, UpdateDraftItemError, Options<UpdateDraftItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateDraftItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Send the draft round to the cashier
+ */
+export const sendRoundMutation = (options?: Partial<Options<SendRoundData>>): UseMutationOptions<SendRoundResponse, SendRoundError, Options<SendRoundData>> => {
+    const mutationOptions: UseMutationOptions<SendRoundResponse, SendRoundError, Options<SendRoundData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await sendRound({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Take a rejected round back to draft to edit and send again
+ */
+export const editRejectedRoundMutation = (options?: Partial<Options<EditRejectedRoundData>>): UseMutationOptions<EditRejectedRoundResponse, EditRejectedRoundError, Options<EditRejectedRoundData>> => {
+    const mutationOptions: UseMutationOptions<EditRejectedRoundResponse, EditRejectedRoundError, Options<EditRejectedRoundData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await editRejectedRound({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listApprovalsQueryKey = (options?: Options<ListApprovalsData>) => createQueryKey('listApprovals', options);
+
+/**
+ * Rounds waiting for the cashier, oldest first
+ */
+export const listApprovalsOptions = (options?: Options<ListApprovalsData>) => queryOptions<ListApprovalsResponse, ListApprovalsError, ListApprovalsResponse, ReturnType<typeof listApprovalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listApprovals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listApprovalsQueryKey(options)
+});
+
+/**
+ * Approve a round: one ticket per station with items
+ */
+export const approveRoundMutation = (options?: Partial<Options<ApproveRoundData>>): UseMutationOptions<ApproveRoundResponse, ApproveRoundError, Options<ApproveRoundData>> => {
+    const mutationOptions: UseMutationOptions<ApproveRoundResponse, ApproveRoundError, Options<ApproveRoundData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await approveRound({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Send a round back to its owner with a reason
+ */
+export const rejectRoundMutation = (options?: Partial<Options<RejectRoundData>>): UseMutationOptions<RejectRoundResponse, RejectRoundError, Options<RejectRoundData>> => {
+    const mutationOptions: UseMutationOptions<RejectRoundResponse, RejectRoundError, Options<RejectRoundData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await rejectRound({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getStationQueueQueryKey = (options: Options<GetStationQueueData>) => createQueryKey('getStationQueue', options);
+
+/**
+ * A station's queue: queued, ready for pickup, and recently served
+ */
+export const getStationQueueOptions = (options: Options<GetStationQueueData>) => queryOptions<GetStationQueueResponse, GetStationQueueError, GetStationQueueResponse, ReturnType<typeof getStationQueueQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getStationQueue({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getStationQueueQueryKey(options)
+});
+
+/**
+ * Mark a ticket ready for pickup
+ */
+export const markTicketReadyMutation = (options?: Partial<Options<MarkTicketReadyData>>): UseMutationOptions<MarkTicketReadyResponse, MarkTicketReadyError, Options<MarkTicketReadyData>> => {
+    const mutationOptions: UseMutationOptions<MarkTicketReadyResponse, MarkTicketReadyError, Options<MarkTicketReadyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await markTicketReady({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Hand a bar ticket over at the counter: ready and served at once, own tab only
+ */
+export const counterServeTicketMutation = (options?: Partial<Options<CounterServeTicketData>>): UseMutationOptions<CounterServeTicketResponse, CounterServeTicketError, Options<CounterServeTicketData>> => {
+    const mutationOptions: UseMutationOptions<CounterServeTicketResponse, CounterServeTicketError, Options<CounterServeTicketData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await counterServeTicket({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * The bill's owner marks a ready ticket served
+ */
+export const markTicketServedMutation = (options?: Partial<Options<MarkTicketServedData>>): UseMutationOptions<MarkTicketServedResponse, MarkTicketServedError, Options<MarkTicketServedData>> => {
+    const mutationOptions: UseMutationOptions<MarkTicketServedResponse, MarkTicketServedError, Options<MarkTicketServedData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await markTicketServed({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getTableBoardQueryKey = (options?: Options<GetTableBoardData>) => createQueryKey('getTableBoard', options);
+
+/**
+ * Every live table by section, with its bill's status and total
+ */
+export const getTableBoardOptions = (options?: Options<GetTableBoardData>) => queryOptions<GetTableBoardResponse, GetTableBoardError, GetTableBoardResponse, ReturnType<typeof getTableBoardQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getTableBoard({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getTableBoardQueryKey(options)
+});
