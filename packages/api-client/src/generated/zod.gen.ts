@@ -128,6 +128,132 @@ export const zUpdateRole = z.object({
     version: z.int().gte(0)
 });
 
+export const zStation = z.enum(['bar', 'kitchen']);
+
+export const zOrderableServe = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    price: z.int()
+});
+
+export const zOrderableItem = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    description: z.string().nullable(),
+    station: zStation,
+    tags: z.array(z.string()),
+    soldOut: z.boolean(),
+    serves: z.array(zOrderableServe)
+});
+
+export const zOrderableMenu = z.object({
+    categories: z.array(z.object({
+        id: z.uuid(),
+        name: z.string(),
+        items: z.array(zOrderableItem),
+        children: z.array(z.object({
+            id: z.uuid(),
+            name: z.string(),
+            items: z.array(zOrderableItem)
+        }))
+    }))
+});
+
+export const zMenuCategory = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    parentId: z.uuid().nullable(),
+    sortOrder: z.int(),
+    version: z.int()
+});
+
+export const zCreateMenuCategory = z.object({
+    name: z.string().min(1).max(100),
+    parentId: z.uuid().nullish().default(null)
+});
+
+export const zUpdateMenuCategory = z.object({
+    name: z.string().min(1).max(100),
+    parentId: z.uuid().nullable(),
+    version: z.int().gte(0)
+});
+
+export const zReorderMenuCategories = z.object({
+    ids: z.array(z.uuid()).min(1).max(500)
+});
+
+export const zSoldOutReason = z.enum(['manual', 'out_of_stock']).nullable();
+
+export const zMenuServe = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    price: z.int(),
+    sortOrder: z.int(),
+    retiredAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zMenuItem = z.object({
+    id: z.uuid(),
+    categoryId: z.uuid(),
+    name: z.string(),
+    description: z.string().nullable(),
+    station: zStation,
+    tags: z.array(z.string()),
+    sortOrder: z.int(),
+    soldOutReason: zSoldOutReason,
+    hiddenAt: z.iso.datetime().nullable(),
+    serves: z.array(zMenuServe),
+    version: z.int()
+});
+
+/**
+ * Santim (1 ETB = 100 santim), above zero.
+ */
+export const zPrice = z.int().gt(0).lte(2147483647);
+
+export const zMenuServeInput = z.object({
+    name: z.string().min(1).max(100),
+    price: zPrice
+});
+
+export const zCreateMenuItem = z.object({
+    categoryId: z.uuid(),
+    name: z.string().min(1).max(100),
+    station: zStation,
+    description: z.string().max(500).optional(),
+    tags: z.array(z.string().min(1).max(30)).max(10).optional().default([]),
+    price: zPrice.optional(),
+    serves: z.array(zMenuServeInput).min(1).max(20).optional()
+});
+
+export const zUpdateMenuItem = z.object({
+    categoryId: z.uuid(),
+    name: z.string().min(1).max(100),
+    station: zStation,
+    description: z.string().max(500).nullable(),
+    tags: z.array(z.string().min(1).max(30)).max(10).optional().default([]),
+    version: z.int().gte(0)
+});
+
+export const zReorderMenuServes = z.object({
+    ids: z.array(z.uuid()).min(1).max(500)
+});
+
+export const zUpdateMenuServe = z.object({
+    name: z.string().min(1).max(100),
+    price: zPrice,
+    version: z.int().gte(0)
+});
+
+export const zSetMenuItemSoldOut = z.object({
+    soldOut: z.boolean()
+});
+
+export const zSetMenuItemHidden = z.object({
+    hidden: z.boolean()
+});
+
 export const zSection = z.object({
     id: z.uuid(),
     name: z.string(),
@@ -319,6 +445,169 @@ export const zUpdateRolePath = z.object({
  */
 export const zUpdateRoleResponse = z.object({
     data: zRole
+});
+
+/**
+ * Categories in order, nested once, without hidden items or retired serves
+ */
+export const zGetOrderableMenuResponse = z.object({
+    data: zOrderableMenu
+});
+
+/**
+ * Each top-level category followed by its sub-categories
+ */
+export const zListMenuCategoriesResponse = z.object({
+    data: z.array(zMenuCategory)
+});
+
+export const zCreateMenuCategoryBody = zCreateMenuCategory;
+
+/**
+ * The new category
+ */
+export const zCreateMenuCategoryResponse = z.object({
+    data: zMenuCategory
+});
+
+export const zUpdateMenuCategoryBody = zUpdateMenuCategory;
+
+export const zUpdateMenuCategoryPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The category as saved
+ */
+export const zUpdateMenuCategoryResponse = z.object({
+    data: zMenuCategory
+});
+
+export const zReorderMenuCategoriesBody = zReorderMenuCategories;
+
+/**
+ * Every category, in the new menu order
+ */
+export const zReorderMenuCategoriesResponse = z.object({
+    data: z.array(zMenuCategory)
+});
+
+/**
+ * Items in category order, then by name
+ */
+export const zListMenuItemsResponse = z.object({
+    data: z.array(zMenuItem)
+});
+
+export const zCreateMenuItemBody = zCreateMenuItem;
+
+/**
+ * The new item
+ */
+export const zCreateMenuItemResponse = z.object({
+    data: zMenuItem
+});
+
+export const zDeleteMenuItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as it was
+ */
+export const zDeleteMenuItemResponse = z.object({
+    data: zMenuItem
+});
+
+export const zUpdateMenuItemBody = zUpdateMenuItem;
+
+export const zUpdateMenuItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as saved
+ */
+export const zUpdateMenuItemResponse = z.object({
+    data: zMenuItem
+});
+
+export const zAddMenuServeBody = zMenuServeInput;
+
+export const zAddMenuServePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item with its serves
+ */
+export const zAddMenuServeResponse = z.object({
+    data: zMenuItem
+});
+
+export const zReorderMenuServesBody = zReorderMenuServes;
+
+export const zReorderMenuServesPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item with its serves
+ */
+export const zReorderMenuServesResponse = z.object({
+    data: zMenuItem
+});
+
+export const zUpdateMenuServeBody = zUpdateMenuServe;
+
+export const zUpdateMenuServePath = z.object({
+    id: z.string().min(1),
+    serveId: z.string().min(1)
+});
+
+/**
+ * The item with its serves
+ */
+export const zUpdateMenuServeResponse = z.object({
+    data: zMenuItem
+});
+
+export const zRetireMenuServePath = z.object({
+    id: z.string().min(1),
+    serveId: z.string().min(1)
+});
+
+/**
+ * The item with its serves
+ */
+export const zRetireMenuServeResponse = z.object({
+    data: zMenuItem
+});
+
+export const zSetMenuItemSoldOutBody = zSetMenuItemSoldOut;
+
+export const zSetMenuItemSoldOutPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as saved
+ */
+export const zSetMenuItemSoldOutResponse = z.object({
+    data: zMenuItem
+});
+
+export const zSetMenuItemHiddenBody = zSetMenuItemHidden;
+
+export const zSetMenuItemHiddenPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as saved
+ */
+export const zSetMenuItemHiddenResponse = z.object({
+    data: zMenuItem
 });
 
 /**

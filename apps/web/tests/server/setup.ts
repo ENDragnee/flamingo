@@ -21,5 +21,12 @@ vi.mock("next/server", async (importOriginal) => ({
   connection: async () => {},
 }));
 
+// Menu writes mark the public menu's cache stale, which needs a Next
+// request; tests check the call instead.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/cache")>()),
+  revalidateTag: vi.fn(),
+}));
+
 // Pages read the request through `next/headers`; `visitAs` sets it.
 vi.mock("next/headers", () => ({ headers: async () => pageRequest.headers }));

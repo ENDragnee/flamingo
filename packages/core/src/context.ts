@@ -37,4 +37,6 @@ export interface DomainError {
   message: string;
   /** For `validation`: which inputs are wrong. */
   fields?: FieldError[];
+  /** What the screen may offer instead, sent as the error's `details` (`{ offer: "hide" }`). */
+  details?: Readonly<Record<string, unknown>>;
 }
