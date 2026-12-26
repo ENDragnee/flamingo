@@ -81,17 +81,14 @@ export async function openDay(
         after: { businessDate: view.businessDate, openingFloat: view.openingFloat },
         request: ctx.request,
       });
+      const event = { type: "day.changed", id: view.id } as const;
+      ctx.events.add("cashier", event);
+      ctx.events.add("floor", event);
       return ok(view);
     });
   } catch (error) {
     if (isUniqueViolation(error, "business_day_one_open")) return err(ALREADY_OPEN);
     throw error;
-  }
-
-  if (result.ok) {
-    const event = { type: "day.changed", id: result.value.id } as const;
-    ctx.events.add("cashier", event);
-    ctx.events.add("floor", event);
   }
   return result;
 }

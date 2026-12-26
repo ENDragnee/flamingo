@@ -54,13 +54,13 @@ export async function addSection(
         select: SECTION_SELECT,
       });
       await record(ctx, tx, "venue.section-created", target(created), null, snapshot(created));
-      return ok(created);
+      return signalled(ctx, ok(created), (section) => section.id);
     });
   } catch (error) {
     if (isUniqueViolationOf(error, "section_name_live")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, (section) => section.id);
+  return result;
 }
 
 /** Renames a live section, with the version check (DEC-0020). */
@@ -91,13 +91,13 @@ export async function renameSection(
         snapshot(before),
         snapshot(after),
       );
-      return ok(after);
+      return signalled(ctx, ok(after), (section) => section.id);
     });
   } catch (error) {
     if (isUniqueViolationOf(error, "section_name_live")) return err(NAME_TAKEN);
     throw error;
   }
-  return signalled(ctx, result, (section) => section.id);
+  return result;
 }
 
 /**
@@ -140,9 +140,9 @@ export async function reorderSections(
       { order: before.map((section) => section.name) },
       { order: after.map((section) => section.name) },
     );
-    return ok(after);
+    return signalled(ctx, ok(after), (sections) => sections[0]!.id);
   });
-  return signalled(ctx, result, (sections) => sections[0]!.id);
+  return result;
 }
 
 /**
@@ -172,9 +172,9 @@ export async function removeSection(
     if (!removed.ok) return removed;
     const after = await tx.section.findUniqueOrThrow({ where: { id }, select: SECTION_SELECT });
     await record(ctx, tx, "venue.section-removed", target(before), snapshot(before), null);
-    return ok(after);
+    return signalled(ctx, ok(after), (section) => section.id);
   });
-  return signalled(ctx, result, (section) => section.id);
+  return result;
 }
 
 /**

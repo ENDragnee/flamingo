@@ -68,14 +68,14 @@ export async function createRole(
       });
       const created = await tx.role.findUniqueOrThrow({ where: { key }, select: ROLE_SELECT });
       await record(ctx, tx, "role.created", null, created);
-      return ok(toView(created));
+      return roleChanged(ctx, tx, ok(toView(created)));
     });
   } catch (error) {
     // Two admins creating the same name at once: the unique index decides.
     if (isUniqueViolation(error)) return err(NAME_TAKEN);
     throw error;
   }
-  return await signalled(ctx, result);
+  return await committed(ctx, result);
 }
 
 /**
@@ -114,13 +114,13 @@ export async function updateRole(
 
       const after = await tx.role.findUniqueOrThrow({ where: { key }, select: ROLE_SELECT });
       await record(ctx, tx, "role.updated", before, after);
-      return ok(toView(after));
+      return roleChanged(ctx, tx, ok(toView(after)));
     });
   } catch (error) {
     if (isUniqueViolation(error)) return err(NAME_TAKEN);
     throw error;
   }
-  return await signalled(ctx, result);
+  return await committed(ctx, result);
 }
 
 /**
@@ -140,9 +140,9 @@ export async function deleteRole(ctx: Ctx, key: string): Promise<Result<RoleView
 
     await tx.role.delete({ where: { key } });
     await record(ctx, tx, "role.deleted", before, null);
-    return ok(toView(before));
+    return roleChanged(ctx, tx, ok(toView(before)));
   });
-  return await signalled(ctx, result);
+  return await committed(ctx, result);
 }
 
 /** Runs the role rules (`ROLE_ACCESS_RULES`) for this change to this role. */
@@ -155,23 +155,37 @@ function assertAllowed(ctx: Ctx, role: RoleRow, change: RoleChange): void {
 }
 
 /**
- * Tells open screens that a role changed, once its transaction has
- * committed: open staff lists on `staff`, and each account holding the role
- * on its own `user:{id}` topic, since its permissions, screens and topics
- * may differ now.
+ * Tells open screens that the role changed: open staff lists on `staff`,
+ * and each account holding the role on its own `user:{id}` topic, since its
+ * permissions, screens and topics may differ now. Called inside the write's
+ * transaction, as its last step, so the signals are sent once it commits.
  */
-async function signalled(
+async function roleChanged(
   ctx: Ctx,
+  tx: Tx,
   result: Result<RoleView, DomainError>,
 ): Promise<Result<RoleView, DomainError>> {
   if (!result.ok) return result;
   const event = { type: "role.changed", id: result.value.key } as const;
   ctx.events.add("staff", event);
-  const holders = await ctx.db.user.findMany({
+  const holders = await tx.user.findMany({
     where: { role: result.value.key },
     select: { id: true },
   });
   for (const { id } of holders) ctx.events.add(userTopic(id), event);
+  return result;
+}
+
+/**
+ * Clears the cached role once its transaction has committed, so every
+ * holder's next request reads its new grants.
+ */
+async function committed(
+  ctx: Ctx,
+  result: Result<RoleView, DomainError>,
+): Promise<Result<RoleView, DomainError>> {
+  if (!result.ok) return result;
+  await ctx.cache.invalidate({ kind: "role", key: result.value.key });
   return result;
 }
 

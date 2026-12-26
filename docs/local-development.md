@@ -11,11 +11,11 @@ Running the app, the databases and every test on your own machine, and the fixes
    ```
 
    - `BETTER_AUTH_SECRET`: the output of `openssl rand -base64 32`.
-   - `REALTIME_DRIVER=memory`: no Ably key needed; live updates work within one `pnpm dev` process. `redis-sse` with `REDIS_URL=redis://localhost:6379` uses the Redis from `docker compose`, as `pnpm test:e2e` does.
+   - `REALTIME_DRIVER=memory`: no Ably key needed; live updates work within one `pnpm dev` process. `redis-sse` needs Redis on (below), as `pnpm test:e2e` has it.
 
    Without `.env`, `next.config.ts` stops every `next` command (and `pnpm typecheck`) with "Failed to load next.config.ts" (EPIC-01/D8).
 
-2. Install, then start Postgres for development (port 5434) and tests (port 5435). Redis is optional; leave `REDIS_URL` unset.
+2. Install, then start Postgres for development (port 5434) and tests (port 5435). Redis is optional and off by default (`REDIS_ENABLED=false`; see "Redis" below).
 
    ```bash
    pnpm install
@@ -29,6 +29,27 @@ Running the app, the databases and every test on your own machine, and the fixes
    ```
 
    Use `migrate:deploy`, not `pnpm db:migrate`: that runs `prisma migrate dev`, which can write a new migration when the schema has changed. The test database needs nothing; the Vitest harness migrates a template there on every run.
+
+## Redis
+
+The app uses Redis only with `REDIS_ENABLED=true` (DEC-0037); off, it uses in-memory and Postgres fallbacks and ignores `REDIS_URL` (ARCH-006 §4). To turn it on locally:
+
+1. Start the `redis` service from `docker compose` (port 6379, or `FLAMINGO_REDIS_PORT`):
+
+   ```bash
+   docker compose up -d --wait redis
+   ```
+
+2. Set in `.env`, then restart `pnpm dev`:
+
+   ```dotenv
+   REDIS_ENABLED=true
+   REDIS_URL=redis://localhost:6379
+   ```
+
+   `REALTIME_DRIVER=redis-sse` now works too. Keys start with `{REDIS_KEY_PREFIX}:development:`.
+
+The server tests run with Redis off. To run them with it on, set `TEST_REDIS_URL` to a Redis database of its own, such as `redis://localhost:6379/1`, so they never touch the development keys; each test file then gets a key prefix of its own.
 
 ## Dev server
 

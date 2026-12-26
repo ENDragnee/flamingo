@@ -34,4 +34,4 @@ export {
   type StaffChange,
   type StaffFacts,
 } from "./domain/access-rules";
-export type { Ctx, DomainError } from "../context";
+export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

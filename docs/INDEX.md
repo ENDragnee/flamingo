@@ -101,7 +101,10 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0033](decisions/DEC-0033-ci-on-github-actions-with-no-deploy-yet.md) | CI on GitHub Actions, with no deploy yet | accepted | 2026-12-26 | — |
 | [DEC-0034](decisions/DEC-0034-ticket-numbers-restart-at-b-1-and-k-1-each-business-day.md) | Ticket numbers restart at B-1 and K-1 each business day | accepted | 2026-12-26 | EPIC-03 |
 | [DEC-0035](decisions/DEC-0035-waiters-on-shift-are-the-waiters-who-are-signed-in.md) | Waiters on shift are the waiters who are signed in | accepted | 2026-12-26 | EPIC-03 |
-| [DEC-0036](decisions/DEC-0036-idempotency-keys-are-stored-in-postgres-not-redis.md) | Idempotency keys are stored in Postgres, not Redis | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
+| [DEC-0036](decisions/DEC-0036-idempotency-keys-are-stored-in-postgres-not-redis.md) | Idempotency keys are stored in Postgres, not Redis | superseded | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
+| [DEC-0037](decisions/DEC-0037-redis-is-used-only-when-redis-enabled-is-true.md) | Redis is used only when REDIS_ENABLED is true, and stays optional | accepted | 2026-12-26 | EPIC-01, EPIC-02, EPIC-03 |
+| [DEC-0038](decisions/DEC-0038-idempotency-keys-are-kept-in-redis-when-it-is-on-in-postgres.md) | Idempotency keys are kept in Redis when it is on, in Postgres otherwise | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
+| [DEC-0039](decisions/DEC-0039-realtime-signals-go-through-an-outbox-and-a-persons-own-topi.md) | Realtime signals go through an outbox, and a person's own topic carries the record | accepted | 2026-12-26 | EPIC-01, EPIC-02, EPIC-03 |
 
 ## Architecture (ARCH)
 
@@ -111,10 +114,10 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-26 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-26 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-26 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
-| [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-22 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |
+| [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-26 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-26 |
 

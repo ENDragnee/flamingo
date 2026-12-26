@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { notificationSchema } from "./notifications";
+import { tableCallSchema } from "./service";
 
 /**
  * Flamingo's live-update topics (DEC-0019, ARCH-006 §3): one per area, and
@@ -20,10 +22,16 @@ export type RealtimeTopic = RealtimeArea | `user:${string}`;
 /** One person's own topic. */
 export const userTopic = (userId: string): RealtimeTopic => `user:${userId}`;
 
+/** True for `user:{id}`, which only that person may listen to. */
+export const isUserTopic = (topic: RealtimeTopic): topic is `user:${string}` =>
+  topic.startsWith("user:");
+
 /**
- * The signals sent after a write: what kind of record changed and its id,
- * never its data. A screen that hears one refetches. Add a type in the change
- * that first publishes it.
+ * The signals sent after a write: what kind of record changed and its id.
+ * A screen that hears one refetches. On a person's own topic (`user:{id}`)
+ * a signal may also carry that person's own record, so their screen can
+ * update without a refetch; on a shared topic it never carries data
+ * (`signalFor`). Add a type in the change that first publishes it.
  */
 export const realtimeEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("staff.changed"), id: z.string() }),
@@ -49,11 +57,34 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * On its station (`bar` or `kitchen`) and `floor`, and `user:{owner}` when ready.
    */
   z.object({ type: z.literal("ticket.changed"), id: z.string() }),
-  /** A guest called or a call was attended; `id` is the call. On `floor` and `user:{assigned waiter}`. */
-  z.object({ type: z.literal("call.changed"), id: z.string() }),
+  /**
+   * A guest called or a call was attended; `id` is the call. On `floor` and
+   * `user:{assigned waiter}`; on the waiter's own topic it carries the call
+   * as it is now.
+   */
+  z.object({ type: z.literal("call.changed"), id: z.string(), call: tableCallSchema.optional() }),
   /** The business day was opened; `id` is the day. On `cashier` and `floor`. */
   z.object({ type: z.literal("day.changed"), id: z.string() }),
-  /** One of the listener's notifications was written or dismissed; `id` is it. On `user:{recipient}` only. */
-  z.object({ type: z.literal("notification.changed"), id: z.string() }),
+  /**
+   * One of the listener's notifications was written or dismissed; `id` is
+   * it. On `user:{recipient}` only. A new one carries the `notification`, a
+   * dismissed one `dismissed: true`, so the inbox updates without a refetch.
+   */
+  z.object({
+    type: z.literal("notification.changed"),
+    id: z.string(),
+    notification: notificationSchema.optional(),
+    dismissed: z.literal(true).optional(),
+  }),
 ]);
 export type RealtimeEvent = z.infer<typeof realtimeEventSchema>;
+
+/**
+ * The signal as `topic` may carry it: on a shared topic (an area, which
+ * everyone with its screens hears) only `{ type, id }`, whatever the use
+ * case added; on a person's own topic, all of it.
+ */
+export function signalFor(topic: RealtimeTopic, event: RealtimeEvent): RealtimeEvent {
+  if (isUserTopic(topic)) return event;
+  return { type: event.type, id: event.id } as RealtimeEvent;
+}

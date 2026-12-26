@@ -61,7 +61,8 @@ describe("POST /api/v1/calls/{id}/attend", () => {
 
     const response = await attend(call.id, abebe.cookie);
     expect(response.status).toBe(200);
-    expect(await data<TableCallView>(response)).toMatchObject({
+    const attended = await data<TableCallView>(response);
+    expect(attended).toMatchObject({
       id: call.id,
       status: "attended",
       table: { id: table.id, label: "T7" },
@@ -78,8 +79,9 @@ describe("POST /api/v1/calls/{id}/attend", () => {
     expect(signals()).toEqual(
       expect.arrayContaining([
         ["floor", { type: "call.changed", id: call.id }],
-        [`user:${abebe.id}`, { type: "call.changed", id: call.id }],
-        [`user:${abebe.id}`, { type: "notification.changed", id: notice!.id }],
+        // The waiter's own topic carries the call and the dismissal.
+        [`user:${abebe.id}`, { type: "call.changed", id: call.id, call: attended }],
+        [`user:${abebe.id}`, { type: "notification.changed", id: notice!.id, dismissed: true }],
       ]),
     );
     expect(signals()).toHaveLength(3);

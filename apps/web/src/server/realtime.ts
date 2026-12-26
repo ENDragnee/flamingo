@@ -7,12 +7,13 @@ import {
   type RealtimePublisher,
   type TokenIssuer,
 } from "@waldo/realtime";
+import { currentTx } from "@waldo/db";
 import { createAblyServer } from "@waldo/realtime/ably-server";
 import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
-import { createRedis, type Redis, type Subscriber } from "@waldo/redis";
 import { revalidateTag } from "next/cache";
-import { after } from "next/server";
 import { env } from "@/env";
+import { createOutbox } from "./outbox";
+import { redis } from "./redis";
 
 type Publisher = RealtimePublisher<RealtimeTopic, RealtimeEvent>;
 type Tokens = TokenIssuer<RealtimeTopic>;
@@ -27,20 +28,17 @@ const TOKEN_TTL_MS = 15 * 60_000;
 type Bus = SignalBus<RealtimeTopic, RealtimeEvent>;
 
 /**
- * Redis pub/sub as the SSE transport's bus: one `rt:{topic}` channel per
- * topic, and one subscriber connection for every open stream in this
- * process. Connected on first use, so a build opens nothing.
+ * Redis pub/sub as the SSE transport's bus, on the app's one client
+ * (`redis()`): one `rt:{topic}` channel per topic, and one subscriber
+ * connection for every open stream in this process. Connected on first use,
+ * so a build opens nothing.
  */
-function redisBus(url: string): Bus {
-  let redis: Redis | undefined;
-  let subscriber: Subscriber | undefined;
-  const client = () =>
-    (redis ??= createRedis({ url, keyPrefix: env.REDIS_KEY_PREFIX, environment: env.NODE_ENV }));
-  const channel = (topic: RealtimeTopic) => client().keys.channel("rt", topic);
+function redisBus(): Bus {
+  const channel = (topic: RealtimeTopic) => redis().keys.channel("rt", topic);
   return {
-    publish: (topic, event) => client().publisher.publish(channel(topic), event),
+    publish: (topic, event) => redis().publisher.publish(channel(topic), event),
     subscribe: (topic, onEvent) =>
-      (subscriber ??= client().subscriber()).subscribe<RealtimeEvent>(channel(topic), onEvent),
+      redis().subscriber().subscribe<RealtimeEvent>(channel(topic), onEvent),
   };
 }
 
@@ -79,8 +77,8 @@ function build(): {
       return { publisher: memory, tokens: relay, stream: relay.stream, memory };
     }
     case "redis-sse": {
-      // env-schema refuses `redis-sse` without a URL.
-      const relay = sse(redisBus(env.REDIS_URL!));
+      // env-schema refuses `redis-sse` unless REDIS_ENABLED is true, with a URL.
+      const relay = sse(redisBus());
       return { publisher: relay, tokens: relay, stream: relay.stream };
     }
   }
@@ -101,20 +99,32 @@ export const realtime = {
 };
 
 /**
- * The collector a use case is given. Each signal goes out with Next's
- * `after()`, once the response is sent (ARCH-004 §1): the use case adds it
- * after its transaction commits, and a lost one is covered by the screens'
- * refetch on reconnect.
+ * The realtime outbox (`./outbox`): signals are saved with their write and
+ * sent through the transport, which throws on a failed send so the message
+ * stays unsent for the `outbox` job.
+ */
+export const outbox = createOutbox((topic, event) => built.publisher.publish(topic, event));
+
+/**
+ * The collector a use case is given. It adds each signal inside its write's
+ * transaction, and the outbox sends it once that has committed, after the
+ * response (ARCH-004 §1); the `outbox` job sends any that were lost.
  */
 export function eventCollector(): EventCollector<RealtimeTopic, RealtimeEvent> {
   let menuChanged = false;
+  const signals = outbox.collector();
   return {
     add(topic, event) {
       if (event.type.startsWith("menu.") && !menuChanged) {
         menuChanged = true;
-        invalidateMenuCache();
+        // Signals are added inside the write's transaction: mark the page
+        // stale only once it has committed, or a page made in between would
+        // keep the old menu.
+        const scope = currentTx();
+        if (scope) scope.afterCommit(invalidateMenuCache);
+        else invalidateMenuCache();
       }
-      after(() => realtime.publisher.publish(topic, event));
+      signals.add(topic, event);
     },
   };
 }

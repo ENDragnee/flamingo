@@ -33,7 +33,7 @@ export async function listFeatureFlags(
  * Replaces a flag's settings and targets, and audits the change in the same
  * transaction. Refused with `record_changed` when someone else saved the flag
  * since the caller loaded it (DEC-0020). It applies from each person's next
- * request.
+ * request: the cached flags are cleared once it has committed.
  */
 export async function updateFeatureFlag(
   ctx: Ctx,
@@ -44,7 +44,7 @@ export async function updateFeatureFlag(
   ctx.access.assert(ctx.actor, MANAGE);
   const view = (row: FlagRow | null) => toView(key, deploymentDefault(key), row);
 
-  return withTx(ctx.db, async (tx): Promise<Result<FeatureFlagView, DomainError>> => {
+  const result = await withTx(ctx.db, async (tx): Promise<Result<FeatureFlagView, DomainError>> => {
     const fields = await unknownSubjects(tx, input.targets);
     if (fields.length > 0) {
       return err({ code: "validation", message: "Some fields are not valid", fields });
@@ -90,6 +90,9 @@ export async function updateFeatureFlag(
     });
     return ok(view(after));
   });
+  // Committed: everyone's cached flags go, so each next request reads them.
+  if (result.ok) await ctx.cache.invalidate({ kind: "feature-flags" });
+  return result;
 }
 
 /** Targets that name no existing role or account, as field errors. */

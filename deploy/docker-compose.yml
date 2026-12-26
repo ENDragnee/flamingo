@@ -51,6 +51,7 @@ services:
     environment:
       DATABASE_URL: ${APP_DATABASE_URL:-postgres://${POSTGRES_USER:-flamingo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-flamingo}}
       REALTIME_DRIVER: ${REALTIME_DRIVER:-redis-sse}
+      REDIS_ENABLED: "true"
       REDIS_URL: redis://redis:6379
     ports:
       - "${FLAMINGO_WEB_PORT:-3000}:3000"

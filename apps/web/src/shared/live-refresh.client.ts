@@ -6,6 +6,7 @@ import type { ConnectionState, RealtimeSubscriber } from "@waldo/realtime";
 import { createSseSubscriber } from "@waldo/realtime/sse-browser";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { applyLivePayload } from "./live-payloads";
 
 type Subscriber = RealtimeSubscriber<RealtimeTopic, RealtimeEvent>;
 
@@ -60,7 +61,9 @@ function liveSubscriber(): Promise<Subscriber> {
 /**
  * Keeps the open screen current (DEC-0019): a signal on any of `topics`
  * redraws the server's part of the page (`router.refresh()`) and refetches
- * the client's queries, both through the normal permission-checked path.
+ * the client's queries, both through the normal permission-checked path. A
+ * signal that carries the listener's own data (a notification on their
+ * `user:{id}` topic) updates the query cache instead (`applyLivePayload`).
  * After the connection was lost it refetches once on reconnect, since
  * signals sent meanwhile are gone. Returns the connection state, for the
  * offline notice.
@@ -87,6 +90,10 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
       clearTimeout(coalesce);
       coalesce = setTimeout(refresh, COALESCE_MS);
     };
+    // A signal carrying the listener's own data updates the cache instead.
+    const onSignal = (_topic: RealtimeTopic, event: RealtimeEvent) => {
+      if (!applyLivePayload(queryClient, event)) soon();
+    };
     const onState = (next: ConnectionState) => {
       if (cancelled) return;
       setState(next);
@@ -100,7 +107,7 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
     const start = () => {
       liveSubscriber().then(
         (subscriber) => {
-          if (!cancelled) stop = subscriber.subscribe(wanted, soon, onState);
+          if (!cancelled) stop = subscriber.subscribe(wanted, onSignal, onState);
         },
         () => {
           onState("disconnected");

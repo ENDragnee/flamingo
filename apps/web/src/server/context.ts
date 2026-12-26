@@ -4,6 +4,7 @@ import type { GuestCtx } from "@waldo/core/service";
 import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
 import { access, recordDenied, type StaffPrincipal } from "./auth";
+import { appCache } from "./cache";
 import { clock } from "./clock";
 import { db } from "./db";
 import { eventCollector } from "./realtime";
@@ -23,13 +24,14 @@ export function contextFor(actor: StaffActor, headers: Headers = new Headers()):
     access: auditedAccess(headers),
     audit,
     events: eventCollector(),
+    cache: appCache,
     request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
   };
 }
 
 /** What a guest's request (signed out, `/api/public`) may touch: no actor, no access check. */
 export function guestContext(): GuestCtx {
-  return { db, clock, events: eventCollector() };
+  return { db, clock, events: eventCollector(), cache: appCache };
 }
 
 /**

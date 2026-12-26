@@ -2,7 +2,7 @@
 id: ARCH-005
 title: Authorization: modules, permissions, roles and rules
 status: draft
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # ARCH-005 · Authorization: modules, permissions, roles and rules
@@ -61,7 +61,7 @@ Role management (`packages/core/src/staff/application/roles.ts`, routes `GET`/`P
 
 `createGuard({ authenticate, access, onDenied })` is the one handler for every entry point: `identify(headers)`, `requirePrincipal(headers)` and `authorize(headers, permission, options)`. It throws `AuthenticationError` (401) or `AuthorizationError` (403), which `@waldo/api` turns into the `{ error }` envelope with the rule's details. `onDenied` sees every refusal first; Flamingo writes it as a buffered `auth.denied` audit entry (ARCH-006 §7).
 
-`apps/web/src/server/auth.ts` builds Flamingo's guard. On every call it reads the session, then the role with its grants and the caller's flags. A deactivated account, an edited role and a switched module therefore apply to the next request, on every instance. A stored permission the code no longer declares grants nothing and is logged once.
+`apps/web/src/server/auth.ts` builds Flamingo's guard. On every call it reads the session from Postgres, then the role with its grants and the caller's flags through the access cache: Redis when it is on, for 60 s, else Postgres (ARCH-006 §4). The session itself is never cached, so a deactivated account is refused on its next request. The role, staff and flag use cases clear what they changed through `ctx.cache` once their transaction commits and before they answer, so an edited role, a changed account and a switched module also apply to the next request, on every instance. An edit to the tables that bypasses the use cases applies within the 60 s. A stored permission the code no longer declares grants nothing and is logged once.
 
 ## 4. Where it is checked
 
@@ -73,4 +73,4 @@ Role management (`packages/core/src/staff/application/roles.ts`, routes `GET`/`P
 
 ## Code
 
-`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`, `packages/core/src/staff/domain/role-rules.ts`, `packages/core/src/staff/application/roles.ts`.
+`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/access-cache.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`, `packages/core/src/staff/domain/role-rules.ts`, `packages/core/src/staff/application/roles.ts`.
