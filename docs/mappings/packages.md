@@ -9,6 +9,7 @@ Every workspace package, what it is for and where it is described. `pnpm docs:ch
 | `@waldo/web`               | `apps/web`                   | The one deployable: Next.js pages, layouts and the mounted API                                      | ARCH-007, [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md)                      |
 | `@waldo/api`               | `packages/api`               | Hono app factory for `/api/v1`, OpenAPI spec generation                                             | ARCH-004                                                                        |
 | `@waldo/api-client`        | `packages/api-client`        | hey-api client generated from `openapi.json`                                                        | ARCH-004 §4                                                                     |
+| `@waldo/chapa`             | `packages/chapa`             | Chapa client and adapter onto the payment port                                                      | DEC-0041, EPIC-04/D11, [README](../../packages/chapa/README.md)                 |
 | `@waldo/contracts`         | `packages/contracts`         | zod schemas for API bodies, error codes, envelopes                                                  | ARCH-004                                                                        |
 | `@waldo/capabilities`      | `packages/capabilities`      | Modules, permissions, system roles and account rules; `can()`, `screensFor()`                       | ARCH-005 §2                                                                     |
 | `@waldo/core`              | `packages/core`              | Business modules; `settings`, `staff`, `venue` so far                                               | ARCH-003                                                                        |
@@ -31,5 +32,4 @@ Every workspace package, what it is for and where it is described. `pnpm docs:ch
 
 | Package            | Purpose                                            | Arrives with | Described in          |
 | ------------------ | -------------------------------------------------- | ------------ | --------------------- |
-| `@waldo/chapa`     | Chapa client and adapter onto the payment port     | FEATURE-0408 | DEC-0041, EPIC-04/D11 |
 | `@waldo/yagoutpay` | YagoutPay client and adapter onto the payment port | FEATURE-0409 | DEC-0041, EPIC-04/D11 |
