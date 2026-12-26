@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApplyAdjustmentData, ApplyAdjustmentErrors, ApplyAdjustmentResponses, ApproveAdjustmentData, ApproveAdjustmentErrors, ApproveAdjustmentResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, CloseDayData, CloseDayErrors, CloseDayResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeclineAdjustmentData, DeclineAdjustmentErrors, DeclineAdjustmentResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, GetBillData, GetBillErrors, GetBillPaymentData, GetBillPaymentErrors, GetBillPaymentResponses, GetBillResponses, GetClosedDayData, GetClosedDayErrors, GetClosedDayResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetDayClosePreviewData, GetDayClosePreviewErrors, GetDayClosePreviewResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RecordPaymentData, RecordPaymentErrors, RecordPaymentResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveAdjustmentData, RemoveAdjustmentErrors, RemoveAdjustmentResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, SplitBillData, SplitBillErrors, SplitBillResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses, VoidBillData, VoidBillErrors, VoidBillResponses } from './types.gen';
+import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApplyAdjustmentData, ApplyAdjustmentErrors, ApplyAdjustmentResponses, ApproveAdjustmentData, ApproveAdjustmentErrors, ApproveAdjustmentResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, AuthorizeChargeData, AuthorizeChargeErrors, AuthorizeChargeResponses, CancelChargeData, CancelChargeErrors, CancelChargeResponses, CloseDayData, CloseDayErrors, CloseDayResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeclineAdjustmentData, DeclineAdjustmentErrors, DeclineAdjustmentResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, GetBillData, GetBillErrors, GetBillPaymentData, GetBillPaymentErrors, GetBillPaymentResponses, GetBillResponses, GetChargeData, GetChargeErrors, GetChargeResponses, GetClosedDayData, GetClosedDayErrors, GetClosedDayResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetDayClosePreviewData, GetDayClosePreviewErrors, GetDayClosePreviewResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetPaymentSettingsData, GetPaymentSettingsErrors, GetPaymentSettingsResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListPaymentReviewData, ListPaymentReviewErrors, ListPaymentReviewResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, MarkPaymentReviewedData, MarkPaymentReviewedErrors, MarkPaymentReviewedResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RecordPaymentData, RecordPaymentErrors, RecordPaymentResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveAdjustmentData, RemoveAdjustmentErrors, RemoveAdjustmentResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, SplitBillData, SplitBillErrors, SplitBillResponses, StartChargeData, StartChargeErrors, StartChargeResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdatePaymentSettingsData, UpdatePaymentSettingsErrors, UpdatePaymentSettingsResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses, VoidBillData, VoidBillErrors, VoidBillResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -614,6 +614,67 @@ export const closeDay = <ThrowOnError extends boolean = true>(options: Options<C
  * A closed day's totals, cash count, difference and note, read-only
  */
 export const getClosedDay = <ThrowOnError extends boolean = true>(options: Options<GetClosedDayData, ThrowOnError>): RequestResult<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError> => (options.client ?? client).get<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError>({ url: '/days/{id}', ...options });
+
+/**
+ * Send a push charge for one part to the guest's phone
+ */
+export const startCharge = <ThrowOnError extends boolean = true>(options: Options<StartChargeData, ThrowOnError>): RequestResult<StartChargeResponses, StartChargeErrors, ThrowOnError> => (options.client ?? client).post<StartChargeResponses, StartChargeErrors, ThrowOnError>({
+    url: '/bill-parts/{id}/charges',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The charge, checked with its provider when last checked over 3 s ago
+ */
+export const getCharge = <ThrowOnError extends boolean = true>(options: Options<GetChargeData, ThrowOnError>): RequestResult<GetChargeResponses, GetChargeErrors, ThrowOnError> => (options.client ?? client).get<GetChargeResponses, GetChargeErrors, ThrowOnError>({ url: '/charges/{id}', ...options });
+
+/**
+ * Enter the one-time code the guest received
+ */
+export const authorizeCharge = <ThrowOnError extends boolean = true>(options: Options<AuthorizeChargeData, ThrowOnError>): RequestResult<AuthorizeChargeResponses, AuthorizeChargeErrors, ThrowOnError> => (options.client ?? client).post<AuthorizeChargeResponses, AuthorizeChargeErrors, ThrowOnError>({
+    url: '/charges/{id}/otp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cancel a waiting charge; the part takes another method at once
+ */
+export const cancelCharge = <ThrowOnError extends boolean = true>(options: Options<CancelChargeData, ThrowOnError>): RequestResult<CancelChargeResponses, CancelChargeErrors, ThrowOnError> => (options.client ?? client).post<CancelChargeResponses, CancelChargeErrors, ThrowOnError>({ url: '/charges/{id}/cancel', ...options });
+
+/**
+ * Manual payments and overpayments not yet reviewed, oldest first
+ */
+export const listPaymentReview = <ThrowOnError extends boolean = true>(options?: Options<ListPaymentReviewData, ThrowOnError>): RequestResult<ListPaymentReviewResponses, ListPaymentReviewErrors, ThrowOnError> => (options?.client ?? client).get<ListPaymentReviewResponses, ListPaymentReviewErrors, ThrowOnError>({ url: '/payments/review', ...options });
+
+/**
+ * Mark a manual payment or an overpayment reviewed
+ */
+export const markPaymentReviewed = <ThrowOnError extends boolean = true>(options: Options<MarkPaymentReviewedData, ThrowOnError>): RequestResult<MarkPaymentReviewedResponses, MarkPaymentReviewedErrors, ThrowOnError> => (options.client ?? client).post<MarkPaymentReviewedResponses, MarkPaymentReviewedErrors, ThrowOnError>({ url: '/payments/{id}/review', ...options });
+
+/**
+ * The discount limit and the provider of each mobile method
+ */
+export const getPaymentSettings = <ThrowOnError extends boolean = true>(options?: Options<GetPaymentSettingsData, ThrowOnError>): RequestResult<GetPaymentSettingsResponses, GetPaymentSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetPaymentSettingsResponses, GetPaymentSettingsErrors, ThrowOnError>({ url: '/settings/payments', ...options });
+
+/**
+ * Change the discount limit and the provider of each mobile method
+ */
+export const updatePaymentSettings = <ThrowOnError extends boolean = true>(options: Options<UpdatePaymentSettingsData, ThrowOnError>): RequestResult<UpdatePaymentSettingsResponses, UpdatePaymentSettingsErrors, ThrowOnError> => (options.client ?? client).put<UpdatePaymentSettingsResponses, UpdatePaymentSettingsErrors, ThrowOnError>({
+    url: '/settings/payments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * The caller's notifications that are not dismissed, newest first

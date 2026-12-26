@@ -1,5 +1,6 @@
 import { AuthorizationError } from "@waldo/authz";
 import type { StaffActor } from "@waldo/capabilities";
+import type { ChargeCtx, GatewayCtx } from "@waldo/core/billing";
 import type { GuestCtx } from "@waldo/core/service";
 import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
@@ -7,6 +8,7 @@ import { access, recordDenied, type StaffPrincipal } from "./auth";
 import { appCache } from "./cache";
 import { clock } from "./clock";
 import { db } from "./db";
+import { payments } from "./payments";
 import { eventCollector } from "./realtime";
 import { auditRequestFrom } from "./request";
 
@@ -27,6 +29,16 @@ export function contextFor(actor: StaffActor, headers: Headers = new Headers()):
     cache: appCache,
     request: { ...auditRequestFrom(headers), sessionId: principal.sessionId },
   };
+}
+
+/** A staff use case that reaches a payment provider (EPIC-04/D8, D12). */
+export function chargeContextFor(actor: StaffActor, headers: Headers = new Headers()): ChargeCtx {
+  return { ...contextFor(actor, headers), payments };
+}
+
+/** Settlement nobody signed in started: a provider's webhook and the `charges-sweep` job. */
+export function gatewayContext(): GatewayCtx {
+  return { db, clock, events: eventCollector(), cache: appCache, payments };
 }
 
 /** What a guest's request (signed out, `/api/public`) may touch: no actor, no access check. */

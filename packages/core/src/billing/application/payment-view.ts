@@ -21,7 +21,7 @@ const LIVE_PARTS = ["due", "paid"] as const;
 
 const person = { select: { id: true, name: true } } as const;
 
-const PAYMENT_SELECT = {
+export const PAYMENT_SELECT = {
   id: true,
   method: true,
   entry: true,

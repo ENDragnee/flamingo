@@ -187,6 +187,9 @@ model GatewayCharge {
   /// A code the guest enters in their wallet or bank app, when the provider
   /// answers with one (YagoutPay's CBE-MB PRN).
   paymentCode   String?
+  /// Digits of the one-time code the guest received, when the provider
+  /// answered with one (Chapa for some wallets); the guest types it in.
+  otpLength     Int?
   requestedById String          @db.Uuid
   cancelledById String?         @db.Uuid
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)

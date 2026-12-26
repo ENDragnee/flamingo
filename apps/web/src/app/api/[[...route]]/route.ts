@@ -3,11 +3,21 @@ import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
 import {
   applyAdjustment,
+  authorizeCharge,
+  cancelCharge,
   decideAdjustment,
   getBillPayment,
+  getCharge,
+  getPaymentSettings,
+  listPaymentReview,
+  markPaymentReviewed,
+  receiveWebhook,
   recordPayment,
   removeAdjustment,
   splitBill,
+  startCharge,
+  sweepCharges,
+  updatePaymentSettings,
   voidBill,
 } from "@waldo/core/billing";
 import {
@@ -91,7 +101,7 @@ import { auth, guard } from "@/server/auth";
 import { clock } from "@/server/clock";
 import { inboxCache } from "@/server/cache";
 import { cleanup } from "@/server/cleanup";
-import { contextFor, guestContext } from "@/server/context";
+import { chargeContextFor, contextFor, gatewayContext, guestContext } from "@/server/context";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
 import { idempotency } from "@/server/idempotency";
 import { menuCache } from "@/server/menu-cache";
@@ -195,6 +205,25 @@ const api = createApiHandler({
     dayClosePreview: (actor) => dayClosePreview(contextFor(actor)),
     closeDay: (actor, input, headers) => closeDay(contextFor(actor, headers), input),
     getClosedDay: (actor, id) => getClosedDay(contextFor(actor), id),
+    startCharge: (actor, partId, input, headers) =>
+      startCharge(chargeContextFor(actor, headers), partId, input),
+    getCharge: (actor, id) => getCharge(chargeContextFor(actor), id),
+    authorizeCharge: (actor, id, input, headers) =>
+      authorizeCharge(chargeContextFor(actor, headers), id, input),
+    cancelCharge: (actor, id, headers) => cancelCharge(chargeContextFor(actor, headers), id),
+    getPaymentSettings: (actor) => getPaymentSettings(chargeContextFor(actor)),
+    updatePaymentSettings: (actor, input, headers) =>
+      updatePaymentSettings(chargeContextFor(actor, headers), input),
+    listPaymentReview: (actor) => listPaymentReview(contextFor(actor)),
+    markPaymentReviewed: (actor, id, headers) =>
+      markPaymentReviewed(contextFor(actor, headers), id),
+  },
+  // Provider webhooks, signed (FEATURE-0410).
+  webhooks: {
+    payments: async (provider, raw) => {
+      const result = await receiveWebhook(gatewayContext(), provider, raw);
+      return result.ok ? { ok: true, value: { ...result.value } } : result;
+    },
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),
@@ -224,7 +253,15 @@ const api = createApiHandler({
   },
   rateLimit,
   // The scheduler's jobs (task 9.2).
-  cron: { secret: env.CRON_SECRET, jobs: { cleanup, outbox: outbox.job } },
+  cron: {
+    secret: env.CRON_SECRET,
+    jobs: {
+      cleanup,
+      outbox: outbox.job,
+      // Every minute (FEATURE-0410, EPIC-04/D8).
+      "charges-sweep": () => sweepCharges(gatewayContext()),
+    },
+  },
 });
 
 /**
