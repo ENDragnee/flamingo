@@ -323,6 +323,15 @@ export interface ApiDeps {
    * window and limit. Routes that need it answer `unavailable` without it.
    */
   rateLimit?: (bucket: string, subject: string) => Promise<RateLimitVerdict>;
+  /**
+   * Scheduled jobs (ARCH-006 §6), run by `/api/cron/{job}` for a caller with
+   * `Authorization: Bearer <secret>`. Each job is idempotent and returns what
+   * it did. Without a secret, every job answers `unavailable`.
+   */
+  cron?: {
+    secret: string | undefined;
+    jobs: Readonly<Record<string, () => Promise<Record<string, unknown>>>>;
+  };
 }
 
 /** What `ApiDeps.rateLimit` decided for one request. */

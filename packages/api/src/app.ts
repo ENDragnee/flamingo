@@ -11,6 +11,7 @@ import { roleRoutes } from "./routes/roles";
 import { staffRoutes } from "./routes/staff";
 import { venueRoutes } from "./routes/venue";
 import { callRoutes } from "./routes/calls";
+import { cronRoutes } from "./routes/cron";
 import { notificationRoutes } from "./routes/notifications";
 import { publicRoutes } from "./routes/public";
 
@@ -57,6 +58,8 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   app.route("/realtime", realtimeRoutes(deps));
   // Guests, signed out: outside the staff guard and the v1 document (FEATURE-0307).
   app.route("/public", publicRoutes(deps));
+  // The scheduler, with CRON_SECRET (task 9.2).
+  app.route("/cron", cronRoutes(deps));
   if (deps.authHandler) {
     const authHandler = deps.authHandler;
     app.on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw));

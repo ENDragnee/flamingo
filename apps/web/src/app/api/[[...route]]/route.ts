@@ -47,9 +47,11 @@ import {
   updateTable,
 } from "@waldo/core/venue";
 import { after } from "next/server";
+import { env } from "@/env";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { clock } from "@/server/clock";
+import { cleanup } from "@/server/cleanup";
 import { contextFor, guestContext } from "@/server/context";
 import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
@@ -138,6 +140,8 @@ const api = createApiHandler({
     guestCall: (qrCode) => callWaiter(guestContext(), qrCode),
   },
   rateLimit,
+  // The scheduler's jobs (task 9.2).
+  cron: { secret: env.CRON_SECRET, jobs: { cleanup } },
 });
 
 /**

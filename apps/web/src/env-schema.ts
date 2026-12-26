@@ -55,6 +55,13 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
         )
         .pipe(z.array(featureFlagKeyEnum)),
 
+      // `Authorization: Bearer …` for `/api/cron/{job}` (ARCH-006 §6). Without
+      // it, the jobs answer `unavailable`.
+      CRON_SECRET: z
+        .string()
+        .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 32`")
+        .optional(),
+
       VENUE_TIME_ZONE: z
         .string()
         .refine(isTimeZone, "must be an IANA time zone such as Africa/Addis_Ababa")
