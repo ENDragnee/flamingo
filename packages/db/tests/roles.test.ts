@@ -9,11 +9,16 @@ afterAll(() => db.$disconnect());
 describe("roles", () => {
   it("reads a role with its grants, and null for a missing one", async () => {
     const store = createRoleStore(db);
-    expect(await store.find("bartender")).toEqual({
-      key: "bartender",
-      name: "Bartender",
-      grants: [{ permission: "service.ticket.advance", scope: "bar" }],
-    });
+    const bartender = await store.find("bartender");
+    expect(bartender).toMatchObject({ key: "bartender", name: "Bartender" });
+    expect(bartender?.grants).toHaveLength(3);
+    expect(bartender?.grants).toEqual(
+      expect.arrayContaining([
+        { permission: "service.ticket.advance", scope: "bar" },
+        { permission: "menu.item.view", scope: null },
+        { permission: "menu.item.mark-sold-out", scope: "bar" },
+      ]),
+    );
     expect(await store.find("astronaut")).toBeNull();
   });
 

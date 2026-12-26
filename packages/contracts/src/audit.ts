@@ -34,6 +34,7 @@ export const AUDIT_ACTIONS = [
   // Menu and venue
   "menu.price-changed",
   "menu.sold-out",
+  "menu.available",
   "menu.recipe-changed",
   "venue.tables-shared",
   // Stock

@@ -45,10 +45,18 @@ export const PERMISSIONS = [
     screens: [{ path: "/admin/menu" }],
   },
   {
+    key: "menu.item.mark-sold-out",
+    name: "Mark menu items sold out and available again",
+    scopes: ["bar", "kitchen"],
+  },
+  // The orderable menu, for the screens that take orders or prepare them.
+  { key: "menu.item.view", name: "See the menu" },
+  {
     key: "venue.table.manage",
     name: "Edit sections and tables",
     screens: [{ path: "/admin/tables" }],
   },
+  { key: "venue.table.assign", name: "Assign waiters to tables" },
   { key: "service.bill.open", name: "Open a bill on a table", screens: [{ path: "/floor" }] },
   {
     key: "service.round.approve",

@@ -2,12 +2,12 @@
 id: ARCH-009
 title: Data model
 status: draft
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # ARCH-009 · Data model
 
-Entities, state machines and where each rule is enforced. The schema itself is in [`packages/db/prisma/schema/`](../../packages/db/prisma/schema/) (39 models, 9 files), and the rules Prisma cannot express (partial unique indexes, exclusion constraints, append-only triggers) are at the end of the `init` migration in [`packages/db/prisma/migrations/`](../../packages/db/prisma/migrations/). Both were checked against PostgreSQL 18: the schema validates, the migration applies cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger. The decisions behind it are DEC-0018, DEC-0020 and DEC-0021.
+Entities, state machines and where each rule is enforced. The schema itself is in [`packages/db/prisma/schema/`](../../packages/db/prisma/schema/) (39 models, 9 files), and the rules Prisma cannot express (partial unique indexes, exclusion constraints, append-only triggers) are at the end of the `init` migration (and, for `section_name_live`, in `section_soft_removal`) in [`packages/db/prisma/migrations/`](../../packages/db/prisma/migrations/). Both were checked against PostgreSQL 18: the schema validates, the migration applies cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger. The decisions behind it are DEC-0018, DEC-0020 and DEC-0021.
 
 ## 1. Conventions
 
@@ -121,7 +121,7 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 
 | Model           | Key fields                                                                                                | Notes                                                                                                |
 | --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Section**     | `name`, `sortOrder`                                                                                       | Removal refused while it has tables (FK Restrict).                                                   |
+| **Section**     | `name` (unique among live sections), `sortOrder`, `removedAt?`                                            | Soft-removed (EPIC-02/D8); removal refused while it has live tables.                                 |
 | **DiningTable** | `label` (unique among live tables), `seats`, `waiterId?`, floor-plan box, `qrCode` (unique, random)       | Replacing `qrCode` disables the old QR. Soft-removed.                                                |
 | **Bill**        | `kind: table or tab`, `tableId?`, `tabName?`, `ownerId`, `status`, `businessDayId`                        | One open bill per table (partial unique). Moving a tab to a table sets `tableId` and `kind = table`. |
 | **Round**       | `seq`, `status`, `rejectReason`, `rejectNote`                                                             | `rejectNote` is required for `other`.                                                                |
@@ -256,6 +256,7 @@ The database enforces what must never be wrong, even after a bug. The domain enf
 | Day close note when cash differs                         | CHECK `business_day_note_on_difference` + domain message                                                                          |
 | Day close needs no open bills/tabs                       | domain (lists what is open)                                                                                                       |
 | Table labels unique                                      | partial unique `dining_table_label_live` (citext)                                                                                 |
+| Section names unique                                     | partial unique `section_name_live` (citext)                                                                                       |
 | One open bill per table                                  | partial unique `bill_one_open_per_table`                                                                                          |
 | Table bill has a table, tab has a name                   | CHECK `bill_kind_shape`                                                                                                           |
 | Round "other" rejection needs a note                     | CHECK `round_reject_note` + domain message                                                                                        |
