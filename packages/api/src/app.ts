@@ -43,8 +43,8 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", featureFlagRoutes(deps));
   v1.route("/", staffRoutes(deps));
   v1.route("/", roleRoutes(deps));
-  v1.route("/", venueRoutes(deps));
   v1.route("/", menuRoutes(deps));
+  v1.route("/", venueRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);

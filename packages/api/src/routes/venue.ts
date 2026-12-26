@@ -1,5 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  assignWaiterSchema,
   createDiningTableSchema,
   createSectionSchema,
   dataEnvelope,
@@ -7,6 +8,7 @@ import {
   errorBodySchema,
   reorderSectionsSchema,
   sectionSchema,
+  shareEvenlyResultSchema,
   updateDiningTableSchema,
   updateSectionSchema,
 } from "@waldo/contracts";
@@ -27,13 +29,14 @@ const body = <T extends z.ZodType>(schema: T) => ({
 });
 const idParam = z.object({ id: z.string().min(1) });
 
-/** Sections and tables (FEATURE-0206, EPIC-02/D7 and D8). */
+/** Sections and tables (FEATURE-0206, EPIC-02/D7 and D8) and their waiters (FEATURE-0207, D9). */
 export function venueRoutes(deps: ApiDeps) {
   const venue = () => {
     if (!deps.venue) throw new ApiProblem("unavailable", "Sections and tables are not configured");
     return deps.venue;
   };
   const manage = requirePermission(deps.guard, "venue.table.manage");
+  const assign = requirePermission(deps.guard, "venue.table.assign");
   const refusals = {
     403: problem("Not allowed"),
     404: problem("No such section or table"),
@@ -157,6 +160,32 @@ export function venueRoutes(deps: ApiDeps) {
     },
   });
 
+  const assignWaiter = createRoute({
+    method: "put",
+    path: "/venue/tables/{id}/waiter",
+    operationId: "assignWaiter",
+    tags: ["venue"],
+    summary: "Give a table to an active waiter, or leave it unassigned",
+    middleware: [assign] as const,
+    request: { params: idParam, ...body(assignWaiterSchema) },
+    responses: { 200: table, ...refusals },
+  });
+  const shareEvenly = createRoute({
+    method: "post",
+    path: "/venue/tables/share-evenly",
+    operationId: "shareTablesEvenly",
+    tags: ["venue"],
+    summary: "Share every live table between the active waiters, in blocks",
+    middleware: [assign] as const,
+    responses: {
+      200: {
+        description: "Every live table with its waiter",
+        content: json(shareEvenlyResultSchema),
+      },
+      ...refusals,
+    },
+  });
+
   return new OpenAPIHono({ defaultHook: validationHook })
     .openapi(listSections, async (c) =>
       c.json({ data: await venue().listSections(c.var.principal) }, 200),
@@ -216,6 +245,20 @@ export function venueRoutes(deps: ApiDeps) {
     .openapi(removeTable, async (c) => {
       const { id } = c.req.valid("param");
       const result = await venue().removeTable(c.var.principal, id, c.req.raw.headers);
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(assignWaiter, async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await venue().assignWaiter(
+        c.var.principal,
+        id,
+        c.req.valid("json"),
+        c.req.raw.headers,
+      );
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(shareEvenly, async (c) => {
+      const result = await venue().shareEvenly(c.var.principal, c.req.raw.headers);
       return c.json({ data: unwrapped(result) }, 200);
     });
 }

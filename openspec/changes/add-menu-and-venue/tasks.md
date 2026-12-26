@@ -52,9 +52,9 @@ Depends on: FEATURE-0201.
 
 Depends on: FEATURE-0206.
 
-- [ ] 7.1 [backend] Add assign and unassign, accepting only an active waiter; verify assigning a cashier or a deactivated waiter is refused
-- [ ] 7.2 [backend] Add "Share evenly" as in design.md D9, in one transaction with one audit entry; verify the two-waiters-six-tables scenario, a seven-table split of 4 and 3, and refusal with no active waiters
-- [ ] 7.3 [backend] Add `staff.onWaiterRoleLost` and register `venue.unassignWaiter` in `createCore()` (design.md D10); verify the "Waiter deactivated" and "Waiter becomes a cashier" scenarios, and that a failed staff change leaves the assignment in place
+- [x] 7.1 [backend] Add assign and unassign, accepting only an active waiter; verify assigning a cashier or a deactivated waiter is refused
+- [x] 7.2 [backend] Add "Share evenly" as in design.md D9, in one transaction with one audit entry; verify the two-waiters-six-tables scenario, a seven-table split of 4 and 3, and refusal with no active waiters
+- [x] 7.3 [backend] Add `staff.onWaiterRoleLost` and register `venue.unassignWaiter` in `createCore()` (design.md D10); verify the "Waiter deactivated" and "Waiter becomes a cashier" scenarios, and that a failed staff change leaves the assignment in place
 
 ## 8. FEATURE-0208 · Screens
 

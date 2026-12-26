@@ -1,9 +1,10 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
-  CreateDiningTable,
   CreateMenuCategory,
   CreateMenuItem,
+  AssignWaiter,
+  CreateDiningTable,
   CreateRole,
   CreateSection,
   CreateStaff,
@@ -17,14 +18,15 @@ import type {
   MenuServeInput,
   OrderableMenu,
   RealtimeTopic,
-  ReorderSections,
   ReorderMenuCategories,
   ReorderMenuServes,
   SetMenuItemHidden,
   SetMenuItemSoldOut,
+  ReorderSections,
   ResetStaffPassword,
   RoleView,
   SectionView,
+  ShareEvenlyResult,
   StaffMember,
   UpdateDiningTable,
   UpdateFeatureFlag,
@@ -224,8 +226,8 @@ export interface ApiDeps {
     ): Promise<Result<StaffMember, UseCaseError>>;
   };
   /**
-   * Sections and tables (FEATURE-0206). Each call checks
-   * `venue.table.manage` itself; `headers` are the request's, for the audit
+   * Sections, tables (FEATURE-0206) and waiter assignment (FEATURE-0207).
+   * Each call checks its permission itself; `headers` are the request's, for the audit
    * entry.
    */
   venue?: {
@@ -268,6 +270,17 @@ export interface ApiDeps {
       id: string,
       headers: Headers,
     ): Promise<Result<DiningTableView, UseCaseError>>;
+    /** FEATURE-0207: each checks `venue.table.assign` itself. */
+    assignWaiter(
+      actor: StaffActor,
+      id: string,
+      input: AssignWaiter,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    shareEvenly(
+      actor: StaffActor,
+      headers: Headers,
+    ): Promise<Result<ShareEvenlyResult, UseCaseError>>;
   };
 }
 
