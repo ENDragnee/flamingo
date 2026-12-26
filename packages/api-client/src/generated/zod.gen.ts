@@ -128,6 +128,52 @@ export const zUpdateRole = z.object({
     version: z.int().gte(0)
 });
 
+export const zSection = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    sortOrder: z.int(),
+    version: z.int()
+});
+
+export const zCreateSection = z.object({
+    name: z.string().min(1).max(100)
+});
+
+export const zReorderSections = z.object({
+    ids: z.array(z.uuid()).min(1).max(200)
+});
+
+export const zUpdateSection = z.object({
+    name: z.string().min(1).max(100),
+    version: z.int().gte(0)
+});
+
+export const zDiningTable = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    sectionId: z.uuid(),
+    seats: z.int(),
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    removable: z.boolean(),
+    version: z.int()
+});
+
+export const zCreateDiningTable = z.object({
+    label: z.string().min(1).max(20),
+    sectionId: z.uuid(),
+    seats: z.int().gt(0).lte(100)
+});
+
+export const zUpdateDiningTable = z.object({
+    label: z.string().min(1).max(20),
+    sectionId: z.uuid(),
+    seats: z.int().gt(0).lte(100),
+    version: z.int().gte(0)
+});
+
 /**
  * The API is up
  */
@@ -264,4 +310,93 @@ export const zUpdateRolePath = z.object({
  */
 export const zUpdateRoleResponse = z.object({
     data: zRole
+});
+
+/**
+ * Live sections
+ */
+export const zListSectionsResponse = z.object({
+    data: z.array(zSection)
+});
+
+export const zCreateSectionBody = zCreateSection;
+
+/**
+ * The section as saved
+ */
+export const zCreateSectionResponse = z.object({
+    data: zSection
+});
+
+export const zReorderSectionsBody = zReorderSections;
+
+/**
+ * Live sections, in the new order
+ */
+export const zReorderSectionsResponse = z.object({
+    data: z.array(zSection)
+});
+
+export const zRemoveSectionPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The section as it was
+ */
+export const zRemoveSectionResponse = z.object({
+    data: zSection
+});
+
+export const zUpdateSectionBody = zUpdateSection;
+
+export const zUpdateSectionPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The section as saved
+ */
+export const zUpdateSectionResponse = z.object({
+    data: zSection
+});
+
+/**
+ * Live tables by section, then label
+ */
+export const zListTablesResponse = z.object({
+    data: z.array(zDiningTable)
+});
+
+export const zCreateTableBody = zCreateDiningTable;
+
+/**
+ * The table as saved
+ */
+export const zCreateTableResponse = z.object({
+    data: zDiningTable
+});
+
+export const zRemoveTablePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The table as removed
+ */
+export const zRemoveTableResponse = z.object({
+    data: zDiningTable
+});
+
+export const zUpdateTableBody = zUpdateDiningTable;
+
+export const zUpdateTablePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The table as saved
+ */
+export const zUpdateTableResponse = z.object({
+    data: zDiningTable
 });

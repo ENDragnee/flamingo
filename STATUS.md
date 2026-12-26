@@ -9,7 +9,8 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **Active epic:** EPIC-02 (`add-menu-and-venue`). EPIC-01 is done: every task is ticked and it is ready to archive.
 - **Design:** screens follow the v4 prototype (DEC-0031); `@waldo/ui` carries its tokens and role colours. Its screens that no epic plans show a placeholder.
 - **Done:** FEATURE-0201 (schema and permissions). The design now uses DEC-0028's permissions: `menu.item.manage`, `menu.item.mark-sold-out` (scopes `bar` and `kitchen`), `menu.item.view`, `venue.table.manage` and `venue.table.assign` (EPIC-02/D1), granted to the system roles by a migration. Sections are soft-removed with `Section.removedAt` and `section_name_live` (EPIC-02/D8). `@waldo/contracts` has `menu.ts` and `venue.ts`, the `menu.changed` and `venue.changed` signals (published on `floor`, `cashier`, `bar` and `kitchen`, EPIC-02/D5) and the `menu.available` audit action.
-- **Next:** FEATURE-0202 (categories) and FEATURE-0206 (sections and tables) can start, in parallel.
+- **Done:** FEATURE-0206 (sections and tables). `packages/core/src/venue` and `/api/v1/venue/sections` and `/venue/tables`: add, rename, reorder and soft-remove sections (refused while they have live tables), add, edit and move tables with a random `qrCode`, and soft-remove them (refused with an open bill or a booked or seated reservation that has not ended by the database's clock; the table list says `removable`). Each write is audited (`venue.section-*`, `venue.table-*`) and signals `venue.changed` after commit.
+- **Next:** FEATURE-0202 (categories) and FEATURE-0207 (waiter assignment) can start, in parallel.
 
 ## Epics
 

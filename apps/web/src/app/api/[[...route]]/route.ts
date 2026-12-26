@@ -13,6 +13,17 @@ import {
   updateRole,
   updateStaff,
 } from "@waldo/core/staff";
+import {
+  addSection,
+  createTable,
+  listSections,
+  listTables,
+  removeSection,
+  removeTable,
+  renameSection,
+  reorderSections,
+  updateTable,
+} from "@waldo/core/venue";
 import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
 import { audit } from "@/server/audit";
@@ -51,6 +62,18 @@ const api = createApiHandler({
     reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
     resetPassword: (actor, id, input, headers) =>
       resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
+  },
+  venue: {
+    listSections: (actor) => listSections(contextFor(actor)),
+    addSection: (actor, input, headers) => addSection(contextFor(actor, headers), input),
+    renameSection: (actor, id, input, headers) =>
+      renameSection(contextFor(actor, headers), id, input),
+    reorderSections: (actor, input, headers) => reorderSections(contextFor(actor, headers), input),
+    removeSection: (actor, id, headers) => removeSection(contextFor(actor, headers), id),
+    listTables: (actor) => listTables(contextFor(actor)),
+    createTable: (actor, input, headers) => createTable(contextFor(actor, headers), input),
+    updateTable: (actor, id, input, headers) => updateTable(contextFor(actor, headers), id, input),
+    removeTable: (actor, id, headers) => removeTable(contextFor(actor, headers), id),
   },
 });
 

@@ -13,6 +13,11 @@
       "types": "./dist/staff/index.d.mts",
       "import": "./dist/staff/index.mjs",
       "default": "./dist/staff/index.mjs"
+    },
+    "./venue": {
+      "types": "./dist/venue/index.d.mts",
+      "import": "./dist/venue/index.mjs",
+      "default": "./dist/venue/index.mjs"
     }
   },
   "scripts": {
