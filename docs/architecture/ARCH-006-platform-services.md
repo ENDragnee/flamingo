@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # ARCH-006 · Platform services
@@ -117,6 +117,7 @@ Flamingo's vocabulary is `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in `@waldo/con
 | EPIC-04 payments               | `payment.recorded`, `payment.manual`, `payment.refunded`                                                                 | transactional |
 | Lodging                        | `folio.posted`, `folio.reversed`                                                                                         | transactional |
 | EPIC-02 menu and venue         | `menu.price-changed`, `menu.sold-out`, `menu.recipe-changed`, `venue.tables-shared`                                      | transactional |
+| EPIC-02 menu catalog           | `menu.category-created`, `menu.category-updated`, `menu.categories-reordered`                                            | transactional |
 | EPIC-09 stock                  | `stock.wasted`                                                                                                           | transactional |
 | Feature flag admin             | `feature-flag.changed`                                                                                                   | transactional |
 

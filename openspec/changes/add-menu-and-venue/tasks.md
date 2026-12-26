@@ -11,9 +11,9 @@
 
 Depends on: FEATURE-0201.
 
-- [ ] 2.1 [backend] Add the `menu` module with add and rename category, with a unique name and the version check; verify a duplicate name is refused
-- [ ] 2.2 [backend] Add one-level nesting with the domain checks from design.md D3; verify the sub-category and "too deep" scenarios
-- [ ] 2.3 [backend] Add reorder of a sibling group in one transaction; verify the reorder scenario through the orderable-menu query
+- [x] 2.1 [backend] Add the `menu` module with add and rename category, with a unique name and the version check; verify a duplicate name is refused
+- [x] 2.2 [backend] Add one-level nesting with the domain checks from design.md D3; verify the sub-category and "too deep" scenarios
+- [x] 2.3 [backend] Add reorder of a sibling group in one transaction; verify the reorder scenario through the orderable-menu query
 
 ## 3. FEATURE-0203 · Items, serves and prices (menu-catalog)
 

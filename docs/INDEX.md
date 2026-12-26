@@ -35,8 +35,8 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0108](../openspec/changes/add-staff-access/tasks.md#8-feature-0108--feature-flags-dec-0026) | Feature flags (DEC-0026) | EPIC-01 | done | be 4/4 · fe 2/2 | done | FEATURE-0101 | FEATURE-0103, FEATURE-0107, FEATURE-0109 |
 | [FEATURE-0109](../openspec/changes/add-staff-access/tasks.md#9-feature-0109--roles-and-modules-admin-staff-access) | Roles and modules admin (staff-access) | EPIC-01 | done | be 3/3 · fe 3/3 | done | FEATURE-0104, FEATURE-0105, FEATURE-0108 | FEATURE-0107 |
 | [FEATURE-0201](../openspec/changes/add-menu-and-venue/tasks.md#1-feature-0201--schema-and-capabilities) | Schema and capabilities | EPIC-02 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0202, FEATURE-0206 |
-| [FEATURE-0202](../openspec/changes/add-menu-and-venue/tasks.md#2-feature-0202--categories-menu-catalog) | Categories (menu-catalog) | EPIC-02 | todo | be 0/3 · fe 0/0 | ready | FEATURE-0201 | FEATURE-0203 |
-| [FEATURE-0203](../openspec/changes/add-menu-and-venue/tasks.md#3-feature-0203--items-serves-and-prices-menu-catalog) | Items, serves and prices (menu-catalog) | EPIC-02 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0202 | FEATURE-0204 |
+| [FEATURE-0202](../openspec/changes/add-menu-and-venue/tasks.md#2-feature-0202--categories-menu-catalog) | Categories (menu-catalog) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0201 | FEATURE-0203 |
+| [FEATURE-0203](../openspec/changes/add-menu-and-venue/tasks.md#3-feature-0203--items-serves-and-prices-menu-catalog) | Items, serves and prices (menu-catalog) | EPIC-02 | todo | be 0/4 · fe 0/0 | ready | FEATURE-0202 | FEATURE-0204 |
 | [FEATURE-0204](../openspec/changes/add-menu-and-venue/tasks.md#4-feature-0204--sold-out-hide-and-delete-menu-catalog) | Sold out, hide and delete (menu-catalog) | EPIC-02 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0203 | FEATURE-0205 |
 | [FEATURE-0205](../openspec/changes/add-menu-and-venue/tasks.md#5-feature-0205--orderable-menu-and-live-updates) | Orderable menu and live updates | EPIC-02 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0204 | FEATURE-0208 |
 | [FEATURE-0206](../openspec/changes/add-menu-and-venue/tasks.md#6-feature-0206--sections-and-tables-venue-layout) | Sections and tables (venue-layout) | EPIC-02 | todo | be 0/3 · fe 0/0 | ready | FEATURE-0201 | FEATURE-0207 |
@@ -109,7 +109,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-22 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
-| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-22 |
+| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-26 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-22 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-26 |

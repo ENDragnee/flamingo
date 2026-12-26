@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { createRole, createStaff, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listRoles, listStaff, type Options, reactivateStaff, resetStaffPassword, updateFeatureFlag, updateRole, updateStaff } from '../sdk.gen';
-import type { CreateRoleData, CreateRoleError, CreateRoleResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListStaffData, ListStaffError, ListStaffResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse } from '../types.gen';
+import { createMenuCategory, createRole, createStaff, deactivateStaff, deleteRole, getEffectiveFeatureFlags, getHealth, listFeatureFlags, listMenuCategories, listRoles, listStaff, type Options, reactivateStaff, reorderMenuCategories, resetStaffPassword, updateFeatureFlag, updateMenuCategory, updateRole, updateStaff } from '../sdk.gen';
+import type { CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListRolesData, ListRolesError, ListRolesResponse, ListStaffData, ListStaffError, ListStaffResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -272,6 +272,75 @@ export const updateRoleMutation = (options?: Partial<Options<UpdateRoleData>>): 
     const mutationOptions: UseMutationOptions<UpdateRoleResponse, UpdateRoleError, Options<UpdateRoleData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await updateRole({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMenuCategoriesQueryKey = (options?: Options<ListMenuCategoriesData>) => createQueryKey('listMenuCategories', options);
+
+/**
+ * Every category, in menu order
+ */
+export const listMenuCategoriesOptions = (options?: Options<ListMenuCategoriesData>) => queryOptions<ListMenuCategoriesResponse, ListMenuCategoriesError, ListMenuCategoriesResponse, ReturnType<typeof listMenuCategoriesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMenuCategories({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMenuCategoriesQueryKey(options)
+});
+
+/**
+ * Add a category, at the top level or inside a top-level category
+ */
+export const createMenuCategoryMutation = (options?: Partial<Options<CreateMenuCategoryData>>): UseMutationOptions<CreateMenuCategoryResponse, CreateMenuCategoryError, Options<CreateMenuCategoryData>> => {
+    const mutationOptions: UseMutationOptions<CreateMenuCategoryResponse, CreateMenuCategoryError, Options<CreateMenuCategoryData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createMenuCategory({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a category or move it to another group
+ */
+export const updateMenuCategoryMutation = (options?: Partial<Options<UpdateMenuCategoryData>>): UseMutationOptions<UpdateMenuCategoryResponse, UpdateMenuCategoryError, Options<UpdateMenuCategoryData>> => {
+    const mutationOptions: UseMutationOptions<UpdateMenuCategoryResponse, UpdateMenuCategoryError, Options<UpdateMenuCategoryData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateMenuCategory({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Put one group of sibling categories in a new order
+ */
+export const reorderMenuCategoriesMutation = (options?: Partial<Options<ReorderMenuCategoriesData>>): UseMutationOptions<ReorderMenuCategoriesResponse, ReorderMenuCategoriesError, Options<ReorderMenuCategoriesData>> => {
+    const mutationOptions: UseMutationOptions<ReorderMenuCategoriesResponse, ReorderMenuCategoriesError, Options<ReorderMenuCategoriesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reorderMenuCategories({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

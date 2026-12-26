@@ -1,17 +1,21 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateMenuCategory,
   CreateRole,
   CreateStaff,
   ErrorCode,
   FeatureFlagKey,
   FeatureFlagView,
   FieldError,
+  MenuCategoryView,
   RealtimeTopic,
+  ReorderMenuCategories,
   ResetStaffPassword,
   RoleView,
   StaffMember,
   UpdateFeatureFlag,
+  UpdateMenuCategory,
   UpdateRole,
   UpdateStaff,
 } from "@waldo/contracts";
@@ -63,6 +67,29 @@ export interface ApiDeps {
      * Events; without it `/api/realtime/stream` answers `unavailable`.
      */
     stream?: (token: string | null, signal: AbortSignal) => Promise<Response>;
+  };
+  /**
+   * The menu catalog (EPIC-02). Each call checks its permission and the menu
+   * rules itself; `headers` are the request's, for the audit entry.
+   */
+  menu?: {
+    listCategories(actor: StaffActor): Promise<MenuCategoryView[]>;
+    createCategory(
+      actor: StaffActor,
+      input: CreateMenuCategory,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView, UseCaseError>>;
+    updateCategory(
+      actor: StaffActor,
+      id: string,
+      input: UpdateMenuCategory,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView, UseCaseError>>;
+    reorderCategories(
+      actor: StaffActor,
+      input: ReorderMenuCategories,
+      headers: Headers,
+    ): Promise<Result<MenuCategoryView[], UseCaseError>>;
   };
   /**
    * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
