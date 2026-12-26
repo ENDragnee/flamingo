@@ -222,7 +222,8 @@ export function createMemoryIdempotencyStore(): IdempotencyStore & { size(): num
       if (existing) existing.answer = answer;
     },
     async release({ callerId, key }) {
-      rows.delete(id(callerId, key));
+      // Like the table's: a completed answer is never dropped.
+      if (rows.get(id(callerId, key))?.answer === null) rows.delete(id(callerId, key));
     },
     async deleteExpired(now) {
       let deleted = 0;

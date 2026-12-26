@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createCache } from "../cache/create-cache";
 import { createHealthCheck } from "../health/health";
+import { createIdempotencyKeys } from "../idempotency/create-idempotency";
 import { createKeyBuilder } from "../keys/keys";
 import { createLeaseManager } from "../lease/create-lease";
 import { createLockManager } from "../lock/create-lock";
@@ -83,6 +84,7 @@ export function createRedis(config: RedisConfig, deps: RedisDeps = {}): Redis {
     publisher: createPublisher({ guard, keys }),
     lock: createLockManager({ guard, keys, randomToken }),
     lease: createLeaseManager({ guard, keys, randomToken, now }),
+    idempotency: createIdempotencyKeys({ guard, keys }),
     health: createHealthCheck({ guard, now }),
 
     subscriber() {

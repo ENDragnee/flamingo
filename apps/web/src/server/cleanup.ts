@@ -23,7 +23,9 @@ export async function cleanup(): Promise<Record<string, unknown>> {
       new Date(now.getTime() - DISMISSED_KEPT_MS),
     );
     // Idempotency answers past their 24 hours (DEC-0036); the same delete as
-    // the store's `deleteExpired`, inside this job's lock.
+    // the store's `deleteExpired`, inside this job's lock. With Redis on, the
+    // table holds only requests Redis could not answer; Redis keys expire by
+    // themselves.
     const { count: idempotencyKeys } = await tx.idempotencyKey.deleteMany({
       where: { expiresAt: { lte: now } },
     });
