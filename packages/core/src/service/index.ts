@@ -7,6 +7,13 @@ export {
   sendRound,
   updateDraftItem,
 } from "./application/rounds";
+export {
+  closeRoundIfServed,
+  counterServe,
+  markReady,
+  stationQueue,
+  ticketView,
+} from "./application/tickets";
 export { checkDraft, type DraftLine, type SendCheck } from "./domain/send-check";
 export { REJECT_REASON_TEXT, splitByStation, ticketLabel, type Station } from "./domain/tickets";
 export { billLabel, canUseTable, isOwner } from "./domain/rules";

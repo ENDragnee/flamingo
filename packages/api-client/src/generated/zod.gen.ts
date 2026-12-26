@@ -457,6 +457,50 @@ export const zRejectRound = z.object({
     note: z.string().max(200).optional()
 });
 
+export const zTicketStatus = z.enum([
+    'queued',
+    'preparing',
+    'on_hold',
+    'ready',
+    'served',
+    'cancelled'
+]);
+
+export const zTicket = z.object({
+    id: z.uuid(),
+    station: zStation,
+    number: z.int(),
+    label: z.string(),
+    status: zTicketStatus,
+    bill: z.object({
+        id: z.uuid(),
+        label: z.string(),
+        kind: zBillKind
+    }),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    items: z.array(z.object({
+        itemName: z.string(),
+        serveName: z.string(),
+        quantity: z.int(),
+        note: z.string().nullable()
+    })),
+    approvedAt: z.iso.datetime(),
+    readyAt: z.iso.datetime().nullable(),
+    servedAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zStationQueue = z.object({
+    station: zStation,
+    queued: z.array(zTicket),
+    ready: z.array(zTicket),
+    served: z.array(zTicket),
+    lateTicketMinutes: z.int()
+});
+
 /**
  * The API is up
  */
@@ -1029,4 +1073,45 @@ export const zRejectRoundPath = z.object({
  */
 export const zRejectRoundResponse = z.object({
     data: zRound
+});
+
+export const zGetStationQueuePath = z.object({
+    station: zStation
+});
+
+/**
+ * The station's tickets
+ */
+export const zGetStationQueueResponse = z.object({
+    data: zStationQueue
+});
+
+export const zMarkTicketReadyHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkTicketReadyPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zMarkTicketReadyResponse = z.object({
+    data: zTicket
+});
+
+export const zCounterServeTicketHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCounterServeTicketPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zCounterServeTicketResponse = z.object({
+    data: zTicket
 });

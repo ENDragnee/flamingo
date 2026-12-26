@@ -11,6 +11,8 @@ import type {
   OpenTab,
   RejectRound,
   RoundView,
+  StationQueue,
+  TicketView,
   UpdateDraftItem,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
@@ -93,4 +95,17 @@ export interface ServiceDeps {
     input: RejectRound,
     headers: Headers,
   ): Promise<Result<RoundView, UseCaseError>>;
+
+  /** FEATURE-0305: a station's queue, mark ready and counter serve (`service.ticket.advance` in the station's scope). */
+  stationQueue(actor: StaffActor, station: "bar" | "kitchen"): Promise<StationQueue>;
+  markReady(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
+  counterServe(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
 }

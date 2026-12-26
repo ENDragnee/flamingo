@@ -22,15 +22,18 @@ import {
 import {
   addDraftItem,
   approveRound,
+  counterServe,
   editRejectedRound,
   getBill,
   listApprovals,
+  markReady,
   moveTab,
   openTab,
   openTableBill,
   rejectRound,
   removeDraftItem,
   sendRound,
+  stationQueue,
   updateDraftItem,
 } from "@waldo/core/service";
 import { currentDay, listFeatureFlags, openDay, updateFeatureFlag } from "@waldo/core/settings";
@@ -140,6 +143,9 @@ const api = createApiHandler({
     listApprovals: (actor) => listApprovals(contextFor(actor)),
     approveRound: (actor, id, headers) => approveRound(contextFor(actor, headers), id),
     rejectRound: (actor, id, input, headers) => rejectRound(contextFor(actor, headers), id, input),
+    stationQueue: (actor, station) => stationQueue(contextFor(actor), station),
+    markReady: (actor, id, headers) => markReady(contextFor(actor, headers), id),
+    counterServe: (actor, id, headers) => counterServe(contextFor(actor, headers), id),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),

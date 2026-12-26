@@ -429,6 +429,43 @@ export type RejectRound = {
     note?: string;
 };
 
+export type StationQueue = {
+    station: Station;
+    queued: Array<Ticket>;
+    ready: Array<Ticket>;
+    served: Array<Ticket>;
+    lateTicketMinutes: number;
+};
+
+export type Ticket = {
+    id: string;
+    station: Station;
+    number: number;
+    label: string;
+    status: TicketStatus;
+    bill: {
+        id: string;
+        label: string;
+        kind: BillKind;
+    };
+    owner: {
+        id: string;
+        name: string;
+    };
+    items: Array<{
+        itemName: string;
+        serveName: string;
+        quantity: number;
+        note: string | null;
+    }>;
+    approvedAt: string;
+    readyAt: string | null;
+    servedAt: string | null;
+    version: number;
+};
+
+export type TicketStatus = 'queued' | 'preparing' | 'on_hold' | 'ready' | 'served' | 'cancelled';
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -2638,3 +2675,130 @@ export type RejectRoundResponses = {
 };
 
 export type RejectRoundResponse = RejectRoundResponses[keyof RejectRoundResponses];
+
+export type GetStationQueueData = {
+    body?: never;
+    path: {
+        station: Station;
+    };
+    query?: never;
+    url: '/stations/{station}/tickets';
+};
+
+export type GetStationQueueErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetStationQueueError = GetStationQueueErrors[keyof GetStationQueueErrors];
+
+export type GetStationQueueResponses = {
+    /**
+     * The station's tickets
+     */
+    200: {
+        data: StationQueue;
+    };
+};
+
+export type GetStationQueueResponse = GetStationQueueResponses[keyof GetStationQueueResponses];
+
+export type MarkTicketReadyData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/ready';
+};
+
+export type MarkTicketReadyErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkTicketReadyError = MarkTicketReadyErrors[keyof MarkTicketReadyErrors];
+
+export type MarkTicketReadyResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type MarkTicketReadyResponse = MarkTicketReadyResponses[keyof MarkTicketReadyResponses];
+
+export type CounterServeTicketData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/counter-serve';
+};
+
+export type CounterServeTicketErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CounterServeTicketError = CounterServeTicketErrors[keyof CounterServeTicketErrors];
+
+export type CounterServeTicketResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type CounterServeTicketResponse = CounterServeTicketResponses[keyof CounterServeTicketResponses];
