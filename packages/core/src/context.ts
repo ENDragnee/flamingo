@@ -57,7 +57,9 @@ export type CachedData =
   /** Anything that depends on feature flags. */
   | { kind: "feature-flags" }
   /** One person's inbox: their undismissed notifications. */
-  | { kind: "inbox"; userId: string };
+  | { kind: "inbox"; userId: string }
+  /** The orderable menu: any category, item or serve. */
+  | { kind: "menu" };
 
 /**
  * The port use cases clear caches through, so `@waldo/core` never imports

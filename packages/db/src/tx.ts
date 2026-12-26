@@ -28,8 +28,13 @@ export interface TxScope {
    * rolls the whole transaction back.
    */
   beforeCommit(hook: (tx: Tx) => Promise<void>): void;
-  /** Runs `hook` once the transaction has committed. A hook that throws is reported, never rethrown. */
-  afterCommit(hook: () => void): void;
+  /**
+   * Runs `hook` once the transaction has committed, before `withTx` returns:
+   * an async hook, such as clearing a cache, is awaited, so the caller's
+   * answer follows it. Hooks run in the order they were added. A hook that
+   * throws or rejects is reported, never rethrown.
+   */
+  afterCommit(hook: () => void | Promise<void>): void;
 }
 
 const scopes = new AsyncLocalStorage<TxScope>();
@@ -54,7 +59,7 @@ export async function withTx<T>(
   fn: (tx: Tx) => Promise<T>,
   options: TxOptions = {},
 ): Promise<T> {
-  const after: (() => void)[] = [];
+  const after: (() => void | Promise<void>)[] = [];
   let refused = false;
   const value = await db.$transaction(async (tx) => {
     const before: ((tx: Tx) => Promise<void>)[] = [];
@@ -71,7 +76,7 @@ export async function withTx<T>(
   if (!refused) {
     for (const hook of after) {
       try {
-        hook();
+        await hook();
       } catch (error) {
         console.error("withTx: an after-commit hook failed", error);
       }

@@ -1,7 +1,6 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
-import { createIdempotencyStore } from "@waldo/db";
 import {
   addCategory,
   addItem,
@@ -76,8 +75,9 @@ import { clock } from "@/server/clock";
 import { inboxCache } from "@/server/cache";
 import { cleanup } from "@/server/cleanup";
 import { contextFor, guestContext } from "@/server/context";
-import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { idempotency } from "@/server/idempotency";
+import { menuCache } from "@/server/menu-cache";
 import { rateLimit } from "@/server/rate-limit";
 import { outbox, realtime } from "@/server/realtime";
 
@@ -91,7 +91,7 @@ const api = createApiHandler({
   clock,
   authHandler: auth.handler,
   guard,
-  idempotency: createIdempotencyStore(db),
+  idempotency,
   featureFlags: {
     effective: (actor) => effectiveFlags({ userId: actor.id, roles: [actor.role] }),
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
@@ -99,7 +99,7 @@ const api = createApiHandler({
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
   },
   menu: {
-    listOrderable: (actor) => listOrderable(contextFor(actor)),
+    listOrderable: (actor) => listOrderable(contextFor(actor), menuCache),
     listCategories: (actor) => listCategories(contextFor(actor)),
     createCategory: (actor, input, headers) => addCategory(contextFor(actor, headers), input),
     updateCategory: (actor, id, input, headers) =>

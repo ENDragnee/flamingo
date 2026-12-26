@@ -25,7 +25,7 @@ describe("withTx commit hooks", () => {
       scope.beforeCommit(async (tx) => {
         steps.push(`before:${await tx.outboxMessage.count({ where: { id: newId() } })}`);
       });
-      scope.afterCommit(() => steps.push("after"));
+      scope.afterCommit(() => void steps.push("after"));
       steps.push("body");
       return ok(1);
     });
@@ -38,7 +38,7 @@ describe("withTx commit hooks", () => {
     const steps: string[] = [];
     const hooks = () => {
       currentTx()!.beforeCommit(async () => void steps.push("before"));
-      currentTx()!.afterCommit(() => steps.push("after"));
+      currentTx()!.afterCommit(() => void steps.push("after"));
     };
     await expect(
       withTx(db, async () => {
