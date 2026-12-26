@@ -3,6 +3,7 @@ import type { ApiDeps } from "../deps";
 import { validationHook } from "../errors";
 import { approvalRoutes } from "./service-approval";
 import { billRoutes } from "./service-bills";
+import { floorRoutes } from "./service-floor";
 import { roundRoutes } from "./service-rounds";
 import { ticketRoutes } from "./service-tickets";
 
@@ -12,5 +13,6 @@ export function serviceRoutes(deps: ApiDeps) {
     .route("/", billRoutes(deps))
     .route("/", roundRoutes(deps))
     .route("/", approvalRoutes(deps))
-    .route("/", ticketRoutes(deps));
+    .route("/", ticketRoutes(deps))
+    .route("/", floorRoutes(deps));
 }

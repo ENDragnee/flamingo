@@ -501,6 +501,55 @@ export const zStationQueue = z.object({
     lateTicketMinutes: z.int()
 });
 
+export const zTableStatus = z.enum([
+    'ready_to_serve',
+    'sent_back',
+    'awaiting_cashier',
+    'preparing',
+    'not_sent',
+    'seated'
+]);
+
+export const zTableBoard = z.object({
+    sections: z.array(z.object({
+        id: z.uuid(),
+        name: z.string(),
+        tables: z.array(z.object({
+            id: z.uuid(),
+            label: z.string(),
+            seats: z.int(),
+            waiter: z.object({
+                id: z.uuid(),
+                name: z.string()
+            }).nullable(),
+            bill: z.object({
+                id: z.uuid(),
+                owner: z.object({
+                    id: z.uuid(),
+                    name: z.string()
+                }),
+                total: z.int(),
+                status: zTableStatus
+            }).nullable(),
+            call: z.object({
+                id: z.uuid(),
+                createdAt: z.iso.datetime()
+            }).nullable()
+        }))
+    }))
+});
+
+export const zOpenTabSummary = z.object({
+    id: z.uuid(),
+    tabName: z.string(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    total: z.int(),
+    openedAt: z.iso.datetime()
+});
+
 /**
  * The API is up
  */
@@ -949,6 +998,13 @@ export const zGetBillResponse = z.object({
     data: zBill
 });
 
+/**
+ * Open tabs
+ */
+export const zListOpenTabsResponse = z.object({
+    data: z.array(zOpenTabSummary)
+});
+
 export const zOpenTabBody = zOpenTab;
 
 /**
@@ -1114,4 +1170,26 @@ export const zCounterServeTicketPath = z.object({
  */
 export const zCounterServeTicketResponse = z.object({
     data: zTicket
+});
+
+export const zMarkTicketServedHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkTicketServedPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zMarkTicketServedResponse = z.object({
+    data: zTicket
+});
+
+/**
+ * The table board
+ */
+export const zGetTableBoardResponse = z.object({
+    data: zTableBoard
 });

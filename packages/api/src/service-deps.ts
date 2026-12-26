@@ -9,9 +9,11 @@ import type {
   OpenBill,
   OpenDay,
   OpenTab,
+  OpenTabSummary,
   RejectRound,
   RoundView,
   StationQueue,
+  TableBoard,
   TicketView,
   UpdateDraftItem,
 } from "@waldo/contracts";
@@ -108,4 +110,13 @@ export interface ServiceDeps {
     id: string,
     headers: Headers,
   ): Promise<Result<TicketView, UseCaseError>>;
+
+  /** FEATURE-0306: mark served (`service.ticket.serve`, owner only), the table board and open tabs. */
+  markServed(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<TicketView, UseCaseError>>;
+  tableBoard(actor: StaffActor): Promise<TableBoard>;
+  openTabs(actor: StaffActor): Promise<OpenTabSummary[]>;
 }
