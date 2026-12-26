@@ -44,9 +44,9 @@ Depends on: FEATURE-0204.
 
 Depends on: FEATURE-0201.
 
-- [ ] 6.1 [backend] Add the `venue` module with add, rename, reorder and remove section (soft, refused while it has live tables); verify the "Remove a section with tables" scenario
-- [ ] 6.2 [backend] Add create table (label, section, seats) with a random `qrCode` from design.md D7, and edit and move with the version check; verify the duplicate-label scenario and that two tables never share a `qrCode`
-- [ ] 6.3 [backend] Add remove table, refused with an open bill or a reservation that has not ended; verify the "Remove an occupied table" scenario with a bill and with a future reservation inserted by test factories
+- [x] 6.1 [backend] Add the `venue` module with add, rename, reorder and remove section (soft, refused while it has live tables); verify the "Remove a section with tables" scenario
+- [x] 6.2 [backend] Add create table (label, section, seats) with a random `qrCode` from design.md D7, and edit and move with the version check; verify the duplicate-label scenario and that two tables never share a `qrCode`
+- [x] 6.3 [backend] Add remove table, refused with an open bill or a reservation that has not ended; verify the "Remove an occupied table" scenario with a bill and with a future reservation inserted by test factories
 
 ## 7. FEATURE-0207 · Waiter assignment (venue-layout)
 

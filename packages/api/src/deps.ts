@@ -1,10 +1,13 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
 import type {
+  CreateDiningTable,
   CreateMenuCategory,
   CreateMenuItem,
   CreateRole,
+  CreateSection,
   CreateStaff,
+  DiningTableView,
   ErrorCode,
   FeatureFlagKey,
   FeatureFlagView,
@@ -14,18 +17,22 @@ import type {
   MenuServeInput,
   OrderableMenu,
   RealtimeTopic,
+  ReorderSections,
   ReorderMenuCategories,
   ReorderMenuServes,
   SetMenuItemHidden,
   SetMenuItemSoldOut,
   ResetStaffPassword,
   RoleView,
+  SectionView,
   StaffMember,
+  UpdateDiningTable,
   UpdateFeatureFlag,
   UpdateMenuCategory,
   UpdateMenuItem,
   UpdateMenuServe,
   UpdateRole,
+  UpdateSection,
   UpdateStaff,
 } from "@waldo/contracts";
 import type { EffectiveFlag } from "@waldo/feature-flags";
@@ -215,6 +222,52 @@ export interface ApiDeps {
       input: ResetStaffPassword,
       headers: Headers,
     ): Promise<Result<StaffMember, UseCaseError>>;
+  };
+  /**
+   * Sections and tables (FEATURE-0206). Each call checks
+   * `venue.table.manage` itself; `headers` are the request's, for the audit
+   * entry.
+   */
+  venue?: {
+    listSections(actor: StaffActor): Promise<SectionView[]>;
+    addSection(
+      actor: StaffActor,
+      input: CreateSection,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    renameSection(
+      actor: StaffActor,
+      id: string,
+      input: UpdateSection,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    reorderSections(
+      actor: StaffActor,
+      input: ReorderSections,
+      headers: Headers,
+    ): Promise<Result<SectionView[], UseCaseError>>;
+    removeSection(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<SectionView, UseCaseError>>;
+    listTables(actor: StaffActor): Promise<DiningTableView[]>;
+    createTable(
+      actor: StaffActor,
+      input: CreateDiningTable,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    updateTable(
+      actor: StaffActor,
+      id: string,
+      input: UpdateDiningTable,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
+    removeTable(
+      actor: StaffActor,
+      id: string,
+      headers: Headers,
+    ): Promise<Result<DiningTableView, UseCaseError>>;
   };
 }
 

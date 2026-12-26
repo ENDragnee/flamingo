@@ -5,6 +5,7 @@ export default defineConfig({
     "menu/index": "./src/menu/index.ts",
     "settings/index": "./src/settings/index.ts",
     "staff/index": "./src/staff/index.ts",
+    "venue/index": "./src/venue/index.ts",
   },
   format: "esm",
   dts: true,

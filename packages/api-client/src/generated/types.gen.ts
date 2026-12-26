@@ -115,6 +115,52 @@ export type UpdateRole = {
     version: number;
 };
 
+export type Section = {
+    id: string;
+    name: string;
+    sortOrder: number;
+    version: number;
+};
+
+export type CreateSection = {
+    name: string;
+};
+
+export type ReorderSections = {
+    ids: Array<string>;
+};
+
+export type UpdateSection = {
+    name: string;
+    version: number;
+};
+
+export type DiningTable = {
+    id: string;
+    label: string;
+    sectionId: string;
+    seats: number;
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    removable: boolean;
+    version: number;
+};
+
+export type CreateDiningTable = {
+    label: string;
+    sectionId: string;
+    seats: number;
+};
+
+export type UpdateDiningTable = {
+    label: string;
+    sectionId: string;
+    seats: number;
+    version: number;
+};
+
 export type OrderableMenu = {
     categories: Array<{
         id: string;
@@ -760,6 +806,369 @@ export type UpdateRoleResponses = {
 };
 
 export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
+
+export type ListSectionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/sections';
+};
+
+export type ListSectionsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListSectionsError = ListSectionsErrors[keyof ListSectionsErrors];
+
+export type ListSectionsResponses = {
+    /**
+     * Live sections
+     */
+    200: {
+        data: Array<Section>;
+    };
+};
+
+export type ListSectionsResponse = ListSectionsResponses[keyof ListSectionsResponses];
+
+export type CreateSectionData = {
+    body: CreateSection;
+    path?: never;
+    query?: never;
+    url: '/venue/sections';
+};
+
+export type CreateSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateSectionError = CreateSectionErrors[keyof CreateSectionErrors];
+
+export type CreateSectionResponses = {
+    /**
+     * The section as saved
+     */
+    201: {
+        data: Section;
+    };
+};
+
+export type CreateSectionResponse = CreateSectionResponses[keyof CreateSectionResponses];
+
+export type ReorderSectionsData = {
+    body: ReorderSections;
+    path?: never;
+    query?: never;
+    url: '/venue/sections/order';
+};
+
+export type ReorderSectionsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderSectionsError = ReorderSectionsErrors[keyof ReorderSectionsErrors];
+
+export type ReorderSectionsResponses = {
+    /**
+     * Live sections, in the new order
+     */
+    200: {
+        data: Array<Section>;
+    };
+};
+
+export type ReorderSectionsResponse = ReorderSectionsResponses[keyof ReorderSectionsResponses];
+
+export type RemoveSectionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/sections/{id}';
+};
+
+export type RemoveSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveSectionError = RemoveSectionErrors[keyof RemoveSectionErrors];
+
+export type RemoveSectionResponses = {
+    /**
+     * The section as it was
+     */
+    200: {
+        data: Section;
+    };
+};
+
+export type RemoveSectionResponse = RemoveSectionResponses[keyof RemoveSectionResponses];
+
+export type UpdateSectionData = {
+    body: UpdateSection;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/sections/{id}';
+};
+
+export type UpdateSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateSectionError = UpdateSectionErrors[keyof UpdateSectionErrors];
+
+export type UpdateSectionResponses = {
+    /**
+     * The section as saved
+     */
+    200: {
+        data: Section;
+    };
+};
+
+export type UpdateSectionResponse = UpdateSectionResponses[keyof UpdateSectionResponses];
+
+export type ListTablesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables';
+};
+
+export type ListTablesErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListTablesError = ListTablesErrors[keyof ListTablesErrors];
+
+export type ListTablesResponses = {
+    /**
+     * Live tables by section, then label
+     */
+    200: {
+        data: Array<DiningTable>;
+    };
+};
+
+export type ListTablesResponse = ListTablesResponses[keyof ListTablesResponses];
+
+export type CreateTableData = {
+    body: CreateDiningTable;
+    path?: never;
+    query?: never;
+    url: '/venue/tables';
+};
+
+export type CreateTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateTableError = CreateTableErrors[keyof CreateTableErrors];
+
+export type CreateTableResponses = {
+    /**
+     * The table as saved
+     */
+    201: {
+        data: DiningTable;
+    };
+};
+
+export type CreateTableResponse = CreateTableResponses[keyof CreateTableResponses];
+
+export type RemoveTableData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}';
+};
+
+export type RemoveTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveTableError = RemoveTableErrors[keyof RemoveTableErrors];
+
+export type RemoveTableResponses = {
+    /**
+     * The table as removed
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type RemoveTableResponse = RemoveTableResponses[keyof RemoveTableResponses];
+
+export type UpdateTableData = {
+    body: UpdateDiningTable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}';
+};
+
+export type UpdateTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateTableError = UpdateTableErrors[keyof UpdateTableErrors];
+
+export type UpdateTableResponses = {
+    /**
+     * The table as saved
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type UpdateTableResponse = UpdateTableResponses[keyof UpdateTableResponses];
 
 export type GetOrderableMenuData = {
     body?: never;
