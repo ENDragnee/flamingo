@@ -1,8 +1,11 @@
 """What git and the documents on main say. Reads files from `origin/main`, never from this checkout."""
 
+import io
 import json
 import re
+import shutil
 import subprocess
+import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
@@ -10,16 +13,25 @@ import github
 
 HERE = Path(__file__).resolve().parent
 MAIN = "origin/main"
+# Which track a changed file belongs to (docs/README.md, "Tracking features"). The first match counts.
 APP_PATHS = {
-    "apps/video/web/": "web",
-    "apps/video/mobile/": "mobile",
-    "apps/video/dashboard/": "dashboard",
-    "apps/video/api/": "api",
-    "apps/workflows/": "workflow",
+    "packages/ui/": "frontend",
+    "packages/testing/": "shared",
+    "packages/typescript-config/": "shared",
+    "packages/": "backend",
+    "apps/web/src/app/api/": "backend",
+    "apps/web/src/server/": "backend",
+    "apps/web/src/": "frontend",
+    "apps/web/tests/": "shared",
+    "tests/": "shared",
 }
-SERVED = ("docs", "idea-boards")
-STATUS_FILE = "PROJECT_STATUS.md"
-ROADMAP = "docs/plans/epics/08-mobile-app/roadmap.md"
+SERVED = ("docs", "openspec")
+# Served on the second origin, where their script cannot reach the board (server.py). None yet.
+PROTOTYPE_DIRS = ()
+STATUS_FILE = "STATUS.md"
+# What scripts/docs reads (lib.mjs, collect), copied from main so that it reads main and not this checkout.
+DOCS_TREE = ("STATUS.md", "docs/decisions", "docs/architecture", "openspec/changes")
+CLI = HERE.parent / "docs" / "cli.mjs"
 
 
 def git(*args, timeout=60):
@@ -33,10 +45,10 @@ def fetch():
     return git("rev-parse", MAIN).strip()
 
 
-def read_file(path):
-    """One file from main, as bytes. None when the path leaves docs/ and idea-boards/ or is missing."""
+def read_file(path, served=SERVED):
+    """One file from main, as bytes. None when the path leaves docs/ and openspec/ or is missing."""
     parts = PurePosixPath(path).parts
-    if not parts or parts[0] not in SERVED or ".." in parts:
+    if not parts or parts[0] not in served or ".." in parts:
         return None
     done = subprocess.run(["git", "-C", str(HERE), "cat-file", "blob", f"{MAIN}:{path}"], capture_output=True)
     return done.stdout if done.returncode == 0 else None
@@ -80,14 +92,16 @@ def list_branches():
 
 
 def read_work(names, seen):
-    """What git shows on the branches with these names. `seen` keeps what was read, until a branch moves.
+    """What git shows on the branches with these names, or on every branch when `names` is None.
+    `seen` keeps what was read, until a branch moves.
 
     A branch counts from its first commit, or as soon as a worktree has it checked out.
     """
     main = git("rev-parse", MAIN).strip()
     branches = list_branches()
     out = {}
-    for name in sorted(names & branches.keys()):
+    wanted = branches.keys() - {"main", "HEAD"} if names is None else names & branches.keys()
+    for name in sorted(wanted):
         branch = branches[name]
         key = (main, branch["ref"], branch["oid"])
         if key not in seen:
@@ -109,7 +123,26 @@ def read_commits(branch):
         "last": commits[0][1] if commits else "",
         "at": commits[0][0] if commits else moved[1] if moved else "",
         "closes": sorted({int(number) for number in github.CLOSES.findall(text)}),
+        "ticks": ticked_on(branch["oid"]) if commits else [],
     }
+
+
+def ticked_on(oid):
+    """The tasks a branch ticks in a tasks.md, as 'change:number'. A ticked box is Flamingo's `Closes #N`."""
+    diff = git("diff", "--unified=0", "--no-renames", f"{MAIN}...{oid}", "--", ":/openspec/changes")
+    found, change = set(), None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            place = re.match(r"\+\+\+ b/openspec/changes/(?:archive/)?([^/]+)/tasks\.md$", line)
+            change = change_name(place[1]) if place else None
+        elif change and (box := re.match(r"\+- \[x\] (\d+\.\d+) ", line)):
+            found.add(f"{change}:{box[1]}")
+    return sorted(found)
+
+
+def change_name(folder):
+    """An archived change keeps its name behind the date: 2026-12-26-add-staff-access."""
+    return re.sub(r"^\d{4}-\d\d-\d\d-", "", folder)
 
 
 # ---------------------------------------------------------------- pull requests
@@ -133,7 +166,7 @@ def place_prs(prs, cache):
         if pr["state"] == "merged":
             seen = cache[str(pr["n"])]
             pr["files"], pr["appFiles"] = seen["files"], seen["apps"]
-        pr["apps"] = [app for app in APP_PATHS.values() if pr["appFiles"].get(app)]
+        pr["apps"] = [app for app in dict.fromkeys(APP_PATHS.values()) if pr["appFiles"].get(app)]
         pr["onMain"] = pr["state"] == "merged" and (pr["oid"] in on_main or "recovered" in pr["labels"])
         if pr["state"] == "merged" and not pr["onMain"]:
             if subjects is None:
@@ -148,9 +181,9 @@ def changed_files(pr):
         names = git("diff", "--name-only", f"origin/{pr['base']}...origin/{pr['head']}")
     apps = {}
     for name in names.splitlines():
-        for prefix, app in APP_PATHS.items():
-            if name.startswith(prefix):
-                apps[app] = apps.get(app, 0) + 1
+        app = next((app for prefix, app in APP_PATHS.items() if name.startswith(prefix)), None)
+        if app:
+            apps[app] = apps.get(app, 0) + 1
     return {"files": len(names.splitlines()), "apps": apps}
 
 
@@ -176,16 +209,24 @@ def count_ahead(branches):
 
 
 # ---------------------------------------------------------------- documents
+#
+# scripts/docs parses the documents, the same code as `pnpm docs:next`, so the two never disagree.
+# This part only turns its export into what the board draws (docs/architecture/ARCH-010, §2).
+
+# A track builds on these tasks of what it depends on (scripts/docs/graph.mjs, NEEDED): backend on
+# backend tasks, frontend on backend and frontend ones. A shared task is in both views.
+NEEDED = {
+    "backend": lambda task: task["track"] == "backend",
+    "frontend": lambda task: task["track"] != "shared",
+    "shared": lambda task: task["track"] != "shared",
+}
+# Prototypes by epic, as [title, path] under PROTOTYPE_DIRS. None yet.
+PROTOTYPES = {}
 
 
 def plain(text):
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
-    return re.sub(r"\s+", " ", re.sub(r"`|\*\*|\$\\rightarrow\$", "", text)).strip()
-
-
-def heading(text, fallback=""):
-    found = re.search(r"^# (.+)$", text, re.M)
-    return plain(found[1]) if found else fallback
+    return re.sub(r"\s+", " ", re.sub(r"`|\*\*", "", text)).strip()
 
 
 def table_rows(text, title):
@@ -199,224 +240,305 @@ def table_rows(text, title):
     return [dict(zip(names, cells(line))) for line in lines[2:]]
 
 
-def number_range(text, pattern, gap=20):
-    """'#277–#281' and 'FEATURE-0806 – FEATURE-0813' stand for everything between the two."""
-    found = {int(n) for n in re.findall(pattern + r"(\d+)", text)}
-    for first, last in re.findall(pattern + r"(\d+)[^#|]{0,70}?–\s*\[?" + pattern + r"(\d+)", text):
-        if 0 < int(last) - int(first) < gap:
-            found |= set(range(int(first), int(last) + 1))
-    return found
-
-
-def features_in(text):
-    return [f"{n:04d}" for n in sorted(number_range(text, "FEATURE-"))]
-
-
-def outside_of(text):
-    """What is left of a 'Depends on' cell without features, epics and decisions."""
-    text = re.sub(r"\(?\b(?:FEATURE|EPIC|DEC)-\d+\)?", "", plain(text))
-    parts = [part.strip(" –—-") for part in re.split(r",(?![^(]*\))", text)]
-    return ", ".join(part for part in parts if re.search(r"\w", part))
-
-
 def short_name(title):
+    """'Roles and authorization (staff-access)' reads 'Roles and authorization'."""
     return re.split(r"\s+\(|;|\s+—\s+", plain(title))[0].strip()
 
 
 def question_title(text):
     """The first clause of a long cell, for a table row."""
-    text = re.sub(r"^#\d+ merged on [\d-]+:\s*", "", plain(text))
+    text = plain(text)
     clause = re.split(r"(?<=.{24})(?:\s\(|:\s|;\s|\.\s|(?<=\?)\s)", text + " ")[0].strip(" .")
     clause = clause if len(clause) <= 96 else clause[:94].rsplit(" ", 1)[0] + "…"
     return clause[:1].upper() + clause[1:]
 
 
+def task_title(text):
+    """A task up to its check: 'Add the page; verify it in Playwright' reads 'Add the page'."""
+    first = re.split(r";\s+(?=verify\b)|\.\s+(?=Verify\b)", plain(text))[0].strip(" .")
+    return first if len(first) <= 96 else first[:94].rsplit(" ", 1)[0] + "…"
+
+
+def checks_of(text):
+    """What a task names as its check: everything from 'verify'."""
+    found = re.search(r"(?:;\s+|\.\s+)([Vv]erify\b.+)$", plain(text))
+    return [found[1][:1].upper() + found[1][1:].rstrip(".")] if found else []
+
+
+def code_of(id):
+    """FEATURE-0103 is item 0103 on the board, and EPIC-01 is epic 01."""
+    return re.sub(r"^(?:FEATURE|EPIC)-", "", id)
+
+
+def task_key(feature, number):
+    """Task 3.12 of FEATURE-0103 is item 0103.12."""
+    return f"{code_of(feature)}.{number.split('.')[1]}"
+
+
+def change_title(change):
+    """add-staff-access reads 'Staff access'."""
+    return change.removeprefix("add-").replace("-", " ").capitalize()
+
+
+def numbered(id):
+    """Sorts EPIC-01/D2 before EPIC-01/D10."""
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", id)]
+
+
+def copy_main(paths):
+    """The documents on main, in .cache/main, for scripts/docs to read as if they were a checkout."""
+    present = [path for path in paths if git("ls-tree", "--full-tree", "--name-only", MAIN, "--", path).strip()]
+    folder, fresh = HERE / ".cache" / "main", HERE / ".cache" / "main.new"
+    shutil.rmtree(fresh, ignore_errors=True)
+    fresh.mkdir(parents=True)
+    if present:
+        top = git("rev-parse", "--show-toplevel").strip()  # git archive takes paths from where it runs.
+        done = subprocess.run(["git", "-C", top, "archive", "--format=tar", MAIN, "--", *present], capture_output=True)
+        if done.returncode:
+            raise RuntimeError(f"git archive failed: {done.stderr.decode(errors='replace').strip()[:300]}")
+        safe = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        with tarfile.open(fileobj=io.BytesIO(done.stdout)) as tar:
+            tar.extractall(fresh, **safe)
+    shutil.rmtree(folder, ignore_errors=True)
+    fresh.replace(folder)
+    return folder
+
+
+def export_docs(folder):
+    """What scripts/docs finds in a folder: `node scripts/docs/cli.mjs json --root <folder>`."""
+    done = subprocess.run(
+        ["node", str(CLI), "json", "--root", str(folder)], capture_output=True, text=True, timeout=120
+    )
+    if done.returncode:
+        raise RuntimeError(f"scripts/docs could not read the documents: {done.stderr.strip()[:300]}")
+    return json.loads(done.stdout)
+
+
 def read_docs():
-    """Epics, features, decisions and open questions, as the documents on main describe them."""
-    names = git("ls-tree", "-r", "--full-tree", "--name-only", MAIN, "docs", "idea-boards").splitlines()
-    wanted = re.compile(r"docs/(plans/epics/.*|.*/decisions|responses/\d.*|features/.*README|cross-cutting/.*README)\.md$")
-    texts = read_texts([STATUS_FILE, *filter(wanted.match, names)])
-    status = texts.get(STATUS_FILE, "")
-    decisions = read_decisions(texts)
-    features = read_features(texts, status, decisions, set(names))
-    epics = read_epics(texts, status, names)
-    for feature in features.values():
-        epics.setdefault(feature["epic"], {"name": f"Epic {feature['epic']}", "summary": "", "artifacts": [], "full": ""})
-    return {"epics": epics, "features": features, "waiting": read_waiting(status), "decisions": len(decisions)}
+    """Epics, features with their tasks, decisions and open questions, as the documents on main describe them."""
+    names = git("ls-tree", "-r", "--full-tree", "--name-only", MAIN, *SERVED, *PROTOTYPE_DIRS).splitlines()
+    folder = copy_main(DOCS_TREE)
+    texts = {}
+    for file in (folder / STATUS_FILE, *folder.glob("openspec/changes/**/proposal.md")):
+        if file.is_file():
+            texts[file.relative_to(folder).as_posix()] = file.read_text(errors="replace")
+    return build_docs(export_docs(folder), texts, set(names))
 
 
-def read_decisions(texts):
+def build_docs(exported, texts, names):
+    """Pure: the board's view of what scripts/docs exported. `texts` holds STATUS.md and the proposals."""
+    entries = exported["entries"]
+    nodes = {node["id"]: node for node in exported["graph"]}
+    decisions = read_decisions(entries)
+    return {
+        "epics": read_epics(entries, nodes, texts, names),
+        "features": read_features(entries, nodes, decisions, names),
+        "waiting": read_waiting(entries, decisions, texts.get(STATUS_FILE, "")),
+        "decisions": len(decisions),
+        "problems": exported.get("problems", []),
+    }
+
+
+def read_decisions(entries):
+    """DEC records and the decisions of each design.md, by ID. `mark` is how the heading of each begins."""
     found = {}
-    for path, text in texts.items():
-        if not path.endswith("decisions.md"):
-            continue
-        parts = re.split(r"^#{2,4} (DEC-\d{4})\s*[·:—-]\s*(.+)$", text, flags=re.M)
-        for code, title, body in zip(parts[1::3], parts[2::3], parts[3::3]):
-            field = lambda name: (re.search(rf"\*\*{name}:\*\*\s*([^·\n]+)", body) or ["", ""])[1].strip()
-            found[code] = {
-                "id": code,
-                "title": plain(title),
-                "date": field("Date"),
-                "path": path,
-                "features": re.findall(r"FEATURE-(\d{4})", field("Features")),
+    for entry in entries:
+        if entry["kind"] == "DEC":
+            found[entry["id"]] = {
+                "id": entry["id"],
+                "title": plain(entry["title"]),
+                "date": entry["data"].get("date", ""),
+                "path": entry["file"],
+                "mark": entry["id"],
+                "status": entry["status"],
+                "epics": [code_of(epic) for epic in entry["data"].get("epics", [])],
+            }
+        elif entry["kind"] == "DESIGN":
+            found[entry["id"]] = {
+                "id": entry["id"],
+                "title": plain(entry["title"]),
+                "date": "",
+                "path": entry["file"],
+                "mark": entry["heading"].split(" ")[0],
+                "status": "",
+                "epics": [code_of(entry["epic"])],
             }
     return found
 
 
-def read_features(texts, status, decisions, names):
-    rows = {}
-    for row in table_rows(status, "Active Features"):
-        code = re.search(r"(?:FEATURE-)?([A-Z\d-]+)", plain(row["ID"]))[1]
-        rows[code] = {
-            "title": short_name(row["Feature"]),
-            "epic": (re.search(r"EPIC-(\d\d)", row["Epic"]) or [None, code[:2] if code[:2].isdigit() else "00"])[1],
-            "status": plain(row["Status"]),
-            "depends": row["Depends on"],
-            "raw": " ".join(row.values()),
-        }
-    for row in table_rows(texts.get(ROADMAP, ""), "Feature register"):
-        code = row["Feature"].removeprefix("FEATURE-")
-        if code not in rows:
-            rows[code] = {"title": row["Title"], "epic": "08", "status": row["Status"], "depends": row["Depends on"], "raw": ""}
-    waiting = " ".join(row.get("Blocks", "") for row in table_rows(status, "Waiting on the User"))
-    files = {}
-    for path, text in texts.items():
-        found = re.match(r"docs/plans/epics/(\d\d)-[^/]+/features/(\d+)-", path)
-        if found:
-            files[found[2] if len(found[2]) == 4 else found[1] + found[2]] = (path, text, found[1])
-    epic_status = {
-        plain(row["ID"])[-2:]: plain(row["Status"]) for row in table_rows(status, "Epics Directory") if "ID" in row
-    }
-    for code, (path, text, epic) in files.items():
-        if code not in rows:
-            title = re.sub(r"^FEATURE-\d+\s*[·:—-]\s*", "", heading(text, code))
-            state = "done" if epic_status.get(epic) == "done" or "built in Response" in heading(text) else "planned"
-            if state == "done" and f"FEATURE-{code}" in waiting:
-                state = "in-qa"
-            rows[code] = {"title": short_name(title), "epic": epic, "status": state, "depends": "", "raw": ""}
-    for path, text in texts.items():  # The first epics only name their features.
-        if path.endswith("/epic.md"):
-            for slug, code in re.findall(r"`features/\d+-([\w-]+)\.md` \(FEATURE-(\d{4})\)", text):
-                epic = path.split("/")[3][:2]
-                done = "done" if epic_status.get(epic) == "done" else "planned"
-                title = slug.replace("-", " ").capitalize()
-                rows.setdefault(code, {"title": title, "epic": epic, "status": done, "depends": "", "raw": ""})
-    answers = {}
-    for path in texts:
-        found = re.match(r"docs/responses/(\d+)", path)
-        if found:
-            answers[found[1].zfill(4)] = path
+def cited(text, epic):
+    """The decisions a text cites: DEC-NNNN, EPIC-NN/Dn, and 'design.md Dn' of its own epic."""
+    found = set(re.findall(r"\b(DEC-\d{4}|EPIC-\d\d/D\d+)\b", text))
+    found |= {f"{epic}/{number}" for number in re.findall(r"design\.md,? (D\d+)\b", text)}
+    return found
+
+
+def waits_for(node, nodes, track=None):
+    """What a feature waits for (no track), or a task of that track: keys of items, and the rest in words.
+
+    A feature waits for whole features, also every feature of an epic it inherits. A task waits for the
+    tasks its track builds on, as `pnpm docs:next --track` counts them (docs/README.md, "Tracking features").
+    """
+    keys, words = [], []
+    for need in [*node["inherited"], *node["depends"]]:
+        target = nodes.get(need["id"])
+        if not target:
+            words.append(f"{need['id']}, which does not exist")
+        elif target["kind"] == "EPIC" and target["state"] == "done":
+            continue  # An archived epic counts as done, even with a box left open.
+        elif need["tasks"] and target["kind"] == "FEATURE":
+            keys += [code_of(target["id"]) if track is None else task_key(target["id"], n) for n in need["tasks"]]
+        elif need["tasks"] or (target["kind"] == "EPIC" and not target["features"]):
+            words.append(f"{target['id']}, which has no tasks yet")
+        else:
+            for feature in target["features"] if target["kind"] == "EPIC" else [target["id"]]:
+                tasks = nodes[feature]["tasks"]
+                if track is None:
+                    keys.append(code_of(feature))
+                elif track == "all" and not tasks:
+                    words.append(f"{feature}, which has no tasks yet")
+                else:
+                    keys += [task_key(feature, task["number"]) for task in tasks if NEEDED.get(track, bool)(task)]
+    return list(dict.fromkeys(keys)), ", ".join(dict.fromkeys(words))
+
+
+def read_features(entries, nodes, decisions, names):
+    epics = {entry["id"]: entry for entry in entries if entry["kind"] == "EPIC"}
+    titles = {entry["id"]: plain(entry["title"]) for entry in entries if entry["kind"] == "ARCH"}
+    files = {entry["id"]: entry["file"] for entry in entries if entry["kind"] == "ARCH"}
     out = {}
-    for code, row in rows.items():
-        path, text, _ = files.get(code, ("", "", ""))
-        built = " ".join(re.findall(r"\*\*(?:Built in|PRs?|Shipped in)[^*]*:\*\*(.+)", text))
-        mine = {f"DEC-{n:04d}" for n in number_range(row["raw"], "DEC-")} | set(re.findall(r"^\| (DEC-\d{4})", text, re.M))
-        mine |= {key for key, decision in decisions.items() if code in decision["features"]}
-        outcome = re.search(r"\*\*Outcome:\*\*\s*(.+)", text)
-        out[code] = {
-            "title": row["title"],
-            "epic": row["epic"],
-            "status": row["status"],
-            "needs": [need for need in features_in(row["depends"]) if need != code],
-            "outside": outside_of(row["depends"]),
-            "prs": sorted(number_range(row["raw"] + built, "#")),
-            "path": path or (ROADMAP if row["epic"] == "08" else ""),
-            "outcome": plain(outcome[1]) if outcome else "",
-            "accept": bullets(text, "Acceptance criteria"),
-            "decisions": [
-                {key: decisions[d][key] for key in ("id", "title", "date", "path")} for d in sorted(mine) if d in decisions
-            ],
-            "artifacts": artifacts_of(code, path, text, row["raw"] + built, texts, names, answers),
+    for entry in entries:
+        if entry["kind"] != "FEATURE":
+            continue
+        node, epic = nodes[entry["id"]], epics[entry["epic"]]
+        done = node["state"] == "done"
+        change = change_name(epic["change"])
+        text = "\n".join([entry["intro"], *(task["text"] for task in entry["tasks"])])
+        needs, outside = waits_for(node, nodes)
+        tasks = []
+        for task in entry["tasks"]:
+            track = task["track"] or "shared"
+            keys, words = waits_for(node, nodes, track)
+            tasks.append(
+                {
+                    "key": task_key(entry["id"], task["number"]),
+                    "number": task["number"],
+                    "done": task["done"] or done,
+                    "track": track,
+                    "title": task_title(task["text"]),
+                    "text": plain(task["text"]),
+                    "accept": checks_of(task["text"]),
+                    "tick": f"{change}:{task['number']}",
+                    "needs": keys,
+                    "outside": words,
+                }
+            )
+        mine = sorted((id for id in cited(text, entry["epic"]) if id in decisions), key=numbered)
+        out[code_of(entry["id"])] = {
+            "ref": entry["id"],
+            "title": short_name(entry["title"]),
+            "epic": code_of(entry["epic"]),
+            "status": "done" if done else "planned",
+            "started": node["state"] == "active",
+            "needs": [need for need in needs if need != code_of(entry["id"])],
+            "outside": outside,
+            "prs": [],
+            "path": entry["file"],
+            "anchor": entry["anchor"],
+            "outcome": plain(re.sub(r"^Depends on:.*$", "", entry["intro"], flags=re.M)),
+            "accept": [],
+            "tasks": tasks,
+            "decisions": [{key: decisions[d][key] for key in ("id", "title", "date", "path", "mark")} for d in mine],
+            "artifacts": artifacts_of(entry, epic, text, names, titles, files),
         }
     return out
 
 
-def bullets(text, title):
-    part = re.search(rf"^(?:## |\*\*){title}.*?$(.+?)(?=^## |^\*\*|^---|\Z)", text, re.S | re.M)
-    return [plain(line) for line in re.findall(r"^(?:- (?:\[.\] )?|\d+\. )(.+)$", part[1] if part else "", re.M)][:12]
+def artifacts_of(entry, epic, text, names, titles, files):
+    """Its tasks, the spec of each capability its title names, and the design it cites."""
+    folder = epic["file"].rsplit("/", 1)[0]
+    out = [["plan", "Tasks", entry["file"], entry["anchor"]]]
+    found = re.search(r"\(([a-z][\w, -]*)\)\s*$", entry["title"])
+    for capability in re.split(r",\s*", found[1]) if found else []:
+        spec = f"{folder}/specs/{capability}/spec.md"
+        if spec in names:
+            out.append(["spec", change_title(capability), spec])
+    for arch in dict.fromkeys(re.findall(r"\bARCH-\d{3}\b", text)):
+        if arch in files:
+            out.append(["design", f"{arch} {titles[arch]}", files[arch]])
+    if f"{folder}/design.md" in names:
+        out.append(["design", "Epic design", f"{folder}/design.md"])
+    return out
 
 
-def artifacts_of(code, path, text, raw, texts, names, answers):
-    out = []
-    if path:
-        out.append(["spec", heading(text, path), path])
-    for link in re.findall(r"\*\*Capabilit(?:y|ies):\*\*.*?\]\(([^)#]+\.md)", text):
-        target = resolve(path, link)
-        if target in texts:
-            out.append(["design", heading(texts[target], target), target])
-            for name in dict.fromkeys(re.findall(r"diagrams/([\w-]+)\.(?:png|puml)", texts[target] + text)):
-                picture = f"docs/architecture/diagrams/{name}.png"
-                if picture in names:
-                    out.append(["diagram", name.replace("-", " ").capitalize(), picture])
-    records = {n for n in re.findall(r"Response (\d{4})", raw) if n in answers}
-    records |= {n for n, file in answers.items() if f"FEATURE-{code}" in texts[file][:900]}
-    for number in sorted(records, reverse=True)[:6]:
-        out.append(["record", heading(texts[answers[number]], number), answers[number]])
-    return [item for n, item in enumerate(out) if item[2] not in [other[2] for other in out[:n]]]
-
-
-def resolve(path, link):
-    parts = path.split("/")[:-1]
-    for step in link.split("/"):
-        if step == "..":
-            parts = parts[:-1]
-        elif step not in (".", ""):
-            parts.append(step)
-    return "/".join(parts)
-
-
-PROTOTYPES = {
-    "05": [["Dashboard prototype v1.2", "idea-boards/dashboard-revamped-v1.2/index.html"]],
-    "07": [["Web prototype v1.2", "idea-boards/web-v1.2/index.html"]],
-    "08": [
-        ["iOS prototype", "idea-boards/ios-v1/index.html"],
-        ["Android prototype", "idea-boards/android-v1/index.html"],
-        ["Android module docs", "idea-boards/android-v1/docs.html"],
-    ],
-}
-
-
-def read_epics(texts, status, names):
-    rows = {plain(row["ID"])[-2:]: row for row in table_rows(status, "Epics Directory") if "ID" in row}
+def read_epics(entries, nodes, texts, names):
     out = {}
-    for path, text in texts.items():
-        found = re.match(r"docs/plans/epics/(\d\d)-([^/]+)/epic\.md$", path)
-        if not found:
+    for entry in entries:
+        if entry["kind"] != "EPIC":
             continue
-        code, slug = found[1], found[2]
-        folder = path.rsplit("/", 1)[0]
-        about = re.search(r"^## \d*\.? ?(?:Summary|Goal|Overview|Objective|Mission).*?\n+(.+?)\n\n", text, re.S | re.M)
-        full = re.sub(r"^Epic \d+ — |^EPIC-\d+[ :·—-]*", "", heading(text, slug))
-        plans = sorted(p for p in texts if p.rsplit("/", 1)[0] == folder and p != path)
+        code, change = code_of(entry["id"]), change_name(entry["change"])
+        folder = entry["file"].rsplit("/", 1)[0]
+        why = re.search(r"^## Why\s*\n+(.+?)(?:\n\n|\Z)", texts.get(f"{folder}/proposal.md", ""), re.S | re.M)
+        plans = [["plan", "Epic", entry["file"]], ["plan", "Proposal", f"{folder}/proposal.md"]]
+        plans += [["plan", "Tasks", f"{folder}/tasks.md"], ["design", "Epic design", f"{folder}/design.md"]]
+        specs = sorted(name for name in names if re.fullmatch(rf"{re.escape(folder)}/specs/[^/]+/spec\.md", name))
         out[code] = {
-            "name": slug.replace("-", " ").capitalize().replace("cms", "CMS"),
-            "full": full,
-            "summary": plain(about[1])[:360] if about else "",
-            "needs": re.findall(r"EPIC-(\d\d)", rows.get(code, {}).get("Depends on", "")),
-            "artifacts": [["plan", heading(text, path), path]]
-            + [["plan", heading(texts[p], p), p] for p in plans]
+            "name": change_title(change),
+            "full": plain(entry["title"]),
+            "summary": plain(why[1])[:360] if why else "",
+            "change": change,
+            "state": nodes[entry["id"]]["state"],
+            "needs": [code_of(need["id"]) for need in entry["depends"] if need["id"].startswith("EPIC-")],
+            "artifacts": [item for item in plans if item[2] in names]
+            + [["spec", change_title(spec.split("/")[-2]), spec] for spec in specs]
             + [["prototype", *item] for item in PROTOTYPES.get(code, []) if item[1] in names],
         }
     return dict(sorted(out.items()))
 
 
-def read_waiting(status):
-    """Open rows of 'Waiting on the User'. They become checks and decisions without an issue."""
+def read_waiting(entries, decisions, status):
+    """Open questions in STATUS.md and proposed DEC records: decisions that wait for the user.
+
+    Neither blocks a feature: only `Depends on:` lines do, so the board agrees with `pnpm docs:next`.
+    """
+    rows = {plain(row.get("ID", "")): row for row in table_rows(status, "Open questions")}
     out = []
-    for row in table_rows(status, "Waiting on the User"):
-        text, about = plain(row.get("Decision", "")), " ".join(row.values())
-        if plain(row.get("Status", "")).startswith("Closed") or not text:
-            continue
-        out.append(
-            {
-                "title": question_title(row["Decision"]),
-                "text": text,
-                "advice": plain(row.get("Recommendation", "")),
-                "decision": bool(re.match(r"(?:Should|Which|Approve|Decide|Pick)\b", text)),
-                "features": features_in(row.get("Blocks", "")) or features_in(row["Decision"]),
-                "numbers": [int(n) for n in re.findall(r"#(\d+)", plain(about))],
-            }
-        )
+    for entry in entries:
+        if entry["kind"] == "Q":
+            row = rows.get(entry["id"], {})
+            note = plain(row.get("Proposed answer or note", "")).strip(" —")
+            out.append(
+                {
+                    "id": entry["id"],
+                    "title": question_title(entry["title"]),
+                    "text": plain(entry["title"]),
+                    "advice": f"Proposed: {note[:1].lower() + note[1:]}." if note else "",
+                    "decision": True,
+                    "features": [],
+                    "epics": [code_of(epic) for epic in re.findall(r"EPIC-\d\d", row.get("Epics", ""))],
+                    "numbers": [],
+                    "path": entry["file"],
+                    "line": entry["line"],
+                    "decisions": [],
+                }
+            )
+        elif entry["kind"] == "DEC" and entry["status"] == "proposed":
+            decision = decisions[entry["id"]]
+            out.append(
+                {
+                    "id": entry["id"],
+                    "title": decision["title"],
+                    "text": f"{entry['id']} is proposed. Accept it, or say what to change.",
+                    "advice": "",
+                    "decision": True,
+                    "features": [],
+                    "epics": decision["epics"],
+                    "numbers": [],
+                    "path": entry["file"],
+                    "line": 1,
+                    "decisions": [{key: decision[key] for key in ("id", "title", "date", "path", "mark")}],
+                }
+            )
     return out
 
 

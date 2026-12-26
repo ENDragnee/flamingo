@@ -6,6 +6,7 @@
 // pnpm docs:graph [ID]        print the dependency chain of everything, or of one ID
 // pnpm docs:next [FEATURE]    list ready and blocked features, or print one feature's brief
 // pnpm docs:board             write .board/index.html, the feature board
+// node scripts/docs/cli.mjs json [--root DIR]  print every entry and the graph as JSON
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -21,7 +22,7 @@ import {
   renderGraph,
   renderNext,
 } from "./graph.mjs";
-import { check, collect, find, nextId, renderIndex, slugify } from "./lib.mjs";
+import { check, collect, exportDocs, find, nextId, renderIndex, slugify } from "./lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const [command, ...rawArgs] = process.argv.slice(2);
@@ -70,6 +71,8 @@ function usage(code = 1) {
       "  pnpm docs:next [FEATURE-NNMM] features in progress, ready and blocked, or one feature's brief",
       "                                --track backend|frontend for one person's view (default: $DOCS_TRACK)",
       "  pnpm docs:board               write .board/index.html, the feature board",
+      "  node scripts/docs/cli.mjs json [--root DIR]",
+      "                                every entry and the graph as JSON, for scripts/board",
     ].join("\n"),
   );
   process.exit(code);
@@ -179,6 +182,15 @@ switch (command) {
       }),
     );
     console.log(`Open ${out}`);
+    break;
+  }
+  case "json": {
+    // The live board (scripts/board) reads the documents as they are on main
+    // through this, from a copy of them in DIR.
+    const at = args.indexOf("--root");
+    const dir = at >= 0 ? args[at + 1] : root;
+    if (!dir) usage();
+    process.stdout.write(JSON.stringify(exportDocs(dir)));
     break;
   }
   case "help":

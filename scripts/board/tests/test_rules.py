@@ -1,5 +1,6 @@
 import copy
 import unittest
+from unittest import mock
 
 import samples
 from fake_gh import issue_of
@@ -31,12 +32,12 @@ CLOSED = {"state": "CLOSED", "stateReason": "COMPLETED"}
 class Titles(unittest.TestCase):
     def test_short_title(self):
         for title, short in [
-            ("FEATURE-1007 · Video sources", "Video sources"),
-            ("feat(api)!: video sources [Response 0312]", "Video sources"),
-            ("Check: refund a ticket", "Refund a ticket"),
+            ("FEATURE-0203 · Menu items", "Menu items"),
+            ("feat(api)!: menu items", "Menu items"),
+            ("Check: refund a bill", "Refund a bill"),
             ("Docs: how we work", "How we work"),
-            ("Video sources (FEATURE-1007)", "Video sources"),
-            ("Kids limit: trailers too", "Kids limit: trailers too"),
+            ("Admin staff screen (FEATURE-0104, task 4.7)", "Admin staff screen"),
+            ("Sold out: bar items too", "Sold out: bar items too"),
         ]:
             self.assertEqual(rules.short_title(title), short)
 
@@ -53,8 +54,8 @@ class Items(unittest.TestCase):
         self.assertEqual(kinds, {"1301": "feature", "1302": "feature", "i4": "task", "i5": "check", "i6": "decision"})
         self.assertEqual(data["epics"]["13"]["name"], "Gift cards")
         self.assertEqual(data["items"]["1301"]["parts"], ["i4"])
-        self.assertEqual(data["items"]["i5"]["place"], "preprod")
-        self.assertEqual(data["items"]["1301"]["apps"], ["web"])
+        self.assertIsNone(data["items"]["i5"]["place"])
+        self.assertEqual(data["items"]["1301"]["apps"], ["frontend"])
 
     def test_a_check_and_its_bug_belong_to_the_epic_they_hold_up(self):
         items = build([*change(5, blockedBy=[9]), issue_of(9, "Does not work: buy", ["bug"])])["items"]
@@ -226,11 +227,18 @@ class Faults(unittest.TestCase):
         fault = build(change(5, **CLOSED))["faults"][0]
         self.assertEqual((fault["id"], fault["close"]), ("finished-1301", 2))
 
+    @mock.patch.object(rules, "HAS_CI", True)
     def test_no_checks_dropped_and_forgotten_branch(self):
         issues = change(6, state="CLOSED", stateReason="NOT_PLANNED")
         branch = {"name": "feat/1302-old", "updated": "2026-12-01T00:00:00Z", "oid": "x", "ahead": 1}
         data = build(issues, [*PULLS, pull(103, state="open")], {103: {**GREEN, "checks": []}}, branches=[branch])
         self.assertEqual(self.ids(data), ["unchecked-103", "branch-feat~1302-old", "dropped-1302-i6"])
+
+    def test_without_ci_no_checks_is_normal(self):
+        data = build(prs=[*PULLS, pull(103, state="open")], details={103: {**GREEN, "checks": []}})
+        self.assertEqual(self.ids(data), [])
+        self.assertIsNone(data["prs"][103]["health"])
+        self.assertFalse(data["ci"])
 
 
 class Reviews(unittest.TestCase):
@@ -238,6 +246,7 @@ class Reviews(unittest.TestCase):
         data = build(prs=[*PULLS, pull(104, state="open")], details={104: {**GREEN, **more}})
         return [key for key, item in data["items"].items() if item["kind"] == "review"]
 
+    @mock.patch.object(rules, "HAS_CI", True)
     def test_only_a_green_pull_request_without_review_asks_for_one(self):
         self.assertEqual(self.reviews(), ["r104"])
         self.assertEqual(self.reviews(reviewed=True), [])
@@ -245,6 +254,10 @@ class Reviews(unittest.TestCase):
         self.assertEqual(self.reviews(conflict=None), [])  # GitHub does not know yet.
         self.assertEqual(self.reviews(checks=[{"name": "Tests", "result": "PENDING"}]), [])
         self.assertEqual(self.reviews(checks=[]), [])
+
+    def test_without_ci_a_pull_request_with_no_checks_asks_for_review(self):
+        self.assertEqual(self.reviews(checks=[]), ["r104"])
+        self.assertEqual(self.reviews(checks=[{"name": "Tests", "result": "FAILURE"}]), [])
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The Maya-Flix board: one page that shows the project and closes issues from it.
+"""The Flamingo board: one page that shows the project, and closes GitHub issues from it when there are any.
 
     pnpm board            # http://localhost:9001
     pnpm board --port 9100
 
-Python standard library only. docs/features/project-board/README.md explains the files and the rules.
+Python standard library only. docs/architecture/ARCH-010-project-board.md explains the files and the rules.
 """
 
 import argparse
@@ -21,7 +21,7 @@ from board import Board
 from writer import Refused, Writer
 
 PAGE = Path(__file__).resolve().parent / "page"
-GUIDE = PAGE.parents[2] / "docs" / "working-guide.md"
+GUIDE = PAGE.parents[2] / "docs" / "README.md"
 MAX_BODY = 64 * 1024
 
 
@@ -56,8 +56,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(address.path)
         host = self.headers.get("Host", "")
         if host == self.server.files_host:
-            if path.startswith("/idea-boards/"):
-                return self.send_file(repo.read_file(path[1:]), path)
+            if repo.PROTOTYPE_DIRS and path.startswith(tuple(f"/{folder}/" for folder in repo.PROTOTYPE_DIRS)):
+                return self.send_file(repo.read_file(path[1:], repo.PROTOTYPE_DIRS), path)
             return self.redirect(f"http://{self.server.board_host}/")
         if host != self.server.board_host:
             return self.send(403, b"This page is only for this computer.")
@@ -69,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/board":
             have = parse_qs(address.query).get("have", [None])[0]
             return self.send_json(200, {**self.server.board.view(have), "files": f"http://{self.server.files_host}/"})
-        if path.startswith("/docs/") and path.endswith((".md", ".png", ".jpg", ".svg", ".webp")):
+        if path.startswith(("/docs/", "/openspec/")) and path.endswith((".md", ".png", ".jpg", ".svg", ".webp")):
             return self.send_file(repo.read_file(path[1:]), path)
         asset = PAGE / path[1:]
         if asset.parent == PAGE and asset.is_file():
@@ -160,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run the Maya-Flix board on this computer.")
+    parser = argparse.ArgumentParser(description="Run the Flamingo board on this computer.")
     parser.add_argument("--port", type=int, default=9001)
     port = parser.parse_args().port
     try:

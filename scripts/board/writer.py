@@ -140,7 +140,7 @@ class Writer:
         return {"id": self.last["id"], "closed": list(closed)}
 
     def report_bug(self, item, note, tell):
-        labels = [label for label in item.get("labels", []) if label.startswith("area:")]
+        labels = [label for label in item.get("labels", []) if label.startswith("track:")]
         title = f"Does not work: {item['title']}"
         for other in self.board.data["items"].values():
             if other["kind"] == "bug" and not other["closed"] and other["title"] == title:

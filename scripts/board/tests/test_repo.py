@@ -50,9 +50,12 @@ class PullRequests(unittest.TestCase):
     def test_a_merge_into_main(self):
         self.git("checkout", "-qb", "one")
         for name in ("a", "b", "c"):
-            self.commit(f"feat: {name}", f"apps/video/web/{name}.ts")
+            self.commit(f"feat: {name}", f"apps/web/src/features/menu/{name}.ts")
+        self.commit("feat: d", "packages/ui/src/d.ts")
+        self.commit("feat: e", "packages/core/src/menu/e.ts")
         pr = self.place(self.merge("one", "main"))
-        self.assertEqual((pr["onMain"], pr["files"], pr["apps"]), (True, 3, ["web"]))
+        self.assertEqual((pr["onMain"], pr["files"], pr["apps"]), (True, 5, ["frontend", "backend"]))
+        self.assertEqual(pr["appFiles"], {"frontend": 4, "backend": 1})
 
     def lost_merge(self):
         """`two` goes into `one` after `one` has landed."""
@@ -139,25 +142,28 @@ class PullRequestText(unittest.TestCase):
     def test_which_issues_and_features_it_names(self):
         pr = self.tidy(title="feat(web): x (FEATURE-1301)", body="Closes #7. Part of #2, refs #7.\nSee FEATURE-0901.")
         self.assertEqual((pr["closes"], pr["mentions"], pr["features"], pr["title"]), ([7], [2], ["1301"], "feat(web): x"))
-        self.assertEqual(self.tidy(head="feat/0807-start")["features"], ["0807"])
+        self.assertEqual(self.tidy(head="feature/0208-menu-screens")["features"], ["0208"])
+        self.assertEqual(self.tidy(head="claude/feature-0104-staff-967d45")["features"], ["0104"])
+        self.assertEqual(self.tidy(head="claude/vigilant-williams-ee00f5")["features"], [])
         self.assertEqual(self.tidy(body="FEATURE-0801 and FEATURE-0802")["features"], [])
 
 
 class Documents(unittest.TestCase):
-    def test_tables_and_ranges(self):
-        text = "## 3. Active Features (12)\n\n| ID | Status |\n| -- | -- |\n| A | done |\n| B | `ready` |\n\n## 4. Next\n"
-        self.assertEqual(repo.table_rows(text, "Active Features"), [{"ID": "A", "Status": "done"}, {"ID": "B", "Status": "`ready`"}])
-        self.assertEqual(repo.features_in("FEATURE-0806 – FEATURE-0808, FEATURE-0812"), ["0806", "0807", "0808", "0812"])
-        self.assertEqual(repo.outside_of("FEATURE-0806, DEC-0101, a real phone"), "a real phone")
+    def test_tables(self):
+        text = "### Open questions\n\n| ID | Epics |\n| -- | -- |\n| Q-01 | EPIC-04 |\n| Q-02 | `—` |\n\n## Next\n"
+        self.assertEqual(repo.table_rows(text, "Open questions"), [{"ID": "Q-01", "Epics": "EPIC-04"}, {"ID": "Q-02", "Epics": "`—`"}])
 
     def test_the_first_clause_becomes_the_title(self):
-        long = "Should web show the title logo on the home hero? The field takes one."
-        self.assertEqual(repo.question_title(long), "Should web show the title logo on the home hero?")
+        long = "Do ticket numbers restart at B-1 and K-1 each business day? The specs only say they count up."
+        self.assertEqual(repo.question_title(long), "Do ticket numbers restart at B-1 and K-1 each business day?")
 
-    def test_decisions_name_their_features(self):
-        text = "### DEC-0200 · Cards never expire\n\n**Status:** Accepted · **Date:** 2026-12-01 · **Features:** FEATURE-1301, FEATURE-1302 · **Supersedes:** —\n"
-        found = repo.read_decisions({"docs/features/cards/decisions.md": text})["DEC-0200"]
-        self.assertEqual((found["title"], found["date"], found["features"]), ("Cards never expire", "2026-12-01", ["1301", "1302"]))
+    def test_task_titles_end_before_their_check(self):
+        text = "Add the `/change-password` page and send refused users there; verify the scenario in Playwright"
+        self.assertEqual(repo.task_title(text), "Add the /change-password page and send refused users there")
+        self.assertEqual(repo.checks_of(text), ["Verify the scenario in Playwright"])
+        self.assertEqual(repo.checks_of("Add a page"), [])
+        self.assertEqual(repo.change_title("add-staff-access"), "Staff access")
+        self.assertEqual(repo.change_name("2026-12-26-add-staff-access"), "add-staff-access")
 
 
 if __name__ == "__main__":

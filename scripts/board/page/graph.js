@@ -1,5 +1,5 @@
 // Draws boxes in rows, with an arrow from each thing to the thing that needs it.
-import { esc } from './store.js';
+import { esc } from "./store.js";
 
 const GAP_X = 12;
 
@@ -69,47 +69,47 @@ export function drawGraph(box, nodes, allEdges, options = {}) {
     .map(([a, b]) => {
       const on = chain.has(a) && chain.has(b);
       const faded = byId.get(a).dim || byId.get(b).dim;
-      const className = [on && 'on', !byId.get(a).settled && 'un', faded && 'dm']
+      const className = [on && "on", !byId.get(a).settled && "un", faded && "dm"]
         .filter(Boolean)
-        .join(' ');
+        .join(" ");
       return [
         on,
-        `<path class="${className}" d="${lines(a, b)}" marker-end="url(#${box.id}${on ? 'on' : ''})"/>`,
+        `<path class="${className}" d="${lines(a, b)}" marker-end="url(#${box.id}${on ? "on" : ""})"/>`,
       ];
     })
     .sort((a, b) => a[0] - b[0])
     .map((path) => path[1])
-    .join('');
-  const heads = ['', 'on']
+    .join("");
+  const heads = ["", "on"]
     .map(
       (name) =>
         `<marker id="${box.id}${name}" class="${name}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0.5L8 4L0 7.5z"/></marker>`,
     )
-    .join('');
+    .join("");
 
-  box.className = `g${selected ? ' hl' : ''}`;
+  box.className = `g${selected ? " hl" : ""}`;
   box.style.height = `${bottom}px`;
   box.innerHTML = `<svg class="e" aria-hidden="true"><defs>${heads}</defs>${paths}</svg>${
     note
       ? `<div class="lone" style="position:absolute;top:${note - 8}px">Not linked to the others</div>`
-      : ''
+      : ""
   }${nodes
     .map((node) => {
       const className = [
-        'nd',
+        "nd",
         node.className,
-        node.id === selected && 'sel',
-        chain.has(node.id) && 'on',
-        node.dim && 'dim',
+        node.id === selected && "sel",
+        chain.has(node.id) && "on",
+        node.dim && "dim",
       ];
-      return `<button type="button" class="${className.filter(Boolean).join(' ')}" style="left:${x[node.id]}px;top:${y[node.id]}px;width:${w}px;height:${heightOf(node.id)}px" ${node.attrs} title="${esc(node.tip || node.title)}"><span class="h"><span class="id">${esc(node.key)}</span>${node.icon || ''}</span><b>${esc(node.title)}</b>${node.extra || ''}</button>`;
+      return `<button type="button" class="${className.filter(Boolean).join(" ")}" style="left:${x[node.id]}px;top:${y[node.id]}px;width:${w}px;height:${heightOf(node.id)}px" ${node.attrs} title="${esc(node.tip || node.title)}"><span class="h"><span class="id">${esc(node.key)}</span>${node.icon || ""}</span><b>${esc(node.title)}</b>${node.extra || ""}</button>`;
     })
-    .join('')}`;
+    .join("")}`;
 }
 
 /** Leave out an arrow that follows from two others. */
 function shorten(edges) {
-  const unique = [...new Map(edges.map((edge) => [edge.join('>'), edge])).values()];
+  const unique = [...new Map(edges.map((edge) => [edge.join(">"), edge])).values()];
   const above = (id) => unique.filter((edge) => edge[1] === id).map((edge) => edge[0]);
   const leads = (from, to, seen = new Set()) =>
     above(to).some((id) => id === from || (!seen.has(id) && seen.add(id) && leads(from, id, seen)));

@@ -24,6 +24,8 @@
     "docs:graph": "node scripts/docs/cli.mjs graph",
     "docs:next": "node scripts/docs/cli.mjs next",
     "docs:board": "node scripts/docs/cli.mjs board",
+    "board": "python3 scripts/board/server.py",
+    "test:board": "python3 -B -m unittest discover -s scripts/board/tests",
     "db:generate": "turbo run @waldo/db#generate",
     "db:migrate": "turbo run build --filter=@waldo/env --output-logs=errors-only && pnpm --filter @waldo/db migrate",
     "seed:admin": "turbo run build --filter=@waldo/web^... --output-logs=errors-only && pnpm --filter @waldo/web seed:admin",

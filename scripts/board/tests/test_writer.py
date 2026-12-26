@@ -102,11 +102,11 @@ class Recording(WithFakeGitHub):
         self.assertEqual(self.board.data["items"]["1302"]["state"], "ready")
 
     def test_a_failed_check_opens_a_bug_that_blocks_it(self):
-        self.change(lambda state: state["issues"][4]["labels"].append("area:web"))
+        self.change(lambda state: state["issues"][4]["labels"].append("track:frontend"))
         result = self.run_action("record", issue=5, result="no", note="The total is wrong.", expected=[5, 2])
         self.assertEqual(result["bug"], "https://github.com/test/issues/7")
         bug = self.issue(7)
-        self.assertEqual((bug["title"], bug["labels"]), ("Does not work: Buy a gift card on preprod", ["bug", "area:web"]))
+        self.assertEqual((bug["title"], bug["labels"]), ("Does not work: Buy a gift card at the bar", ["bug", "track:frontend"]))
         self.assertEqual(self.issue(5)["blockedBy"], [7])
         self.assertEqual(self.issue(5)["state"], "OPEN")
         self.assertEqual(self.board.data["items"]["i5"]["state"], "blocked")

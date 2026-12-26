@@ -1,17 +1,17 @@
 // Talks to scripts/board/server.py. Reading happens on a timer, writing only from a click.
-import { store } from './store.js';
+import { store } from "./store.js";
 
-const token = document.querySelector('meta[name=board-token]').content;
-const GONE = { kind: 'stopped', text: 'The board server is not running.' };
+const token = document.querySelector("meta[name=board-token]").content;
+const GONE = { kind: "stopped", text: "The board server is not running." };
 
 const post = (action, body) =>
   fetch(`/api/${action}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Board-Token': token },
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Board-Token": token },
     body: JSON.stringify(body),
   });
 
-const contents = (board) => board && JSON.stringify({ ...board, at: '' });
+const contents = (board) => board && JSON.stringify({ ...board, at: "" });
 
 /** Get the board. Answers whether anything in it changed. */
 export async function load() {
@@ -36,7 +36,7 @@ export async function load() {
 
 export async function refreshNow() {
   try {
-    await post('refresh', {});
+    await post("refresh", {});
     store.refreshing = true;
   } catch {
     store.error = GONE;
@@ -49,12 +49,12 @@ export async function write(action, body, step) {
   try {
     const answer = await post(action, body);
     const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
-    let text = '';
+    let text = "";
     for (;;) {
       const { value, done } = await reader.read();
-      text += value ?? '';
-      const lines = text.split('\n');
-      text = done ? '' : lines.pop();
+      text += value ?? "";
+      const lines = text.split("\n");
+      text = done ? "" : lines.pop();
       for (const line of lines.filter(Boolean)) {
         last = JSON.parse(line);
         if (last.total) step(last);
@@ -63,10 +63,10 @@ export async function write(action, body, step) {
     }
   } catch {
     return {
-      error: 'The connection to the board server broke. Reload the page to see what was closed.',
+      error: "The connection to the board server broke. Reload the page to see what was closed.",
     };
   }
   return last.result || last.error
     ? last
-    : { error: 'The board server stopped before it finished. Reload the page.' };
+    : { error: "The board server stopped before it finished. Reload the page." };
 }

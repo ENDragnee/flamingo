@@ -1,33 +1,33 @@
-/* Tokens are the dashboard's own (apps/video/dashboard/app/revamped.css); the shell follows the Scalar docs. */
+/* Tokens are Flamingo's own (packages/ui/src/styles/globals.css, DEC-0030); the shell follows the Scalar docs. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff, #131418);
-  --side: light-dark(#fafafb, #0e0f12);
-  --soft: light-dark(#f5f5f7, #1b1c22);
-  --hover: light-dark(#f1f1f4, #202128);
-  --line: light-dark(#e6e6eb, #2a2b33);
-  --line2: light-dark(#c9cad3, #454752);
-  --ink: light-dark(#15161c, #f0f0f3);
-  --ink2: light-dark(#4b4d59, #c3c4cd);
-  --ink3: light-dark(#646672, #9a9ca8);
-  --brand: light-dark(#c91f2a, #ff7a81);
-  --bsoft: light-dark(#fbeaeb, #38191d);
-  --good: light-dark(#0e7a3a, #4cc47c);
-  --warn: light-dark(#8a5800, #e9b04a);
-  --bad: light-dark(#b4262c, #ff8a8f);
-  --info: light-dark(#1f5fae, #7fb2f2);
-  --gsoft: light-dark(#e6f5eb, #15301f);
-  --wsoft: light-dark(#fdf1d6, #35290f);
-  --rsoft: light-dark(#fde8e8, #3a1a1d);
-  --isoft: light-dark(#e6effb, #172840);
-  --wmark: light-dark(#b97500, #e9b04a);
-  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  --bg: light-dark(#ffffff, #111019);
+  --side: light-dark(#f8f9fb, #0c0b13);
+  --soft: light-dark(#f4f5f7, #1a1924);
+  --hover: light-dark(#eeeef3, #21202c);
+  --line: light-dark(#e2e1ea, #34333f);
+  --line2: light-dark(#c9c8d6, #4a4957);
+  --ink: light-dark(#16142a, #ecebf4);
+  --ink2: light-dark(#3f3d55, #c9c7d8);
+  --ink3: light-dark(#5b5970, #a7a5bb);
+  --brand: light-dark(#4b3bc4, #a79df7);
+  --bsoft: light-dark(#eeedfc, #29254a);
+  --good: light-dark(#0c7650, #5ad3a0);
+  --warn: light-dark(#8a5300, #f1b85a);
+  --bad: light-dark(#b42318, #ff8f80);
+  --info: light-dark(#0b6577, #5ccadf);
+  --gsoft: light-dark(#e0f3ea, #10291f);
+  --wsoft: light-dark(#fdf0d6, #2f230d);
+  --rsoft: light-dark(#fde8e6, #3a1714);
+  --isoft: light-dark(#dff0f3, #0d2a31);
+  --wmark: light-dark(#a86a00, #e9bb55);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
   --r: 7px;
 }
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   color-scheme: light;
 }
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 }
 * {
@@ -45,7 +45,7 @@ body {
   font:
     14px/1.5 system-ui,
     -apple-system,
-    'Segoe UI',
+    "Segoe UI",
     sans-serif;
   overflow: hidden;
 }
@@ -340,7 +340,7 @@ p {
   color: var(--ink3);
 }
 .tool button:hover,
-.tool button[aria-pressed='true'] {
+.tool button[aria-pressed="true"] {
   background: var(--hover);
   color: var(--ink);
 }
@@ -388,13 +388,13 @@ p {
 .chip:hover {
   border-color: var(--line2);
 }
-.chip[aria-pressed='true'] {
+.chip[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--bg);
 }
-.chip[aria-pressed='true'] small,
-.chip[aria-pressed='true'] .ic {
+.chip[aria-pressed="true"] small,
+.chip[aria-pressed="true"] .ic {
   color: inherit;
 }
 .chip:disabled {
@@ -424,7 +424,7 @@ p {
   touch-action: none;
 }
 .grip::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0 -5px;
   z-index: 3;
@@ -522,7 +522,7 @@ table {
   flex: none;
   transition: transform 0.15s;
 }
-.nm[aria-expanded='true'] .cv {
+.nm[aria-expanded="true"] .cv {
   transform: rotate(90deg);
 }
 .nm b {
@@ -736,7 +736,7 @@ a.ln {
 .tabs button:hover {
   color: var(--ink);
 }
-.tabs button[aria-selected='true'] {
+.tabs button[aria-selected="true"] {
   color: var(--ink);
   font-weight: 600;
   border-color: var(--brand);
@@ -973,7 +973,7 @@ a.ln {
   height: 22px;
 }
 .base::before {
-  content: '';
+  content: "";
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -986,7 +986,7 @@ a.ln {
   margin-left: calc(var(--d)*20px);
 }
 .pr1::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 7px;
   top: -9px;

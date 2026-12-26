@@ -11,7 +11,9 @@ import shutil
 import subprocess
 import time
 
-REPO = "etmsoftware/maya-flix"
+import rules
+
+REPO = "ENDragnee/flamingo"
 URL = f"https://github.com/{REPO}/"
 OWNER, NAME = REPO.split("/")
 PAGE = 100
@@ -182,10 +184,10 @@ def tidy_pr(pr):
     body, title = pr.pop("body") or "", pr["title"]
     numbers = lambda pattern: sorted({int(n) for n in pattern.findall(body)})
     in_title, in_body = set(re.findall(r"FEATURE-(\d{4})", title)), set(re.findall(r"FEATURE-(\d{4})", body))
-    in_head = set(re.findall(r"/(\d{4})-", pr["head"]))
+    in_head = {rules.feature_of_branch(pr["head"])} - {None}
     epics = set(re.findall(r"EPIC-(\d{2})", title)) or set(re.findall(r"EPIC-(\d{2})", body))
     pr["state"] = "merged" if pr["merged"] else pr["state"]
-    pr["title"] = re.sub(r"\s*\[Response \d+\]|\s*\((?:FEATURE|EPIC)-[^)]*\)", "", title)
+    pr["title"] = re.sub(r"\s*\((?:FEATURE|EPIC)-[^)]*\)", "", title)
     pr["closes"] = numbers(CLOSES)
     pr["mentions"] = [n for n in numbers(MENTIONS) if n not in pr["closes"]]
     # A body often names other features as background. It counts only when it names a single one.

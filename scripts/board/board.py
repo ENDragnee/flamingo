@@ -38,7 +38,7 @@ def assemble(issues, prs, details, branches, docs, moment, work=None):
         doc = docs["features"].get(key, {})
         item["text"] = item["text"] or doc.get("outcome", "")
         item["accept"] = item["accept"] or doc.get("accept", [])
-        item["decisions"] = doc.get("decisions", [])
+        item["decisions"] = doc.get("decisions", item.get("decisions", []))
         item["artifacts"] = doc.get("artifacts", [])
     return {
         "url": github.URL,
@@ -47,6 +47,9 @@ def assemble(issues, prs, details, branches, docs, moment, work=None):
         "prs": {pr["n"]: slim(pr) for pr in prs.values() if pr["state"] != "closed"},
         "faults": rules.faults(items, prs, issues, branches, docs, github.URL, moment),
         "unfiled": sum(not item["issue"] and item["kind"] != "review" for item in items.values()),
+        "filed": sum(bool(item["issue"]) for item in items.values()),
+        "problems": docs.get("problems", []),
+        "ci": rules.HAS_CI,
     }
 
 
@@ -69,6 +72,7 @@ def epic_list(items, epics, docs):
             "id": code,
             "name": "Not in an epic" if code == "00" else issue.get("name") or doc.get("name", f"Epic {code}"),
             "full": doc.get("full", ""),
+            "state": doc.get("state", ""),
             "summary": doc.get("summary", ""),
             "needs": sorted(needs - {code, "00"}),
             "artifacts": doc.get("artifacts", []),
@@ -123,6 +127,8 @@ class Board:
 
     def read_work(self):
         names = {rules.branch_of(issue) for issue in self.issues if issue["state"] == "OPEN"} - {""}
+        if self.docs and self.docs["features"]:
+            names = None  # The documents name no branch, so any branch may hold their work.
         return repo.read_work(names, self.commits)
 
     def start_refresh(self):

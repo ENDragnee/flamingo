@@ -64,16 +64,41 @@ class Serving(unittest.TestCase):
             self.assertNotIn(self.server.token.encode(), body)
 
     def test_files_outside_the_page_and_the_documents_stay_private(self):
-        for path in ("/../server.py", "/%2e%2e/server.py", "/docs/../AGENTS.md", "/docs/%2e%2e/.env.enc", "/apps/video/api/package.json"):
+        for path in (
+            "/../server.py",
+            "/%2e%2e/server.py",
+            "/docs/../AGENTS.md",
+            "/docs/%2e%2e/.env",
+            "/openspec/../.env",
+            "/apps/web/package.json",
+            "/idea-board/v4/Inn-bar-restuarant.html",
+            "/STATUS.md",
+        ):
             self.assertEqual(self.ask("GET", path)[0].status, 404, path)
         self.assertIsNone(repo.read_file("docs/../AGENTS.md"))
+        self.assertIsNone(repo.read_file("openspec/../AGENTS.md"))
         self.assertIsNone(repo.read_file("package.json"))
+        self.assertIsNone(repo.read_file("idea-board/v4/index.html"))
+
+    def test_the_documents_are_served_from_docs_and_openspec(self):
+        with mock.patch.object(repo, "read_file", return_value=b"# Tasks") as read:
+            for path in ("/docs/decisions/DEC-0001-x.md", "/openspec/changes/add-menu/tasks.md"):
+                self.assertEqual(self.ask("GET", path)[0].status, 200, path)
+        self.assertEqual([call.args[0] for call in read.call_args_list], [
+            "docs/decisions/DEC-0001-x.md",
+            "openspec/changes/add-menu/tasks.md",
+        ])
 
     def test_prototypes_live_on_an_origin_that_never_sees_the_token(self):
         files = f"127.0.0.1:{self.port}"
-        with mock.patch.object(repo, "read_file", return_value=b"<p>hi</p>"):
-            self.assertEqual(self.ask("GET", "/idea-boards/x/index.html", Host=files)[0].status, 200)
-            self.assertEqual(self.ask("GET", "/idea-boards/x/index.html")[0].status, 404)
+        self.assertEqual(self.ask("GET", "/idea-board/v4/x.html", Host=files)[0].status, 302)  # None are served yet.
+        with (
+            mock.patch.object(repo, "PROTOTYPE_DIRS", ("idea-board",)),
+            mock.patch.object(repo, "read_file", return_value=b"<p>hi</p>") as read,
+        ):
+            self.assertEqual(self.ask("GET", "/idea-board/v4/x.html", Host=files)[0].status, 200)
+            self.assertEqual(read.call_args.args, ("idea-board/v4/x.html", ("idea-board",)))
+            self.assertEqual(self.ask("GET", "/idea-board/v4/x.html")[0].status, 404)
         for path in ("/", "/api/board"):
             answer, body = self.ask("GET", path, Host=files)
             self.assertEqual((answer.status, answer.headers["Location"]), (302, f"http://{self.host}/"))

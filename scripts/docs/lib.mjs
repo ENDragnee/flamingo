@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { buildGraph, checkGraph, trackCounts } from "./graph.mjs";
+import { buildGraph, checkGraph, graphData, trackCounts } from "./graph.mjs";
 
 /**
  * Who does a task: `backend` (data, use cases, API, jobs), `frontend`
@@ -600,4 +600,23 @@ export function find(entries, query) {
     const haystack = `${entry.id} ${entry.title}`.toLowerCase();
     return words.every((word) => haystack.includes(word));
   });
+}
+
+/**
+ * Everything the documents say, as one JSON value for tools in other
+ * languages (the live board in scripts/board reads it): every entry with its
+ * fields and the anchor of its heading, and the graph with the state of each
+ * epic and feature. Problems are passed on, not thrown, so a reader can still
+ * show the rest.
+ */
+export function exportDocs(root) {
+  const { entries, problems } = collect(root);
+  return {
+    entries: entries.map((entry) => ({
+      ...entry,
+      anchor: entry.heading ? headingAnchor(entry.heading) : "",
+    })),
+    graph: graphData(buildGraph(entries)),
+    problems,
+  };
 }

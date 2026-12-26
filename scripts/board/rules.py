@@ -1,36 +1,38 @@
 """The rules of the board: what state an item is in, what it holds up, what a click will close.
 
 Pure functions over plain data. Nothing here runs `gh` or git, so every rule has a unit test.
-docs/features/project-board/README.md describes the same rules in words.
+docs/architecture/ARCH-010-project-board.md describes the same rules in words.
 """
 
 import hashlib
 import re
 
-LANDED_STATUS = {"in-qa", "approved"}
-PLACES = {
-    "at:preprod": "preprod",
-    "at:device": "device",
-    "at:settings": "settings",
-    "at:terminal": "terminal",
-}
-APP_LABELS = {
-    "area:web": "web",
-    "area:mobile": "mobile",
-    "area:dashboard": "dashboard",
-    "area:backend": "api",
-    "area:workflow": "workflow",
-}
-APPS = ["web", "mobile", "dashboard", "api", "workflow"]
+# The documents know no state between "every box ticked" and done.
+LANDED_STATUS = set()
+# Where a check is done, from a label on its issue. Flamingo has none yet.
+PLACES = {}
+# The board filters by track (docs/README.md, "Tracking features"), from a label or from changed files.
+APP_LABELS = {"track:backend": "backend", "track:frontend": "frontend", "track:shared": "shared"}
+APPS = ["backend", "frontend", "shared"]
+STATUS_FILE = "STATUS.md"
 TYPES = "feat|fix|docs|refactor|chore|perf|test|ci|build|style|revert|tracker"
 PASSING = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 # CI cancels the runs in the middle of a stack, because the run of the top covers them.
 UNDECIDED = {"PENDING", "CANCELLED"}
 FORGOTTEN_MINUTES = 7 * 24 * 60
+# Flamingo has no CI yet (no .github/workflows), so a pull request with no checks is normal and is not
+# a fault. Set it True once CI runs on pull requests (docs/architecture/ARCH-010-project-board.md, §5).
+HAS_CI = False
 
 
 def feature_id(text):
     found = re.search(r"FEATURE-(\d{4})", text or "")
+    return found[1] if found else None
+
+
+def feature_of_branch(name):
+    """The feature a branch is named for: feature/0208-menu-screens and claude/feature-0104-staff are."""
+    found = re.search(r"(?:^|[/-])(\d{4})(?=-|$)", name or "")
     return found[1] if found else None
 
 
@@ -41,7 +43,6 @@ def epic_id(text):
 
 def short_title(title):
     """'FEATURE-1007 · Video sources' and 'feat(api): video sources' both read 'Video sources'."""
-    title = re.sub(r"\[Response \d+\]", "", title)
     title = re.sub(r"^(?:Epic|Feature|Check|Decision)\s*:\s*", "", title, flags=re.I)
     title = re.sub(r"^(?:FEATURE|EPIC)-\d+\s*[·:—–-]*\s*", "", title.strip())
     title = re.sub(rf"^(?:{TYPES})(?:\([^)]*\))?!?:\s+", "", title, flags=re.I)
@@ -97,7 +98,7 @@ def health(pr):
     """What is wrong with an open pull request, worst first. None means nothing is."""
     if any(check["result"] not in PASSING | UNDECIDED for check in pr["checks"]):
         return "tests fail"
-    if not pr["checks"]:
+    if not pr["checks"] and HAS_CI:
         return "no checks"
     if pr["conflict"]:
         return "conflicts"
@@ -117,7 +118,7 @@ def wants_review(pr):
         and not pr["draft"]
         and pr["base"] == "main"
         and not pr["reviewed"]
-        and bool(pr["checks"])
+        and (bool(pr["checks"]) or not HAS_CI)
         and all(check["result"] in PASSING for check in pr["checks"])
         and pr["conflict"] is False
     )
@@ -150,6 +151,10 @@ def new_item(key, kind, epic, title, **more):
         "branch": "",
         "work": None,
         "accept": [],
+        "track": "",  # A task from the documents: backend, frontend or shared.
+        "tick": "",  # The same task as a branch ticks it: change:number.
+        "tracked": False,  # A feature from the documents whose tasks say what it waits for.
+        "started": False,  # Some of its boxes are ticked on main, not all.
     }
     item.update(more)
     return item
@@ -248,35 +253,63 @@ def items_from_issues(issues):
 
 
 def add_items_from_docs(items, docs, url):
-    """Features and open questions that have no issue yet, from the plan and PROJECT_STATUS.md."""
-    status_file = f"{url}blob/main/PROJECT_STATUS.md"
+    """Features, their tasks and the questions for the user that have no issue, from the documents on main."""
+    status_file = f"{url}blob/main/{STATUS_FILE}"
     for code, doc in docs["features"].items():
         if code in items or doc["status"] == "dropped":
             continue
-        items[code] = new_item(
+        place = f"{url}blob/main/{doc['path']}" + (f"#{doc['anchor']}" if doc.get("anchor") else "")
+        waits = doc["status"] in ("planned", "blocked")
+        items[code] = feature = new_item(
             code,
             "feature",
             doc["epic"],
             doc["title"],
-            ref=code,
-            url=f"{url}blob/main/{doc['path']}" if doc["path"] else status_file,
+            ref=doc.get("ref", code),
+            url=place if doc["path"] else status_file,
             closed="done" if doc["status"] == "done" else None,
             landed=doc["status"] in LANDED_STATUS,
             text=doc["outcome"],
             needs=list(doc["needs"]),
-            outside=doc["outside"] if doc["status"] in ("planned", "blocked") else "",
+            outside=doc["outside"] if waits else "",
+            started=doc.get("started", False),
+            tracked=bool(doc.get("tasks")),
         )
+        for task in doc.get("tasks", []):
+            items[task["key"]] = new_item(
+                task["key"],
+                "task",
+                doc["epic"],
+                task["title"],
+                ref=task["number"],
+                url=feature["url"],
+                closed="done" if task["done"] else None,
+                text=task["text"],
+                needs=list(task["needs"]),
+                outside=task["outside"] if waits and not task["done"] else "",
+                parent=code,
+                apps=[task["track"]],
+                track=task["track"],
+                tick=task["tick"],
+                accept=task["accept"],
+            )
+            feature["parts"].append(task["key"])
+        feature["apps"] = [app for app in APPS if any(items[part]["track"] == app for part in feature["parts"])]
     for row in docs["waiting"]:
         features = [code for code in row["features"] if code in items]
-        key = "w" + hashlib.sha1(row["text"].encode()).hexdigest()[:7]
+        key = row.get("id") or "w" + hashlib.sha1(row["text"].encode()).hexdigest()[:7]
+        epics = row.get("epics") or []
+        place = f"{url}blob/main/{row['path']}" if row.get("path") else status_file
         items[key] = new_item(
             key,
             "decision" if row["decision"] else "check",
-            items[features[0]]["epic"] if features else "00",
+            items[features[0]]["epic"] if features else epics[0] if epics else "00",
             row["title"],
-            url=status_file,
+            ref=row.get("id", ""),
+            url=place + (f"?plain=1#L{row['line']}" if row.get("line", 1) > 1 else ""),
             text=row["text"] + (f" {row['advice']}" if row["advice"] else ""),
             numbers=row["numbers"],
+            decisions=row.get("decisions", []),
         )
         for code in features:
             if not items[code]["issue"] and not items[code]["closed"]:
@@ -340,15 +373,32 @@ def link_work(items, prs, work, now):
 
     A branch whose pull request is merged or closed is only left over. Unfinished work that nobody
     touched for a week counts as given up, so that someone else can start.
+
+    The documents name no branch. For their items a branch counts when its name carries the number
+    of the feature, or when it ticks a box of it; a ticked box finishes its task, as `Closes #N` does.
     """
     left_over = {pr["head"] for pr in prs.values() if pr["state"] != "open"}
     for item in items.values():
-        found = work.get(item["branch"])
-        if not found or item["closed"] or item["branch"] in left_over:
+        name = item["branch"] or ("" if item["issue"] else branch_for(item, items, work, left_over))
+        found = work.get(name)
+        if not found or item["closed"] or name in left_over:
             continue
-        finished = item["issue"] in found["closes"]
+        finished = item["issue"] in found["closes"] if item["issue"] else item["tick"] in found.get("ticks", [])
         if finished or (found["at"] and minutes_between(found["at"], now) <= FORGOTTEN_MINUTES):
+            item["branch"] = name
             item["work"] = {"commits": found["commits"], "last": found["last"], "at": found["at"], "finished": finished}
+
+
+def branch_for(item, items, work, left_over):
+    """The newest branch that is named for this feature, or that ticks this task or one of its tasks."""
+    ticks = {item["tick"], *(items[part]["tick"] for part in item["parts"] if part in items)} - {""}
+    code = item["id"] if item["kind"] == "feature" else None
+    found = [
+        (found["at"], name)
+        for name, found in work.items()
+        if name not in left_over and ((code and feature_of_branch(name) == code) or ticks & set(found.get("ticks", [])))
+    ]
+    return max(found)[1] if found else ""
 
 
 def apps_of(item, prs):
@@ -412,6 +462,10 @@ class Rules:
         found = []
 
         def add(need):
+            # A task from the documents is named by its feature: 0202 waits for 0201, not for 1.1 to 1.4.
+            mine = item["parent"] or item["id"]
+            if need["track"] and need["parent"] in self.items and need["parent"] != mine:
+                need = self.items[need["parent"]]
             if need["id"] != item["id"] and need not in found:
                 found.append(need)
 
@@ -426,8 +480,9 @@ class Rules:
                     continue  # A check finishes a feature. It does not stop work on it.
                 add(need)
 
-        own(item)
-        if item["kind"] in ("task", "bug") and item["parent"] in self.items:
+        if not item["tracked"]:  # Its tasks say what it waits for: each track builds on other tracks.
+            own(item)
+        if item["kind"] in ("task", "bug") and item["parent"] in self.items and not item["track"]:
             own(self.items[item["parent"]])
         if item["kind"] == "check":
             for key in self.gates.get(item["id"], []):
@@ -453,7 +508,8 @@ class Rules:
             return "built"
         moving = [n for n in item["prs"] if carrier(self.prs[n], self.prs)]
         if left:
-            return "building" if any(steps) or moving else None
+            # Some boxes ticked on main and some not is under way, as pnpm docs:next says.
+            return "building" if any(steps) or moving or item["work"] or item["started"] else None
         if moving:
             whole = [self.prs[n] for n in moving if n in item["closing"]]
             return "built" if any(complete(pr) and complete(carrier(pr, self.prs)) for pr in whole) else "building"
@@ -613,7 +669,8 @@ def faults(items, prs, issues, branches, docs, url, now):
             [number, *inside],
         )
     for pr in sorted(prs.values(), key=lambda pr: pr["n"]):
-        if pr["state"] == "open" and not pr["draft"] and not pr["checks"] and minutes_between(pr["updated"], now) > 15:
+        quiet = not pr["checks"] and minutes_between(pr["updated"], now) > 15
+        if HAS_CI and pr["state"] == "open" and not pr["draft"] and quiet:
             add(
                 f"unchecked-{pr['n']}",
                 f"#{pr['n']} is open with no checks at all",
@@ -627,14 +684,14 @@ def faults(items, prs, issues, branches, docs, url, now):
     for branch in branches:
         if minutes_between(branch["updated"], now) > FORGOTTEN_MINUTES:
             count = branch["ahead"]
-            code = re.search(r"/(\d{4})-", branch["name"])
+            code = feature_of_branch(branch["name"])
             add(
                 f"branch-{branch['name'].replace('/', '~')}",
                 f"{count} {several(count, 'commit', 'commits')} with no pull request",
                 f"{branch['name']} was last touched on {day(branch['updated'])}.",
                 "Open a pull request or delete the branch.",
                 [["Open the branch", f"{url}tree/{branch['name']}"]],
-                code[1] if code and code[1] in items else None,
+                code if code in items else None,
             )
     for item in items.values():
         if item["finished"]:
@@ -665,9 +722,9 @@ def faults(items, prs, issues, branches, docs, url, now):
                 add(
                     f"status-{item['id']}",
                     f"Two answers about {item['title']}",
-                    f"PROJECT_STATUS.md says {doc['status']}. The issue is {'closed' if item['closed'] else 'open'}.",
+                    f"{doc['path']} says {doc['status']}. The issue is {'closed' if item['closed'] else 'open'}.",
                     "Correct the one that is wrong.",
-                    [[f"#{item['issue']}", item["url"]], ["Status file", f"{url}blob/main/PROJECT_STATUS.md"]],
+                    [[f"#{item['issue']}", item["url"]], ["The tasks", f"{url}blob/main/{doc['path']}"]],
                     item["id"],
                 )
     return out

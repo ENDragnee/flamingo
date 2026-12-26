@@ -2,7 +2,7 @@
 id: ARCH-002
 title: Monorepo, layers and tooling
 status: draft
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # ARCH-002 · Monorepo, layers and tooling
@@ -147,4 +147,4 @@ copies are not interchangeable); Prisma packages move as one; Better Auth packag
 
 ### 3.5 Root scripts
 
-`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`. CI runs format:check, lint, lint:depcruise, syncpack:lint, typecheck, test, api:contract:check and test:e2e.
+`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`; `docs`, `docs:new`, `docs:index`, `docs:check`, `docs:graph`, `docs:next`, `docs:board` (`scripts/docs`, Node) and `board` / `test:board` (`scripts/board`, Python standard library, ARCH-010). CI runs format:check, lint, lint:depcruise, syncpack:lint, typecheck, test, api:contract:check and test:e2e.
