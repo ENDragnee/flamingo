@@ -19,10 +19,10 @@ Depends on: FEATURE-0201.
 
 Depends on: FEATURE-0202.
 
-- [ ] 3.1 [backend] Add create and edit item (name, category, station, description, tags) with at least one serve; an item created with only a price gets one "Regular" serve; verify the "Add a drink" and "Missing station" scenarios
-- [ ] 3.2 [backend] Add serves: add, rename, reorder, retire (never the last live serve); verify the whisky-with-three-serves scenario and that retiring the last serve is refused
-- [ ] 3.3 [backend] Add price change on a serve with the version check and a `menu.price-changed` audit entry holding the old and new price; verify the entry and that two concurrent edits give one "This record was already handled"
-- [ ] 3.4 [backend] Parse ETB input with `etb()` and refuse zero, negative and sub-santim amounts at the contract; verify "350" stores 35000, "350.5" and "350.50" store 35050, and "0" and "350.555" are refused
+- [x] 3.1 [backend] Add create and edit item (name, category, station, description, tags) with at least one serve; an item created with only a price gets one "Regular" serve; verify the "Add a drink" and "Missing station" scenarios
+- [x] 3.2 [backend] Add serves: add, rename, reorder, retire (never the last live serve); verify the whisky-with-three-serves scenario and that retiring the last serve is refused
+- [x] 3.3 [backend] Add price change on a serve with the version check and a `menu.price-changed` audit entry holding the old and new price; verify the entry and that two concurrent edits give one "This record was already handled"
+- [x] 3.4 [backend] Parse ETB input with `parseEtb()` and refuse zero, negative and sub-santim amounts at the contract; verify "350" stores 35000, "350.5" and "350.50" store 35050, and "0" and "350.555" are refused
 
 ## 4. FEATURE-0204 · Sold out, hide and delete (menu-catalog)
 

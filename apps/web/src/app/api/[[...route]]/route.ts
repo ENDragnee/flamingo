@@ -1,6 +1,18 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
-import { addCategory, listCategories, reorderCategories, updateCategory } from "@waldo/core/menu";
+import {
+  addCategory,
+  addItem,
+  addServe,
+  listCategories,
+  listItems,
+  reorderCategories,
+  reorderServes,
+  retireServe,
+  updateCategory,
+  updateItem,
+  updateServe,
+} from "@waldo/core/menu";
 import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
@@ -44,6 +56,17 @@ const api = createApiHandler({
       updateCategory(contextFor(actor, headers), id, input),
     reorderCategories: (actor, input, headers) =>
       reorderCategories(contextFor(actor, headers), input),
+    listItems: (actor) => listItems(contextFor(actor)),
+    createItem: (actor, input, headers) => addItem(contextFor(actor, headers), input),
+    updateItem: (actor, id, input, headers) => updateItem(contextFor(actor, headers), id, input),
+    addServe: (actor, itemId, input, headers) =>
+      addServe(contextFor(actor, headers), itemId, input),
+    updateServe: (actor, itemId, serveId, input, headers) =>
+      updateServe(contextFor(actor, headers), itemId, serveId, input),
+    reorderServes: (actor, itemId, input, headers) =>
+      reorderServes(contextFor(actor, headers), itemId, input),
+    retireServe: (actor, itemId, serveId, headers) =>
+      retireServe(contextFor(actor, headers), itemId, serveId),
   },
   realtime: { tokens: realtime.tokens, ...(realtime.stream ? { stream: realtime.stream } : {}) },
   roles: {

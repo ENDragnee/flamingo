@@ -1,4 +1,4 @@
-import type { MenuCategoryView } from "@waldo/contracts";
+import type { MenuCategoryView, MenuItemView } from "@waldo/contracts";
 import { expect } from "vitest";
 import { DELETE, PUT } from "@/app/api/[[...route]]/route";
 import { ORIGIN, post } from "./helpers";
@@ -40,4 +40,14 @@ export async function addCategory(
   const response = await post("/api/v1/menu/categories", { name, parentId }, cookie);
   expect(response.status).toBe(201);
   return dataOf<MenuCategoryView>(response);
+}
+
+/** Adds an item through the API: `price` alone for one "Regular" serve, or `serves`. */
+export async function addItem(
+  cookie: string,
+  item: Record<string, unknown>,
+): Promise<MenuItemView> {
+  const response = await post("/api/v1/menu/items", item, cookie);
+  expect(response.status).toBe(201);
+  return dataOf<MenuItemView>(response);
 }

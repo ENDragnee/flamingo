@@ -1,4 +1,4 @@
-import type { MenuCategoryView } from "@waldo/contracts";
+import type { MenuCategoryView, MenuItemView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app";
@@ -11,6 +11,23 @@ const category: MenuCategoryView = {
   name: "Cocktails",
   parentId: null,
   sortOrder: 0,
+  version: 0,
+};
+const ITEM_ID = "0194e8a0-0000-7000-8000-000000000002";
+const SERVE_ID = "0194e8a0-0000-7000-8000-000000000003";
+const item: MenuItemView = {
+  id: ITEM_ID,
+  categoryId: CATEGORY_ID,
+  name: "Mojito",
+  description: null,
+  station: "bar",
+  tags: [],
+  sortOrder: 0,
+  soldOutReason: null,
+  hiddenAt: null,
+  serves: [
+    { id: SERVE_ID, name: "Regular", price: 35000, sortOrder: 0, retiredAt: null, version: 0 },
+  ],
   version: 0,
 };
 const calls: unknown[] = [];
@@ -34,6 +51,26 @@ const menu: NonNullable<ApiDeps["menu"]> = {
     calls.push(["reorderCategories", input]);
     return ok([category]);
   },
+  listItems: async () => [item],
+  createItem: async (_by, input) => {
+    calls.push(["createItem", input]);
+    return ok(item);
+  },
+  updateItem: async (_by, id) => ok({ ...item, id }),
+  addServe: async (_by, itemId, input) => {
+    calls.push(["addServe", itemId, input]);
+    return ok(item);
+  },
+  updateServe: async (_by, itemId, serveId, input) => {
+    calls.push(["updateServe", itemId, serveId, input]);
+    return ok(item);
+  },
+  reorderServes: async () => ok(item),
+  retireServe: async () =>
+    err({
+      code: "conflict",
+      message: "An item needs at least one serve. Hide the item from the menu instead",
+    }),
 };
 const { app } = createApp({
   clock: fixedClock("2026-12-26T08:00:00Z"),
@@ -91,5 +128,78 @@ describe("menu category routes", () => {
     });
     expect(twice.status).toBe(422);
     expect(calls).toEqual([["reorderCategories", { ids: [CATEGORY_ID] }]]);
+  });
+});
+
+const errorOf = async (res: Response) =>
+  ((await res.json()) as { error: { code: string; details?: { fields?: { field: string }[] } } })
+    .error;
+
+describe("menu item and serve routes", () => {
+  const mojito = { categoryId: CATEGORY_ID, name: "Mojito", station: "bar" };
+
+  it("creates an item from one price", async () => {
+    const res = await send("POST", "/api/v1/menu/items", "a1", { ...mojito, price: 35000 });
+    expect(res.status).toBe(201);
+    expect(calls).toEqual([["createItem", { ...mojito, tags: [], price: 35000 }]]);
+  });
+
+  it("Missing station: flags the station field and calls nothing", async () => {
+    const { station: _station, ...noStation } = mojito;
+    const res = await send("POST", "/api/v1/menu/items", "a1", { ...noStation, price: 35000 });
+    expect(res.status).toBe(422);
+    const fields = (await errorOf(res)).details?.fields?.map(({ field }) => field);
+    expect(fields).toEqual(["station"]);
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses zero, negative and sub-santim prices, at the contract", async () => {
+    for (const price of [0, -100, 35050.5]) {
+      const res = await send("POST", "/api/v1/menu/items", "a1", { ...mojito, price });
+      expect(res.status).toBe(422);
+      const serve = await send("PATCH", `/api/v1/menu/items/${ITEM_ID}/serves/${SERVE_ID}`, "a1", {
+        name: "Regular",
+        price,
+        version: 0,
+      });
+      expect(serve.status).toBe(422);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses a price and serves together, and no price at all", async () => {
+    const both = await send("POST", "/api/v1/menu/items", "a1", {
+      ...mojito,
+      price: 35000,
+      serves: [{ name: "Single", price: 25000 }],
+    });
+    const none = await send("POST", "/api/v1/menu/items", "a1", mojito);
+    expect([both.status, none.status]).toEqual([422, 422]);
+  });
+
+  it("changes a serve's price", async () => {
+    const res = await send("PATCH", `/api/v1/menu/items/${ITEM_ID}/serves/${SERVE_ID}`, "a1", {
+      name: "Regular",
+      price: 40000,
+      version: 0,
+    });
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([
+      ["updateServe", ITEM_ID, SERVE_ID, { name: "Regular", price: 40000, version: 0 }],
+    ]);
+  });
+
+  it("answers a refused retire with 409 conflict", async () => {
+    const res = await send("POST", `/api/v1/menu/items/${ITEM_ID}/serves/${SERVE_ID}/retire`, "a1");
+    expect(res.status).toBe(409);
+  });
+
+  it("is for admin only", async () => {
+    expect((await send("GET", "/api/v1/menu/items", "w1")).status).toBe(403);
+    const res = await send("POST", `/api/v1/menu/items/${ITEM_ID}/serves`, "w1", {
+      name: "Double",
+      price: 48000,
+    });
+    expect(res.status).toBe(403);
   });
 });

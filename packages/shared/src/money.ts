@@ -19,6 +19,24 @@ export function fromBirr(birr: number): Santim {
   return santim(Math.round(birr * 100));
 }
 
+const ETB_INPUT = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/;
+
+/**
+ * Parses an ETB amount a person typed ("350", "350.5", "5,200.00") into
+ * santim, without going through a float. `null` when it is not a
+ * non-negative amount with at most two decimals ("350.555", "-5", "abc").
+ * Whether zero is allowed is the caller's rule: a price refuses it.
+ */
+export function parseEtb(text: string): Santim | null {
+  const trimmed = text.trim();
+  const match = ETB_INPUT.exec(trimmed);
+  if (!match) return null;
+  const [whole = "0"] = trimmed.replaceAll(",", "").split(".");
+  const fraction = (match[1] ?? "").padEnd(2, "0");
+  const value = Number(whole) * 100 + Number(fraction);
+  return Number.isSafeInteger(value) ? santim(value) : null;
+}
+
 export function sum(amounts: readonly Santim[]): Santim {
   return santim(amounts.reduce((total, amount) => total + amount, 0));
 }
