@@ -77,6 +77,7 @@ import { cleanup } from "@/server/cleanup";
 import { contextFor, guestContext } from "@/server/context";
 import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { menuCache } from "@/server/menu-cache";
 import { rateLimit } from "@/server/rate-limit";
 import { realtime } from "@/server/realtime";
 
@@ -98,7 +99,7 @@ const api = createApiHandler({
       updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
   },
   menu: {
-    listOrderable: (actor) => listOrderable(contextFor(actor)),
+    listOrderable: (actor) => listOrderable(contextFor(actor), menuCache),
     listCategories: (actor) => listCategories(contextFor(actor)),
     createCategory: (actor, input, headers) => addCategory(contextFor(actor, headers), input),
     updateCategory: (actor, id, input, headers) =>

@@ -189,7 +189,7 @@ export async function reorderCategories(
       return ok({ parentId: first.parentId });
     },
   );
-  const signal = signalled(ctx, result, ({ parentId }) => parentId ?? input.ids[0]!);
+  const signal = await signalled(ctx, result, ({ parentId }) => parentId ?? input.ids[0]!);
   if (!signal.ok) return signal;
   return ok(await listCategories(ctx));
 }
