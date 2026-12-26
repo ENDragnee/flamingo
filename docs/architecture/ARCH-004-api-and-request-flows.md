@@ -2,7 +2,7 @@
 id: ARCH-004
 title: API and request flows
 status: draft
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # ARCH-004 · API and request flows
@@ -25,7 +25,7 @@ sequenceDiagram
   C->>H: POST /rounds/{id}/approve (Idempotency-Key, cookie)
   H->>H: requestId → session (Better Auth) → rate limit → idempotency check
   H->>U: ctx + validated input (zod, from contracts)
-  U->>U: can(actor, "round.approve")
+  U->>U: can(actor, "service.round.approve")
   U->>DB: BEGIN
   U->>DB: UPDATE Round SET status='approved' WHERE id=$1 AND status='pending'
   alt 0 rows
@@ -43,7 +43,7 @@ sequenceDiagram
 
 - **Authorization** happens inside the use case (`can(actor, key)` plus row rules such as "only the bill's owner sends a round"). Pages, API routes, webhooks and cron all go through it, so none can skip it.
 - **Conflicts** use conditional updates on status, or `version` for whole-record edits (`db.conditionalUpdate()`), as in DEC-0020.
-- **Idempotency**: mutating requests from phones send an `Idempotency-Key`. The API stores the response for 24 h in Redis and replays it on a retry over flaky Wi-Fi. Without Redis, the DB constraints (one pending charge, one open bill and so on) still stop doubles.
+- **Idempotency**: mutating requests from phones send an `Idempotency-Key`. A route that opts in with `idempotent()` (`packages/api/src/middleware/idempotency.ts`) stores the first answer for 24 h in the `IdempotencyKey` table and replays it, with `Idempotent-Replayed: true`, on a retry over flaky Wi-Fi (DEC-0036). Keys are per caller; the same key with a different request is refused, and a repeat while the first still runs gets `conflict`. 5xx answers are not stored. The DB constraints (one pending charge, one open bill and so on) still stop doubles from requests sent without a key.
 - **Signals** go out with Next's `after()` once the transaction commits. `after()` is best-effort, which is acceptable here: a lost signal is covered by the refetch on reconnect and a 60 s safety refetch on live screens. Payments never depend on `after()`.
 
 ## 2. Reads

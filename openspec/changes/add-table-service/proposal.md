@@ -42,5 +42,5 @@ This is the core of service: getting an order from the guest to the bar or kitch
 
 ## Open Questions
 
-- Do ticket numbers start again at B-1 and K-1 each business day, or count up forever? The specs only say they count up.
-- The v2 prototype's station board also has "on hold", "chase" (the waiter asks for a ticket now), "remake" and "cancel". The schema supports them, but the specs do not. Add them to `station-tickets` before build, or leave them for a later change?
+- Ticket numbers: answered, they start again at B-1 and K-1 each business day (DEC-0034).
+- The v2 prototype's station board also has "on hold", "chase" (the waiter asks for a ticket now), "remake" and "cancel". The schema supports them, but the specs do not. They stay out of this epic; Q-09 is still open for a later change.

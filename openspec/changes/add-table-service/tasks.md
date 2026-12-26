@@ -3,8 +3,8 @@
 ## 1. FEATURE-0301 · Schema, capabilities and contracts
 
 - [ ] 1.1 [backend] Check that `Bill`, `Round`, `RoundItem`, `Ticket`, `TicketCounter`, `TableCall` and `Notification` in `packages/db` match ARCH-009 §3.3, and that the `init` migration has `bill_one_open_per_table`, `bill_kind_shape`, `round_reject_note` and `table_call_one_open`; verify with DB tests that a second open bill on a table and a second open call on a table both fail
-- [ ] 1.2 [backend] Add the migration from design.md D4 and D5 (`round_one_draft_per_bill`, trigger `ticket_needs_approved_round`) and seed one `TicketCounter` row per station; verify a second draft on a bill fails and a ticket insert for a pending round fails
-- [ ] 1.3 [backend] Add the capability keys from design.md D1 with their role grants; verify with a unit test that a kitchen session has `ticket.advance:kitchen` only and a waiter has no `round.approve`
+- [ ] 1.2 [backend] Add the migration from design.md D4 and D5 (`round_one_draft_per_bill`, trigger `ticket_needs_approved_round`) and key `TicketCounter` and `Ticket` numbers by business day and station (DEC-0034); verify a second draft on a bill fails, a ticket insert for a pending round fails, and the counter gives 1, 2 per day and station and 1 again on the next day
+- [ ] 1.3 [backend] Add the permissions from design.md D1 with their role grants; verify with a unit test that a kitchen session has `service.ticket.advance` in scope `kitchen` only and a waiter has no `service.round.approve`
 - [ ] 1.4 [backend] Add `service.ts` and `day.ts` contracts and regenerate the client; verify `pnpm api:contract:check` passes
 
 ## 2. FEATURE-0302 · Business day and bills (table-service)
@@ -41,7 +41,7 @@ Depends on: FEATURE-0303.
 Depends on: FEATURE-0304.
 
 - [ ] 5.1 [backend] Add the station queue query and route; verify the "Bartender opens the bar queue" scenario
-- [ ] 5.2 [backend] Verify ticket numbering: the first mixed round gets B-1 and K-1 on a fresh database, and numbers count up per station with no gaps after a failed approval
+- [ ] 5.2 [backend] Verify ticket numbering: the first mixed round of a business day gets B-1 and K-1, numbers count up per station with no gaps after a failed approval, and the next business day starts again at B-1 and K-1 (DEC-0034)
 - [ ] 5.3 [backend] Add mark ready (station role only) with the owner notification; verify the "Kitchen marks ready" scenario and that a bartender cannot mark a kitchen ticket ready
 - [ ] 5.4 [backend] Add counter serve for a bartender's own tab; verify the "Drink handed over at the counter" scenario and that it is refused on a waiter's bill
 - [ ] 5.5 [frontend] Add the late highlight from design.md D6 using `VenueSettings.lateTicketMinutes`; verify the "Slow ticket" scenario with a fixed clock

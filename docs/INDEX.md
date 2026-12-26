@@ -99,6 +99,9 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0031](decisions/DEC-0031-screens-follow-the-v4-prototype.md) | Screens follow the v4 prototype | accepted | 2026-12-24 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 | [DEC-0032](decisions/DEC-0032-a-live-project-board-in-python-replaces-the-generated-one.md) | A live project board in Python replaces the generated one | accepted | 2026-12-26 | — |
 | [DEC-0033](decisions/DEC-0033-ci-on-github-actions-with-no-deploy-yet.md) | CI on GitHub Actions, with no deploy yet | accepted | 2026-12-26 | — |
+| [DEC-0034](decisions/DEC-0034-ticket-numbers-restart-at-b-1-and-k-1-each-business-day.md) | Ticket numbers restart at B-1 and K-1 each business day | accepted | 2026-12-26 | EPIC-03 |
+| [DEC-0035](decisions/DEC-0035-waiters-on-shift-are-the-waiters-who-are-signed-in.md) | Waiters on shift are the waiters who are signed in | accepted | 2026-12-26 | EPIC-03 |
+| [DEC-0036](decisions/DEC-0036-idempotency-keys-are-stored-in-postgres-not-redis.md) | Idempotency keys are stored in Postgres, not Redis | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
 
 ## Architecture (ARCH)
 
@@ -107,7 +110,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-26 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-26 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
@@ -176,10 +179,8 @@ Waiting on a decision. They live in [STATUS.md](../STATUS.md); once answered, th
 | [Q-05](../STATUS.md) | What are the check-in and check-out times? |
 | [Q-06](../STATUS.md) | Do guests get an SMS when a request is confirmed or declined? |
 | [Q-07](../STATUS.md) | Is stock tracking in v1, or switched on after opening? |
-| [Q-08](../STATUS.md) | Do ticket numbers restart at B-1 and K-1 each business day? |
 | [Q-09](../STATUS.md) | Are ticket hold, chase, remake and cancel (v2 prototype) added to `station-tickets` now or in a later change? |
 | [Q-10](../STATUS.md) | Is M-Pesa a payment method? It is in the v2 prototype but not in the brief |
 | [Q-11](../STATUS.md) | Do website room requests take a deposit (v2 prototype)? It conflicts with DEC-0006 |
-| [Q-12](../STATUS.md) | Does guest-call routing need a shift roster, or is "waiters on shift" the same as signed in? |
 | [Q-13](../STATUS.md) | Are reused packages copied into `@waldo/*`, or shared from one registry? |
 | [Q-14](../STATUS.md) | Which v4 behaviours that differ from the specs should replace them (list in DEC-0031)? |

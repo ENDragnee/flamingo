@@ -14,11 +14,15 @@ The bar queue SHALL show only bar tickets and the kitchen queue only kitchen tic
 - **THEN** no kitchen tickets are shown
 
 ### Requirement: Ticket numbers
-Bar ticket numbers SHALL start with "B-" and kitchen ticket numbers with "K-", each counting up.
+Bar ticket numbers SHALL start with "B-" and kitchen ticket numbers with "K-". Each business day SHALL number its tickets from B-1 and K-1, counting up per station with no gaps (DEC-0034).
 
 #### Scenario: First tickets
-- **WHEN** the first round with food and drinks is approved
-- **THEN** its tickets are numbered B-1 and K-1 or the next free numbers
+- **WHEN** the first round with food and drinks of a business day is approved
+- **THEN** its tickets are numbered B-1 and K-1
+
+#### Scenario: Next business day
+- **WHEN** the bar's last ticket yesterday was B-212 and today's first bar ticket is approved
+- **THEN** it is numbered B-1
 
 ### Requirement: Mark ready
 Kitchen staff SHALL be able to mark kitchen tickets ready, and bartenders bar tickets. A ready ticket moves to the station's "Ready for pickup" list.

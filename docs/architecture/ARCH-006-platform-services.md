@@ -45,13 +45,12 @@ Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and w
 
 Redis is never the source of truth. With `REDIS_URL` unset, `createDisabledRedis()` returns in-memory fallbacks, which are correct on a single instance.
 
-| Use                                                             | Key space            | Without Redis                          |
-| --------------------------------------------------------------- | -------------------- | -------------------------------------- |
-| Sign-in and API rate limits                                     | `rl:*`               | in-memory window (single instance)     |
-| Public form limits (per IP; the per-phone limit is in Postgres) | `rl:public:*`        | in-memory                              |
-| Idempotency replay (24 h)                                       | `idem:{actor}:{key}` | off; DB constraints still stop doubles |
-| Public menu cache                                               | `cache:menu`         | Next `use cache` only                  |
-| Realtime fan-out (redis-sse adapter)                            | `rt:*` channels      | use Ably                               |
+| Use                                                             | Key space       | Without Redis                      |
+| --------------------------------------------------------------- | --------------- | ---------------------------------- |
+| Sign-in and API rate limits                                     | `rl:*`          | in-memory window (single instance) |
+| Public form limits (per IP; the per-phone limit is in Postgres) | `rl:public:*`   | in-memory                          |
+| Public menu cache                                               | `cache:menu`    | Next `use cache` only              |
+| Realtime fan-out (redis-sse adapter)                            | `rt:*` channels | use Ably                           |
 
 Cron locks use Postgres advisory locks rather than Redis, so jobs are safe on hosts without Redis.
 
@@ -90,11 +89,11 @@ sequenceDiagram
 
 No workers. Each job is an idempotent Route Handler that a scheduler calls (Vercel Cron, a crontab line with `curl` on a VPS, or a cPanel cron on shared hosting):
 
-| Job             | Schedule                        | Does                                                                                              |
-| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                        |
-| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe) |
-| `cleanup`       | daily                           | drop expired sessions and verifications; prune idempotency keys                                   |
+| Job             | Schedule                        | Does                                                                                                                                                  |
+| --------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                                                                            |
+| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe)                                                     |
+| `cleanup`       | daily                           | drop expired sessions and verifications; delete expired `IdempotencyKey` rows (`deleteExpired`, DEC-0036) and notifications dismissed over 7 days ago |
 
 Each job takes an advisory lock, so overlapping calls do nothing. If the client later wants durable multi-step workflows, Next's Workflow SDK with a Postgres "world" can replace these handlers without changing `core`.
 
