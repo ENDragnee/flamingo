@@ -1,4 +1,5 @@
 import { PERMISSIONS, SYSTEM_ROLES, type SystemRole } from "@waldo/capabilities";
+import type { RoleView } from "@waldo/contracts";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
 import { guard } from "@/server/auth";
@@ -8,6 +9,7 @@ import {
   createStaff,
   get,
   PASSWORD,
+  patch,
   post,
   putFlag,
   signedInStaff,
@@ -51,14 +53,31 @@ describe("the seeded roles", () => {
 
 describe("a change to access", () => {
   it("applies to the next request when a role is edited", async () => {
+    const admin = await signedInStaff("admin", "role-editor@example.et");
     const { headers } = await signedInStaff("cashier", "edited@example.et");
     const approve = () => guard.authorize(headers, "service.round.approve");
     await expect(approve()).resolves.toMatchObject({ role: "cashier", roleName: "Cashier" });
 
-    const grant = { roleKey: "cashier", permission: "service.round.approve" };
-    await db.rolePermission.deleteMany({ where: grant });
+    // Through the roles API, which clears the cached role once it has committed.
+    const editCashier = async (keep: (permission: string) => boolean, extra: string[] = []) => {
+      const roles = (await (await get("/api/v1/roles", admin.cookie)).json()) as {
+        data: RoleView[];
+      };
+      const cashier = roles.data.find(({ key }) => key === "cashier")!;
+      const permissions = [
+        ...cashier.permissions
+          .filter(({ permission }) => keep(permission))
+          .map(({ permission, scope }) =>
+            scope === null ? { permission } : { permission, scope },
+          ),
+        ...extra.map((permission) => ({ permission })),
+      ];
+      const body = { name: cashier.name, permissions, version: cashier.version };
+      expect((await patch("/api/v1/roles/cashier", body, admin.cookie)).status).toBe(200);
+    };
+    await editCashier((permission) => permission !== "service.round.approve");
     await expect(approve()).rejects.toMatchObject({ decision: { reason: "not-granted" } });
-    await db.rolePermission.create({ data: grant });
+    await editCashier(() => true, ["service.round.approve"]);
     await expect(approve()).resolves.toBeTruthy();
   });
 

@@ -39,7 +39,11 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
       REALTIME_DRIVER: z.enum(["ably", "redis-sse", "memory"]).default("ably"),
       ABLY_API_KEY: z.string().optional(),
 
-      REDIS_URL: z.url().optional(),
+      // Redis is used only when this is true (DEC-0037). Off, the app uses its
+      // in-memory and Postgres fallbacks and ignores REDIS_URL.
+      REDIS_ENABLED: z.stringbool().default(false),
+      // Checked below, and only when Redis is on.
+      REDIS_URL: z.string().optional(),
       REDIS_KEY_PREFIX: z.string().min(1).default("flamingo"),
 
       // Feature flags switched on by default for this deployment, comma-separated
@@ -80,14 +84,30 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
         message: "required when REALTIME_DRIVER is ably (the default)",
       },
     parsed.REALTIME_DRIVER === "redis-sse" &&
+      !parsed.REDIS_ENABLED && {
+        name: "REDIS_ENABLED",
+        message: "must be true when REALTIME_DRIVER is redis-sse",
+      },
+    parsed.REDIS_ENABLED &&
       !parsed.REDIS_URL && {
         name: "REDIS_URL",
-        message: "required when REALTIME_DRIVER is redis-sse",
+        message: "required when REDIS_ENABLED is true",
+      },
+    parsed.REDIS_ENABLED &&
+      !!parsed.REDIS_URL &&
+      !isRedisUrl(parsed.REDIS_URL) && {
+        name: "REDIS_URL",
+        message: "must be a redis:// or rediss:// URL",
       },
   ].filter((problem) => problem !== false);
   if (crossField.length > 0) throw new InvalidEnvError(crossField, HINT);
 
-  return parsed;
+  // With Redis off, REDIS_URL is ignored even when it is set.
+  return { ...parsed, REDIS_URL: parsed.REDIS_ENABLED ? parsed.REDIS_URL : undefined };
+}
+
+function isRedisUrl(value: string): boolean {
+  return /^rediss?:\/\//.test(value) && URL.canParse(value);
 }
 
 export type ServerEnv = ReturnType<typeof parseServerEnv>;

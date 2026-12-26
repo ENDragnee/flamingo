@@ -155,7 +155,8 @@ function assertAllowed(ctx: Ctx, role: RoleRow, change: RoleChange): void {
 }
 
 /**
- * Tells open screens that a role changed, once its transaction has
+ * Clears the cached role, so every holder's next request reads its new
+ * grants, and tells open screens that it changed, once its transaction has
  * committed: open staff lists on `staff`, and each account holding the role
  * on its own `user:{id}` topic, since its permissions, screens and topics
  * may differ now.
@@ -165,6 +166,7 @@ async function signalled(
   result: Result<RoleView, DomainError>,
 ): Promise<Result<RoleView, DomainError>> {
   if (!result.ok) return result;
+  await ctx.cache.invalidate({ kind: "role", key: result.value.key });
   const event = { type: "role.changed", id: result.value.key } as const;
   ctx.events.add("staff", event);
   const holders = await ctx.db.user.findMany({

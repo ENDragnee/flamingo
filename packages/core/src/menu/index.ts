@@ -10,4 +10,4 @@ export { addServe, reorderServes, retireServe, updateServe } from "./application
 export { listOrderable } from "./application/orderable-menu";
 export { MENU_TOPICS } from "./application/signals";
 export { isWholeSiblingGroup, nestingError, type NestingFacts } from "./domain/category-rules";
-export type { Ctx, DomainError } from "../context";
+export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

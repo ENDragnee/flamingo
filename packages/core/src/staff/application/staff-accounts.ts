@@ -248,19 +248,21 @@ export async function resetStaffPassword(
 }
 
 /**
- * Tells open staff lists that an account changed, once its transaction has
- * committed (`withTx` has returned), so no screen refetches a change that
+ * Clears what is cached for the account (`ctx.cache`), so its next request
+ * reads the change, and tells open staff lists that it changed, once its
+ * transaction has committed (`withTx` has returned), so no screen refetches a change that
  * then rolled back, and the account's own open screens on its `user:{id}`
  * topic: a new role or a deactivation applies there at once. A refusal
  * changed nothing and sends nothing; nor do the listeners' `afterCommit`
  * steps, which run here too.
  */
-function signalled(
+async function signalled(
   ctx: Ctx,
   result: Result<StaffMember, DomainError>,
   afterCommit: readonly (() => void)[] = [],
-): Result<StaffMember, DomainError> {
+): Promise<Result<StaffMember, DomainError>> {
   if (!result.ok) return result;
+  await ctx.cache.invalidate({ kind: "account", id: result.value.id });
   for (const step of afterCommit) step();
   const event = { type: "staff.changed", id: result.value.id } as const;
   ctx.events.add("staff", event);
