@@ -19,7 +19,17 @@ import {
   updateItem,
   updateServe,
 } from "@waldo/core/menu";
-import { getBill, moveTab, openTab, openTableBill } from "@waldo/core/service";
+import {
+  addDraftItem,
+  editRejectedRound,
+  getBill,
+  moveTab,
+  openTab,
+  openTableBill,
+  removeDraftItem,
+  sendRound,
+  updateDraftItem,
+} from "@waldo/core/service";
 import { currentDay, listFeatureFlags, openDay, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
@@ -116,6 +126,14 @@ const api = createApiHandler({
     openTab: (actor, input, headers) => openTab(contextFor(actor, headers), input),
     moveTab: (actor, id, input, headers) => moveTab(contextFor(actor, headers), id, input),
     getBill: (actor, id) => getBill(contextFor(actor), id),
+    addDraftItem: (actor, billId, input, headers) =>
+      addDraftItem(contextFor(actor, headers), billId, input),
+    updateDraftItem: (actor, billId, lineId, input, headers) =>
+      updateDraftItem(contextFor(actor, headers), billId, lineId, input),
+    removeDraftItem: (actor, billId, lineId, headers) =>
+      removeDraftItem(contextFor(actor, headers), billId, lineId),
+    sendRound: (actor, id, headers) => sendRound(contextFor(actor, headers), id),
+    editRejectedRound: (actor, id, headers) => editRejectedRound(contextFor(actor, headers), id),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),

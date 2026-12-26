@@ -400,6 +400,17 @@ export type MoveTab = {
     tableId: string;
 };
 
+export type AddDraftItem = {
+    serveId: string;
+    quantity: number;
+    note?: string;
+};
+
+export type UpdateDraftItem = {
+    quantity: number;
+    note?: string | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -2247,3 +2258,236 @@ export type MoveTabResponses = {
 };
 
 export type MoveTabResponse = MoveTabResponses[keyof MoveTabResponses];
+
+export type AddDraftItemData = {
+    body: AddDraftItem;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items';
+};
+
+export type AddDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AddDraftItemError = AddDraftItemErrors[keyof AddDraftItemErrors];
+
+export type AddDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type AddDraftItemResponse = AddDraftItemResponses[keyof AddDraftItemResponses];
+
+export type RemoveDraftItemData = {
+    body?: never;
+    path: {
+        id: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items/{itemId}';
+};
+
+export type RemoveDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveDraftItemError = RemoveDraftItemErrors[keyof RemoveDraftItemErrors];
+
+export type RemoveDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type RemoveDraftItemResponse = RemoveDraftItemResponses[keyof RemoveDraftItemResponses];
+
+export type UpdateDraftItemData = {
+    body: UpdateDraftItem;
+    path: {
+        id: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items/{itemId}';
+};
+
+export type UpdateDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateDraftItemError = UpdateDraftItemErrors[keyof UpdateDraftItemErrors];
+
+export type UpdateDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type UpdateDraftItemResponse = UpdateDraftItemResponses[keyof UpdateDraftItemResponses];
+
+export type SendRoundData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/send';
+};
+
+export type SendRoundErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SendRoundError = SendRoundErrors[keyof SendRoundErrors];
+
+export type SendRoundResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type SendRoundResponse = SendRoundResponses[keyof SendRoundResponses];
+
+export type EditRejectedRoundData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/edit';
+};
+
+export type EditRejectedRoundErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type EditRejectedRoundError = EditRejectedRoundErrors[keyof EditRejectedRoundErrors];
+
+export type EditRejectedRoundResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type EditRejectedRoundResponse = EditRejectedRoundResponses[keyof EditRejectedRoundResponses];

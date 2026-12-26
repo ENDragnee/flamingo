@@ -1,5 +1,6 @@
 import type { StaffActor } from "@waldo/capabilities";
 import type {
+  AddDraftItem,
   BillView,
   BusinessDayView,
   CurrentDay,
@@ -7,6 +8,7 @@ import type {
   OpenBill,
   OpenDay,
   OpenTab,
+  UpdateDraftItem,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
 import type { UseCaseError } from "./deps";
@@ -43,4 +45,35 @@ export interface ServiceDeps {
     headers: Headers,
   ): Promise<Result<BillView, UseCaseError>>;
   getBill(actor: StaffActor, id: string): Promise<Result<BillView, UseCaseError>>;
+
+  /** FEATURE-0303: the owner's draft, send, and edit of a rejected round. Each returns the bill. */
+  addDraftItem(
+    actor: StaffActor,
+    billId: string,
+    input: AddDraftItem,
+    headers: Headers,
+  ): Promise<Result<BillView, UseCaseError>>;
+  updateDraftItem(
+    actor: StaffActor,
+    billId: string,
+    lineId: string,
+    input: UpdateDraftItem,
+    headers: Headers,
+  ): Promise<Result<BillView, UseCaseError>>;
+  removeDraftItem(
+    actor: StaffActor,
+    billId: string,
+    lineId: string,
+    headers: Headers,
+  ): Promise<Result<BillView, UseCaseError>>;
+  sendRound(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<BillView, UseCaseError>>;
+  editRejectedRound(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<BillView, UseCaseError>>;
 }

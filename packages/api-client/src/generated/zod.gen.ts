@@ -428,6 +428,17 @@ export const zMoveTab = z.object({
     tableId: z.uuid()
 });
 
+export const zAddDraftItem = z.object({
+    serveId: z.uuid(),
+    quantity: z.int().gt(0).lte(99),
+    note: z.string().max(200).optional()
+});
+
+export const zUpdateDraftItem = z.object({
+    quantity: z.int().gt(0).lte(99),
+    note: z.string().max(200).nullish()
+});
+
 /**
  * The API is up
  */
@@ -895,5 +906,70 @@ export const zMoveTabPath = z.object({
  * The bill with its rounds
  */
 export const zMoveTabResponse = z.object({
+    data: zBill
+});
+
+export const zAddDraftItemBody = zAddDraftItem;
+
+export const zAddDraftItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zAddDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zRemoveDraftItemPath = z.object({
+    id: z.string().min(1),
+    itemId: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zRemoveDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zUpdateDraftItemBody = zUpdateDraftItem;
+
+export const zUpdateDraftItemPath = z.object({
+    id: z.string().min(1),
+    itemId: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zUpdateDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zSendRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSendRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zSendRoundResponse = z.object({
+    data: zBill
+});
+
+export const zEditRejectedRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zEditRejectedRoundResponse = z.object({
     data: zBill
 });
