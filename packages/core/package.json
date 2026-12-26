@@ -4,11 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./calls": {
-      "types": "./dist/calls/index.d.mts",
-      "import": "./dist/calls/index.mjs",
-      "default": "./dist/calls/index.mjs"
-    },
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",

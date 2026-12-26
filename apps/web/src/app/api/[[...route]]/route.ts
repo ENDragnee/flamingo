@@ -1,7 +1,6 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
-import { attendCall, callWaiter, listOpenCalls } from "@waldo/core/calls";
 import { createIdempotencyStore } from "@waldo/db";
 import {
   addCategory,
@@ -23,10 +22,13 @@ import {
 import {
   addDraftItem,
   approveRound,
+  attendCall,
+  callWaiter,
   counterServe,
   editRejectedRound,
   getBill,
   listApprovals,
+  listOpenCalls,
   markReady,
   markServed,
   moveTab,

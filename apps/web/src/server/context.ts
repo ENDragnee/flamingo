@@ -1,6 +1,6 @@
 import { AuthorizationError } from "@waldo/authz";
 import type { StaffActor } from "@waldo/capabilities";
-import type { GuestCtx } from "@waldo/core/calls";
+import type { GuestCtx } from "@waldo/core/service";
 import type { Ctx } from "@waldo/core/settings";
 import { audit } from "./audit";
 import { access, recordDenied, type StaffPrincipal } from "./auth";
