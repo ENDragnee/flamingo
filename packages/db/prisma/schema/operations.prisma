@@ -44,13 +44,15 @@ model BusinessDay {
   /// Required when cashDifference is not zero.
   closeNote      String?
 
-  openedBy     User             @relation("DayOpener", fields: [openedById], references: [id])
-  closedBy     User?            @relation("DayCloser", fields: [closedById], references: [id])
-  methodTotals DayMethodTotal[]
-  bills        Bill[]
-  payments     Payment[]
-  stockMoves   StockMovement[]
-  folioLines   FolioLine[]
+  openedBy       User             @relation("DayOpener", fields: [openedById], references: [id])
+  closedBy       User?            @relation("DayCloser", fields: [closedById], references: [id])
+  methodTotals   DayMethodTotal[]
+  bills          Bill[]
+  tickets        Ticket[]
+  ticketCounters TicketCounter[]
+  payments       Payment[]
+  stockMoves     StockMovement[]
+  folioLines     FolioLine[]
 
   @@index([businessDate])
 }
@@ -188,4 +190,27 @@ model Notification {
   recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, dismissedAt, createdAt])
+}
+
+/// The first answer to a write sent with an `Idempotency-Key` header
+/// (EPIC-03/D9), so a retry over weak Wi-Fi gets the same answer instead of
+/// running again. `idempotent()` in `@waldo/api` writes and reads it. A row
+/// expires after 24 hours; the daily cleanup deletes expired rows.
+model IdempotencyKey {
+  /// Who sent it: a staff id, or "ip:<address>" on a public route. Not a
+  /// foreign key, for that reason.
+  callerId    String
+  key         String
+  /// SHA-256 of the method, path and body. A repeat must match it.
+  fingerprint String
+  /// The stored answer; null while the first request is still running.
+  status      Int?
+  body        String?
+  contentType String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  expiresAt   DateTime  @db.Timestamptz(3)
+
+  @@id([callerId, key])
+  @@index([expiresAt])
 }
