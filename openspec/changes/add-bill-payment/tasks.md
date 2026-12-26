@@ -68,9 +68,9 @@ Depends on: FEATURE-0401.
 
 Depends on: FEATURE-0407.
 
-- [ ] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
-- [ ] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
-- [ ] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
+- [x] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
+- [x] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
+- [x] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
 
 ## 9. FEATURE-0409 · `@waldo/yagoutpay`
 
