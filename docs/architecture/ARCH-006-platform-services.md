@@ -45,13 +45,12 @@ Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and w
 
 Redis is never the source of truth. With `REDIS_URL` unset, `createDisabledRedis()` returns in-memory fallbacks, which are correct on a single instance.
 
-| Use                                                             | Key space            | Without Redis                          |
-| --------------------------------------------------------------- | -------------------- | -------------------------------------- |
-| Sign-in and API rate limits                                     | `rl:*`               | in-memory window (single instance)     |
-| Public form limits (per IP; the per-phone limit is in Postgres) | `rl:public:*`        | in-memory                              |
-| Idempotency replay (24 h)                                       | `idem:{actor}:{key}` | off; DB constraints still stop doubles |
-| Public menu cache                                               | `cache:menu`         | Next `use cache` only                  |
-| Realtime fan-out (redis-sse adapter)                            | `rt:*` channels      | use Ably                               |
+| Use                                                                                                                                                                                                | Key space       | Without Redis                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------- |
+| Sign-in and API rate limits                                                                                                                                                                        | `rl:*`          | in-memory window (single instance) |
+| Public form limits (per IP; the per-phone limit is in Postgres); the guest call is 10 a minute per IP, key `{prefix}:{env}:ratelimit:public:guest-call:{ip}` (`apps/web/src/server/rate-limit.ts`) | `rl:public:*`   | in-memory                          |
+| Public menu cache                                                                                                                                                                                  | `cache:menu`    | Next `use cache` only              |
+| Realtime fan-out (redis-sse adapter)                                                                                                                                                               | `rt:*` channels | use Ably                           |
 
 Cron locks use Postgres advisory locks rather than Redis, so jobs are safe on hosts without Redis.
 
@@ -90,13 +89,13 @@ sequenceDiagram
 
 No workers. Each job is an idempotent Route Handler that a scheduler calls (Vercel Cron, a crontab line with `curl` on a VPS, or a cPanel cron on shared hosting):
 
-| Job             | Schedule                        | Does                                                                                              |
-| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                        |
-| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe) |
-| `cleanup`       | daily                           | drop expired sessions and verifications; prune idempotency keys                                   |
+| Job             | Schedule                        | Does                                                                                                                                                                    |
+| --------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                                                                                              |
+| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe)                                                                       |
+| `cleanup`       | daily                           | delete expired `IdempotencyKey` rows (`deleteExpired`, DEC-0036) and notifications dismissed over 7 days ago (built); drop expired sessions and verifications (not yet) |
 
-Each job takes an advisory lock, so overlapping calls do nothing. If the client later wants durable multi-step workflows, Next's Workflow SDK with a Postgres "world" can replace these handlers without changing `core`.
+Each job takes an advisory lock, so overlapping calls do nothing; `cleanup`'s is a transaction lock on `hashtext('flamingo:cron:cleanup')`. `/api/cron/{job}` answers 401 for a wrong token, 404 for an unknown job and 503 when `CRON_SECRET` is unset. If the client later wants durable multi-step workflows, Next's Workflow SDK with a Postgres "world" can replace these handlers without changing `core`.
 
 ## 7. Audit (`@waldo/audit`)
 
@@ -128,7 +127,7 @@ A new audited action is added to `AUDIT_ACTIONS` in the change that first record
 
 All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`. The generic package holds only the helpers; Flamingo's schema is `apps/web/src/env-schema.ts`, which `next.config.ts` runs at start-up after layering the repository root's `.env` under the app's (template: `.env.example`):
 
-`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET`, `FEATURE_FLAGS`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
+`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_URL?`, `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET?` (32 characters or more; without it every job answers 503), `FEATURE_FLAGS`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
 
 `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` and `ADMIN_SEED_NAME?` are read only by `pnpm seed:admin` (`apps/web/scripts/seed-admin.mjs`), which checks them itself; the running app never sees the password.
 

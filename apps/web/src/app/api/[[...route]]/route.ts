@@ -1,6 +1,7 @@
 import { createApiHandler } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
 import { createCore } from "@waldo/core";
+import { createIdempotencyStore } from "@waldo/db";
 import {
   addCategory,
   addItem,
@@ -18,11 +19,36 @@ import {
   updateItem,
   updateServe,
 } from "@waldo/core/menu";
-import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
+import {
+  addDraftItem,
+  approveRound,
+  attendCall,
+  callWaiter,
+  counterServe,
+  editRejectedRound,
+  getBill,
+  listApprovals,
+  listOpenCalls,
+  markReady,
+  markServed,
+  moveTab,
+  openTab,
+  openTableBill,
+  openTabs,
+  rejectRound,
+  removeDraftItem,
+  sendRound,
+  stationQueue,
+  tableBoard,
+  updateDraftItem,
+} from "@waldo/core/service";
+import { currentDay, listFeatureFlags, openDay, updateFeatureFlag } from "@waldo/core/settings";
 import {
   addStaff,
   createRole,
   deleteRole,
+  dismissNotification,
+  listNotifications,
   listRoles,
   listStaff,
   reactivateStaff,
@@ -42,12 +68,16 @@ import {
   shareTablesEvenly,
   updateTable,
 } from "@waldo/core/venue";
-import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
+import { env } from "@/env";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
-import { contextFor } from "@/server/context";
+import { clock } from "@/server/clock";
+import { cleanup } from "@/server/cleanup";
+import { contextFor, guestContext } from "@/server/context";
+import { db } from "@/server/db";
 import { defaultFor, effectiveFlags } from "@/server/feature-flags";
+import { rateLimit } from "@/server/rate-limit";
 import { realtime } from "@/server/realtime";
 
 /**
@@ -57,9 +87,10 @@ import { realtime } from "@/server/realtime";
  */
 const core = createCore();
 const api = createApiHandler({
-  clock: systemClock,
+  clock,
   authHandler: auth.handler,
   guard,
+  idempotency: createIdempotencyStore(db),
   featureFlags: {
     effective: (actor) => effectiveFlags({ userId: actor.id, roles: [actor.role] }),
     list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
@@ -105,6 +136,31 @@ const api = createApiHandler({
     resetPassword: (actor, id, input, headers) =>
       resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
   },
+  service: {
+    currentDay: (actor) => currentDay(contextFor(actor)),
+    openDay: (actor, input, headers) => openDay(contextFor(actor, headers), input),
+    openBill: (actor, input, headers) => openTableBill(contextFor(actor, headers), input),
+    openTab: (actor, input, headers) => openTab(contextFor(actor, headers), input),
+    moveTab: (actor, id, input, headers) => moveTab(contextFor(actor, headers), id, input),
+    getBill: (actor, id) => getBill(contextFor(actor), id),
+    addDraftItem: (actor, billId, input, headers) =>
+      addDraftItem(contextFor(actor, headers), billId, input),
+    updateDraftItem: (actor, billId, lineId, input, headers) =>
+      updateDraftItem(contextFor(actor, headers), billId, lineId, input),
+    removeDraftItem: (actor, billId, lineId, headers) =>
+      removeDraftItem(contextFor(actor, headers), billId, lineId),
+    sendRound: (actor, id, headers) => sendRound(contextFor(actor, headers), id),
+    editRejectedRound: (actor, id, headers) => editRejectedRound(contextFor(actor, headers), id),
+    listApprovals: (actor) => listApprovals(contextFor(actor)),
+    approveRound: (actor, id, headers) => approveRound(contextFor(actor, headers), id),
+    rejectRound: (actor, id, input, headers) => rejectRound(contextFor(actor, headers), id, input),
+    stationQueue: (actor, station) => stationQueue(contextFor(actor), station),
+    markReady: (actor, id, headers) => markReady(contextFor(actor, headers), id),
+    counterServe: (actor, id, headers) => counterServe(contextFor(actor, headers), id),
+    markServed: (actor, id, headers) => markServed(contextFor(actor, headers), id),
+    tableBoard: (actor) => tableBoard(contextFor(actor)),
+    openTabs: (actor) => openTabs(contextFor(actor)),
+  },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),
     addSection: (actor, input, headers) => addSection(contextFor(actor, headers), input),
@@ -120,6 +176,19 @@ const api = createApiHandler({
       assignWaiter(contextFor(actor, headers), id, input),
     shareEvenly: (actor, headers) => shareTablesEvenly(contextFor(actor, headers)),
   },
+  // calls (FEATURE-0307)
+  notifications: {
+    list: (actor) => listNotifications(contextFor(actor)),
+    dismiss: (actor, id, headers) => dismissNotification(contextFor(actor, headers), id),
+  },
+  calls: {
+    list: (actor) => listOpenCalls(contextFor(actor)),
+    attend: (actor, id, headers) => attendCall(contextFor(actor, headers), id),
+    guestCall: (qrCode) => callWaiter(guestContext(), qrCode),
+  },
+  rateLimit,
+  // The scheduler's jobs (task 9.2).
+  cron: { secret: env.CRON_SECRET, jobs: { cleanup } },
 });
 
 /**

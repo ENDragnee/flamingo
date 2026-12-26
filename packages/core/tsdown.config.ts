@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     "menu/index": "./src/menu/index.ts",
     index: "./src/core.ts",
+    "service/index": "./src/service/index.ts",
     "settings/index": "./src/settings/index.ts",
     "staff/index": "./src/staff/index.ts",
     "venue/index": "./src/venue/index.ts",

@@ -10,7 +10,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | --- | --- | --- | --- | --- |
 | [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | done | — |
 | [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | active | EPIC-01 |
-| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | blocked | EPIC-01, EPIC-02 |
+| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | blocked | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04 |
@@ -43,15 +43,15 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0207](../openspec/changes/add-menu-and-venue/tasks.md#7-feature-0207--waiter-assignment-venue-layout) | Waiter assignment (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0206 | FEATURE-0208 |
 | [FEATURE-0208](../openspec/changes/add-menu-and-venue/tasks.md#8-feature-0208--screens) | Screens | EPIC-02 | todo | be 0/0 · fe 0/3 | blocked | FEATURE-0205, FEATURE-0207 | FEATURE-0209 |
 | [FEATURE-0209](../openspec/changes/add-menu-and-venue/tasks.md#9-feature-0209--seed-data-and-finish) | Seed data and finish | EPIC-02 | 1/2 | be 1/2 · fe 0/1 | active | FEATURE-0208 | — |
-| [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | — | FEATURE-0302 |
-| [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0301 | FEATURE-0303 |
-| [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0302 | FEATURE-0304 |
-| [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0303 | FEATURE-0305 |
-| [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | todo | be 0/4 · fe 0/2 | blocked | FEATURE-0304 | FEATURE-0306 |
-| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | todo | be 0/3 · fe 0/2 | blocked | FEATURE-0305 | FEATURE-0307 |
-| [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0306 | FEATURE-0308 |
-| [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0307 | FEATURE-0309 |
-| [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0308 | — |
+| [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0302 |
+| [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0301 | FEATURE-0303 |
+| [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | done | be 4/4 · fe 0/0 | done | FEATURE-0302 | FEATURE-0304 |
+| [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0303 | FEATURE-0305 |
+| [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | 4/6 | be 4/4 · fe 0/2 | active | FEATURE-0304 | FEATURE-0306 |
+| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 3/5 | be 3/3 · fe 0/2 | active | FEATURE-0305 | FEATURE-0307 |
+| [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0306 | FEATURE-0308 |
+| [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
+| [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -99,6 +99,9 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0031](decisions/DEC-0031-screens-follow-the-v4-prototype.md) | Screens follow the v4 prototype | accepted | 2026-12-24 | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-05, EPIC-06, EPIC-07, EPIC-08, EPIC-09 |
 | [DEC-0032](decisions/DEC-0032-a-live-project-board-in-python-replaces-the-generated-one.md) | A live project board in Python replaces the generated one | accepted | 2026-12-26 | — |
 | [DEC-0033](decisions/DEC-0033-ci-on-github-actions-with-no-deploy-yet.md) | CI on GitHub Actions, with no deploy yet | accepted | 2026-12-26 | — |
+| [DEC-0034](decisions/DEC-0034-ticket-numbers-restart-at-b-1-and-k-1-each-business-day.md) | Ticket numbers restart at B-1 and K-1 each business day | accepted | 2026-12-26 | EPIC-03 |
+| [DEC-0035](decisions/DEC-0035-waiters-on-shift-are-the-waiters-who-are-signed-in.md) | Waiters on shift are the waiters who are signed in | accepted | 2026-12-26 | EPIC-03 |
+| [DEC-0036](decisions/DEC-0036-idempotency-keys-are-stored-in-postgres-not-redis.md) | Idempotency keys are stored in Postgres, not Redis | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
 
 ## Architecture (ARCH)
 
@@ -107,7 +110,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-26 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-22 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-22 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-26 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-24 |
@@ -176,10 +179,8 @@ Waiting on a decision. They live in [STATUS.md](../STATUS.md); once answered, th
 | [Q-05](../STATUS.md) | What are the check-in and check-out times? |
 | [Q-06](../STATUS.md) | Do guests get an SMS when a request is confirmed or declined? |
 | [Q-07](../STATUS.md) | Is stock tracking in v1, or switched on after opening? |
-| [Q-08](../STATUS.md) | Do ticket numbers restart at B-1 and K-1 each business day? |
 | [Q-09](../STATUS.md) | Are ticket hold, chase, remake and cancel (v2 prototype) added to `station-tickets` now or in a later change? |
 | [Q-10](../STATUS.md) | Is M-Pesa a payment method? It is in the v2 prototype but not in the brief |
 | [Q-11](../STATUS.md) | Do website room requests take a deposit (v2 prototype)? It conflicts with DEC-0006 |
-| [Q-12](../STATUS.md) | Does guest-call routing need a shift roster, or is "waiters on shift" the same as signed in? |
 | [Q-13](../STATUS.md) | Are reused packages copied into `@waldo/*`, or shared from one registry? |
 | [Q-14](../STATUS.md) | Which v4 behaviours that differ from the specs should replace them (list in DEC-0031)? |

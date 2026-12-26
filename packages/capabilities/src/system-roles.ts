@@ -19,12 +19,20 @@ export const SYSTEM_ROLES = {
   admin: { name: "Admin", grants: "*" },
   waiter: {
     name: "Waiter",
-    grants: [{ permission: "service.bill.open" }, { permission: "menu.item.view" }],
+    grants: [
+      { permission: "service.bill.open" },
+      { permission: "service.bill.open-tab" },
+      { permission: "service.round.send" },
+      { permission: "service.ticket.serve" },
+      { permission: "service.call.attend" },
+      { permission: "menu.item.view" },
+    ],
   },
   cashier: {
     name: "Cashier",
     grants: [
       { permission: "service.round.approve" },
+      { permission: "settings.day.open" },
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "bar" },
       { permission: "menu.item.mark-sold-out", scope: "kitchen" },
@@ -42,6 +50,9 @@ export const SYSTEM_ROLES = {
     name: "Bartender",
     grants: [
       { permission: "service.ticket.advance", scope: "bar" },
+      { permission: "service.bill.open-tab" },
+      { permission: "service.round.send" },
+      { permission: "service.ticket.serve" },
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "bar" },
     ],

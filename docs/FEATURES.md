@@ -10,7 +10,7 @@ Legend: done (green), active (yellow), ready (blue), blocked (grey), planned (da
 flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 6/9"]:::active
-  EPIC_03["EPIC-03<br/>add-table-service<br/>blocked 0/9"]:::blocked
+  EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>blocked"]:::blocked
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked"]:::blocked
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>blocked"]:::blocked
@@ -117,15 +117,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0301["FEATURE-0301<br/>Schema, capabilities and contracts<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
-  FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
-  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>blocked 0/6<br/>be 0/4 · fe 0/2"]:::blocked
-  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>blocked 0/5<br/>be 0/3 · fe 0/2"]:::blocked
-  FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
-  FEATURE_0308["FEATURE-0308<br/>Live updates<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
-  FEATURE_0309["FEATURE-0309<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0301["FEATURE-0301<br/>Schema, capabilities and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
+  FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
+  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>active 4/6<br/>be 4/4 · fe 0/2"]:::active
+  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active 3/5<br/>be 3/3 · fe 0/2"]:::active
+  FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
+  FEATURE_0308["FEATURE-0308<br/>Live updates<br/>active 2/3<br/>be 2/2 · fe 0/1"]:::active
+  FEATURE_0309["FEATURE-0309<br/>Seed data and finish<br/>active 2/3<br/>be 2/3 · fe 0/1"]:::active
   FEATURE_0301 --> FEATURE_0302
   FEATURE_0302 --> FEATURE_0303
   FEATURE_0303 --> FEATURE_0304

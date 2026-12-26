@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses } from './types.gen';
+import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, GetBillData, GetBillErrors, GetBillResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -375,3 +375,172 @@ export const assignWaiter = <ThrowOnError extends boolean = true>(options: Optio
  * Share every live table between the active waiters, in blocks
  */
 export const shareTablesEvenly = <ThrowOnError extends boolean = true>(options?: Options<ShareTablesEvenlyData, ThrowOnError>): RequestResult<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError> => (options?.client ?? client).post<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError>({ url: '/venue/tables/share-evenly', ...options });
+
+/**
+ * The open business day, or null before the cashier opens it
+ */
+export const getCurrentDay = <ThrowOnError extends boolean = true>(options?: Options<GetCurrentDayData, ThrowOnError>): RequestResult<GetCurrentDayResponses, GetCurrentDayErrors, ThrowOnError> => (options?.client ?? client).get<GetCurrentDayResponses, GetCurrentDayErrors, ThrowOnError>({ url: '/day', ...options });
+
+/**
+ * Open the business day with the opening float
+ */
+export const openDay = <ThrowOnError extends boolean = true>(options: Options<OpenDayData, ThrowOnError>): RequestResult<OpenDayResponses, OpenDayErrors, ThrowOnError> => (options.client ?? client).post<OpenDayResponses, OpenDayErrors, ThrowOnError>({
+    url: '/day',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Open a bill on a table, or get the one already open there
+ */
+export const openBill = <ThrowOnError extends boolean = true>(options: Options<OpenBillData, ThrowOnError>): RequestResult<OpenBillResponses, OpenBillErrors, ThrowOnError> => (options.client ?? client).post<OpenBillResponses, OpenBillErrors, ThrowOnError>({
+    url: '/bills',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One bill with its rounds
+ */
+export const getBill = <ThrowOnError extends boolean = true>(options: Options<GetBillData, ThrowOnError>): RequestResult<GetBillResponses, GetBillErrors, ThrowOnError> => (options.client ?? client).get<GetBillResponses, GetBillErrors, ThrowOnError>({ url: '/bills/{id}', ...options });
+
+/**
+ * Open tabs, oldest first, with owner, total and when each was opened
+ */
+export const listOpenTabs = <ThrowOnError extends boolean = true>(options?: Options<ListOpenTabsData, ThrowOnError>): RequestResult<ListOpenTabsResponses, ListOpenTabsErrors, ThrowOnError> => (options?.client ?? client).get<ListOpenTabsResponses, ListOpenTabsErrors, ThrowOnError>({ url: '/tabs', ...options });
+
+/**
+ * Open a tab under a guest name
+ */
+export const openTab = <ThrowOnError extends boolean = true>(options: Options<OpenTabData, ThrowOnError>): RequestResult<OpenTabResponses, OpenTabErrors, ThrowOnError> => (options.client ?? client).post<OpenTabResponses, OpenTabErrors, ThrowOnError>({
+    url: '/tabs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Move one's own tab to a free table; its rounds carry over
+ */
+export const moveTab = <ThrowOnError extends boolean = true>(options: Options<MoveTabData, ThrowOnError>): RequestResult<MoveTabResponses, MoveTabErrors, ThrowOnError> => (options.client ?? client).post<MoveTabResponses, MoveTabErrors, ThrowOnError>({
+    url: '/tabs/{id}/move',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a serve of a menu item to the bill's draft round
+ */
+export const addDraftItem = <ThrowOnError extends boolean = true>(options: Options<AddDraftItemData, ThrowOnError>): RequestResult<AddDraftItemResponses, AddDraftItemErrors, ThrowOnError> => (options.client ?? client).post<AddDraftItemResponses, AddDraftItemErrors, ThrowOnError>({
+    url: '/bills/{id}/draft/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a draft line; the draft goes with its last line
+ */
+export const removeDraftItem = <ThrowOnError extends boolean = true>(options: Options<RemoveDraftItemData, ThrowOnError>): RequestResult<RemoveDraftItemResponses, RemoveDraftItemErrors, ThrowOnError> => (options.client ?? client).delete<RemoveDraftItemResponses, RemoveDraftItemErrors, ThrowOnError>({ url: '/bills/{id}/draft/items/{itemId}', ...options });
+
+/**
+ * Change a draft line's quantity or note
+ */
+export const updateDraftItem = <ThrowOnError extends boolean = true>(options: Options<UpdateDraftItemData, ThrowOnError>): RequestResult<UpdateDraftItemResponses, UpdateDraftItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateDraftItemResponses, UpdateDraftItemErrors, ThrowOnError>({
+    url: '/bills/{id}/draft/items/{itemId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send the draft round to the cashier
+ */
+export const sendRound = <ThrowOnError extends boolean = true>(options: Options<SendRoundData, ThrowOnError>): RequestResult<SendRoundResponses, SendRoundErrors, ThrowOnError> => (options.client ?? client).post<SendRoundResponses, SendRoundErrors, ThrowOnError>({ url: '/rounds/{id}/send', ...options });
+
+/**
+ * Take a rejected round back to draft to edit and send again
+ */
+export const editRejectedRound = <ThrowOnError extends boolean = true>(options: Options<EditRejectedRoundData, ThrowOnError>): RequestResult<EditRejectedRoundResponses, EditRejectedRoundErrors, ThrowOnError> => (options.client ?? client).post<EditRejectedRoundResponses, EditRejectedRoundErrors, ThrowOnError>({ url: '/rounds/{id}/edit', ...options });
+
+/**
+ * Rounds waiting for the cashier, oldest first
+ */
+export const listApprovals = <ThrowOnError extends boolean = true>(options?: Options<ListApprovalsData, ThrowOnError>): RequestResult<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError> => (options?.client ?? client).get<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError>({ url: '/approvals', ...options });
+
+/**
+ * Approve a round: one ticket per station with items
+ */
+export const approveRound = <ThrowOnError extends boolean = true>(options: Options<ApproveRoundData, ThrowOnError>): RequestResult<ApproveRoundResponses, ApproveRoundErrors, ThrowOnError> => (options.client ?? client).post<ApproveRoundResponses, ApproveRoundErrors, ThrowOnError>({ url: '/rounds/{id}/approve', ...options });
+
+/**
+ * Send a round back to its owner with a reason
+ */
+export const rejectRound = <ThrowOnError extends boolean = true>(options: Options<RejectRoundData, ThrowOnError>): RequestResult<RejectRoundResponses, RejectRoundErrors, ThrowOnError> => (options.client ?? client).post<RejectRoundResponses, RejectRoundErrors, ThrowOnError>({
+    url: '/rounds/{id}/reject',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A station's queue: queued, ready for pickup, and recently served
+ */
+export const getStationQueue = <ThrowOnError extends boolean = true>(options: Options<GetStationQueueData, ThrowOnError>): RequestResult<GetStationQueueResponses, GetStationQueueErrors, ThrowOnError> => (options.client ?? client).get<GetStationQueueResponses, GetStationQueueErrors, ThrowOnError>({ url: '/stations/{station}/tickets', ...options });
+
+/**
+ * Mark a ticket ready for pickup
+ */
+export const markTicketReady = <ThrowOnError extends boolean = true>(options: Options<MarkTicketReadyData, ThrowOnError>): RequestResult<MarkTicketReadyResponses, MarkTicketReadyErrors, ThrowOnError> => (options.client ?? client).post<MarkTicketReadyResponses, MarkTicketReadyErrors, ThrowOnError>({ url: '/tickets/{id}/ready', ...options });
+
+/**
+ * Hand a bar ticket over at the counter: ready and served at once, own tab only
+ */
+export const counterServeTicket = <ThrowOnError extends boolean = true>(options: Options<CounterServeTicketData, ThrowOnError>): RequestResult<CounterServeTicketResponses, CounterServeTicketErrors, ThrowOnError> => (options.client ?? client).post<CounterServeTicketResponses, CounterServeTicketErrors, ThrowOnError>({ url: '/tickets/{id}/counter-serve', ...options });
+
+/**
+ * The bill's owner marks a ready ticket served
+ */
+export const markTicketServed = <ThrowOnError extends boolean = true>(options: Options<MarkTicketServedData, ThrowOnError>): RequestResult<MarkTicketServedResponses, MarkTicketServedErrors, ThrowOnError> => (options.client ?? client).post<MarkTicketServedResponses, MarkTicketServedErrors, ThrowOnError>({ url: '/tickets/{id}/served', ...options });
+
+/**
+ * Every live table by section, with its bill's status and total
+ */
+export const getTableBoard = <ThrowOnError extends boolean = true>(options?: Options<GetTableBoardData, ThrowOnError>): RequestResult<GetTableBoardResponses, GetTableBoardErrors, ThrowOnError> => (options?.client ?? client).get<GetTableBoardResponses, GetTableBoardErrors, ThrowOnError>({ url: '/floor', ...options });
+
+/**
+ * The caller's notifications that are not dismissed, newest first
+ */
+export const listNotifications = <ThrowOnError extends boolean = true>(options?: Options<ListNotificationsData, ThrowOnError>): RequestResult<ListNotificationsResponses, ListNotificationsErrors, ThrowOnError> => (options?.client ?? client).get<ListNotificationsResponses, ListNotificationsErrors, ThrowOnError>({ url: '/notifications', ...options });
+
+/**
+ * Dismiss one of the caller's notifications
+ */
+export const dismissNotification = <ThrowOnError extends boolean = true>(options: Options<DismissNotificationData, ThrowOnError>): RequestResult<DismissNotificationResponses, DismissNotificationErrors, ThrowOnError> => (options.client ?? client).post<DismissNotificationResponses, DismissNotificationErrors, ThrowOnError>({ url: '/notifications/{id}/dismiss', ...options });
+
+/**
+ * Every open guest call, oldest first, for every signed-in waiter
+ */
+export const listCalls = <ThrowOnError extends boolean = true>(options?: Options<ListCallsData, ThrowOnError>): RequestResult<ListCallsResponses, ListCallsErrors, ThrowOnError> => (options?.client ?? client).get<ListCallsResponses, ListCallsErrors, ThrowOnError>({ url: '/calls', ...options });
+
+/**
+ * Attend a call: it closes for every waiter, then the screen opens the table
+ */
+export const attendCall = <ThrowOnError extends boolean = true>(options: Options<AttendCallData, ThrowOnError>): RequestResult<AttendCallResponses, AttendCallErrors, ThrowOnError> => (options.client ?? client).post<AttendCallResponses, AttendCallErrors, ThrowOnError>({ url: '/calls/{id}/attend', ...options });

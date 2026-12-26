@@ -309,6 +309,293 @@ export const zShareEvenlyResult = z.object({
     tables: z.array(zDiningTable)
 });
 
+export const zBusinessDayStatus = z.enum(['open', 'closed']);
+
+export const zCurrentDay = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    status: zBusinessDayStatus,
+    openingFloat: z.int(),
+    openedAt: z.iso.datetime(),
+    openedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+}).nullable();
+
+export const zBusinessDay = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    status: zBusinessDayStatus,
+    openingFloat: z.int(),
+    openedAt: z.iso.datetime(),
+    openedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+});
+
+export const zOpenDay = z.object({
+    openingFloat: z.int().gte(0).lte(2147483647)
+});
+
+export const zBillKind = z.enum(['table', 'tab']);
+
+export const zBillStatus = z.enum([
+    'open',
+    'paid',
+    'voided'
+]);
+
+export const zRoundStatus = z.enum([
+    'draft',
+    'pending',
+    'rejected',
+    'approved',
+    'served'
+]);
+
+export const zRoundItem = z.object({
+    id: z.uuid(),
+    menuItemId: z.uuid(),
+    serveId: z.uuid(),
+    itemName: z.string(),
+    serveName: z.string(),
+    station: zStation,
+    unitPrice: z.int(),
+    quantity: z.int(),
+    note: z.string().nullable(),
+    ticketId: z.uuid().nullable()
+});
+
+export const zRejectReason = z.enum([
+    'item_unavailable',
+    'wrong_table',
+    'needs_clarification',
+    'other'
+]).nullable();
+
+export const zRound = z.object({
+    id: z.uuid(),
+    billId: z.uuid(),
+    seq: z.int(),
+    status: zRoundStatus,
+    items: z.array(zRoundItem),
+    subtotal: z.int(),
+    sentAt: z.iso.datetime().nullable(),
+    decidedAt: z.iso.datetime().nullable(),
+    decidedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    rejectReason: zRejectReason,
+    rejectNote: z.string().nullable(),
+    version: z.int()
+});
+
+export const zBill = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: zBillKind,
+    status: zBillStatus,
+    table: z.object({
+        id: z.uuid(),
+        label: z.string()
+    }).nullable(),
+    tabName: z.string().nullable(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    openedAt: z.iso.datetime(),
+    total: z.int(),
+    pendingTotal: z.int(),
+    rounds: z.array(zRound),
+    version: z.int()
+});
+
+export const zOpenBill = z.object({
+    tableId: z.uuid()
+});
+
+export const zOpenTab = z.object({
+    tabName: z.string().min(1).max(60)
+});
+
+export const zMoveTab = z.object({
+    tableId: z.uuid()
+});
+
+export const zAddDraftItem = z.object({
+    serveId: z.uuid(),
+    quantity: z.int().gt(0).lte(99),
+    note: z.string().max(200).optional()
+});
+
+export const zUpdateDraftItem = z.object({
+    quantity: z.int().gt(0).lte(99),
+    note: z.string().max(200).nullish()
+});
+
+export const zApprovalQueueEntry = z.object({
+    round: zRound,
+    bill: z.object({
+        id: z.uuid(),
+        number: z.int(),
+        label: z.string()
+    }),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    })
+});
+
+export const zRejectRound = z.object({
+    reason: zRejectReason,
+    note: z.string().max(200).optional()
+});
+
+export const zTicketStatus = z.enum([
+    'queued',
+    'preparing',
+    'on_hold',
+    'ready',
+    'served',
+    'cancelled'
+]);
+
+export const zTicket = z.object({
+    id: z.uuid(),
+    station: zStation,
+    number: z.int(),
+    label: z.string(),
+    status: zTicketStatus,
+    bill: z.object({
+        id: z.uuid(),
+        label: z.string(),
+        kind: zBillKind
+    }),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    items: z.array(z.object({
+        itemName: z.string(),
+        serveName: z.string(),
+        quantity: z.int(),
+        note: z.string().nullable()
+    })),
+    approvedAt: z.iso.datetime(),
+    readyAt: z.iso.datetime().nullable(),
+    servedAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zStationQueue = z.object({
+    station: zStation,
+    queued: z.array(zTicket),
+    ready: z.array(zTicket),
+    served: z.array(zTicket),
+    lateTicketMinutes: z.int()
+});
+
+export const zTableStatus = z.enum([
+    'ready_to_serve',
+    'sent_back',
+    'awaiting_cashier',
+    'preparing',
+    'not_sent',
+    'seated'
+]);
+
+export const zTableBoard = z.object({
+    sections: z.array(z.object({
+        id: z.uuid(),
+        name: z.string(),
+        tables: z.array(z.object({
+            id: z.uuid(),
+            label: z.string(),
+            seats: z.int(),
+            waiter: z.object({
+                id: z.uuid(),
+                name: z.string()
+            }).nullable(),
+            bill: z.object({
+                id: z.uuid(),
+                owner: z.object({
+                    id: z.uuid(),
+                    name: z.string()
+                }),
+                total: z.int(),
+                status: zTableStatus
+            }).nullable(),
+            call: z.object({
+                id: z.uuid(),
+                createdAt: z.iso.datetime()
+            }).nullable()
+        }))
+    }))
+});
+
+export const zOpenTabSummary = z.object({
+    id: z.uuid(),
+    tabName: z.string(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    total: z.int(),
+    openedAt: z.iso.datetime()
+});
+
+export const zNotificationKind = z.enum([
+    'round_rejected',
+    'ticket_ready',
+    'ticket_on_hold',
+    'ticket_chased',
+    'table_call',
+    'discount_needs_approval',
+    'overpayment',
+    'low_stock'
+]);
+
+export const zNotification = z.object({
+    id: z.uuid(),
+    kind: zNotificationKind,
+    title: z.string(),
+    body: z.string().nullable(),
+    href: z.string().nullable(),
+    createdAt: z.iso.datetime()
+});
+
+export const zTableCallStatus = z.enum([
+    'open',
+    'attended',
+    'cancelled'
+]);
+
+export const zTableCall = z.object({
+    id: z.uuid(),
+    table: z.object({
+        id: z.uuid(),
+        label: z.string(),
+        sectionName: z.string()
+    }),
+    status: zTableCallStatus,
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    createdAt: z.iso.datetime(),
+    attendedAt: z.iso.datetime().nullable(),
+    attendedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable()
+});
+
 /**
  * The API is up
  */
@@ -717,4 +1004,278 @@ export const zAssignWaiterResponse = z.object({
  */
 export const zShareTablesEvenlyResponse = z.object({
     data: zShareEvenlyResult
+});
+
+/**
+ * The open day or null
+ */
+export const zGetCurrentDayResponse = z.object({
+    data: zCurrentDay
+});
+
+export const zOpenDayBody = zOpenDay;
+
+/**
+ * The day as opened
+ */
+export const zOpenDayResponse = z.object({
+    data: zBusinessDay
+});
+
+export const zOpenBillBody = zOpenBill;
+
+export const zOpenBillResponse = z.union([
+    z.object({
+        data: zBill
+    }),
+    z.object({
+        data: zBill
+    })
+]);
+
+export const zGetBillPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zGetBillResponse = z.object({
+    data: zBill
+});
+
+/**
+ * Open tabs
+ */
+export const zListOpenTabsResponse = z.object({
+    data: z.array(zOpenTabSummary)
+});
+
+export const zOpenTabBody = zOpenTab;
+
+/**
+ * The new tab
+ */
+export const zOpenTabResponse = z.object({
+    data: zBill
+});
+
+export const zMoveTabBody = zMoveTab;
+
+export const zMoveTabPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zMoveTabResponse = z.object({
+    data: zBill
+});
+
+export const zAddDraftItemBody = zAddDraftItem;
+
+export const zAddDraftItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zAddDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zRemoveDraftItemPath = z.object({
+    id: z.string().min(1),
+    itemId: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zRemoveDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zUpdateDraftItemBody = zUpdateDraftItem;
+
+export const zUpdateDraftItemPath = z.object({
+    id: z.string().min(1),
+    itemId: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zUpdateDraftItemResponse = z.object({
+    data: zBill
+});
+
+export const zSendRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSendRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zSendRoundResponse = z.object({
+    data: zBill
+});
+
+export const zEditRejectedRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its rounds
+ */
+export const zEditRejectedRoundResponse = z.object({
+    data: zBill
+});
+
+/**
+ * Pending rounds
+ */
+export const zListApprovalsResponse = z.object({
+    data: z.array(zApprovalQueueEntry)
+});
+
+export const zApproveRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApproveRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The round as decided
+ */
+export const zApproveRoundResponse = z.object({
+    data: zRound
+});
+
+export const zRejectRoundBody = zRejectRound;
+
+export const zRejectRoundHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRejectRoundPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The round as decided
+ */
+export const zRejectRoundResponse = z.object({
+    data: zRound
+});
+
+export const zGetStationQueuePath = z.object({
+    station: zStation
+});
+
+/**
+ * The station's tickets
+ */
+export const zGetStationQueueResponse = z.object({
+    data: zStationQueue
+});
+
+export const zMarkTicketReadyHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkTicketReadyPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zMarkTicketReadyResponse = z.object({
+    data: zTicket
+});
+
+export const zCounterServeTicketHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCounterServeTicketPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zCounterServeTicketResponse = z.object({
+    data: zTicket
+});
+
+export const zMarkTicketServedHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkTicketServedPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The ticket as saved
+ */
+export const zMarkTicketServedResponse = z.object({
+    data: zTicket
+});
+
+/**
+ * The table board
+ */
+export const zGetTableBoardResponse = z.object({
+    data: zTableBoard
+});
+
+/**
+ * The inbox
+ */
+export const zListNotificationsResponse = z.object({
+    data: z.array(zNotification)
+});
+
+export const zDismissNotificationPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The notification, now dismissed
+ */
+export const zDismissNotificationResponse = z.object({
+    data: zNotification
+});
+
+/**
+ * Open calls
+ */
+export const zListCallsResponse = z.object({
+    data: z.array(zTableCall)
+});
+
+export const zAttendCallHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zAttendCallPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The call, now attended
+ */
+export const zAttendCallResponse = z.object({
+    data: zTableCall
 });

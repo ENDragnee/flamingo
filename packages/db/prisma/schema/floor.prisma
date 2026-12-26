@@ -187,42 +187,52 @@ enum HoldReason {
 }
 
 /// What one station prepares for one approved round. Shown as "B-12" or
-/// "K-104": the number counts up per station (TicketCounter).
+/// "K-104": the number counts up per business day and station, from 1 each
+/// day (TicketCounter, DEC-0034).
 model Ticket {
-  id         String       @id @default(uuid(7)) @db.Uuid
-  roundId    String       @db.Uuid
-  station    Station
-  number     Int
-  status     TicketStatus @default(queued)
-  holdReason HoldReason?
+  id            String       @id @default(uuid(7)) @db.Uuid
+  roundId       String       @db.Uuid
+  /// Its bill's day; the ticket_needs_approved_round trigger checks it.
+  businessDayId String       @db.Uuid
+  station       Station
+  number        Int
+  status        TicketStatus @default(queued)
+  holdReason    HoldReason?
   /// Set when the owner chases the ticket; queues sort chased tickets first.
-  chasedAt   DateTime?    @db.Timestamptz(3)
-  remakeOfId String?      @db.Uuid
-  approvedAt DateTime     @default(now()) @db.Timestamptz(3)
-  startedAt  DateTime?    @db.Timestamptz(3)
-  readyAt    DateTime?    @db.Timestamptz(3)
-  servedAt   DateTime?    @db.Timestamptz(3)
-  servedById String?      @db.Uuid
-  version    Int          @default(0)
+  chasedAt      DateTime?    @db.Timestamptz(3)
+  remakeOfId    String?      @db.Uuid
+  approvedAt    DateTime     @default(now()) @db.Timestamptz(3)
+  startedAt     DateTime?    @db.Timestamptz(3)
+  readyAt       DateTime?    @db.Timestamptz(3)
+  servedAt      DateTime?    @db.Timestamptz(3)
+  servedById    String?      @db.Uuid
+  version       Int          @default(0)
 
-  round      Round           @relation(fields: [roundId], references: [id], onDelete: Restrict)
-  remakeOf   Ticket?         @relation("Remake", fields: [remakeOfId], references: [id])
-  remakes    Ticket[]        @relation("Remake")
-  servedBy   User?           @relation("TicketServer", fields: [servedById], references: [id])
-  items      RoundItem[]
-  stockMoves StockMovement[]
+  round       Round           @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  businessDay BusinessDay     @relation(fields: [businessDayId], references: [id])
+  remakeOf    Ticket?         @relation("Remake", fields: [remakeOfId], references: [id])
+  remakes     Ticket[]        @relation("Remake")
+  servedBy    User?           @relation("TicketServer", fields: [servedById], references: [id])
+  items       RoundItem[]
+  stockMoves  StockMovement[]
 
-  @@unique([station, number])
+  @@unique([businessDayId, station, number])
   @@index([station, status, approvedAt])
   @@index([roundId])
 }
 
-/// Last ticket number issued per station. Incremented with
-/// "update ... set last = last + 1 returning last" inside the approval
-/// transaction.
+/// Last ticket number issued per business day and station (DEC-0034).
+/// Upserted with "insert ... on conflict do update set last = last + 1
+/// returning last" inside the approval transaction, so a new day starts at 1
+/// with no rows made first.
 model TicketCounter {
-  station Station @id
-  last    Int     @default(0)
+  businessDayId String  @db.Uuid
+  station       Station
+  last          Int     @default(0)
+
+  businessDay BusinessDay @relation(fields: [businessDayId], references: [id])
+
+  @@id([businessDayId, station])
 }
 
 enum TableCallStatus {

@@ -167,7 +167,7 @@ export async function removeSection(
     }
     const removed = await conditionalUpdate(tx.section, {
       where: { id, removedAt: null },
-      data: { removedAt: new Date(), version: { increment: 1 } },
+      data: { removedAt: ctx.clock.now(), version: { increment: 1 } },
     });
     if (!removed.ok) return removed;
     const after = await tx.section.findUniqueOrThrow({ where: { id }, select: SECTION_SELECT });

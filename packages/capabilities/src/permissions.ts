@@ -39,6 +39,7 @@ export const PERMISSIONS = [
     name: "Switch modules and features on and off",
     screens: [{ path: "/admin/flags" }],
   },
+  { key: "settings.day.open", name: "Open the business day with its float" },
   {
     key: "menu.item.manage",
     name: "Edit the menu and its prices",
@@ -57,7 +58,11 @@ export const PERMISSIONS = [
     screens: [{ path: "/admin/tables" }],
   },
   { key: "venue.table.assign", name: "Assign waiters to tables" },
+  // Table service (EPIC-03/D1). Only a bill's owner changes its rounds and
+  // marks them served; the use cases check that on top of these.
   { key: "service.bill.open", name: "Open a bill on a table", screens: [{ path: "/floor" }] },
+  { key: "service.bill.open-tab", name: "Open a named tab and move it to a table" },
+  { key: "service.round.send", name: "Add items to a round and send it to the cashier" },
   {
     key: "service.round.approve",
     name: "Approve or reject rounds",
@@ -72,6 +77,8 @@ export const PERMISSIONS = [
       { path: "/station/kitchen", scope: "kitchen" },
     ],
   },
+  { key: "service.ticket.serve", name: "Mark tickets served" },
+  { key: "service.call.attend", name: "Attend guest calls" },
   { key: "inn.room.view", name: "See the room board", screens: [{ path: "/rooms" }] },
   { key: "inn.booking.manage", name: "Manage bookings", screens: [{ path: "/bookings" }] },
   {

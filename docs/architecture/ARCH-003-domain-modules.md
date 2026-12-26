@@ -26,7 +26,9 @@ The business modules in `packages/core`, what each owns and how they call each o
 `staff`, `settings`, `menu`, `venue`, `service` and `billing` are required. `lounge`, `inn`, `stock`, `requests` and `reporting` are switchable: each follows a feature flag, and while it is off every permission in it is refused and its screens are hidden (DEC-0028, ARCH-005).
 
 Built so far: the feature-flag use cases in `settings`, and the staff-account use cases in `staff` (list, add, edit, deactivate, reactivate, password reset) with its rules in `staff/domain/access-rules.ts`.
+In `staff`, the notification service (EPIC-03/D7): `notifier(ctx)` writes and dismisses `Notification` rows inside another module's transaction and signals `user:{recipient}` once it has committed; `listNotifications` and `dismissNotification` are the caller's own inbox.
 In `venue`: sections and tables (add, rename, reorder, move, soft removal; FEATURE-0206), and waiter assignment and "Share evenly" (FEATURE-0207).
+In `service` (EPIC-03): bills and tabs, rounds, approval, station tickets, serving, the table board and open tabs, and guest calls, all served as `@waldo/core/service`. `settings` exports `openDayOf` for it, and the business day use cases (`openDay`, `currentDay`).
 `createCore()` (`packages/core/src/core.ts`, exported as `@waldo/core`) wires listeners between modules once at start-up, so no two modules import each other: `staff` runs the `waiterRoleLost` listeners inside its deactivate and role-change transactions, and `venue.unassignWaiter` is registered there (EPIC-02/D10). The use cases that run listeners (`core.staff.update`, `core.staff.deactivate`) are called through it.
 Each module has the same shape:
 
@@ -50,7 +52,7 @@ type Ctx = {
   db: Db; // Prisma client, or the transaction client inside withTx
   access: Access; // the access check with its rules (ARCH-005)
   audit: AuditWriter; // entries inside the use case's transaction (ARCH-006 §7)
-  clock: Clock; // now(), businessDate(); fixed in tests
+  clock: Clock; // now(); apps/web/src/server/clock.ts, which tests spy on to fix it
   events: EventCollector; // realtime signals, published after commit
   payments: PaymentProvider;
   limiter: RateLimiter;

@@ -11,10 +11,13 @@ describe("roles", () => {
     const store = createRoleStore(db);
     const bartender = await store.find("bartender");
     expect(bartender).toMatchObject({ key: "bartender", name: "Bartender" });
-    expect(bartender?.grants).toHaveLength(3);
+    expect(bartender?.grants).toHaveLength(6);
     expect(bartender?.grants).toEqual(
       expect.arrayContaining([
         { permission: "service.ticket.advance", scope: "bar" },
+        { permission: "service.bill.open-tab", scope: null },
+        { permission: "service.round.send", scope: null },
+        { permission: "service.ticket.serve", scope: null },
         { permission: "menu.item.view", scope: null },
         { permission: "menu.item.mark-sold-out", scope: "bar" },
       ]),

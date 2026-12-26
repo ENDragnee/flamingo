@@ -78,6 +78,46 @@ describe("SYSTEM_ROLES", () => {
     expect(viewers).toEqual(["admin", "waiter", "cashier", "kitchen", "bartender"]);
   });
 
+  it("gives each role the table service permissions of EPIC-03/D1", () => {
+    const service = PERMISSIONS.map(({ key }) => key).filter(
+      (key) => key.startsWith("service.") || key === "settings.day.open",
+    );
+    const held = (role: SystemRoleKey) =>
+      service.flatMap((key) => {
+        const declared = (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key);
+        const scopes = declared?.scopes ?? [undefined];
+        return scopes
+          .filter((scope) => can(as(role), key, scope === undefined ? {} : { scope }))
+          .map((scope) => (scope === undefined ? key : `${key}:${scope}`));
+      });
+    expect(held("waiter")).toEqual([
+      "service.bill.open",
+      "service.bill.open-tab",
+      "service.round.send",
+      "service.ticket.serve",
+      "service.call.attend",
+    ]);
+    expect(held("bartender")).toEqual([
+      "service.bill.open-tab",
+      "service.round.send",
+      "service.ticket.advance:bar",
+      "service.ticket.serve",
+    ]);
+    expect(held("cashier")).toEqual(["settings.day.open", "service.round.approve"]);
+    expect(held("kitchen")).toEqual(["service.ticket.advance:kitchen"]);
+    expect(held("front_desk")).toEqual([]);
+    expect(held("housekeeping")).toEqual([]);
+    expect(held("admin")).toHaveLength(service.length + 1);
+  });
+
+  it("lets a kitchen session advance kitchen tickets only, and no waiter approve a round", () => {
+    const kitchen = as("kitchen");
+    expect(can(kitchen, "service.ticket.advance", { scope: "kitchen" })).toBe(true);
+    expect(can(kitchen, "service.ticket.advance", { scope: "bar" })).toBe(false);
+    expect(can(as("waiter"), "service.round.approve")).toBe(false);
+    expect(can(as("bartender"), "service.round.approve")).toBe(false);
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];

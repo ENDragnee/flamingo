@@ -53,6 +53,14 @@ pnpm db:seed
 
 It adds only what is missing, so running it again changes nothing, and it never edits a row that is already there.
 
+It also adds the v2 prototype's staff, one account per role (for example `abel@demo.flamingo.test`, a waiter; `dawit@demo.flamingo.test`, the cashier; `liya@demo.flamingo.test`, the bartender; `meron@demo.flamingo.test`, the kitchen). They all sign in with the password `flamingo demo`; the full list is `DEMO_STAFF` in `apps/web/scripts/demo-service.ts`. On a database that has never had a business day, it then opens one with v2's open bills, tabs and tickets, so the floor, cashier and station boards have data. Because the password is known, `pnpm db:seed` refuses to run when `NODE_ENV` is `production`.
+
+To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) in `.env` and call:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup
+```
+
 Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEATURE-0104). To see another role's screens before then, change the account's `role` the same way (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
 
 ## Tests

@@ -62,6 +62,7 @@ export const AUDIT_ACTIONS = [
   "stock.wasted",
   // Settings
   "feature-flag.changed",
+  "day.opened",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -81,6 +82,7 @@ export const AUDIT_ENTITY_TYPES = [
   "table",
   "stock-item",
   "feature-flag",
+  "business-day",
   /** A refused request: the entity is the resource kind the caller asked for. */
   "request",
 ] as const;
