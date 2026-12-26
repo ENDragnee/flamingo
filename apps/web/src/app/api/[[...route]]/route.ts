@@ -73,6 +73,7 @@ import { env } from "@/env";
 import { audit } from "@/server/audit";
 import { auth, guard } from "@/server/auth";
 import { clock } from "@/server/clock";
+import { inboxCache } from "@/server/cache";
 import { cleanup } from "@/server/cleanup";
 import { contextFor, guestContext } from "@/server/context";
 import { db } from "@/server/db";
@@ -178,7 +179,8 @@ const api = createApiHandler({
   },
   // calls (FEATURE-0307)
   notifications: {
-    list: (actor) => listNotifications(contextFor(actor)),
+    // Read through each person's cached inbox (`inboxCache`, ARCH-006 §4).
+    list: (actor) => inboxCache.read(actor.id, () => listNotifications(contextFor(actor))),
     dismiss: (actor, id, headers) => dismissNotification(contextFor(actor, headers), id),
   },
   calls: {

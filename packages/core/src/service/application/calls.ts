@@ -14,7 +14,7 @@ import { notifier } from "../../staff";
 const ATTEND = "service.call.attend";
 
 /** What a guest's call needs: no one is signed in. */
-export type GuestCtx = Pick<Ctx, "db" | "clock" | "events">;
+export type GuestCtx = Pick<Ctx, "db" | "clock" | "events" | "cache">;
 
 /** The guest's answer, the same for a new call and a repeat (`table_call_one_open`). */
 export const ON_THE_WAY: GuestCallResult = { message: "A waiter is on the way" };
@@ -91,6 +91,7 @@ export async function callWaiter(
     if (isUniqueViolation(error, "table_call_one_open")) return ok(ON_THE_WAY);
     throw error;
   }
+  await notices.cleared();
   return ok(ON_THE_WAY);
 }
 
@@ -136,6 +137,7 @@ export async function attendCall(
     return ok(call);
   });
   if (!result.ok) return result;
+  await notices.cleared();
   return ok(toView(result.value));
 }
 
