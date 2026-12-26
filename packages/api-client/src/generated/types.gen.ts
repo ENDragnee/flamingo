@@ -296,6 +296,39 @@ export type ShareEvenlyResult = {
     tables: Array<DiningTable>;
 };
 
+export type Notification = {
+    id: string;
+    kind: NotificationKind;
+    title: string;
+    body: string | null;
+    href: string | null;
+    createdAt: string;
+};
+
+export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock';
+
+export type TableCall = {
+    id: string;
+    table: {
+        id: string;
+        label: string;
+        sectionName: string;
+    };
+    status: TableCallStatus;
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    createdAt: string;
+    attendedAt: string | null;
+    attendedBy: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type TableCallStatus = 'open' | 'attended' | 'cancelled';
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -1887,3 +1920,149 @@ export type ShareTablesEvenlyResponses = {
 };
 
 export type ShareTablesEvenlyResponse = ShareTablesEvenlyResponses[keyof ShareTablesEvenlyResponses];
+
+export type ListNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/notifications';
+};
+
+export type ListNotificationsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListNotificationsError = ListNotificationsErrors[keyof ListNotificationsErrors];
+
+export type ListNotificationsResponses = {
+    /**
+     * The inbox
+     */
+    200: {
+        data: Array<Notification>;
+    };
+};
+
+export type ListNotificationsResponse = ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type DismissNotificationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/notifications/{id}/dismiss';
+};
+
+export type DismissNotificationErrors = {
+    /**
+     * No such notification of the caller's
+     */
+    404: ErrorBody;
+    /**
+     * Already dismissed
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DismissNotificationError = DismissNotificationErrors[keyof DismissNotificationErrors];
+
+export type DismissNotificationResponses = {
+    /**
+     * The notification, now dismissed
+     */
+    200: {
+        data: Notification;
+    };
+};
+
+export type DismissNotificationResponse = DismissNotificationResponses[keyof DismissNotificationResponses];
+
+export type ListCallsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/calls';
+};
+
+export type ListCallsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListCallsError = ListCallsErrors[keyof ListCallsErrors];
+
+export type ListCallsResponses = {
+    /**
+     * Open calls
+     */
+    200: {
+        data: Array<TableCall>;
+    };
+};
+
+export type ListCallsResponse = ListCallsResponses[keyof ListCallsResponses];
+
+export type AttendCallData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/calls/{id}/attend';
+};
+
+export type AttendCallErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such call
+     */
+    404: ErrorBody;
+    /**
+     * Another waiter already attended it
+     */
+    409: ErrorBody;
+    /**
+     * The Idempotency-Key is not valid or was used for another request
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AttendCallError = AttendCallErrors[keyof AttendCallErrors];
+
+export type AttendCallResponses = {
+    /**
+     * The call, now attended
+     */
+    200: {
+        data: TableCall;
+    };
+};
+
+export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];

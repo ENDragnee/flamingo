@@ -309,6 +309,52 @@ export const zShareEvenlyResult = z.object({
     tables: z.array(zDiningTable)
 });
 
+export const zNotificationKind = z.enum([
+    'round_rejected',
+    'ticket_ready',
+    'ticket_on_hold',
+    'ticket_chased',
+    'table_call',
+    'discount_needs_approval',
+    'overpayment',
+    'low_stock'
+]);
+
+export const zNotification = z.object({
+    id: z.uuid(),
+    kind: zNotificationKind,
+    title: z.string(),
+    body: z.string().nullable(),
+    href: z.string().nullable(),
+    createdAt: z.iso.datetime()
+});
+
+export const zTableCallStatus = z.enum([
+    'open',
+    'attended',
+    'cancelled'
+]);
+
+export const zTableCall = z.object({
+    id: z.uuid(),
+    table: z.object({
+        id: z.uuid(),
+        label: z.string(),
+        sectionName: z.string()
+    }),
+    status: zTableCallStatus,
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    createdAt: z.iso.datetime(),
+    attendedAt: z.iso.datetime().nullable(),
+    attendedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable()
+});
+
 /**
  * The API is up
  */
@@ -717,4 +763,44 @@ export const zAssignWaiterResponse = z.object({
  */
 export const zShareTablesEvenlyResponse = z.object({
     data: zShareEvenlyResult
+});
+
+/**
+ * The inbox
+ */
+export const zListNotificationsResponse = z.object({
+    data: z.array(zNotification)
+});
+
+export const zDismissNotificationPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The notification, now dismissed
+ */
+export const zDismissNotificationResponse = z.object({
+    data: zNotification
+});
+
+/**
+ * Open calls
+ */
+export const zListCallsResponse = z.object({
+    data: z.array(zTableCall)
+});
+
+export const zAttendCallHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zAttendCallPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The call, now attended
+ */
+export const zAttendCallResponse = z.object({
+    data: zTableCall
 });

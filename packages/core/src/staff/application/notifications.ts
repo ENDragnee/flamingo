@@ -70,7 +70,8 @@ interface NotificationRow {
 
 const NOT_FOUND: DomainError = { code: "not_found", message: "No such notification" };
 
-export function notifier(ctx: Ctx): Notifier {
+/** Needs only the clock and the signals, so a guest's request (no actor) can use it too. */
+export function notifier(ctx: Pick<Ctx, "clock" | "events">): Notifier {
   let pending: { recipientId: string; id: string }[] = [];
   return {
     async notify(tx, input) {

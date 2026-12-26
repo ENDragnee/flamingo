@@ -2,6 +2,7 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
   entry: {
+    "calls/index": "./src/service/calls.ts",
     "menu/index": "./src/menu/index.ts",
     index: "./src/core.ts",
     "settings/index": "./src/settings/index.ts",

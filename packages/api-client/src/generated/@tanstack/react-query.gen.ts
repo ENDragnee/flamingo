@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addMenuServe, assignWaiter, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, getEffectiveFeatureFlags, getHealth, getOrderableMenu, listFeatureFlags, listMenuCategories, listMenuItems, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
-import type { AddMenuServeData, AddMenuServeError, AddMenuServeResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
+import { addMenuServe, assignWaiter, attendCall, createMenuCategory, createMenuItem, createRole, createSection, createStaff, createTable, deactivateStaff, deleteMenuItem, deleteRole, dismissNotification, getEffectiveFeatureFlags, getHealth, getOrderableMenu, listCalls, listFeatureFlags, listMenuCategories, listMenuItems, listNotifications, listRoles, listSections, listStaff, listTables, type Options, reactivateStaff, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, updateFeatureFlag, updateMenuCategory, updateMenuItem, updateMenuServe, updateRole, updateSection, updateStaff, updateTable } from '../sdk.gen';
+import type { AddMenuServeData, AddMenuServeError, AddMenuServeResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, AttendCallData, AttendCallError, AttendCallResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, DismissNotificationData, DismissNotificationError, DismissNotificationResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, ListCallsData, ListCallsError, ListCallsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -723,6 +723,76 @@ export const shareTablesEvenlyMutation = (options?: Partial<Options<ShareTablesE
     const mutationOptions: UseMutationOptions<ShareTablesEvenlyResponse, ShareTablesEvenlyError, Options<ShareTablesEvenlyData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await shareTablesEvenly({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listNotificationsQueryKey = (options?: Options<ListNotificationsData>) => createQueryKey('listNotifications', options);
+
+/**
+ * The caller's notifications that are not dismissed, newest first
+ */
+export const listNotificationsOptions = (options?: Options<ListNotificationsData>) => queryOptions<ListNotificationsResponse, ListNotificationsError, ListNotificationsResponse, ReturnType<typeof listNotificationsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listNotifications({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listNotificationsQueryKey(options)
+});
+
+/**
+ * Dismiss one of the caller's notifications
+ */
+export const dismissNotificationMutation = (options?: Partial<Options<DismissNotificationData>>): UseMutationOptions<DismissNotificationResponse, DismissNotificationError, Options<DismissNotificationData>> => {
+    const mutationOptions: UseMutationOptions<DismissNotificationResponse, DismissNotificationError, Options<DismissNotificationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await dismissNotification({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listCallsQueryKey = (options?: Options<ListCallsData>) => createQueryKey('listCalls', options);
+
+/**
+ * Every open guest call, oldest first, for every signed-in waiter
+ */
+export const listCallsOptions = (options?: Options<ListCallsData>) => queryOptions<ListCallsResponse, ListCallsError, ListCallsResponse, ReturnType<typeof listCallsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listCalls({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listCallsQueryKey(options)
+});
+
+/**
+ * Attend a call: it closes for every waiter, then the screen opens the table
+ */
+export const attendCallMutation = (options?: Partial<Options<AttendCallData>>): UseMutationOptions<AttendCallResponse, AttendCallError, Options<AttendCallData>> => {
+    const mutationOptions: UseMutationOptions<AttendCallResponse, AttendCallError, Options<AttendCallData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await attendCall({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

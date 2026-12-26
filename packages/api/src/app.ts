@@ -10,6 +10,9 @@ import { realtimeRoutes } from "./routes/realtime";
 import { roleRoutes } from "./routes/roles";
 import { staffRoutes } from "./routes/staff";
 import { venueRoutes } from "./routes/venue";
+import { callRoutes } from "./routes/calls";
+import { notificationRoutes } from "./routes/notifications";
+import { publicRoutes } from "./routes/public";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
 export type ApiInfo = Parameters<OpenAPIHono["getOpenAPI31Document"]>[0]["info"];
@@ -45,10 +48,15 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", roleRoutes(deps));
   v1.route("/", menuRoutes(deps));
   v1.route("/", venueRoutes(deps));
+  // calls (FEATURE-0307)
+  v1.route("/", notificationRoutes(deps));
+  v1.route("/", callRoutes(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);
   app.route("/realtime", realtimeRoutes(deps));
+  // Guests, signed out: outside the staff guard and the v1 document (FEATURE-0307).
+  app.route("/public", publicRoutes(deps));
   if (deps.authHandler) {
     const authHandler = deps.authHandler;
     app.on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw));
