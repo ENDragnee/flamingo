@@ -1,7 +1,9 @@
+export { applyAdjustment, decideAdjustment, removeAdjustment } from "./application/adjustments";
 export { getBillPayment } from "./application/payment-view";
 export { payPart, recordPayment, type PaidPart, type PartPayment } from "./application/payments";
 export { splitBill } from "./application/splits";
-export { lockBill, type LockedBill } from "./application/shared";
+export { holdersOf, lockBill, type LockedBill } from "./application/shared";
+export { needsApproval } from "./domain/approval";
 export { PAYMENT_LOCK_TEXT, paymentLock, type PaymentLockReason } from "./domain/lock";
 export {
   splitByItem,

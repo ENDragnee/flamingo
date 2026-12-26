@@ -647,6 +647,22 @@ export type SplitByItem = {
     }>;
 };
 
+export type ApplyAdjustment = {
+    kind: 'discount_percent';
+    percent: number;
+    roundItemId?: string;
+    reason: string;
+} | {
+    kind: 'discount_amount';
+    amount: number;
+    roundItemId?: string;
+    reason: string;
+} | {
+    kind: 'comp';
+    roundItemId: string;
+    reason: string;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -3272,6 +3288,210 @@ export type SplitBillResponses = {
 };
 
 export type SplitBillResponse = SplitBillResponses[keyof SplitBillResponses];
+
+export type ApplyAdjustmentData = {
+    body: ApplyAdjustment;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/adjustments';
+};
+
+export type ApplyAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApplyAdjustmentError = ApplyAdjustmentErrors[keyof ApplyAdjustmentErrors];
+
+export type ApplyAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type ApplyAdjustmentResponse = ApplyAdjustmentResponses[keyof ApplyAdjustmentResponses];
+
+export type ApproveAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}/approve';
+};
+
+export type ApproveAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApproveAdjustmentError = ApproveAdjustmentErrors[keyof ApproveAdjustmentErrors];
+
+export type ApproveAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type ApproveAdjustmentResponse = ApproveAdjustmentResponses[keyof ApproveAdjustmentResponses];
+
+export type DeclineAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}/decline';
+};
+
+export type DeclineAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeclineAdjustmentError = DeclineAdjustmentErrors[keyof DeclineAdjustmentErrors];
+
+export type DeclineAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type DeclineAdjustmentResponse = DeclineAdjustmentResponses[keyof DeclineAdjustmentResponses];
+
+export type RemoveAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}';
+};
+
+export type RemoveAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveAdjustmentError = RemoveAdjustmentErrors[keyof RemoveAdjustmentErrors];
+
+export type RemoveAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type RemoveAdjustmentResponse = RemoveAdjustmentResponses[keyof RemoveAdjustmentResponses];
 
 export type ListNotificationsData = {
     body?: never;
