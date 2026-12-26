@@ -17,6 +17,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06 |
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
 | [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
+| [EPIC-10](../openspec/changes/add-redis-infrastructure/README.md) | Optional Redis for limits, caches, idempotency and pub/sub; signals through an outbox | `add-redis-infrastructure` | done | EPIC-01, EPIC-02, EPIC-03 |
 
 ## Features (FEATURE)
 
@@ -61,6 +62,13 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0907](../openspec/changes/add-stock/tasks.md#7-feature-0907--deliveries-waste-and-counts-stock-control) | Deliveries, waste and counts (stock-control) | EPIC-09 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0903 | FEATURE-0908 |
 | [FEATURE-0908](../openspec/changes/add-stock/tasks.md#8-feature-0908--stock-screen) | Stock screen | EPIC-09 | todo | be 0/1 · fe 0/3 | blocked | FEATURE-0906, FEATURE-0907 | FEATURE-0909 |
 | [FEATURE-0909](../openspec/changes/add-stock/tasks.md#9-feature-0909--seed-data-and-finish) | Seed data and finish | EPIC-09 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0908 | — |
+| [FEATURE-1001](../openspec/changes/add-redis-infrastructure/tasks.md#1-feature-1001--the-switch-the-client-limits-and-the-access-cache) | The switch, the client, limits and the access cache | EPIC-10 | done | be 4/4 · fe 1/1 | done | — | FEATURE-1002, FEATURE-1003, FEATURE-1004 |
+| [FEATURE-1002](../openspec/changes/add-redis-infrastructure/tasks.md#2-feature-1002--the-orderable-menu-in-redis) | The orderable menu in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
+| [FEATURE-1003](../openspec/changes/add-redis-infrastructure/tasks.md#3-feature-1003--idempotency-in-redis) | Idempotency in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
+| [FEATURE-1004](../openspec/changes/add-redis-infrastructure/tasks.md#4-feature-1004--the-signal-outbox) | The signal outbox | EPIC-10 | done | be 2/2 · fe 0/0 | done | FEATURE-1001 | FEATURE-1005 |
+| [FEATURE-1005](../openspec/changes/add-redis-infrastructure/tasks.md#5-feature-1005--records-on-a-persons-own-topic) | Records on a person's own topic | EPIC-10 | done | be 1/1 · fe 1/1 | done | FEATURE-1004 | FEATURE-1006 |
+| [FEATURE-1006](../openspec/changes/add-redis-infrastructure/tasks.md#6-feature-1006--each-persons-inbox-in-redis) | Each person's inbox in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1005 | FEATURE-1007 |
+| [FEATURE-1007](../openspec/changes/add-redis-infrastructure/tasks.md#7-feature-1007--integration) | Integration | EPIC-10 | done | be 2/2 · fe 1/1 | done | FEATURE-1002, FEATURE-1003, FEATURE-1006 | — |
 
 ## Decisions (DEC)
 
@@ -105,6 +113,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0037](decisions/DEC-0037-redis-is-used-only-when-redis-enabled-is-true.md) | Redis is used only when REDIS_ENABLED is true, and stays optional | accepted | 2026-12-26 | EPIC-01, EPIC-02, EPIC-03 |
 | [DEC-0038](decisions/DEC-0038-idempotency-keys-are-kept-in-redis-when-it-is-on-in-postgres.md) | Idempotency keys are kept in Redis when it is on, in Postgres otherwise | accepted | 2026-12-26 | EPIC-03, EPIC-04, EPIC-08 |
 | [DEC-0039](decisions/DEC-0039-realtime-signals-go-through-an-outbox-and-a-persons-own-topi.md) | Realtime signals go through an outbox, and a person's own topic carries the record | accepted | 2026-12-26 | EPIC-01, EPIC-02, EPIC-03 |
+| [DEC-0040](decisions/DEC-0040-epic-decisions-are-amended-not-rewritten-and-cross-cutting-w.md) | Epic decisions are amended, not rewritten, and cross-cutting work is its own epic | accepted | 2026-12-26 | EPIC-02, EPIC-03, EPIC-10 |
 
 ## Architecture (ARCH)
 
@@ -137,7 +146,7 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-01/D8](../openspec/changes/add-staff-access/design.md#d8-settings-checked-at-start-up) | Settings checked at start-up | `add-staff-access` |
 | [EPIC-01/D9](../openspec/changes/add-staff-access/design.md#d9-tests) | Tests | `add-staff-access` |
 | [EPIC-01/D10](../openspec/changes/add-staff-access/design.md#d10-rule-based-access-modules-permissions-roles-and-rules) | Rule-based access: modules, permissions, roles and rules | `add-staff-access` |
-| [EPIC-02/D1](../openspec/changes/add-menu-and-venue/design.md#d1-two-modules-five-permissions) | Two modules, five permissions | `add-menu-and-venue` |
+| [EPIC-02/D1](../openspec/changes/add-menu-and-venue/design.md#d1-two-modules-three-capability-groups) | Two modules, three capability groups | `add-menu-and-venue` |
 | [EPIC-02/D2](../openspec/changes/add-menu-and-venue/design.md#d2-serves-carry-the-price) | Serves carry the price | `add-menu-and-venue` |
 | [EPIC-02/D3](../openspec/changes/add-menu-and-venue/design.md#d3-one-level-of-category-nesting-checked-in-the-domain) | One level of category nesting, checked in the domain | `add-menu-and-venue` |
 | [EPIC-02/D4](../openspec/changes/add-menu-and-venue/design.md#d4-sold-out-hidden-and-deleted-are-three-different-things) | Sold out, hidden and deleted are three different things | `add-menu-and-venue` |
@@ -168,6 +177,7 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-09/D8](../openspec/changes/add-stock/design.md#d8-low-stock-alerts-on-the-crossing-only) | Low-stock alerts on the crossing only | `add-stock` |
 | [EPIC-09/D9](../openspec/changes/add-stock/design.md#d9-recipes-on-the-serve-form) | Recipes on the serve form | `add-stock` |
 | [EPIC-09/D10](../openspec/changes/add-stock/design.md#d10-capabilities-and-screens) | Capabilities and screens | `add-stock` |
+| [EPIC-10/D1](../openspec/changes/add-redis-infrastructure/design.md#d1-two-lanes-on-one-base) | Two lanes on one base | `add-redis-infrastructure` |
 
 ## Open questions (Q)
 

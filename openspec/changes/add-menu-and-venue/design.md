@@ -24,15 +24,18 @@
 
 ## Decisions
 
-### D1. Two modules, five permissions
+### D1. Two modules, three capability groups
 - `packages/core/src/menu/` owns `MenuCategory`, `MenuItem`, `MenuServe`. `packages/core/src/venue/` owns `Section` and `DiningTable`.
-- Permissions follow DEC-0028: keyed `module.resource.action`, declared in `PERMISSIONS` (`packages/capabilities/src/permissions.ts`), some with scopes. The 7 system roles get their grants in `SYSTEM_ROLES` (`system-roles.ts`) and in a migration that inserts the same `RolePermission` rows; admin holds every permission and has no rows. Admin may later edit the other roles' grants.
-  - `menu.item.manage` (admin, already declared by epic 1): categories, items, serves, prices, hide and delete.
-  - `menu.item.mark-sold-out`, scopes `bar` and `kitchen`: cashier gets both, bartender `bar`, kitchen `kitchen`. The use case checks the permission in the scope of the item's station (`{ scope: item.station }`), which is how the "bartender and a kitchen item" scenario is refused.
-  - `menu.item.view`: the orderable menu, for every role that orders or prepares (waiter, cashier, bartender, kitchen).
-  - `venue.table.manage` (admin, already declared by epic 1): sections and tables.
-  - `venue.table.assign` (admin): assign waiters and "Share evenly".
+- Capability keys in `@waldo/capabilities`:
+  - `menu.manage` (admin): categories, items, serves, prices, hide and delete.
+  - `menu.mark-sold-out:bar` and `menu.mark-sold-out:kitchen`: cashier gets both, bartender `:bar`, kitchen `:kitchen`, admin through `*`. The use case compares the item's station with the grant, which is how the "bartender and a kitchen item" scenario is refused.
+  - `menu.view` (every role that orders or prepares: waiter, bartender, cashier, kitchen, admin).
+  - `venue.manage` and `venue.assign` (admin).
 - API: `/api/v1/menu/categories`, `/menu/items`, `/menu/items/{id}/serves`, `/menu/items/{id}/sold-out`, `/menu/items/{id}/hide`, `/venue/sections`, `/venue/tables`, `/venue/tables/{id}/waiter`, `/venue/tables/share-evenly`. Contracts in `@waldo/contracts` (`menu.ts`, `venue.ts`).
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-26, DEC-0028, FEATURE-0201 (PR #33):* The capability keys above became DEC-0028 permissions, keyed `module.resource.action`, declared in `PERMISSIONS` (`packages/capabilities/src/permissions.ts`), some with scopes. The 7 system roles get their grants in `SYSTEM_ROLES` (`system-roles.ts`) and in a migration that inserts the same `RolePermission` rows; admin holds every permission and has no rows. Admin may later edit the other roles' grants. `menu.manage` is `menu.item.manage` (admin, declared by epic 1). `menu.mark-sold-out:bar` and `:kitchen` are `menu.item.mark-sold-out` with scopes `bar` and `kitchen` (cashier both, bartender `bar`, kitchen `kitchen`); the use case checks it in the scope of the item's station (`{ scope: item.station }`). `menu.view` is `menu.item.view` (waiter, cashier, bartender, kitchen). `venue.manage` is `venue.table.manage` (admin, declared by epic 1): sections and tables. `venue.assign` is `venue.table.assign` (admin): assign waiters and "Share evenly". That makes five permissions.
 
 ### D2. Serves carry the price
 - Every item has at least one live serve. Creating an item with only a price creates one serve named "Regular", and screens hide that name when it is the only serve.
@@ -52,14 +55,23 @@
 - **Delete**: a hard delete inside a transaction. `RoundItem → MenuItem` is `Restrict`, so a foreign-key error (Prisma `P2003`) is mapped to a domain error that offers "Hide from menu". There is no separate pre-check query that could race with a round being sent.
 
 ### D5. One orderable-menu read model, refreshed by signals
-- `menu.listOrderable(ctx)` returns categories → items → live serves, with sold out and hidden applied, for the ordering screens of epic 3 and the station sold-out lists. With Redis on it is cached (ARCH-006 §4) and every menu write clears it after its commit, before the answer, so sold out stays current; with Redis off it reads Postgres each time.
-- Every menu write adds a `menu.changed` event (`{ type: "menu.changed", id }`, the item or category id) through `ctx.events` on the topics `floor`, `cashier`, `bar` and `kitchen` (`REALTIME_AREAS` in `@waldo/contracts`); the API publishes them after commit. Open menus invalidate their query and refetch. There is no admin area: admin holds every permission, so it may listen to every area (`topicsFor`), and its menu screens follow these topics. A role edited to hold `menu.item.manage` alone would hear none of them; its screens refetch on focus.
-- Venue writes add `venue.changed` (`id`: the section or table id) on `floor` and `cashier`, the screens that show tables and their waiters.
-- The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so the app does it: signals never pass through `@waldo/api` (use cases add them to `ctx.events`, which `apps/web` builds in `eventCollector`), so the collector calls `revalidateTag("menu", "max")` once per request that adds a `menu.*` event, rather than an `onEvents` callback on `createApiHandler`. Epic 2 adds the call; epic 8 adds the cached page.
+- `menu.listOrderable(ctx)` returns categories → items → live serves, with sold out and hidden applied, for the ordering screens of epic 3 and the station sold-out lists. It is not cached: sold out must be current.
+- Every menu write adds a `menu.changed` event. After commit the API publishes it on `floor`, `bar`, `kitchen`, `cashier` and `admin`. Open menus invalidate their query and refetch.
+- The public menu in epic 8 will be cached with a `menu` tag. Packages may not import Next, so `createApiHandler(deps)` gets an `onEvents` callback from `apps/web`, which calls `revalidateTag("menu")` for `menu.*` events. Epic 2 adds the callback; epic 8 adds the cached page.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-26, FEATURE-0201 (PR #33):* Every menu write adds a `menu.changed` event (`{ type: "menu.changed", id }`, the item or category id) through `ctx.events` on `floor`, `cashier`, `bar` and `kitchen` (`REALTIME_AREAS` in `@waldo/contracts`). There is no admin area: admin holds every permission, so it may listen to every area (`topicsFor`), and its menu screens follow these topics. A role edited to hold `menu.item.manage` alone would hear none of them; its screens refetch on focus. Venue writes add `venue.changed` (`id`: the section or table id) on `floor` and `cashier`, the screens that show tables and their waiters.
+- *2026-12-26, FEATURE-0205 (PR #39):* There is no `onEvents` callback on `createApiHandler`: signals never pass through `@waldo/api` (use cases add them to `ctx.events`, which `apps/web` builds in `eventCollector`), so the collector calls `revalidateTag("menu", "max")` once per request that adds a `menu.*` event. Epic 2 adds the call; epic 8 adds the cached page.
+- *2026-12-26, DEC-0037, DEC-0039, Redis work (PR #52):* "It is not cached" no longer holds: with Redis on, `listOrderable` is cached (ARCH-006 §4) and every menu write clears it after its commit, before the answer, so sold out stays current; with Redis off it reads Postgres each time. Signals are added inside the write's transaction and sent through the outbox; the `menu` tag is marked stale after the commit.
 
 ### D6. Money entry
-- Admin types prices in ETB, with up to two decimals. The form parses with `parseEtb()` from `@waldo/shared` into integer santim (`etb()` formats santim for display); the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
+- Admin types prices in ETB, with up to two decimals. The form parses with `etb()` from `@waldo/shared` into integer santim; the API contract carries integer santim only and refuses zero, negatives and fractions of a santim.
 - Screens format with `formatEtb`. No float ever reaches the database.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-26, FEATURE-0203 (PR #36):* The form parses with `parseEtb()` from `@waldo/shared`, not `etb()`; `etb()` formats santim for display.
 
 ### D7. Tables: unique live labels, a QR value from the start, soft removal
 - Labels are unique among live tables (`dining_table_label_live`, citext, so "v1" and "V1" collide). A unique-violation (`P2002`) maps to "Table label already exists".
@@ -83,11 +95,14 @@
 - After commit a `venue.changed` event refreshes the table board and the admin tables screen.
 
 ### D11. Screens
-- Screens follow the v4 prototype (DEC-0031); this epic was written against v2, and where v4's menu or tables screens differ from what is described here, v4 wins. The seed data still comes from v2's menu (task 9.1).
-- `/admin/menu`: categories (drag to reorder, nest one level), item list with search and category chips as in the prototype, item form with serves and prices. Desktop width (1280 px).
+- `/admin/menu`: categories (drag to reorder, nest one level), item list with search and category chips as in the v2 prototype, item form with serves and prices. Desktop width (1280 px).
 - `/admin/tables`: sections and their tables, assigned waiter per table, "Share evenly", disabled remove for occupied tables. Desktop width.
 - A sold-out list on the station screens (tablet, 768 px) and the cashier screen, filtered to the items the role may change.
 - The orderable menu component lives in `apps/web/src/features/menu/` so epic 3's waiter screen (375 px) can reuse it.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-26, DEC-0031, FEATURE-0201 (PR #33):* Screens follow the v4 prototype; this epic was written against v2, and where v4's menu or tables screens differ from what is described here, v4 wins. The seed data still comes from v2's menu (task 9.1).
 
 ## Risks / Trade-offs
 
