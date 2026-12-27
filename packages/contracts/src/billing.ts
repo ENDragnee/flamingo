@@ -301,7 +301,10 @@ export type VoidBill = z.infer<typeof voidBillSchema>;
 export const paymentReviewEntrySchema = z
   .object({
     payment: paymentSchema,
-    bill: z.object({ id: z.uuid(), number: z.int(), label: z.string() }),
+    /** The bill paid; `null` for a folio payment, which has `folio` instead. */
+    bill: z.object({ id: z.uuid(), number: z.int(), label: z.string() }).nullable(),
+    /** A folio payment's folio (EPIC-06/D17), labelled "Room 104 · Ahmed Ali". */
+    folio: z.object({ id: z.uuid(), bookingId: z.uuid(), label: z.string() }).optional(),
     /** Why it is listed. */
     flag: z.enum(["manual", "overpayment"]),
   })

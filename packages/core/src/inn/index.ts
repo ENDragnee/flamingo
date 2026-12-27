@@ -11,7 +11,15 @@
 
 // FEATURE-0604: check-in, nights, check-out, departure, moves and the night-audit job (services/stays.ts, services/night-audit.ts).
 
-// FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
+export {
+  folioLabel,
+  folioViewOf,
+  getFolio,
+  lockFolioToSettle,
+  postFolioPayment,
+  reverseFolioLine,
+  type FolioLabelFacts,
+} from "./services/folio";
 
 // FEATURE-0606: chargeable rooms, lockStayInRoom and postRoomCharge (services/room-charge.ts).
 

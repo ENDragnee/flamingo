@@ -10,6 +10,7 @@ export const CHARGE_SELECT = {
   provider: true,
   method: true,
   billPartId: true,
+  folioId: true,
   amount: true,
   tip: true,
   phoneMasked: true,
@@ -60,6 +61,67 @@ export function insertCharge(
       createdAt: charge.createdAt,
       expiresAt: charge.expiresAt,
     },
+    select: CHARGE_SELECT,
+  });
+}
+
+/**
+ * Stores a new `pending` charge on a folio (EPIC-06/D17): the amount asked,
+ * no tip. `gateway_charge_one_pending_folio` allows one at a time.
+ */
+export function insertFolioCharge(
+  tx: Tx,
+  charge: {
+    id: string;
+    provider: ProviderName;
+    method: GatewayMethod;
+    folioId: string;
+    amount: number;
+    phoneMasked: string | null;
+    txRef: string;
+    requestedById: string;
+    createdAt: Date;
+    expiresAt: Date;
+  },
+): Promise<ChargeRow> {
+  return tx.gatewayCharge.create({
+    data: {
+      id: charge.id,
+      provider: charge.provider,
+      method: charge.method,
+      folioId: charge.folioId,
+      amount: charge.amount,
+      tip: 0,
+      phoneMasked: charge.phoneMasked,
+      txRef: charge.txRef,
+      status: "pending",
+      requestedById: charge.requestedById,
+      createdAt: charge.createdAt,
+      expiresAt: charge.expiresAt,
+    },
+    select: CHARGE_SELECT,
+  });
+}
+
+/** Whether a charge waits on the folio (D17). */
+export async function hasPendingFolioCharge(db: Db | Tx, folioId: string): Promise<boolean> {
+  return (await db.gatewayCharge.count({ where: { folioId, status: "pending" } })) > 0;
+}
+
+/**
+ * Cancels the folio's other pending charges asking more than `balance`,
+ * which a success just left too small for them; the charges it cancelled.
+ */
+export function cancelOtherPendingOnFolio(
+  tx: Tx,
+  folioId: string,
+  chargeId: string,
+  balance: number,
+  now: Date,
+): Promise<ChargeRow[]> {
+  return tx.gatewayCharge.updateManyAndReturn({
+    where: { folioId, status: "pending", id: { not: chargeId }, amount: { gt: balance } },
+    data: { status: "cancelled", lastCheckedAt: now },
     select: CHARGE_SELECT,
   });
 }
@@ -132,7 +194,7 @@ export function readCharge(db: Db | Tx, id: string): Promise<ChargeRow> {
   return db.gatewayCharge.findUniqueOrThrow({ where: { id }, select: CHARGE_SELECT });
 }
 
-/** The charge with its bill's id and owner, or `null`. */
+/** The charge with its bill's id and owner, or `null`; a folio charge has `folioId` and no bill. */
 export async function findChargeWithBill(db: Db | Tx, id: string) {
   return db.gatewayCharge.findUnique({
     where: { id },
@@ -249,7 +311,7 @@ export async function sweepCandidates(
   };
   return tx.gatewayCharge.findMany({
     where: {
-      billPartId: { not: null },
+      // A bill part's charges and a folio's (EPIC-06/D17) alike.
       OR: [
         { status: "pending", ...notChecked },
         { status: "pending", expiresAt: { lte: now } },

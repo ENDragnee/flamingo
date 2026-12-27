@@ -844,6 +844,7 @@ export const zChargeAction = z.union([
 export const zCharge = z.object({
     id: z.uuid(),
     billPartId: z.uuid().nullable(),
+    folioId: z.uuid().nullish(),
     method: zPaymentMethod,
     provider: zPaymentProvider,
     amount: z.int(),
@@ -880,7 +881,12 @@ export const zPaymentReviewEntry = z.object({
         id: z.uuid(),
         number: z.int(),
         label: z.string()
-    }),
+    }).nullable(),
+    folio: z.object({
+        id: z.uuid(),
+        bookingId: z.uuid(),
+        label: z.string()
+    }).optional(),
     flag: z.enum(['manual', 'overpayment'])
 });
 
@@ -1093,6 +1099,110 @@ export const zReservationList = z.object({
         upcoming: z.int(),
         past: z.int()
     })
+});
+
+export const zFolioStatus = z.enum(['open', 'closed']);
+
+export const zBookingStatus = z.enum([
+    'booked',
+    'checked_in',
+    'checked_out',
+    'cancelled',
+    'no_show'
+]);
+
+export const zFolioLineKind = z.enum([
+    'night',
+    'room_charge',
+    'payment',
+    'reversal'
+]);
+
+export const zFolioLine = z.object({
+    id: z.uuid(),
+    kind: zFolioLineKind,
+    description: z.string(),
+    amount: z.int(),
+    nightDate: z.iso.date().nullable(),
+    paymentId: z.uuid().nullable(),
+    reversesId: z.uuid().nullable(),
+    reason: z.string().nullable(),
+    postedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    postedAt: z.iso.datetime(),
+    reversed: z.boolean()
+});
+
+export const zFolio = z.object({
+    id: z.uuid(),
+    status: zFolioStatus,
+    openedAt: z.iso.datetime(),
+    closedAt: z.iso.datetime().nullable(),
+    booking: z.object({
+        id: z.uuid(),
+        guest: z.object({
+            id: z.uuid(),
+            fullName: z.string(),
+            surname: z.string()
+        }),
+        room: z.object({
+            id: z.uuid(),
+            number: z.string()
+        }).nullable(),
+        checkInDate: z.iso.date(),
+        checkOutDate: z.iso.date(),
+        status: zBookingStatus
+    }),
+    lines: z.array(zFolioLine),
+    balance: z.int(),
+    pendingCharge: z.object({
+        id: z.uuid(),
+        method: zPaymentMethod,
+        amount: z.int(),
+        expiresAt: z.iso.datetime()
+    }).nullable()
+});
+
+export const zFolioPayment = z.union([
+    z.object({
+        entry: z.enum(['counter']),
+        method: z.enum(['cash']),
+        amount: z.int().gt(0).lte(2147483647)
+    }),
+    z.object({
+        entry: z.enum(['pos']),
+        method: z.enum(['card']),
+        reference: z.string().min(1).max(100),
+        reason: z.string().min(1).max(200).optional(),
+        amount: z.int().gt(0).lte(2147483647)
+    }),
+    z.object({
+        entry: z.enum(['manual']),
+        method: z.enum([
+            'card',
+            'telebirr',
+            'cbe_birr'
+        ]),
+        reference: z.string().min(1).max(100),
+        reason: z.string().min(1).max(200),
+        amount: z.int().gt(0).lte(2147483647)
+    })
+]);
+
+export const zStartFolioCharge = z.object({
+    method: zGatewayMethod,
+    phone: z.string().optional(),
+    amount: z.int().gt(0).lte(2147483647)
+});
+
+export const zReverseFolioLine = z.object({
+    reason: z.string().min(1).max(200),
+    moveTo: z.object({
+        roomId: z.uuid(),
+        surname: z.string().min(1).max(60)
+    }).optional()
 });
 
 /**
@@ -2166,4 +2276,67 @@ export const zMarkReservationLeftResponse = z.object({
  */
 export const zListUpcomingReservationsResponse = z.object({
     data: zUpcomingReservations
+});
+
+export const zGetFolioPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The folio, its lines and balance
+ */
+export const zGetFolioResponse = z.object({
+    data: zFolio
+});
+
+export const zRecordFolioPaymentBody = zFolioPayment;
+
+export const zRecordFolioPaymentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRecordFolioPaymentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The folio after the payment
+ */
+export const zRecordFolioPaymentResponse = z.object({
+    data: zFolio
+});
+
+export const zStartFolioChargeBody = zStartFolioCharge;
+
+export const zStartFolioChargeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zStartFolioChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+ */
+export const zStartFolioChargeResponse = z.object({
+    data: zCharge
+});
+
+export const zReverseFolioLineBody = zReverseFolioLine;
+
+export const zReverseFolioLineHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zReverseFolioLinePath = z.object({
+    id: z.string().min(1),
+    lineId: z.string().min(1)
+});
+
+/**
+ * The folio with the reversal
+ */
+export const zReverseFolioLineResponse = z.object({
+    data: zFolio
 });

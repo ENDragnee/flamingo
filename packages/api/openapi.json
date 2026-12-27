@@ -3039,6 +3039,13 @@
             ],
             "format": "uuid"
           },
+          "folioId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "method": {
             "$ref": "#/components/schemas/PaymentMethod"
           },
@@ -3260,7 +3267,10 @@
             "$ref": "#/components/schemas/Payment"
           },
           "bill": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "id": {
                 "type": "string",
@@ -3276,6 +3286,27 @@
             "required": [
               "id",
               "number",
+              "label"
+            ]
+          },
+          "folio": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "bookingId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "bookingId",
               "label"
             ]
           },
@@ -4095,6 +4126,415 @@
           "today",
           "upcoming",
           "past"
+        ]
+      },
+      "Folio": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FolioStatus"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "booking": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "guest": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "surname": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "fullName",
+                  "surname"
+                ]
+              },
+              "room": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "number": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "number"
+                ]
+              },
+              "checkInDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "checkOutDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "status": {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            },
+            "required": [
+              "id",
+              "guest",
+              "room",
+              "checkInDate",
+              "checkOutDate",
+              "status"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolioLine"
+            }
+          },
+          "balance": {
+            "type": "integer"
+          },
+          "pendingCharge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "method": {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              "amount": {
+                "type": "integer"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "method",
+              "amount",
+              "expiresAt"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "openedAt",
+          "closedAt",
+          "booking",
+          "lines",
+          "balance",
+          "pendingCharge"
+        ]
+      },
+      "FolioStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "checked_in",
+          "checked_out",
+          "cancelled",
+          "no_show"
+        ]
+      },
+      "FolioLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FolioLineKind"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "nightDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "paymentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reversesId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "amount",
+          "nightDate",
+          "paymentId",
+          "reversesId",
+          "reason",
+          "postedBy",
+          "postedAt",
+          "reversed"
+        ]
+      },
+      "FolioLineKind": {
+        "type": "string",
+        "enum": [
+          "night",
+          "room_charge",
+          "payment",
+          "reversal"
+        ]
+      },
+      "FolioPayment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "counter"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "cash"
+                ]
+              },
+              "amount": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method",
+              "amount"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "pos"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "card"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The POS approval reference"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "amount": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method",
+              "reference",
+              "amount"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "enum": [
+                  "manual"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "card",
+                  "telebirr",
+                  "cbe_birr"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "amount": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "entry",
+              "method",
+              "reference",
+              "reason",
+              "amount"
+            ]
+          }
+        ]
+      },
+      "StartFolioCharge": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/GatewayMethod"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ]
+      },
+      "ReverseFolioLine": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "moveTo": {
+            "type": "object",
+            "properties": {
+              "roomId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "surname": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "roomId",
+              "surname"
+            ]
+          }
+        },
+        "required": [
+          "reason"
         ]
       }
     },
@@ -12019,6 +12459,438 @@
           },
           "403": {
             "description": "Not allowed, or the lounge module is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inn/bookings/{id}/folio": {
+      "get": {
+        "operationId": "getFolio",
+        "tags": [
+          "inn"
+        ],
+        "summary": "A booking's folio: its lines in the order posted, the balance and any waiting charge",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folio, its lines and balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Folio"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the inn is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking, folio or line, or the booking has no folio yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inn/folios/{id}/payments": {
+      "post": {
+        "operationId": "recordFolioPayment",
+        "tags": [
+          "inn"
+        ],
+        "summary": "Take a payment on the folio: cash, card with its POS reference, or a manual entry",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolioPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The folio after the payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Folio"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the inn is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking, folio or line, or the booking has no folio yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folio is closed (`details.reason`: folio_closed), a charge waits on it (`charge_pending`), or the day is not open (`day_not_open`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inn/folios/{id}/charges": {
+      "post": {
+        "operationId": "startFolioCharge",
+        "tags": [
+          "inn"
+        ],
+        "summary": "Charge the folio through the provider: a push to the guest's phone, or for a card the provider's form",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartFolioCharge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Charge"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the inn is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking, folio or line, or the booking has no folio yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The folio is closed (`folio_closed`), a charge already waits on it (`charge_pending`), or the day is not open (`day_not_open`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inn/folios/{id}/lines/{lineId}/reverse": {
+      "post": {
+        "operationId": "reverseFolioLine",
+        "tags": [
+          "inn"
+        ],
+        "summary": "Reverse a night or room charge with a reason, optionally posting a room charge to the right room",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseFolioLine"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The folio with the reversal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Folio"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the inn is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking, folio or line, or the booking has no folio yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not allowed (`details.reason`): folio_closed, not_reversible (a payment), already_reversed, would_owe_guest (with `details.balance`), or room_not_occupied for `moveTo`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid; a surname that does not match the guest of `moveTo.roomId` is refused on `moveTo.surname`",
             "content": {
               "application/json": {
                 "schema": {

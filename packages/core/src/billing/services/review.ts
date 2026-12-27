@@ -1,6 +1,7 @@
 import type { PaymentReviewEntry } from "@waldo/contracts";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { folioLabel } from "../../inn";
 import { billLabel } from "../../service";
 import { withTx } from "../../transaction";
 import {
@@ -20,19 +21,33 @@ const REVIEWED: DomainError = {
   message: "This payment was already reviewed",
 };
 
+/** A bill's payment names its bill; a folio's (EPIC-06/D17) its folio, "Room 104 · Ahmed Ali". */
 function entryOf(row: EntryRow): PaymentReviewEntry {
+  const flag = row.isOverpayment ? "overpayment" : "manual";
+  if (row.folio) {
+    const { folio } = row;
+    return {
+      payment: paymentView(row),
+      bill: null,
+      folio: { id: folio.id, bookingId: folio.bookingId, label: folioLabel(folio) },
+      flag,
+    };
+  }
   const bill = row.billPart!.bill;
   return {
     payment: paymentView(row),
     bill: { id: bill.id, number: bill.number, label: billLabel(bill) || `Bill ${bill.number}` },
-    flag: row.isOverpayment ? "overpayment" : "manual",
+    flag,
   };
 }
 
+/** What the entry is listed under: the bill's label or the folio's. */
+const labelOf = (entry: PaymentReviewEntry) => entry.bill?.label ?? entry.folio?.label ?? "";
+
 /**
  * `GET /payments/review` (EPIC-04/D10, `billing.payment.review`): manual
- * payments and overpayments not yet reviewed, oldest first, with the bill,
- * the taker, the reference and the reason.
+ * payments and overpayments not yet reviewed, oldest first, with the bill
+ * or the folio (EPIC-06/D17), the taker, the reference and the reason.
  */
 export async function listPaymentReview(
   ctx: Ctx,
@@ -66,12 +81,12 @@ export async function markPaymentReviewed(
       target: {
         type: "payment",
         id: paymentId,
-        label: `${entry.bill.label} ${entry.flag === "manual" ? "manual payment" : "overpayment"}`,
+        label: `${labelOf(entry)} ${entry.flag === "manual" ? "manual payment" : "overpayment"}`,
       },
       actor: { id: ctx.actor.id, label: ctx.actor.name },
       before: { reviewedAt: null },
       after: {
-        billId: entry.bill.id,
+        ...(entry.bill ? { billId: entry.bill.id } : { folioId: entry.folio?.id ?? null }),
         flag: entry.flag,
         method: entry.payment.method,
         amount: entry.payment.amount,
@@ -80,7 +95,8 @@ export async function markPaymentReviewed(
       },
       request: ctx.request,
     });
-    billChanged(ctx, entry.bill.id);
+    if (entry.bill) billChanged(ctx, entry.bill.id);
+    if (entry.folio) ctx.events.add("frontdesk", { type: "folio.changed", id: entry.folio.id });
     return ok(entry);
   });
 }
