@@ -110,7 +110,7 @@ YagoutPay's "POS" is a phone app on direct pay, so card is charged through direc
 
 Depends on: FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410.
 
-- [ ] 12.1 [backend] Extend `pnpm db:seed` with provider rows for `simulated` and some paid, split and discounted bills on the demo day; verify a second run changes nothing
+- [x] 12.1 [backend] Extend `pnpm db:seed` with provider rows for `simulated` and some paid, split and discounted bills on the demo day; verify a second run changes nothing
 - [x] 12.2 [shared] Correct ARCH-006 §5, §6 and §8 and ARCH-009 (§3.4, §4, §5, §6) for what this epic built, and update `STATUS.md`
 - [ ] 12.3 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 

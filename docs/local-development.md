@@ -76,6 +76,16 @@ It adds only what is missing, so running it again changes nothing, and it never 
 
 It also adds the v2 prototype's staff, one account per role (for example `abel@demo.flamingo.test`, a waiter; `dawit@demo.flamingo.test`, the cashier; `liya@demo.flamingo.test`, the bartender; `meron@demo.flamingo.test`, the kitchen). They all sign in with the password `flamingo demo`; the full list is `DEMO_STAFF` in `apps/web/scripts/demo-service.ts`. On a database that has never had a business day, it then opens one with v2's open bills, tabs and tickets, so the floor, cashier and station boards have data. Because the password is known, `pnpm db:seed` refuses to run when `NODE_ENV` is `production`.
 
+For payments it sends Telebirr, CBE Birr and Card to the `simulated` provider, leaving any method admin has already set. While the day it opened is still open, it adds five served bills to it, one per table that has no bill that day (`DEMO_PAYMENT_BILLS` in `apps/web/scripts/demo-payments.ts`):
+
+- L3, paid in cash with a tip, so the bill is closed and the table free;
+- L5, split evenly, with part 1 paid by Telebirr through the simulated provider;
+- T1, split by item, with part 1 paid by CBE Birr typed in by hand, which puts it on admin's review list;
+- V1, with a comp and a discount applied;
+- B1, with a discount above the limit waiting for admin.
+
+The waiting discount notifies the admins that exist when the seed runs, so run `pnpm seed:admin` first. Because Card has a provider, a card typed in with its POS reference needs a reason.
+
 To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) in `.env` and call:
 
 ```bash
