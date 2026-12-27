@@ -67,7 +67,8 @@ const SESSION_OPEN_MINUTES = 10;
  * `requestId`, then its direct pay with the method and the payer's phone.
  * The answer is a push to the phone (`TELEBIRR`, `DASHEN-SUPERAPP`), a PRN
  * the payer enters in their bank app (`CBE-MB`), or a card form
- * (`MASTERCARD`). Only `completed` is paid. YagoutPay cannot close a session
+ * (`MASTERCARD`, which takes no phone: a charge with none sends none, and a
+ * method that needs one is refused by YagoutPay as `invalid_input`). Only `completed` is paid. YagoutPay cannot close a session
  * or refund, so a charge the app ended can still be paid until the session
  * expires.
  */
@@ -115,8 +116,8 @@ export class YagoutPayPaymentProvider implements PaymentProvider {
         `YagoutPay takes request ids of at most ${YAGOUTPAY_REQUEST_ID_MAX} characters`,
       );
     }
-    const customerPhone = toYagoutPayPhone(input.phone);
-    if (customerPhone === null) {
+    const customerPhone = input.phone === null ? null : toYagoutPayPhone(input.phone);
+    if (input.phone !== null && customerPhone === null) {
       throw new PaymentRejectedError(this.id, "invalid_input", "Use an Ethiopian mobile number");
     }
     let session: YagoutPaySession;

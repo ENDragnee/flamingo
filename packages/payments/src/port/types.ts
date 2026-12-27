@@ -6,8 +6,9 @@
  * Money is always an exact integer count of minor units (santim for ETB).
  * There is no ×100 tolerance: an amount either matches or it does not.
  *
- * The port covers one kind of payment: a push charge to the payer's wallet or
- * bank app, started by staff with the payer's phone number. A charge counts as
+ * The port covers one kind of payment: a charge started by staff, pushed to
+ * the payer's wallet or bank app with their phone number, or, for a card, a
+ * form the payer fills in on the staff device (no phone). A charge counts as
  * paid only once the server has asked the provider itself (`verify`); what a
  * webhook or a device says is never enough.
  */
@@ -54,9 +55,11 @@ export interface ChargeInput {
   /**
    * The payer's phone, in international form with `+` (`+251911234567`).
    * Adapters convert it to what their provider takes and refuse anything
-   * else with `PaymentRejectedError('invalid_input')`.
+   * else with `PaymentRejectedError('invalid_input')`. `null` for a method
+   * that takes no phone, such as a card form; an adapter whose method needs
+   * one refuses it with `invalid_input`.
    */
-  readonly phone: string;
+  readonly phone: string | null;
   /**
    * When the app gives up on the charge: its stored creation time plus
    * `chargeTimeoutSeconds`. An adapter that can set an expiry at its provider

@@ -5,6 +5,7 @@ import type { PaymentResult } from "../port/types";
 import { contractChargeInput, describePaymentProviderContract } from "../testing/contract";
 import {
   createSimulatedProvider,
+  simulatedOutcomeFor,
   simulatedOutcomeOf,
   type SimulatedMethod,
   type SimulatedProviderOptions,
@@ -17,6 +18,12 @@ const TELEBIRR: SimulatedMethod = {
   displayName: "Telebirr",
   type: "mobile_money",
   action: "ussd_push",
+};
+const CARD: SimulatedMethod = {
+  code: "card",
+  displayName: "Card",
+  type: "card",
+  action: "redirect",
 };
 
 /** A clock that only moves when the test moves it. */
@@ -65,6 +72,7 @@ describePaymentProviderContract(
     { code: "bank-app", displayName: "Bank app", type: "bank", action: "payment_code" },
   ]),
 );
+describePaymentProviderContract("simulated (card form)", harness([TELEBIRR, CARD]));
 
 describe("simulated provider flows", () => {
   const start = async (phone: string) => {
@@ -157,6 +165,56 @@ describe("simulated provider flows", () => {
     clock.advance(4);
     const result = await provider.verify({ reference: input.reference, providerReference: null });
     expect(failureOf(result)).toEqual({ status: "failed", reason: "insufficient_balance" });
+  });
+
+  it("answers a card with its form, takes no phone, and settles by the clock (FEATURE-0411)", async () => {
+    const { provider, clock } = build({ methods: [TELEBIRR, CARD] });
+    const input = contractChargeInput("card", { phone: null });
+    const action = await provider.createCharge(input);
+    expect(action).toEqual({
+      kind: "redirect",
+      providerReference: action.providerReference,
+      url: `https://simulated.invalid/card/${action.providerReference}`,
+    });
+    const ref = { reference: input.reference, providerReference: action.providerReference };
+    expect((await provider.verify(ref)).status).toBe("pending");
+    clock.advance(4);
+    expect((await provider.verify(ref)).status).toBe("succeeded");
+  });
+
+  it("chooses a card's outcome by the last digit of its amount in whole units", async () => {
+    // 1,101 ETB: wrong PIN; 1,103 ETB: cancelled; 1,105 ETB: the gateway is down.
+    expect(simulatedOutcomeFor({ phone: null, amountMinor: 110_100 })).toBe("wrong_pin");
+    expect(simulatedOutcomeFor({ phone: null, amountMinor: 110_050 })).toBe("succeeds");
+    expect(simulatedOutcomeFor({ phone: "+251911000003", amountMinor: 110_100 })).toBe(
+      "payer_cancels",
+    );
+    const { provider, clock } = build({
+      methods: [CARD],
+      cardFormUrl: (ref) => `https://pay.test/${ref}`,
+    });
+    const declined = contractChargeInput("card", { phone: null, amountMinor: 110_300 });
+    const action = await provider.createCharge(declined);
+    expect(action).toMatchObject({
+      kind: "redirect",
+      url: `https://pay.test/${action.providerReference}`,
+    });
+    clock.advance(4);
+    const result = await provider.verify({
+      reference: declined.reference,
+      providerReference: null,
+    });
+    expect(failureOf(result)).toEqual({ status: "cancelled", reason: "declined" });
+    await expect(
+      provider.createCharge(contractChargeInput("card", { phone: null, amountMinor: 110_500 })),
+    ).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+
+  it("refuses a phone-less charge for a method that pushes to a phone", async () => {
+    const { provider } = build();
+    await expect(
+      provider.createCharge(contractChargeInput("telebirr", { phone: null })),
+    ).rejects.toMatchObject({ reason: "invalid_input" });
   });
 
   it("refuses options it cannot run with", () => {

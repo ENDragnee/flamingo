@@ -16,7 +16,7 @@ interface FakeSession {
   amount: number;
   status: string;
   paymentMethod: string | null;
-  customerPhone: string;
+  customerPhone: string | null;
   failureReason: string | null;
 }
 
@@ -94,8 +94,9 @@ export class FakeYagoutPay {
       if (typeof body.amount !== "number" || body.amount < 1) {
         return error(400, "validation_error", "Bad amount");
       }
-      const phone = String(body.customerPhone ?? "");
-      if (!/^(?:0|251)[79]\d{8}$/.test(phone))
+      // Optional while the merchant's "Phone required" is off, as here.
+      const phone = body.customerPhone === undefined ? null : String(body.customerPhone);
+      if (phone !== null && !/^(?:0|251)[79]\d{8}$/.test(phone))
         return error(400, "invalid_mobile", "Invalid mobile");
       const existing = this.sessions.get(requestId);
       const session: FakeSession = existing ?? {
@@ -138,6 +139,10 @@ export class FakeYagoutPay {
       const code = String(body.paymentMethod ?? "");
       if (!["TELEBIRR", "CBE-MB", "DASHEN-SUPERAPP", "MASTERCARD"].includes(code)) {
         return error(400, "unsupported_method", "Payment method not available");
+      }
+      // Every method but the card form needs a phone, on the pay or the session.
+      if (code !== "MASTERCARD" && body.customerPhone === undefined && !session.customerPhone) {
+        return error(400, "customer_phone_required", "Customer phone is required");
       }
       session.status = "pending";
       session.paymentMethod = code;
