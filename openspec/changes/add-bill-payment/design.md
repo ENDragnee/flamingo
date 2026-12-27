@@ -137,6 +137,7 @@ The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_
 - *2026-12-27, FEATURE-0407 (PR #61):* Timeouts are in seconds (`chargeTimeoutSeconds`, 30 s to 12 h), because the simulated prompt is 90 s; `checkoutOpenMinutes` is one number, as the port has no hosted channel.
 - *2026-12-27, FEATURE-0410 (PR #68):* Chapa and YagoutPay charges time out after 180 s. The port's `declined` becomes `declined` (`declined_by_guest`), `timed_out` becomes `expired` and everything else `failed`; a `redirect` answer (a card form) gives `failed` (`other`). The `charges-sweep` job claims charges first and calls the providers outside its lock, and it also re-verifies `failed` charges whose reason is `provider_unavailable`. A settlement that pays a part also cancels any newer pending charge on it; the sweep still verifies that one, so its late success becomes an overpayment. A method with no provider row while the simulated provider is off, or whose provider is off, resolves to none and answers 503 `provider_unavailable`; it never falls back to `simulated`.
 - *2026-12-27, DEC-0043:* Card can be charged too: with a provider set for Card, staff start a card charge with no phone, the provider answers with a card form (`redirect`) that opens on the staff phone instead of failing, and the charge settles like any other (FEATURE-0411).
+- *2026-12-27, FEATURE-0411 (PR #71):* A card charge takes no phone (`ChargeInput.phone` is nullable in `@waldo/payments`; Chapa refuses a charge without one as `invalid_input`, and YagoutPay sends no `customerPhone`). Its card form comes back as `{ kind: "redirect", url }`, kept in `GatewayCharge.formUrl`. The simulated card picks its outcome from the last digit of the amount in whole birr, and its form URL is on `simulated.invalid`.
 
 ### D9. Late confirmation and overpayment
 - A verified success can arrive after the charge was cancelled or expired, or after the part was paid another way. `chargeOutcome` decides what it pays:
@@ -148,6 +149,7 @@ The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_
 ### D10. Manual fallback and the review list
 - `recordPayment` with `entry = manual` takes Card, Telebirr or CBE Birr with a reference and a reason (spec "Provider down"; `payment_reference_rules`). It is allowed whenever staff choose it, not only after a failed charge, because the server cannot tell that the guest's wallet or the POS line is down; every manual payment is listed for review. Audited as `payment.manual`.
 - **Review list** (`GET /payments/review`, `billing.payment.review`): manual payments and overpayments not yet reviewed, oldest first, with the bill, the taker, the reference and the reason (index `payment_needs_review`). **Mark reviewed** (`POST /payments/{id}/review`) is a conditional update setting `reviewedAt` and `reviewedById` where `reviewedAt` is null, audited as `payment.reviewed`. It is the only change a payment ever takes (`payment_immutable`).
+- *2026-12-27, FEATURE-0411 (PR #71):* A card typed with the POS reference while a provider is set for Card stays `entry = pos` but needs a reason, kept in `manualReason`; it is listed for review with the `manual` flag and audited as `payment.manual`. "A provider is set for Card" means an admin row whose provider is on and takes card: the `simulated` default with no row does not count.
 
 ### D11. Packages: `@waldo/payments`, `@waldo/chapa`, `@waldo/yagoutpay`
 The user's choice: three framework-free packages with no Flamingo defaults (DEC-0023). Every value an app decides (keys, URLs, timeouts, which wallet code a method uses) is a parameter.
@@ -211,6 +213,7 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-27, FEATURE-0410 (PR #68):* `GatewayCharge.otpLength` (migration `20261226190000_gateway_charge_otp`, CHECK `gateway_charge_otp_length`), so a charge waiting for a one-time code shows the code entry again after a reload.
+- *2026-12-27, FEATURE-0411 (PR #71):* Migration `card_charges`: `gateway_charge_method`, `payment_method_provider_method` and `payment_entry_method`'s `gateway` case allow `card`; `GatewayCharge.phoneMasked` is nullable, with CHECK `gateway_charge_phone` (a phone exactly when the method is not card); `GatewayCharge.formUrl` with CHECK `gateway_charge_form_url` (card only, never blank, never with `paymentCode` or `otpLength`); `payment_needs_review` also covers a `pos` payment with a `manualReason`.
 
 ### D14. Signals and idempotency
 | Action | Signal and topics |
