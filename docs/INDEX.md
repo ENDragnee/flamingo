@@ -13,7 +13,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | active | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | active | EPIC-02, EPIC-03, EPIC-11 |
-| [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04 |
+| [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04, EPIC-11 |
 | [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06 |
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
 | [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
@@ -55,7 +55,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
 | [FEATURE-0401](../openspec/changes/add-bill-payment/tasks.md#1-feature-0401--schema-permissions-and-contracts) | Schema, permissions and contracts | EPIC-04 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0402, FEATURE-0407 |
-| [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410 |
+| [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410, FEATURE-0612 |
 | [FEATURE-0403](../openspec/changes/add-bill-payment/tasks.md#3-feature-0403--split-bills-bill-payment) | Split bills (bill-payment) | EPIC-04 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0402 | FEATURE-0404, FEATURE-0412 |
 | [FEATURE-0404](../openspec/changes/add-bill-payment/tasks.md#4-feature-0404--discounts-comps-and-the-approval-limit-bill-payment) | Discounts, comps and the approval limit (bill-payment) | EPIC-04 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0403 | FEATURE-0412 |
 | [FEATURE-0405](../openspec/changes/add-bill-payment/tasks.md#5-feature-0405--void-a-bill-bill-payment) | Void a bill (bill-payment) | EPIC-04 | 1/2 | be 1/1 · fe 0/1 | active | FEATURE-0402 | FEATURE-0412 |
@@ -74,6 +74,20 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0506](../openspec/changes/add-lounge-reservations/tasks.md#6-feature-0506--seat-from-the-table-board-lounge-reservations) | Seat from the table board (lounge-reservations) | EPIC-05 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0503, FEATURE-0505 | FEATURE-0508 |
 | [FEATURE-0507](../openspec/changes/add-lounge-reservations/tasks.md#7-feature-0507--seed-data) | Seed data | EPIC-05 | done | be 1/1 · fe 0/0 | done | FEATURE-0501 | FEATURE-0508 |
 | [FEATURE-0508](../openspec/changes/add-lounge-reservations/tasks.md#8-feature-0508--finish-and-full-check) | Finish and full check | EPIC-05 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507 | — |
+| [FEATURE-0601](../openspec/changes/add-inn-stays/tasks.md#1-feature-0601--schema-permissions-contracts-and-the-module) | Schema, permissions, contracts and the module | EPIC-06 | todo | be 0/5 · fe 0/0 | blocked | — | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0613 |
+| [FEATURE-0602](../openspec/changes/add-inn-stays/tasks.md#2-feature-0602--room-types-rooms-and-the-inn-settings-room-inventory) | Room types, rooms and the inn settings (room-inventory) | EPIC-06 | todo | be 0/5 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0603](../openspec/changes/add-inn-stays/tasks.md#3-feature-0603--bookings-create-availability-change-cancel-and-no-show-room-bookings) | Bookings: create, availability, change, cancel and no-show (room-bookings) | EPIC-06 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0609, FEATURE-0614 |
+| [FEATURE-0604](../openspec/changes/add-inn-stays/tasks.md#4-feature-0604--stays-check-in-nights-check-out-departure-and-moves-room-bookings-guest-folio) | Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio) | EPIC-06 | todo | be 0/6 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0610, FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0605](../openspec/changes/add-inn-stays/tasks.md#5-feature-0605--the-folio-view-payments-and-corrections-guest-folio) | The folio: view, payments and corrections (guest-folio) | EPIC-06 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0606](../openspec/changes/add-inn-stays/tasks.md#6-feature-0606--charge-to-room-guest-folio) | Charge to room (guest-folio) | EPIC-06 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0612, FEATURE-0614 |
+| [FEATURE-0607](../openspec/changes/add-inn-stays/tasks.md#7-feature-0607--housekeeping-housekeeping) | Housekeeping (housekeeping) | EPIC-06 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0608](../openspec/changes/add-inn-stays/tasks.md#8-feature-0608--the-room-board-and-the-booking-lists-room-bookings) | The room board and the booking lists (room-bookings) | EPIC-06 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0609](../openspec/changes/add-inn-stays/tasks.md#9-feature-0609--the-booking-form-cancel-and-no-show-room-bookings) | The booking form, cancel and no-show (room-bookings) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0603, FEATURE-0608 | FEATURE-0614 |
+| [FEATURE-0610](../openspec/changes/add-inn-stays/tasks.md#10-feature-0610--check-in-departure-and-moves-room-bookings) | Check-in, departure and moves (room-bookings) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0604, FEATURE-0608 | FEATURE-0614 |
+| [FEATURE-0611](../openspec/changes/add-inn-stays/tasks.md#11-feature-0611--the-folio-and-check-out-guest-folio) | The folio and check-out (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0604, FEATURE-0605, FEATURE-0608 | FEATURE-0614 |
+| [FEATURE-0612](../openspec/changes/add-inn-stays/tasks.md#12-feature-0612--charge-to-room-in-the-payment-sheet-guest-folio) | Charge to room in the payment sheet (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0606, FEATURE-0402 | FEATURE-0614 |
+| [FEATURE-0613](../openspec/changes/add-inn-stays/tasks.md#13-feature-0613--seed-data) | Seed data | EPIC-06 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0614](../openspec/changes/add-inn-stays/tasks.md#14-feature-0614--finish-and-full-check) | Finish and full check | EPIC-06 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -230,6 +244,33 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-05/D15](../openspec/changes/add-lounge-reservations/design.md#d15-database-rules) | Database rules | `add-lounge-reservations` |
 | [EPIC-05/D16](../openspec/changes/add-lounge-reservations/design.md#d16-screens) | Screens | `add-lounge-reservations` |
 | [EPIC-05/D17](../openspec/changes/add-lounge-reservations/design.md#d17-demo-seed) | Demo seed | `add-lounge-reservations` |
+| [EPIC-06/D1](../openspec/changes/add-inn-stays/design.md#d1-the-inn-module-and-its-layout) | The `inn` module and its layout | `add-inn-stays` |
+| [EPIC-06/D2](../openspec/changes/add-inn-stays/design.md#d2-the-booking-and-room-states) | The `Booking` and `Room` states | `add-inn-stays` |
+| [EPIC-06/D3](../openspec/changes/add-inn-stays/design.md#d3-the-inns-day-dates-times-and-today-q-05) | The inn's day: dates, times and "today" (Q-05) | `add-inn-stays` |
+| [EPIC-06/D4](../openspec/changes/add-inn-stays/design.md#d4-room-types-and-rates) | Room types and rates | `add-inn-stays` |
+| [EPIC-06/D5](../openspec/changes/add-inn-stays/design.md#d5-rooms-add-change-and-remove) | Rooms: add, change and remove | `add-inn-stays` |
+| [EPIC-06/D6](../openspec/changes/add-inn-stays/design.md#d6-the-inn-settings) | The inn settings | `add-inn-stays` |
+| [EPIC-06/D7](../openspec/changes/add-inn-stays/design.md#d7-availability) | Availability | `add-inn-stays` |
+| [EPIC-06/D8](../openspec/changes/add-inn-stays/design.md#d8-creating-a-booking) | Creating a booking | `add-inn-stays` |
+| [EPIC-06/D9](../openspec/changes/add-inn-stays/design.md#d9-changing-a-booking) | Changing a booking | `add-inn-stays` |
+| [EPIC-06/D10](../openspec/changes/add-inn-stays/design.md#d10-cancel-and-no-show) | Cancel and no-show | `add-inn-stays` |
+| [EPIC-06/D11](../openspec/changes/add-inn-stays/design.md#d11-check-in) | Check-in | `add-inn-stays` |
+| [EPIC-06/D12](../openspec/changes/add-inn-stays/design.md#d12-nights-and-the-night-audit-job) | Nights and the night-audit job | `add-inn-stays` |
+| [EPIC-06/D13](../openspec/changes/add-inn-stays/design.md#d13-check-out) | Check-out | `add-inn-stays` |
+| [EPIC-06/D14](../openspec/changes/add-inn-stays/design.md#d14-changing-the-departure-extend-and-shorten) | Changing the departure (extend and shorten) | `add-inn-stays` |
+| [EPIC-06/D15](../openspec/changes/add-inn-stays/design.md#d15-moving-rooms) | Moving rooms | `add-inn-stays` |
+| [EPIC-06/D16](../openspec/changes/add-inn-stays/design.md#d16-the-folio-and-its-view) | The folio and its view | `add-inn-stays` |
+| [EPIC-06/D17](../openspec/changes/add-inn-stays/design.md#d17-folio-payments) | Folio payments | `add-inn-stays` |
+| [EPIC-06/D18](../openspec/changes/add-inn-stays/design.md#d18-folio-corrections) | Folio corrections | `add-inn-stays` |
+| [EPIC-06/D19](../openspec/changes/add-inn-stays/design.md#d19-charge-to-room) | Charge to room | `add-inn-stays` |
+| [EPIC-06/D20](../openspec/changes/add-inn-stays/design.md#d20-housekeeping) | Housekeeping | `add-inn-stays` |
+| [EPIC-06/D21](../openspec/changes/add-inn-stays/design.md#d21-the-room-board-and-the-booking-lists) | The room board and the booking lists | `add-inn-stays` |
+| [EPIC-06/D22](../openspec/changes/add-inn-stays/design.md#d22-permissions-and-the-inn-flag) | Permissions and the `inn` flag | `add-inn-stays` |
+| [EPIC-06/D23](../openspec/changes/add-inn-stays/design.md#d23-live-signals-notifications-and-idempotency) | Live signals, notifications and idempotency | `add-inn-stays` |
+| [EPIC-06/D24](../openspec/changes/add-inn-stays/design.md#d24-audit) | Audit | `add-inn-stays` |
+| [EPIC-06/D25](../openspec/changes/add-inn-stays/design.md#d25-database-rules) | Database rules | `add-inn-stays` |
+| [EPIC-06/D26](../openspec/changes/add-inn-stays/design.md#d26-screens) | Screens | `add-inn-stays` |
+| [EPIC-06/D27](../openspec/changes/add-inn-stays/design.md#d27-demo-seed) | Demo seed | `add-inn-stays` |
 | [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-one-stock-module-that-owns-the-ledger) | One `stock` module that owns the ledger | `add-stock` |
 | [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-use-stock-inside-the-tickets-transaction) | Use stock inside the ticket's transaction | `add-stock` |
 | [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers) | Amount used, in integers | `add-stock` |
