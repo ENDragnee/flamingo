@@ -63,7 +63,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0408](../openspec/changes/add-bill-payment/tasks.md#8-feature-0408--waldochapa) | `@waldo/chapa` | EPIC-04 | done | be 3/3 · fe 0/0 | done | FEATURE-0407 | FEATURE-0412 |
 | [FEATURE-0409](../openspec/changes/add-bill-payment/tasks.md#9-feature-0409--waldoyagoutpay) | `@waldo/yagoutpay` | EPIC-04 | done | be 3/3 · fe 0/0 | done | FEATURE-0407 | FEATURE-0412 |
 | [FEATURE-0410](../openspec/changes/add-bill-payment/tasks.md#10-feature-0410--gateway-charges-in-the-app-payment-gateway) | Gateway charges in the app (payment-gateway) | EPIC-04 | 8/10 | be 8/8 · fe 0/2 | active | FEATURE-0402, FEATURE-0407 | FEATURE-0411, FEATURE-0412 |
-| [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--pos-terminal-integration-payment-gateway) | POS terminal integration (payment-gateway) | EPIC-04 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0410 | — |
+| [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--card-through-direct-pay-payment-gateway) | Card through direct pay (payment-gateway) | EPIC-04 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0410 | — |
 | [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | 1/3 | be 1/3 · fe 1/2 | active | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
@@ -128,6 +128,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0040](decisions/DEC-0040-epic-decisions-are-amended-not-rewritten-and-cross-cutting-w.md) | Epic decisions are amended, not rewritten, and cross-cutting work is its own epic | accepted | 2026-12-26 | EPIC-02, EPIC-03, EPIC-10 |
 | [DEC-0041](decisions/DEC-0041-chapa-and-yagoutpay-sit-behind-one-payment-port-and-admin-pi.md) | Chapa and YagoutPay sit behind one payment port, and admin picks the provider for each method | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
 | [DEC-0042](decisions/DEC-0042-no-refunds-through-the-payment-provider-in-v1.md) | No refunds through the payment provider in v1 | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
+| [DEC-0043](decisions/DEC-0043-card-is-charged-through-the-providers-direct-pay-from-the-st.md) | Card is charged through the provider's direct pay from the staff phone, with the typed POS reference as fallback | accepted | 2026-12-27 | EPIC-04, EPIC-06 |
 
 ## Architecture (ARCH)
 

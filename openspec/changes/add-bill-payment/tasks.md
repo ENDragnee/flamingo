@@ -95,15 +95,16 @@ Depends on: FEATURE-0402, FEATURE-0407.
 - [ ] 10.9 [frontend] Add the waiting-for-guest sheet with cancel, failure reasons and retry, and the manual fallback offered when the provider is unavailable; verify the "Start a Telebirr charge" and "Guest declines" scenarios with Playwright and the `simulated` provider
 - [ ] 10.10 [frontend] Add `/admin/payments` (review list) and `/admin/payment-settings`, declaring them as the screens of `billing.payment.review` and `settings.payments.manage` with their navigation entries; verify the "Provider down" scenario's review half with Playwright
 
-## 11. FEATURE-0411 · POS terminal integration (payment-gateway)
+## 11. FEATURE-0411 · Card through direct pay (payment-gateway)
 
 Depends on: FEATURE-0410.
 
-Waits for YagoutPay's POS documents (Q-02). Until then card is a typed approval reference (DEC-0010, FEATURE-0402).
+YagoutPay's "POS" is a phone app on direct pay, so card is charged through direct pay's `MASTERCARD` card form on the staff phone (DEC-0043). The typed approval reference (FEATURE-0402) stays as the fallback.
 
-- [ ] 11.1 [backend] Read YagoutPay's POS documents and amend design.md with how the amount reaches the terminal and the result comes back; verify the amendment names each call and the reference the terminal returns
-- [ ] 11.2 [backend] Add the POS calls to `@waldo/yagoutpay` and a card charge in the app, recording `entry = pos` with the terminal's reference; verify the "Card payments" requirement with the reference returned automatically
-- [ ] 11.3 [frontend] Add the terminal step to the card payment; verify a card payment with the terminal's reference with Playwright
+- [ ] 11.1 [backend] Let Card take a provider: a migration widening the CHECKs that limit provider settings, gateway charges and gateway payments to mobile money, and letting a card charge have no phone; YagoutPay's wallet code for Card is `MASTERCARD`, and only YagoutPay (and `simulated`) can be set for it; verify a card charge row with no phone is accepted and a Chapa setting for Card is refused
+- [ ] 11.2 [backend] Start a card charge (`POST /bill-parts/{id}/charges { method: "card" }`, no phone): a `redirect` answer becomes the charge's card form instead of a failure, kept on the charge so the sheet survives a reload, and the `simulated` provider gains a card method that answers with a form; verify the "Card payments" requirement with the reference returned automatically, and that a card charge settles only after `verify`, through polling, the webhook and the sweep
+- [ ] 11.3 [backend] Keep the typed approval reference as the fallback: with no provider for Card, or the provider unreachable, staff record card with the POS reference as today; a typed card entry while a provider is set for Card follows the manual fallback's review rules (D10); verify both paths
+- [ ] 11.4 [frontend] Open the card form on the staff phone from the payment sheet, wait for confirmation, and offer the typed reference when the provider is unavailable; verify a card payment with the `simulated` provider with Playwright
 
 ## 12. FEATURE-0412 · Seed data and finish
 
