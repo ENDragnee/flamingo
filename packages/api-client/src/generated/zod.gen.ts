@@ -1095,6 +1095,82 @@ export const zReservationList = z.object({
     })
 });
 
+export const zRoomType = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    maxGuests: z.int(),
+    nightlyRate: z.int(),
+    description: z.string().nullable(),
+    rooms: z.int(),
+    version: z.int()
+});
+
+export const zCreateRoomType = z.object({
+    name: z.string().min(1).max(60),
+    maxGuests: z.int().gte(1).lte(20),
+    nightlyRate: z.int().gte(100).lte(2147483647),
+    description: z.string().max(500).optional()
+});
+
+export const zUpdateRoomType = z.object({
+    name: z.string().min(1).max(60),
+    maxGuests: z.int().gte(1).lte(20),
+    nightlyRate: z.int().gte(100).lte(2147483647),
+    description: z.string().max(500).optional(),
+    version: z.int().gte(0)
+});
+
+export const zRoomStatus = z.enum([
+    'ready',
+    'occupied',
+    'dirty',
+    'cleaning',
+    'out_of_order'
+]);
+
+export const zRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    version: z.int()
+});
+
+export const zCreateRoom = z.object({
+    number: z.string().min(1).max(10),
+    floor: z.int().gte(0).lte(99),
+    roomTypeId: z.uuid()
+});
+
+export const zUpdateRoom = z.object({
+    number: z.string().min(1).max(10),
+    floor: z.int().gte(0).lte(99),
+    roomTypeId: z.uuid(),
+    version: z.int().gte(0)
+});
+
+export const zRemoveRoom = z.object({
+    version: z.int().gte(0)
+});
+
+export const zInnSettings = z.object({
+    checkInTime: z.string(),
+    checkOutTime: z.string(),
+    timezone: z.string(),
+    version: z.int()
+});
+
+export const zUpdateInnSettings = z.object({
+    checkInTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    checkOutTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    version: z.int().gte(0)
+});
+
 /**
  * The API is up
  */
@@ -2166,4 +2242,91 @@ export const zMarkReservationLeftResponse = z.object({
  */
 export const zListUpcomingReservationsResponse = z.object({
     data: zUpcomingReservations
+});
+
+/**
+ * The room types by name
+ */
+export const zListRoomTypesResponse = z.object({
+    data: z.array(zRoomType)
+});
+
+export const zCreateRoomTypeBody = zCreateRoomType;
+
+/**
+ * The room type as saved
+ */
+export const zCreateRoomTypeResponse = z.object({
+    data: zRoomType
+});
+
+export const zUpdateRoomTypeBody = zUpdateRoomType;
+
+export const zUpdateRoomTypePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room type as saved
+ */
+export const zUpdateRoomTypeResponse = z.object({
+    data: zRoomType
+});
+
+/**
+ * The rooms by number
+ */
+export const zListRoomsResponse = z.object({
+    data: z.array(zRoom)
+});
+
+export const zCreateRoomBody = zCreateRoom;
+
+/**
+ * The room as saved
+ */
+export const zCreateRoomResponse = z.object({
+    data: zRoom
+});
+
+export const zRemoveRoomBody = zRemoveRoom;
+
+export const zRemoveRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room as removed
+ */
+export const zRemoveRoomResponse = z.object({
+    data: zRoom
+});
+
+export const zUpdateRoomBody = zUpdateRoom;
+
+export const zUpdateRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room as saved
+ */
+export const zUpdateRoomResponse = z.object({
+    data: zRoom
+});
+
+/**
+ * The inn's times
+ */
+export const zGetInnSettingsResponse = z.object({
+    data: zInnSettings
+});
+
+export const zUpdateInnSettingsBody = zUpdateInnSettings;
+
+/**
+ * The inn's times
+ */
+export const zUpdateInnSettingsResponse = z.object({
+    data: zInnSettings
 });

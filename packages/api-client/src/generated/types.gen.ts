@@ -957,6 +957,76 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
+export type RoomType = {
+    id: string;
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description: string | null;
+    rooms: number;
+    version: number;
+};
+
+export type CreateRoomType = {
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description?: string;
+};
+
+export type UpdateRoomType = {
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description?: string;
+    version: number;
+};
+
+export type Room = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    version: number;
+};
+
+export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
+
+export type CreateRoom = {
+    number: string;
+    floor: number;
+    roomTypeId: string;
+};
+
+export type UpdateRoom = {
+    number: string;
+    floor: number;
+    roomTypeId: string;
+    version: number;
+};
+
+export type RemoveRoom = {
+    version: number;
+};
+
+export type InnSettings = {
+    checkInTime: string;
+    checkOutTime: string;
+    timezone: string;
+    version: number;
+};
+
+export type UpdateInnSettings = {
+    checkInTime: string;
+    checkOutTime: string;
+    version: number;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4915,3 +4985,356 @@ export type ListUpcomingReservationsResponses = {
 };
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type ListRoomTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/room-types';
+};
+
+export type ListRoomTypesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRoomTypesError = ListRoomTypesErrors[keyof ListRoomTypesErrors];
+
+export type ListRoomTypesResponses = {
+    /**
+     * The room types by name
+     */
+    200: {
+        data: Array<RoomType>;
+    };
+};
+
+export type ListRoomTypesResponse = ListRoomTypesResponses[keyof ListRoomTypesResponses];
+
+export type CreateRoomTypeData = {
+    body: CreateRoomType;
+    path?: never;
+    query?: never;
+    url: '/inn/room-types';
+};
+
+export type CreateRoomTypeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room type
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateRoomTypeError = CreateRoomTypeErrors[keyof CreateRoomTypeErrors];
+
+export type CreateRoomTypeResponses = {
+    /**
+     * The room type as saved
+     */
+    201: {
+        data: RoomType;
+    };
+};
+
+export type CreateRoomTypeResponse = CreateRoomTypeResponses[keyof CreateRoomTypeResponses];
+
+export type UpdateRoomTypeData = {
+    body: UpdateRoomType;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/room-types/{id}';
+};
+
+export type UpdateRoomTypeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room type
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateRoomTypeError = UpdateRoomTypeErrors[keyof UpdateRoomTypeErrors];
+
+export type UpdateRoomTypeResponses = {
+    /**
+     * The room type as saved
+     */
+    200: {
+        data: RoomType;
+    };
+};
+
+export type UpdateRoomTypeResponse = UpdateRoomTypeResponses[keyof UpdateRoomTypeResponses];
+
+export type ListRoomsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms';
+};
+
+export type ListRoomsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRoomsError = ListRoomsErrors[keyof ListRoomsErrors];
+
+export type ListRoomsResponses = {
+    /**
+     * The rooms by number
+     */
+    200: {
+        data: Array<Room>;
+    };
+};
+
+export type ListRoomsResponse = ListRoomsResponses[keyof ListRoomsResponses];
+
+export type CreateRoomData = {
+    body: CreateRoom;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms';
+};
+
+export type CreateRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateRoomError = CreateRoomErrors[keyof CreateRoomErrors];
+
+export type CreateRoomResponses = {
+    /**
+     * The room as saved
+     */
+    201: {
+        data: Room;
+    };
+};
+
+export type CreateRoomResponse = CreateRoomResponses[keyof CreateRoomResponses];
+
+export type RemoveRoomData = {
+    body: RemoveRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}';
+};
+
+export type RemoveRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveRoomError = RemoveRoomErrors[keyof RemoveRoomErrors];
+
+export type RemoveRoomResponses = {
+    /**
+     * The room as removed
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type RemoveRoomResponse = RemoveRoomResponses[keyof RemoveRoomResponses];
+
+export type UpdateRoomData = {
+    body: UpdateRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}';
+};
+
+export type UpdateRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateRoomError = UpdateRoomErrors[keyof UpdateRoomErrors];
+
+export type UpdateRoomResponses = {
+    /**
+     * The room as saved
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type UpdateRoomResponse = UpdateRoomResponses[keyof UpdateRoomResponses];
+
+export type GetInnSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/settings';
+};
+
+export type GetInnSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetInnSettingsError = GetInnSettingsErrors[keyof GetInnSettingsErrors];
+
+export type GetInnSettingsResponses = {
+    /**
+     * The inn's times
+     */
+    200: {
+        data: InnSettings;
+    };
+};
+
+export type GetInnSettingsResponse = GetInnSettingsResponses[keyof GetInnSettingsResponses];
+
+export type UpdateInnSettingsData = {
+    body: UpdateInnSettings;
+    path?: never;
+    query?: never;
+    url: '/inn/settings';
+};
+
+export type UpdateInnSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateInnSettingsError = UpdateInnSettingsErrors[keyof UpdateInnSettingsErrors];
+
+export type UpdateInnSettingsResponses = {
+    /**
+     * The inn's times
+     */
+    200: {
+        data: InnSettings;
+    };
+};
+
+export type UpdateInnSettingsResponse = UpdateInnSettingsResponses[keyof UpdateInnSettingsResponses];

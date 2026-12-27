@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApplyAdjustmentData, ApplyAdjustmentErrors, ApplyAdjustmentResponses, ApproveAdjustmentData, ApproveAdjustmentErrors, ApproveAdjustmentResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, AuthorizeChargeData, AuthorizeChargeErrors, AuthorizeChargeResponses, CancelChargeData, CancelChargeErrors, CancelChargeResponses, CancelReservationData, CancelReservationErrors, CancelReservationResponses, CloseDayData, CloseDayErrors, CloseDayResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateReservationData, CreateReservationErrors, CreateReservationResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeclineAdjustmentData, DeclineAdjustmentErrors, DeclineAdjustmentResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, GetBillData, GetBillErrors, GetBillPaymentData, GetBillPaymentErrors, GetBillPaymentResponses, GetBillResponses, GetChargeData, GetChargeErrors, GetChargeResponses, GetClosedDayData, GetClosedDayErrors, GetClosedDayResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetDayClosePreviewData, GetDayClosePreviewErrors, GetDayClosePreviewResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetLoungeSettingsData, GetLoungeSettingsErrors, GetLoungeSettingsResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetPaymentSettingsData, GetPaymentSettingsErrors, GetPaymentSettingsResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListPaymentReviewData, ListPaymentReviewErrors, ListPaymentReviewResponses, ListReservationsData, ListReservationsErrors, ListReservationsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListSeatableTablesData, ListSeatableTablesErrors, ListSeatableTablesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListUpcomingReservationsData, ListUpcomingReservationsErrors, ListUpcomingReservationsResponses, MarkPaymentReviewedData, MarkPaymentReviewedErrors, MarkPaymentReviewedResponses, MarkReservationLeftData, MarkReservationLeftErrors, MarkReservationLeftResponses, MarkReservationNoShowData, MarkReservationNoShowErrors, MarkReservationNoShowResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RecordPaymentData, RecordPaymentErrors, RecordPaymentResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveAdjustmentData, RemoveAdjustmentErrors, RemoveAdjustmentResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SeatReservationData, SeatReservationErrors, SeatReservationResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, SplitBillData, SplitBillErrors, SplitBillResponses, StartChargeData, StartChargeErrors, StartChargeResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateLoungeSettingsData, UpdateLoungeSettingsErrors, UpdateLoungeSettingsResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdatePaymentSettingsData, UpdatePaymentSettingsErrors, UpdatePaymentSettingsResponses, UpdateReservationData, UpdateReservationErrors, UpdateReservationResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses, VoidBillData, VoidBillErrors, VoidBillResponses } from './types.gen';
+import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApplyAdjustmentData, ApplyAdjustmentErrors, ApplyAdjustmentResponses, ApproveAdjustmentData, ApproveAdjustmentErrors, ApproveAdjustmentResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, AuthorizeChargeData, AuthorizeChargeErrors, AuthorizeChargeResponses, CancelChargeData, CancelChargeErrors, CancelChargeResponses, CancelReservationData, CancelReservationErrors, CancelReservationResponses, CloseDayData, CloseDayErrors, CloseDayResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateReservationData, CreateReservationErrors, CreateReservationResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRoomData, CreateRoomErrors, CreateRoomResponses, CreateRoomTypeData, CreateRoomTypeErrors, CreateRoomTypeResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeclineAdjustmentData, DeclineAdjustmentErrors, DeclineAdjustmentResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, GetBillData, GetBillErrors, GetBillPaymentData, GetBillPaymentErrors, GetBillPaymentResponses, GetBillResponses, GetChargeData, GetChargeErrors, GetChargeResponses, GetClosedDayData, GetClosedDayErrors, GetClosedDayResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetDayClosePreviewData, GetDayClosePreviewErrors, GetDayClosePreviewResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetInnSettingsData, GetInnSettingsErrors, GetInnSettingsResponses, GetLoungeSettingsData, GetLoungeSettingsErrors, GetLoungeSettingsResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetPaymentSettingsData, GetPaymentSettingsErrors, GetPaymentSettingsResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListPaymentReviewData, ListPaymentReviewErrors, ListPaymentReviewResponses, ListReservationsData, ListReservationsErrors, ListReservationsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRoomsData, ListRoomsErrors, ListRoomsResponses, ListRoomTypesData, ListRoomTypesErrors, ListRoomTypesResponses, ListSeatableTablesData, ListSeatableTablesErrors, ListSeatableTablesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListUpcomingReservationsData, ListUpcomingReservationsErrors, ListUpcomingReservationsResponses, MarkPaymentReviewedData, MarkPaymentReviewedErrors, MarkPaymentReviewedResponses, MarkReservationLeftData, MarkReservationLeftErrors, MarkReservationLeftResponses, MarkReservationNoShowData, MarkReservationNoShowErrors, MarkReservationNoShowResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RecordPaymentData, RecordPaymentErrors, RecordPaymentResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveAdjustmentData, RemoveAdjustmentErrors, RemoveAdjustmentResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveRoomData, RemoveRoomErrors, RemoveRoomResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, SeatReservationData, SeatReservationErrors, SeatReservationResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, SplitBillData, SplitBillErrors, SplitBillResponses, StartChargeData, StartChargeErrors, StartChargeResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateInnSettingsData, UpdateInnSettingsErrors, UpdateInnSettingsResponses, UpdateLoungeSettingsData, UpdateLoungeSettingsErrors, UpdateLoungeSettingsResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdatePaymentSettingsData, UpdatePaymentSettingsErrors, UpdatePaymentSettingsResponses, UpdateReservationData, UpdateReservationErrors, UpdateReservationResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateRoomData, UpdateRoomErrors, UpdateRoomResponses, UpdateRoomTypeData, UpdateRoomTypeErrors, UpdateRoomTypeResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses, VoidBillData, VoidBillErrors, VoidBillResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -785,3 +785,90 @@ export const markReservationLeft = <ThrowOnError extends boolean = true>(options
  * For each live table its next booking within 3 hours, and each section's count of section bookings
  */
 export const listUpcomingReservations = <ThrowOnError extends boolean = true>(options?: Options<ListUpcomingReservationsData, ThrowOnError>): RequestResult<ListUpcomingReservationsResponses, ListUpcomingReservationsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingReservationsResponses, ListUpcomingReservationsErrors, ThrowOnError>({ url: '/reservations/upcoming', ...options });
+
+/**
+ * Every room type, with its live rooms counted
+ */
+export const listRoomTypes = <ThrowOnError extends boolean = true>(options?: Options<ListRoomTypesData, ThrowOnError>): RequestResult<ListRoomTypesResponses, ListRoomTypesErrors, ThrowOnError> => (options?.client ?? client).get<ListRoomTypesResponses, ListRoomTypesErrors, ThrowOnError>({ url: '/inn/room-types', ...options });
+
+/**
+ * Add a room type
+ */
+export const createRoomType = <ThrowOnError extends boolean = true>(options: Options<CreateRoomTypeData, ThrowOnError>): RequestResult<CreateRoomTypeResponses, CreateRoomTypeErrors, ThrowOnError> => (options.client ?? client).post<CreateRoomTypeResponses, CreateRoomTypeErrors, ThrowOnError>({
+    url: '/inn/room-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a room type or its rate
+ */
+export const updateRoomType = <ThrowOnError extends boolean = true>(options: Options<UpdateRoomTypeData, ThrowOnError>): RequestResult<UpdateRoomTypeResponses, UpdateRoomTypeErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoomTypeResponses, UpdateRoomTypeErrors, ThrowOnError>({
+    url: '/inn/room-types/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The live rooms by number
+ */
+export const listRooms = <ThrowOnError extends boolean = true>(options?: Options<ListRoomsData, ThrowOnError>): RequestResult<ListRoomsResponses, ListRoomsErrors, ThrowOnError> => (options?.client ?? client).get<ListRoomsResponses, ListRoomsErrors, ThrowOnError>({ url: '/inn/rooms', ...options });
+
+/**
+ * Add a room; it starts ready
+ */
+export const createRoom = <ThrowOnError extends boolean = true>(options: Options<CreateRoomData, ThrowOnError>): RequestResult<CreateRoomResponses, CreateRoomErrors, ThrowOnError> => (options.client ?? client).post<CreateRoomResponses, CreateRoomErrors, ThrowOnError>({
+    url: '/inn/rooms',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a room with no current or future booking
+ */
+export const removeRoom = <ThrowOnError extends boolean = true>(options: Options<RemoveRoomData, ThrowOnError>): RequestResult<RemoveRoomResponses, RemoveRoomErrors, ThrowOnError> => (options.client ?? client).delete<RemoveRoomResponses, RemoveRoomErrors, ThrowOnError>({
+    url: '/inn/rooms/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a room's number, floor or type
+ */
+export const updateRoom = <ThrowOnError extends boolean = true>(options: Options<UpdateRoomData, ThrowOnError>): RequestResult<UpdateRoomResponses, UpdateRoomErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoomResponses, UpdateRoomErrors, ThrowOnError>({
+    url: '/inn/rooms/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The check-in and check-out times
+ */
+export const getInnSettings = <ThrowOnError extends boolean = true>(options?: Options<GetInnSettingsData, ThrowOnError>): RequestResult<GetInnSettingsResponses, GetInnSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetInnSettingsResponses, GetInnSettingsErrors, ThrowOnError>({ url: '/inn/settings', ...options });
+
+/**
+ * Change the check-in and check-out times
+ */
+export const updateInnSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateInnSettingsData, ThrowOnError>): RequestResult<UpdateInnSettingsResponses, UpdateInnSettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateInnSettingsResponses, UpdateInnSettingsErrors, ThrowOnError>({
+    url: '/inn/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
