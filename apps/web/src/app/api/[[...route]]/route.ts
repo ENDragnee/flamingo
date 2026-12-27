@@ -192,7 +192,7 @@ const api = createApiHandler({
   billing: {
     getBillPayment: (actor, billId) => getBillPayment(contextFor(actor), billId),
     recordPayment: (actor, partId, input, headers) =>
-      recordPayment(contextFor(actor, headers), partId, input),
+      recordPayment(chargeContextFor(actor, headers), partId, input),
     splitBill: (actor, billId, input, headers) =>
       splitBill(contextFor(actor, headers), billId, input),
     applyAdjustment: (actor, billId, input, headers) =>

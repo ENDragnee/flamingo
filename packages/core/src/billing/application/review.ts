@@ -13,10 +13,14 @@ const REVIEWED: DomainError = {
   message: "This payment was already reviewed",
 };
 
-/** Manual payments and overpayments (EPIC-04/D10), the rows `payment_needs_review` indexes. */
+/**
+ * Manual payments and overpayments (EPIC-04/D10), and cards typed in with a
+ * reason while a provider is set for Card (DEC-0043): the rows
+ * `payment_needs_review` indexes.
+ */
 const LISTED = {
   billPartId: { not: null },
-  OR: [{ entry: "manual" }, { isOverpayment: true }],
+  OR: [{ entry: "manual" }, { isOverpayment: true }, { entry: "pos", manualReason: { not: null } }],
 } as const satisfies Prisma.PaymentWhereInput;
 
 const ENTRY_SELECT = {

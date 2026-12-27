@@ -69,8 +69,8 @@ export class YagoutPayClient {
       successUrl: input.successUrl,
       failUrl: input.failUrl,
       cancelUrl: input.cancelUrl,
-      customerPhone: input.customerPhone,
     };
+    if (input.customerPhone !== null) body.customerPhone = input.customerPhone;
     if (input.description !== undefined) body.description = input.description;
     const response = await this.authorized("/checkout/sessions", {
       method: "POST",
@@ -91,7 +91,7 @@ export class YagoutPayClient {
         method: "POST",
         body: JSON.stringify({
           paymentMethod: input.paymentMethod,
-          customerPhone: input.customerPhone,
+          ...(input.customerPhone !== null && { customerPhone: input.customerPhone }),
         }),
       },
     );

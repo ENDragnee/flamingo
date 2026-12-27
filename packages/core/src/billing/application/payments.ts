@@ -4,6 +4,7 @@ import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { billLabel, closeBill } from "../../service";
 import { openDayOf } from "../../settings";
+import { cardProviderSet, type ChargeCtx } from "./gateway";
 import { billPaymentView, billState, readBillPayment } from "./payment-view";
 import {
   assertTaker,
@@ -22,6 +23,16 @@ const DAY_NOT_OPEN: DomainError = {
   message: "The day has not been opened yet. Ask the cashier.",
   details: { reason: "day_not_open" },
 };
+const CARD_REASON_NEEDED: DomainError = {
+  code: "validation",
+  message: "Some fields are not valid",
+  fields: [
+    {
+      field: "reason",
+      messages: ["Card is charged through the provider. Say why it is typed in instead"],
+    },
+  ],
+};
 const NOTHING_TO_TIP: DomainError = {
   code: "validation",
   message: "Some fields are not valid",
@@ -36,7 +47,10 @@ export interface PartPayment {
   tip: number;
   /** The POS approval code, the provider's reference, or the typed reference. */
   reference: string | null;
-  /** For `entry = manual`: why it was typed in (D10). */
+  /**
+   * For `entry = manual`, and a card typed in while a provider is set for
+   * Card (DEC-0043): why it was typed in (D10).
+   */
   manualReason: string | null;
   /** For `entry = gateway`: the charge it settles (D8). */
   chargeId?: string | null;
@@ -133,9 +147,15 @@ export async function payPart(
  * (D1). Under the bill's row lock the payment lock is checked (D2) and a
  * part with a charge waiting is refused (`charge_pending`); then `payPart`.
  * A manual payment is audited as `payment.manual`; routine ones are not.
+ *
+ * A card typed in with the POS reference while admin has set a provider
+ * for Card (DEC-0043) follows the manual fallback's review rules: it needs
+ * a reason (`validation` on `reason`), is listed for review and audited as
+ * `payment.manual`, and stays `entry = pos`. With no provider for Card it
+ * is recorded as before; a reason given anyway is kept and listed too.
  */
 export async function recordPayment(
-  ctx: Ctx,
+  ctx: ChargeCtx,
   partId: string,
   input: RecordPayment,
 ): Promise<Result<BillPaymentView, DomainError>> {
@@ -159,18 +179,22 @@ export async function recordPayment(
     if (!part || part.status !== "due") return err(PART_PAID);
     if (part.charges.length > 0) return err(CHARGE_PENDING);
 
+    const reason = input.entry === "counter" ? null : (input.reason ?? null);
+    if (input.entry === "pos" && reason === null && (await cardProviderSet(tx, ctx.payments))) {
+      return err(CARD_REASON_NEEDED);
+    }
     const payment: PartPayment = {
       method: input.method,
       entry: input.entry,
       tip: input.tip ?? 0,
       reference: input.entry === "counter" ? null : input.reference,
-      manualReason: input.entry === "manual" ? input.reason : null,
+      manualReason: reason,
       takenById: ctx.actor.id,
     };
     const paid = await payPart(ctx, tx, partId, payment);
     if (!paid.ok) return paid;
 
-    if (input.entry === "manual" && paid.value.paymentId !== null) {
+    if (input.entry !== "counter" && reason !== null && paid.value.paymentId !== null) {
       await ctx.audit.inTransaction(tx, {
         action: "payment.manual",
         target: {
@@ -185,8 +209,9 @@ export async function recordPayment(
           method: input.method,
           amount: part.amountDue,
           tip: payment.tip,
+          entry: input.entry,
           reference: input.reference,
-          reason: input.reason,
+          reason,
         },
         request: ctx.request,
       });

@@ -691,6 +691,7 @@ export const zRecordPayment = z.union([
         entry: z.enum(['pos']),
         method: z.enum(['card']),
         reference: z.string().min(1).max(100),
+        reason: z.string().min(1).max(200).optional(),
         tip: z.int().gte(0).lte(2147483647).optional()
     }),
     z.object({
@@ -833,6 +834,10 @@ export const zChargeAction = z.union([
     z.object({
         kind: z.enum(['payment_code']),
         code: z.string()
+    }),
+    z.object({
+        kind: z.enum(['redirect']),
+        url: z.string()
     })
 ]).nullable();
 
@@ -843,7 +848,7 @@ export const zCharge = z.object({
     provider: zPaymentProvider,
     amount: z.int(),
     tip: z.int(),
-    phoneMasked: z.string(),
+    phoneMasked: z.string().nullable(),
     status: zChargeStatus,
     failure: zChargeFailure,
     action: zChargeAction,
@@ -853,11 +858,15 @@ export const zCharge = z.object({
     settledAt: z.iso.datetime().nullable()
 });
 
-export const zGatewayMethod = z.enum(['telebirr', 'cbe_birr']);
+export const zGatewayMethod = z.enum([
+    'card',
+    'telebirr',
+    'cbe_birr'
+]);
 
 export const zStartCharge = z.object({
     method: zGatewayMethod,
-    phone: z.string(),
+    phone: z.string().optional(),
     tip: z.int().gte(0).lte(2147483647).optional()
 });
 
@@ -1751,7 +1760,7 @@ export const zStartChargePath = z.object({
 });
 
 /**
- * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+ * The charge: `pending` with what the guest must do (for a card, `redirect` with the form to open), or `failed` with the reason when the provider refused or could not be reached
  */
 export const zStartChargeResponse = z.object({
     data: zCharge

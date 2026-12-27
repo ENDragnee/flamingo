@@ -71,8 +71,11 @@ export interface CreateSessionInput {
   readonly successUrl: string;
   readonly failUrl: string;
   readonly cancelUrl: string;
-  /** `0912345678` or `251912345678`. */
-  readonly customerPhone: string;
+  /**
+   * `0912345678` or `251912345678`; `null` for a card (`MASTERCARD`), which
+   * takes no phone, and then it is not sent.
+   */
+  readonly customerPhone: string | null;
   /** At most 500 characters. */
   readonly description?: string;
 }
@@ -98,7 +101,8 @@ export interface YagoutPaySession {
 export interface PayInput {
   /** A method code, such as `TELEBIRR`, `CBE-MB`, `DASHEN-SUPERAPP` or `MASTERCARD`. */
   readonly paymentMethod: string;
-  readonly customerPhone: string;
+  /** `null` for `MASTERCARD`, which takes no phone; then it is not sent. */
+  readonly customerPhone: string | null;
 }
 
 export interface PayResult {

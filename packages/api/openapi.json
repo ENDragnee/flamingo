@@ -2598,6 +2598,11 @@
                 "maxLength": 100,
                 "description": "The POS approval reference"
               },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
               "tip": {
                 "type": "integer",
                 "minimum": 0,
@@ -3047,7 +3052,10 @@
             "type": "integer"
           },
           "phoneMasked": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/ChargeStatus"
@@ -3184,6 +3192,24 @@
             ]
           },
           {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "redirect"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "url"
+            ]
+          },
+          {
             "type": "null"
           }
         ]
@@ -3204,13 +3230,13 @@
           }
         },
         "required": [
-          "method",
-          "phone"
+          "method"
         ]
       },
       "GatewayMethod": {
         "type": "string",
         "enum": [
+          "card",
           "telebirr",
           "cbe_birr"
         ]
@@ -9560,7 +9586,7 @@
         "tags": [
           "billing"
         ],
-        "summary": "Send a push charge for one part to the guest's phone",
+        "summary": "Charge one part: a push to the guest's phone, or for a card the provider's card form (no phone)",
         "parameters": [
           {
             "schema": {
@@ -9595,7 +9621,7 @@
         },
         "responses": {
           "201": {
-            "description": "The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached",
+            "description": "The charge: `pending` with what the guest must do (for a card, `redirect` with the form to open), or `failed` with the reason when the provider refused or could not be reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -9663,7 +9689,7 @@
             }
           },
           "503": {
-            "description": "No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand",
+            "description": "No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand, or a card with its POS reference",
             "content": {
               "application/json": {
                 "schema": {

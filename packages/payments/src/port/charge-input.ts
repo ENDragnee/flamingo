@@ -7,7 +7,8 @@ const INTERNATIONAL_PHONE = /^\+[1-9]\d{7,14}$/;
 /**
  * Refuses what no provider may be asked to charge: an amount that is not a
  * positive safe integer of minor units, a currency other than ETB, a blank
- * reference or method, or a phone that is not in international form. Every
+ * reference or method, or a phone that is not in international form (no
+ * phone, `null`, passes: each adapter knows which methods need one). Every
  * adapter calls it first in `createCharge`.
  */
 export function assertChargeInput(provider: PaymentProviderId, input: ChargeInput): void {
@@ -31,7 +32,7 @@ export function assertChargeInput(provider: PaymentProviderId, input: ChargeInpu
   if (input.method.trim() === "") {
     throw new PaymentRejectedError(provider, "unsupported_method", "The charge needs a method");
   }
-  if (!INTERNATIONAL_PHONE.test(input.phone)) {
+  if (input.phone !== null && !INTERNATIONAL_PHONE.test(input.phone)) {
     throw new PaymentRejectedError(
       provider,
       "invalid_input",
