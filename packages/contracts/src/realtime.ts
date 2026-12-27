@@ -14,6 +14,7 @@ export const REALTIME_AREAS = [
   "cashier",
   "bar",
   "kitchen",
+  "lounge",
   "frontdesk",
   "housekeeping",
 ] as const;
@@ -77,6 +78,11 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * without a refetch.
    */
   z.object({ type: z.literal("charge.changed"), id: z.string(), charge: chargeSchema.optional() }),
+  /**
+   * A reservation was booked, changed, seated, cancelled, marked no-show or
+   * ended (EPIC-05/D13); `id` is the reservation. On `lounge` and `floor`.
+   */
+  z.object({ type: z.literal("reservation.changed"), id: z.string() }),
   /**
    * One of the listener's notifications was written or dismissed; `id` is
    * it. On `user:{recipient}` only. A new one carries the `notification`, a

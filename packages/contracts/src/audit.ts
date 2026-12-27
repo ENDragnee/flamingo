@@ -34,6 +34,13 @@ export const AUDIT_ACTIONS = [
   "payment.reviewed",
   // Unused in v1: no refunds through a provider (DEC-0042).
   "payment.refunded",
+  // Lounge reservations (EPIC-05/D14)
+  "reservation.created",
+  "reservation.changed",
+  "reservation.seated",
+  "reservation.cancelled",
+  "reservation.no-show",
+  "reservation.left",
   // Lodging
   "folio.posted",
   "folio.reversed",
@@ -71,6 +78,7 @@ export const AUDIT_ACTIONS = [
   "day.opened",
   "day.closed",
   "settings.payments-changed",
+  "settings.lounge-changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -84,6 +92,7 @@ export const AUDIT_ENTITY_TYPES = [
   "payment",
   "adjustment",
   "charge",
+  "reservation",
   "folio",
   "menu-category",
   "menu-item",

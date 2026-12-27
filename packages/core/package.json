@@ -14,6 +14,11 @@
       "import": "./dist/billing/index.mjs",
       "default": "./dist/billing/index.mjs"
     },
+    "./lounge": {
+      "types": "./dist/lounge/index.d.mts",
+      "import": "./dist/lounge/index.mjs",
+      "default": "./dist/lounge/index.mjs"
+    },
     "./menu": {
       "types": "./dist/menu/index.d.mts",
       "import": "./dist/menu/index.mjs",

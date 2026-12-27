@@ -28,6 +28,9 @@ export const SYSTEM_ROLES = {
       { permission: "billing.payment.take" },
       { permission: "billing.adjustment.apply" },
       { permission: "menu.item.view" },
+      { permission: "lounge.reservation.view" },
+      { permission: "lounge.reservation.book" },
+      { permission: "lounge.reservation.seat" },
     ],
   },
   cashier: {
@@ -66,7 +69,14 @@ export const SYSTEM_ROLES = {
   },
   front_desk: {
     name: "Front desk",
-    grants: [{ permission: "inn.room.view" }, { permission: "inn.booking.manage" }],
+    grants: [
+      { permission: "inn.room.view" },
+      { permission: "inn.booking.manage" },
+      { permission: "lounge.reservation.view" },
+      { permission: "lounge.reservation.book" },
+      { permission: "lounge.reservation.seat" },
+      { permission: "lounge.reservation.contact" },
+    ],
   },
   housekeeping: { name: "Housekeeping", grants: [{ permission: "inn.room.clean" }] },
 } as const satisfies Record<string, SystemRole>;
