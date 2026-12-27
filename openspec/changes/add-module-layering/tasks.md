@@ -33,8 +33,8 @@ Depends on: FEATURE-1101.
 
 Depends on: FEATURE-1101.
 
-- [ ] 5.1 [backend] Move core `billing` (payments, splits, adjustments, void, charges, gateway, webhooks, sweep, review, payment settings) to `domain/`, `services/` and `repositories/`, and delete `billing` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the billing and demo-payments-seed server tests
-- [ ] 5.2 [backend] Move the `billing` API module's routes into `modules/billing/routes/`, and finish its wiring file (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 5.1 [backend] Move core `billing` (payments, splits, adjustments, void, charges, gateway, webhooks, sweep, review, payment settings) to `domain/`, `services/` and `repositories/`, and delete `billing` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the billing and demo-payments-seed server tests
+- [x] 5.2 [backend] Move the `billing` API module's routes into `modules/billing/routes/`, and finish its wiring file (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 6. FEATURE-1106 · Docs and full check
 

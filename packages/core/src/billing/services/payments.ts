@@ -1,16 +1,19 @@
 import type { BillPaymentView, PaymentEntry, PaymentMethod, RecordPayment } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { billLabel, closeBill } from "../../service";
 import { openDayOf } from "../../settings";
+import { withTx } from "../../transaction";
+import { lockBill, readBillPayment } from "../repositories/bills";
+import { billOfPart, countDueParts, markPartPaid, readAmountDue } from "../repositories/parts";
+import { insertPayment } from "../repositories/payments";
 import { cardProviderSet, type ChargeCtx } from "./gateway";
-import { billPaymentView, billState, readBillPayment } from "./payment-view";
+import { billPaymentView, billState } from "./payment-view";
 import {
   assertTaker,
   billChanged,
   CHARGE_PENDING,
-  lockBill,
   locked,
   mayTake,
   NOT_OWNER,
@@ -87,7 +90,7 @@ export async function payPart(
   partId: string,
   payment: PartPayment,
 ): Promise<Result<PaidPart, DomainError>> {
-  const found = await tx.billPart.findUnique({ where: { id: partId }, select: { billId: true } });
+  const found = await billOfPart(tx, partId);
   if (!found) return err(PART_NOT_FOUND);
   const { billId } = found;
   const bill = await lockBill(tx, billId);
@@ -96,41 +99,33 @@ export async function payPart(
   const day = await openDayOf(tx);
   if (!day) return err(DAY_NOT_OPEN);
 
-  const part = await tx.billPart.findUniqueOrThrow({
-    where: { id: partId },
-    select: { amountDue: true },
-  });
+  const part = await readAmountDue(tx, partId);
   if (part.amountDue === 0 && payment.tip > 0) return err(NOTHING_TO_TIP);
 
   const now = ctx.clock.now();
-  const paid = await conditionalUpdate(tx.billPart, {
-    where: { id: partId, status: "due" },
-    data: { status: "paid", paidAt: now, version: { increment: 1 } },
-  });
+  const paid = await markPartPaid(tx, partId, now);
   if (!paid.ok) return err(PART_PAID);
 
   let paymentId: string | null = null;
   if (part.amountDue > 0) {
     paymentId = newId();
-    await tx.payment.create({
-      data: {
-        id: paymentId,
-        billPartId: partId,
-        method: payment.method,
-        entry: payment.entry,
-        amount: part.amountDue,
-        tip: payment.tip,
-        reference: payment.reference,
-        manualReason: payment.manualReason,
-        chargeId: payment.chargeId ?? null,
-        takenById: payment.takenById,
-        businessDayId: day.id,
-        at: now,
-      },
+    await insertPayment(tx, {
+      id: paymentId,
+      billPartId: partId,
+      method: payment.method,
+      entry: payment.entry,
+      amount: part.amountDue,
+      tip: payment.tip,
+      reference: payment.reference,
+      manualReason: payment.manualReason,
+      chargeId: payment.chargeId ?? null,
+      takenById: payment.takenById,
+      businessDayId: day.id,
+      at: now,
     });
   }
 
-  const left = await tx.billPart.count({ where: { billId, status: "due" } });
+  const left = await countDueParts(tx, billId);
   let billClosed = false;
   if (left === 0) {
     billClosed = await closeBill(ctx, tx, billId);
@@ -163,10 +158,7 @@ export async function recordPayment(
   if (!isUuid(partId)) return err(PART_NOT_FOUND);
 
   return withTx(ctx.db, async (tx): Promise<Result<BillPaymentView, DomainError>> => {
-    const found = await tx.billPart.findUnique({
-      where: { id: partId },
-      select: { billId: true },
-    });
+    const found = await billOfPart(tx, partId);
     if (!found) return err(PART_NOT_FOUND);
     const owner = await lockBill(tx, found.billId);
     if (!owner) return err(PART_NOT_FOUND);

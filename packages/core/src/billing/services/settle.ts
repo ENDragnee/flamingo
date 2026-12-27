@@ -1,4 +1,4 @@
-import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import {
   decideSettlement,
   isPaymentProviderError,
@@ -10,19 +10,31 @@ import { etb, newId, santim } from "@waldo/shared";
 import { billLabel } from "../../service";
 import { openDayOf } from "../../settings";
 import { notifier } from "../../staff";
+import { withTx } from "../../transaction";
+import { lockBill, readBillLabel } from "../repositories/bills";
 import {
-  CHARGE_SELECT,
+  cancelOtherPending,
+  endPendingCharge,
+  findCharge,
+  lockCharge,
+  markSucceeded,
+  type ChargeRow,
+} from "../repositories/charges";
+import { insertSettleMarker, markEventsProcessed } from "../repositories/gateway-events";
+import { billOfPart, readPartToSettle } from "../repositories/parts";
+import { insertOverpayment } from "../repositories/payments";
+import { holdersOf } from "../repositories/users";
+import {
   chargeChanged,
   endedStatus,
   FAILURE_OF,
   providerOf,
   refOf,
-  type ChargeRow,
   type GatewayCtx,
   type Verified,
 } from "./gateway";
 import { payPart } from "./payments";
-import { billChanged, holdersOf, lockBill, TAKE_ANY } from "./shared";
+import { billChanged, TAKE_ANY } from "./shared";
 
 /** What one settlement attempt did (EPIC-04/D8, D9). */
 export type SettleOutcome =
@@ -94,11 +106,8 @@ export async function settleCharge(
 ): Promise<Settlement> {
   const notices = notifier(ctx);
   const settlement = await withTx(ctx.db, async (tx): Promise<Settlement> => {
-    await tx.$queryRaw`SELECT id FROM "GatewayCharge" WHERE id = ${chargeId}::uuid FOR UPDATE`;
-    const charge = await tx.gatewayCharge.findUnique({
-      where: { id: chargeId },
-      select: CHARGE_SELECT,
-    });
+    await lockCharge(tx, chargeId);
+    const charge = await findCharge(tx, chargeId);
     if (!charge?.billPartId) return { outcome: "not_found" };
     const decision = decideSettlement(
       {
@@ -121,10 +130,10 @@ export async function settleCharge(
         return { outcome: "pending" };
       case "record_unpaid": {
         const status = endedStatus(decision.reason);
-        const ended = await conditionalUpdate(tx.gatewayCharge, {
-          where: { id: chargeId, status: "pending" },
-          data: { status, failureReason: FAILURE_OF[decision.reason], lastCheckedAt: now },
-          select: CHARGE_SELECT,
+        const ended = await endPendingCharge(tx, chargeId, {
+          status,
+          failureReason: FAILURE_OF[decision.reason],
+          lastCheckedAt: now,
         });
         if (!ended.ok) return { outcome: "pending" };
         chargeChanged(ctx, ended.value);
@@ -136,27 +145,14 @@ export async function settleCharge(
     }
     if (verified.status !== "succeeded") return { outcome: "refused", reason: "not_a_success" };
 
-    const part = await tx.billPart.findUniqueOrThrow({
-      where: { id: charge.billPartId },
-      select: { id: true, index: true, status: true, amountDue: true, billId: true },
-    });
+    const part = await readPartToSettle(tx, charge.billPartId);
     const bill = await lockBill(tx, part.billId);
     if (!bill) return { outcome: "not_found" };
     const day = await openDayOf(tx);
     if (!day) {
       // D9: a late success between a close and the next open. The marker
       // event keeps the charge on the sweep's list until a day is open.
-      await tx.gatewayEvent.createMany({
-        data: {
-          id: newId(),
-          provider: charge.provider,
-          eventKey: `settle:${charge.id}`,
-          chargeId: charge.id,
-          payload: { reason: "day_not_open", providerReference: verified.providerReference },
-          receivedAt: now,
-        },
-        skipDuplicates: true,
-      });
+      await insertSettleMarker(tx, charge, verified.providerReference, now);
       return { outcome: "day_not_open" };
     }
 
@@ -180,35 +176,24 @@ export async function settleCharge(
       if (!paid.ok) throw new Error(`settleCharge: ${paid.error.message}`);
       // A late success (D9) can pay a part whose retry still waits: that one
       // ends here, and the sweep still verifies it while it may be paid.
-      const retries = await tx.gatewayCharge.updateManyAndReturn({
-        where: { billPartId: part.id, status: "pending", id: { not: charge.id } },
-        data: { status: "cancelled", lastCheckedAt: now },
-        select: CHARGE_SELECT,
-      });
+      const retries = await cancelOtherPending(tx, part.id, charge.id, now);
       for (const retry of retries) chargeChanged(ctx, retry);
       outcome = "settled";
     } else {
       const amount = charge.amount - charge.tip;
-      await tx.payment.create({
-        data: {
-          id: newId(),
-          billPartId: part.id,
-          method: charge.method,
-          entry: "gateway",
-          amount,
-          tip: charge.tip,
-          reference,
-          isOverpayment: true,
-          chargeId: charge.id,
-          takenById: charge.requestedById,
-          businessDayId: day.id,
-          at: now,
-        },
+      await insertOverpayment(tx, {
+        id: newId(),
+        billPartId: part.id,
+        method: charge.method,
+        amount,
+        tip: charge.tip,
+        reference,
+        chargeId: charge.id,
+        takenById: charge.requestedById,
+        businessDayId: day.id,
+        at: now,
       });
-      const shown = await tx.bill.findUniqueOrThrow({
-        where: { id: part.billId },
-        select: { id: true, number: true, tabName: true, table: { select: { label: true } } },
-      });
+      const shown = await readBillLabel(tx, part.billId);
       const label = billLabel(shown) || `Bill ${shown.number}`;
       for (const holder of await holdersOf(tx, TAKE_ANY)) {
         await notices.notify(tx, {
@@ -225,21 +210,12 @@ export async function settleCharge(
       outcome = "overpayment";
     }
 
-    const settled = await tx.gatewayCharge.update({
-      where: { id: charge.id },
-      data: {
-        status: "succeeded",
-        providerRef: verified.providerReference ?? charge.providerRef,
-        failureReason: null,
-        settledAt: verified.settledAt,
-        lastCheckedAt: now,
-      },
-      select: CHARGE_SELECT,
+    const settled = await markSucceeded(tx, charge.id, {
+      providerRef: verified.providerReference ?? charge.providerRef,
+      settledAt: verified.settledAt,
+      lastCheckedAt: now,
     });
-    await tx.gatewayEvent.updateMany({
-      where: { chargeId: charge.id, processedAt: null },
-      data: { processedAt: now, error: null },
-    });
+    await markEventsProcessed(tx, charge.id, now, { clearError: true });
     chargeChanged(ctx, settled);
     return { outcome };
   });
@@ -248,7 +224,7 @@ export async function settleCharge(
 }
 
 async function announceBillOf(ctx: GatewayCtx, tx: Tx, partId: string): Promise<void> {
-  const part = await tx.billPart.findUnique({ where: { id: partId }, select: { billId: true } });
+  const part = await billOfPart(tx, partId);
   if (part) billChanged(ctx, part.billId);
 }
 
@@ -276,10 +252,7 @@ export async function verifyCharge(ctx: GatewayCtx, row: ChargeRow): Promise<Ver
  * stored events count as processed.
  */
 export async function refreshCharge(ctx: GatewayCtx, chargeId: string): Promise<Settlement> {
-  const row = await ctx.db.gatewayCharge.findUnique({
-    where: { id: chargeId },
-    select: CHARGE_SELECT,
-  });
+  const row = await findCharge(ctx.db, chargeId);
   if (!row) return { outcome: "not_found" };
   const expired = row.status === "pending" && ctx.clock.now() >= row.expiresAt;
   const verified = await verifyCharge(ctx, row);
@@ -297,10 +270,7 @@ export async function refreshCharge(ctx: GatewayCtx, chargeId: string): Promise<
 
   if (settlement.outcome !== "day_not_open") {
     const now = ctx.clock.now();
-    await ctx.db.gatewayEvent.updateMany({
-      where: { chargeId: row.id, processedAt: null },
-      data: { processedAt: now },
-    });
+    await markEventsProcessed(ctx.db, row.id, now, { clearError: false });
   }
   return settlement;
 }

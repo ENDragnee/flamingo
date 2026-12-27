@@ -1,26 +1,32 @@
 import type { AdjustmentKind, ApplyAdjustment, BillPaymentView } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, etb, isUuid, newId, ok, santim, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { billLabel } from "../../service";
 import { notifier } from "../../staff";
+import { withTx } from "../../transaction";
 import { needsApproval } from "../domain/approval";
 import { billTotals } from "../domain/totals";
 import {
-  billPaymentView,
-  billState,
-  readBillPayment,
-  replaceParts,
-  type BillPaymentRow,
-} from "./payment-view";
+  findAdjustmentToDecide,
+  findAdjustmentToRemove,
+  insertAdjustment,
+  isSecondOnLine,
+  markDecided,
+  markRemoved,
+  setAdjustmentAmount,
+} from "../repositories/adjustments";
+import { lockBill, readBillPayment, type BillPaymentRow } from "../repositories/bills";
+import { replaceParts } from "../repositories/parts";
+import { discountLimitOf } from "../repositories/payment-settings";
+import { holdersOf } from "../repositories/users";
+import { billPaymentView, billState } from "./payment-view";
 import { PARTS_PAID } from "./splits";
 import {
   assertTaker,
   BILL_NOT_FOUND,
   billChanged,
   CHARGE_PENDING,
-  holdersOf,
-  lockBill,
   locked,
   mayTake,
   NOT_OWNER,
@@ -28,9 +34,6 @@ import {
 
 const APPLY = "billing.adjustment.apply";
 const APPROVE = "billing.adjustment.approve";
-/** `VenueSettings.discountLimit` when the settings row does not exist yet (its column default). */
-const DEFAULT_DISCOUNT_LIMIT = 20_000;
-const LIVE_PER_LINE = "adjustment_one_live_per_line";
 
 const ADJUSTMENT_NOT_FOUND: DomainError = { code: "not_found", message: "No such discount" };
 const ALREADY_DECIDED: DomainError = {
@@ -83,14 +86,6 @@ function auditLabel(bill: BillPaymentRow, kind: AdjustmentKind): string {
   return `${billLabel(bill)} ${KIND_TEXT[kind]}`;
 }
 
-async function discountLimit(tx: Tx): Promise<number> {
-  const settings = await tx.venueSettings.findUnique({
-    where: { id: 1 },
-    select: { discountLimit: true },
-  });
-  return settings?.discountLimit ?? DEFAULT_DISCOUNT_LIMIT;
-}
-
 /**
  * Applies a discount (percent in basis points or an amount, on the bill or
  * one line) or a comp (one line), with a reason (EPIC-04/D5). Under the
@@ -139,21 +134,19 @@ export async function applyAdjustment(
       const amount = totals.amounts.get(id) ?? 0;
       const waits =
         !ctx.access.can(ctx.actor, APPROVE) &&
-        needsApproval(totals.discountTotal, await discountLimit(tx));
+        needsApproval(totals.discountTotal, await discountLimitOf(tx));
       const now = ctx.clock.now();
-      await tx.adjustment.create({
-        data: {
-          id,
-          billId,
-          roundItemId,
-          kind: input.kind,
-          value,
-          amount: waits ? 0 : amount,
-          reason: input.reason,
-          status: waits ? "pending_approval" : "applied",
-          requestedById: ctx.actor.id,
-          requestedAt: now,
-        },
+      await insertAdjustment(tx, {
+        id,
+        billId,
+        roundItemId,
+        kind: input.kind,
+        value,
+        amount: waits ? 0 : amount,
+        reason: input.reason,
+        status: waits ? "pending_approval" : "applied",
+        requestedById: ctx.actor.id,
+        requestedAt: now,
       });
       await replaceParts(tx, billId);
 
@@ -191,7 +184,7 @@ export async function applyAdjustment(
       return ok(billPaymentView(await readBillPayment(tx, billId)));
     });
   } catch (error) {
-    if (isUniqueViolation(error, LIVE_PER_LINE)) return err(LINE_TAKEN);
+    if (isSecondOnLine(error)) return err(LINE_TAKEN);
     throw error;
   }
   if (result.ok) await notices.cleared();
@@ -217,10 +210,7 @@ export async function decideAdjustment(
   const notices = notifier(ctx);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<BillPaymentView, DomainError>> => {
-    const adjustment = await tx.adjustment.findUnique({
-      where: { id },
-      select: { billId: true, kind: true },
-    });
+    const adjustment = await findAdjustmentToDecide(tx, id);
     if (!adjustment) return err(ADJUSTMENT_NOT_FOUND);
     const { billId } = adjustment;
     const found = await adjustableBill(ctx, tx, billId, { any: true });
@@ -228,13 +218,10 @@ export async function decideAdjustment(
     const state = billState(found.value);
 
     const now = ctx.clock.now();
-    const decided = await conditionalUpdate(tx.adjustment, {
-      where: { id, status: "pending_approval" },
-      data: {
-        status: decision === "approve" ? "applied" : "declined",
-        decidedById: ctx.actor.id,
-        decidedAt: now,
-      },
+    const decided = await markDecided(tx, id, {
+      status: decision === "approve" ? "applied" : "declined",
+      decidedById: ctx.actor.id,
+      decidedAt: now,
     });
     if (!decided.ok) return err(ALREADY_DECIDED);
     let amount = 0;
@@ -242,7 +229,7 @@ export async function decideAdjustment(
       // The amount on the bill as it is now: after the adjustments applied so far.
       const totals = billTotals(state.lines, [...state.applied, decided.value]);
       amount = totals.amounts.get(id) ?? 0;
-      await tx.adjustment.update({ where: { id }, data: { amount } });
+      await setAdjustmentAmount(tx, id, amount);
     }
     await replaceParts(tx, billId);
 
@@ -286,19 +273,13 @@ export async function removeAdjustment(
   const notices = notifier(ctx);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<BillPaymentView, DomainError>> => {
-    const adjustment = await tx.adjustment.findUnique({
-      where: { id },
-      select: { billId: true, kind: true, status: true, amount: true, reason: true },
-    });
+    const adjustment = await findAdjustmentToRemove(tx, id);
     if (!adjustment) return err(ADJUSTMENT_NOT_FOUND);
     const { billId } = adjustment;
     const found = await adjustableBill(ctx, tx, billId, taker);
     if (!found.ok) return found;
 
-    const removed = await conditionalUpdate(tx.adjustment, {
-      where: { id, status: { in: ["applied", "pending_approval"] } },
-      data: { status: "removed" },
-    });
+    const removed = await markRemoved(tx, id);
     if (!removed.ok) return err(ALREADY_DECIDED);
     await replaceParts(tx, billId);
     await notices.dismiss(tx, {
@@ -319,14 +300,4 @@ export async function removeAdjustment(
   });
   if (result.ok) await notices.cleared();
   return result;
-}
-
-function isUniqueViolation(error: unknown, index: string): boolean {
-  const known = error as { code?: unknown; meta?: unknown; message?: unknown } | null;
-  return (
-    typeof known === "object" &&
-    known !== null &&
-    known.code === "P2002" &&
-    (JSON.stringify(known.meta ?? {}).includes(index) || String(known.message).includes(index))
-  );
 }

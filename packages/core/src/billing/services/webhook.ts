@@ -1,8 +1,10 @@
 import type { PaymentProvider as ProviderName } from "@waldo/contracts";
 import type { Prisma } from "@waldo/db";
 import { InvalidSignatureError, type PaymentEvent, type RawWebhook } from "@waldo/payments";
-import { err, newId, ok, type Result } from "@waldo/shared";
+import { err, ok, type Result } from "@waldo/shared";
 import type { DomainError } from "../../context";
+import { findChargeByTxRef } from "../repositories/charges";
+import { insertWebhookEvent } from "../repositories/gateway-events";
 import { providerOf, type GatewayCtx } from "./gateway";
 import { refreshCharge, type SettleOutcome } from "./settle";
 
@@ -51,30 +53,19 @@ export async function receiveWebhook(
 
   const text =
     typeof raw.rawBody === "string" ? raw.rawBody : new TextDecoder().decode(raw.rawBody);
-  const charge =
-    event === null
-      ? null
-      : await ctx.db.gatewayCharge.findUnique({
-          where: { txRef: event.reference },
-          select: { id: true, provider: true },
-        });
+  const charge = event === null ? null : await findChargeByTxRef(ctx.db, event.reference);
   const chargeId = charge && charge.provider === provider ? charge.id : null;
   const now = ctx.clock.now();
-  const { count } = await ctx.db.gatewayEvent.createMany({
-    data: {
-      id: newId(),
-      provider,
-      eventKey: event?.eventId ?? (await sha256(text)),
-      chargeId,
-      payload: redacted(text),
-      receivedAt: now,
-      // Nothing to settle: authentic, but not about one of our charges.
-      ...(chargeId === null && {
-        processedAt: now,
-        error: event === null ? "not_a_charge" : "no_such_charge",
-      }),
-    },
-    skipDuplicates: true,
+  const count = await insertWebhookEvent(ctx.db, {
+    provider,
+    eventKey: event?.eventId ?? (await sha256(text)),
+    chargeId,
+    payload: redacted(text),
+    receivedAt: now,
+    // Nothing to settle: authentic, but not about one of our charges.
+    ...(chargeId === null && {
+      processed: { processedAt: now, error: event === null ? "not_a_charge" : "no_such_charge" },
+    }),
   });
   if (count === 0) return ok({ status: "duplicate", settlement: null });
   if (chargeId === null) return ok({ status: "stored", settlement: null });

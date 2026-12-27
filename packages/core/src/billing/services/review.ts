@@ -1,9 +1,16 @@
 import type { PaymentReviewEntry } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Db, type Prisma, type Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { billLabel } from "../../service";
-import { PAYMENT_SELECT, paymentView } from "./payment-view";
+import { withTx } from "../../transaction";
+import {
+  isListed,
+  markReviewed,
+  readEntry,
+  unreviewedEntries,
+  type EntryRow,
+} from "../repositories/payments";
+import { paymentView } from "./payment-view";
 import { billChanged } from "./shared";
 
 const REVIEW = "billing.payment.review";
@@ -12,28 +19,6 @@ const REVIEWED: DomainError = {
   code: "record_changed",
   message: "This payment was already reviewed",
 };
-
-/**
- * Manual payments and overpayments (EPIC-04/D10), and cards typed in with a
- * reason while a provider is set for Card (DEC-0043): the rows
- * `payment_needs_review` indexes.
- */
-const LISTED = {
-  billPartId: { not: null },
-  OR: [{ entry: "manual" }, { isOverpayment: true }, { entry: "pos", manualReason: { not: null } }],
-} as const satisfies Prisma.PaymentWhereInput;
-
-const ENTRY_SELECT = {
-  ...PAYMENT_SELECT,
-  billPart: {
-    select: {
-      bill: {
-        select: { id: true, number: true, tabName: true, table: { select: { label: true } } },
-      },
-    },
-  },
-} as const satisfies Prisma.PaymentSelect;
-type EntryRow = Prisma.PaymentGetPayload<{ select: typeof ENTRY_SELECT }>;
 
 function entryOf(row: EntryRow): PaymentReviewEntry {
   const bill = row.billPart!.bill;
@@ -53,11 +38,7 @@ export async function listPaymentReview(
   ctx: Ctx,
 ): Promise<Result<PaymentReviewEntry[], DomainError>> {
   ctx.access.assert(ctx.actor, REVIEW);
-  const rows = await ctx.db.payment.findMany({
-    where: { ...LISTED, reviewedAt: null },
-    select: ENTRY_SELECT,
-    orderBy: [{ at: "asc" }, { id: "asc" }],
-  });
+  const rows = await unreviewedEntries(ctx.db);
   return ok(rows.map(entryOf));
 }
 
@@ -76,16 +57,10 @@ export async function markPaymentReviewed(
 
   return withTx(ctx.db, async (tx): Promise<Result<PaymentReviewEntry, DomainError>> => {
     const now = ctx.clock.now();
-    const reviewed = await conditionalUpdate(tx.payment, {
-      where: { id: paymentId, reviewedAt: null, ...LISTED },
-      data: { reviewedAt: now, reviewedById: ctx.actor.id },
-      select: { id: true },
-    });
+    const reviewed = await markReviewed(tx, paymentId, now, ctx.actor.id);
     if (!reviewed.ok) return err((await isListed(tx, paymentId)) ? REVIEWED : PAYMENT_NOT_FOUND);
 
-    const entry = entryOf(
-      await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, select: ENTRY_SELECT }),
-    );
+    const entry = entryOf(await readEntry(tx, paymentId));
     await ctx.audit.inTransaction(tx, {
       action: "payment.reviewed",
       target: {
@@ -108,8 +83,4 @@ export async function markPaymentReviewed(
     billChanged(ctx, entry.bill.id);
     return ok(entry);
   });
-}
-
-async function isListed(db: Db | Tx, id: string): Promise<boolean> {
-  return (await db.payment.count({ where: { id, ...LISTED } })) > 0;
 }

@@ -1,11 +1,15 @@
 import type { BillPaymentView, VoidBill } from "@waldo/contracts";
-import { conditionalUpdate, withTx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { billLabel, stopBillWork } from "../../service";
 import { notifier } from "../../staff";
-import { billPaymentView, readBillPayment, replaceParts } from "./payment-view";
-import { BILL_NOT_FOUND, CHARGE_PENDING, lockBill, locked } from "./shared";
+import { withTx } from "../../transaction";
+import { waitingAdjustments } from "../repositories/adjustments";
+import { lockBill, markVoided, readBillPayment } from "../repositories/bills";
+import { replaceParts } from "../repositories/parts";
+import { countBillPayments } from "../repositories/payments";
+import { billPaymentView } from "./payment-view";
+import { BILL_NOT_FOUND, CHARGE_PENDING, locked } from "./shared";
 
 const VOID = "billing.bill.void";
 
@@ -42,16 +46,13 @@ export async function voidBill(
     if (!row) return err(BILL_NOT_FOUND);
     if (row.status !== "open") return err(locked("closed"));
     const bill = await readBillPayment(tx, billId);
-    const payments = await tx.payment.count({ where: { billPart: { billId } } });
+    const payments = await countBillPayments(tx, billId);
     if (payments > 0) return err(HAS_PAYMENTS);
     if (bill.parts.some((part) => part.charges.length > 0)) return err(CHARGE_PENDING);
 
     const stopped = await stopBillWork(ctx, tx, billId);
     await replaceParts(tx, billId);
-    const waiting = await tx.adjustment.findMany({
-      where: { billId, status: "pending_approval" },
-      select: { id: true },
-    });
+    const waiting = await waitingAdjustments(tx, billId);
     for (const { id } of waiting) {
       await notices.dismiss(tx, {
         kind: "discount_needs_approval",
@@ -59,15 +60,10 @@ export async function voidBill(
         entityId: id,
       });
     }
-    const voided = await conditionalUpdate(tx.bill, {
-      where: { id: billId, status: "open" },
-      data: {
-        status: "voided",
-        voidedById: ctx.actor.id,
-        voidReason: input.reason,
-        closedAt: ctx.clock.now(),
-        version: { increment: 1 },
-      },
+    const voided = await markVoided(tx, billId, {
+      voidedById: ctx.actor.id,
+      voidReason: input.reason,
+      closedAt: ctx.clock.now(),
     });
     if (!voided.ok) return voided;
 

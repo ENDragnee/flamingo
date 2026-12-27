@@ -5,7 +5,7 @@ import type {
   GatewayMethod,
   PaymentProvider as ProviderName,
 } from "@waldo/contracts";
-import type { Prisma, Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import type {
   PaymentFailureReason,
   PaymentProvider,
@@ -13,6 +13,8 @@ import type {
   PaymentResult,
 } from "@waldo/payments";
 import type { Ctx, DomainError } from "../../context";
+import type { ChargeRow } from "../repositories/charges";
+import { methodProviderOf } from "../repositories/payment-settings";
 
 /**
  * The payment providers the app built (EPIC-04/D12, DEC-0024): the port
@@ -68,10 +70,7 @@ export async function resolveProvider(
   payments: Payments,
   method: GatewayMethod,
 ): Promise<ProviderName | null> {
-  const row = await tx.paymentMethodProvider.findUnique({
-    where: { method },
-    select: { provider: true },
-  });
+  const row = await methodProviderOf(tx, method);
   return usable(payments, method, row ? row.provider : "simulated");
 }
 
@@ -81,10 +80,7 @@ export async function resolveProvider(
  * for review (D10). The `simulated` fallback with no row does not count.
  */
 export async function cardProviderSet(tx: Tx, payments: Payments): Promise<boolean> {
-  const row = await tx.paymentMethodProvider.findUnique({
-    where: { method: "card" },
-    select: { provider: true },
-  });
+  const row = await methodProviderOf(tx, "card");
   return row !== null && usable(payments, "card", row.provider) !== null;
 }
 
@@ -140,29 +136,6 @@ export function maskPhone(phone: string): string {
   const local = `0${phone.replace(/\D/g, "").slice(-9)}`;
   return `${local.slice(0, 2)}•••••${local.slice(-3)}`;
 }
-
-export const CHARGE_SELECT = {
-  id: true,
-  provider: true,
-  method: true,
-  billPartId: true,
-  amount: true,
-  tip: true,
-  phoneMasked: true,
-  txRef: true,
-  providerRef: true,
-  status: true,
-  failureReason: true,
-  paymentCode: true,
-  otpLength: true,
-  formUrl: true,
-  requestedById: true,
-  createdAt: true,
-  expiresAt: true,
-  settledAt: true,
-  lastCheckedAt: true,
-} as const satisfies Prisma.GatewayChargeSelect;
-export type ChargeRow = Prisma.GatewayChargeGetPayload<{ select: typeof CHARGE_SELECT }>;
 
 function actionOf(row: ChargeRow): ChargeAction | null {
   if (row.status !== "pending") return null;

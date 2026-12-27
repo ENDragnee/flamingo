@@ -1,11 +1,11 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { applyAdjustmentSchema, billPaymentSchema } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { errorResponses, validationHook } from "../errors";
-import { body, idParam, json, problem, unwrapped } from "../http";
-import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
-import { requirePermission, requirePrincipal } from "../middleware/principal";
-import { billingOf } from "./billing-shared";
+import type { ApiDeps } from "../../../deps";
+import { errorResponses, validationHook } from "../../../errors";
+import { body, idParam, json, problem, unwrapped } from "../../../http";
+import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
+import { requirePermission, requirePrincipal } from "../../../middleware/principal";
+import { billingOf } from "./shared";
 
 /**
  * Discounts and comps (FEATURE-0404, EPIC-04/D5): apply, admin's approve

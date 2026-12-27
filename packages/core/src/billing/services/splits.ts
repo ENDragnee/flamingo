@@ -1,21 +1,15 @@
 import type { BillPaymentView, SplitBill } from "@waldo/contracts";
-import { withTx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
 import { splitByItem, splitEvenly } from "../domain/split";
-import {
-  billPaymentView,
-  billState,
-  makeParts,
-  readBillPayment,
-  type NewPart,
-} from "./payment-view";
+import { lockBill, readBillPayment } from "../repositories/bills";
+import { billPaymentView, billState, makeParts, type NewPart } from "./payment-view";
 import {
   assertTaker,
   BILL_NOT_FOUND,
   billChanged,
   CHARGE_PENDING,
-  lockBill,
   locked,
   mayTake,
   NOT_OWNER,

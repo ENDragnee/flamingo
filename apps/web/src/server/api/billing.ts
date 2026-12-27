@@ -20,8 +20,10 @@ import { closeDay, dayClosePreview, getClosedDay } from "@waldo/core/settings";
 import { chargeContextFor, contextFor } from "@/server/context";
 
 /**
- * The billing module's use cases for `@waldo/api` (EPIC-11/D5). Its wiring is
- * moved here as it was; FEATURE-1105 moves the module itself.
+ * The billing module's use cases for `@waldo/api` (EPIC-11/D5): core's
+ * `billing`, and the day close from core's `settings`, whose routes are in the
+ * billing API module (D4). The staff use cases that reach a payment provider
+ * get the charge context.
  */
 export const billing: BillingModuleDeps = {
   getBillPayment: (actor, billId) => getBillPayment(contextFor(actor), billId),
