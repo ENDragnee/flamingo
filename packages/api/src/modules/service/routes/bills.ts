@@ -8,11 +8,11 @@ import {
   openDaySchema,
   openTabSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { errorResponses, validationHook } from "../errors";
-import { body, idParam, json, problem, unwrapped } from "../http";
-import { requirePermission, requirePrincipal } from "../middleware/principal";
-import { serviceOf } from "./service-shared";
+import type { ApiDeps } from "../../../deps";
+import { errorResponses, validationHook } from "../../../errors";
+import { body, idParam, json, problem, unwrapped } from "../../../http";
+import { requirePermission, requirePrincipal } from "../../../middleware/principal";
+import { serviceOf } from "./shared";
 
 /**
  * Table service (EPIC-03): the business day (FEATURE-0302, D2) and bills and

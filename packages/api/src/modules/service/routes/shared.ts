@@ -1,5 +1,5 @@
-import type { ApiDeps } from "../deps";
-import { ApiProblem } from "../errors";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem } from "../../../errors";
 
 /** The table service use cases (EPIC-03), or `unavailable` when the app passed none. */
 export function serviceOf(deps: ApiDeps) {

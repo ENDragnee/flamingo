@@ -1,12 +1,16 @@
 import type { OpenTabSummary, TableBoard, TicketView } from "@waldo/contracts";
-import { conditionalUpdate, withTx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
 import { compareLabels } from "../../venue";
 import { boardStatus } from "../domain/board";
 import { isOwner } from "../domain/rules";
+import { totalOf } from "../domain/totals";
+import { openTabRows } from "../repositories/bills";
+import { boardSections } from "../repositories/floor";
+import { closeRoundIfServed, findTicket, markTicketServed } from "../repositories/tickets";
 import { APPROVE, NOT_OWNER, OPEN_BILL, OPEN_TAB, SERVE, signals } from "./shared";
-import { closeRoundIfServed, readTicket, TICKET_NOT_FOUND, TICKET_SELECT } from "./tickets";
+import { readTicket, TICKET_NOT_FOUND } from "./tickets";
 
 const NOT_READY: DomainError = {
   code: "conflict",
@@ -25,16 +29,6 @@ function assertReader(ctx: Ctx): void {
   }
 }
 
-/** Approved and served lines count on the bill (D8). */
-const COUNTED = ["approved", "served"] as const;
-const totalOf = (
-  rounds: { status: string; items: { unitPrice: number; quantity: number }[] }[],
-): number =>
-  rounds
-    .filter((round) => (COUNTED as readonly string[]).includes(round.status))
-    .flatMap((round) => round.items)
-    .reduce((total, line) => total + line.unitPrice * line.quantity, 0);
-
 /**
  * The bill's owner marks a ready ticket served (D6): `ready → served`. In
  * the same transaction the round becomes served once none of its tickets is
@@ -47,19 +41,11 @@ export async function markServed(ctx: Ctx, id: string): Promise<Result<TicketVie
   const sent = signals(ctx);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<TicketView, DomainError>> => {
-    const ticket = await tx.ticket.findUnique({ where: { id }, select: TICKET_SELECT });
+    const ticket = await findTicket(tx, id);
     if (!ticket) return err(TICKET_NOT_FOUND);
     if (!isOwner(ctx.actor.id, ticket.round.bill)) return err(NOT_OWNER);
 
-    const changed = await conditionalUpdate(tx.ticket, {
-      where: { id, status: "ready" },
-      data: {
-        status: "served",
-        servedAt: ctx.clock.now(),
-        servedById: ctx.actor.id,
-        version: { increment: 1 },
-      },
-    });
+    const changed = await markTicketServed(tx, id, ctx.clock.now(), ctx.actor.id);
     if (!changed.ok) {
       return err(
         ticket.status === "queued" || ticket.status === "preparing" ? NOT_READY : ALREADY_SERVED,
@@ -81,43 +67,7 @@ export async function markServed(ctx: Ctx, id: string): Promise<Result<TicketVie
  */
 export async function tableBoard(ctx: Ctx): Promise<TableBoard> {
   assertReader(ctx);
-  const sections = await ctx.db.section.findMany({
-    where: { removedAt: null },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      tables: {
-        where: { removedAt: null },
-        select: {
-          id: true,
-          label: true,
-          seats: true,
-          waiter: { select: { id: true, name: true } },
-          bills: {
-            where: { status: "open" },
-            take: 1,
-            select: {
-              id: true,
-              owner: { select: { id: true, name: true } },
-              rounds: {
-                select: {
-                  status: true,
-                  items: { select: { unitPrice: true, quantity: true } },
-                  tickets: { select: { status: true } },
-                },
-              },
-            },
-          },
-          calls: {
-            where: { status: "open" },
-            take: 1,
-            select: { id: true, createdAt: true },
-          },
-        },
-      },
-    },
-  });
+  const sections = await boardSections(ctx.db);
 
   return {
     sections: sections.map((section) => ({
@@ -154,17 +104,7 @@ export async function tableBoard(ctx: Ctx): Promise<TableBoard> {
  */
 export async function openTabs(ctx: Ctx): Promise<OpenTabSummary[]> {
   assertReader(ctx);
-  const tabs = await ctx.db.bill.findMany({
-    where: { status: "open", kind: "tab" },
-    orderBy: [{ openedAt: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      tabName: true,
-      openedAt: true,
-      owner: { select: { id: true, name: true } },
-      rounds: { select: { status: true, items: { select: { unitPrice: true, quantity: true } } } },
-    },
-  });
+  const tabs = await openTabRows(ctx.db);
   return tabs.map((tab) => ({
     id: tab.id,
     tabName: tab.tabName ?? "",

@@ -15,7 +15,7 @@ import ts from "typescript";
  * rules skip. A lane that moves a module deletes its name here, in the same
  * change (EPIC-11/D8).
  */
-export const NOT_YET_MOVED = ["billing", "menu", "service", "staff", "venue"];
+export const NOT_YET_MOVED = ["billing", "menu", "staff", "venue"];
 
 /** Prisma model delegate methods: `tx.<model>.<method>(…)`. */
 const MODEL_METHODS = new Set([

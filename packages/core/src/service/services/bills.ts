@@ -1,15 +1,24 @@
 import type { BillView, MoveTab, OpenBill, OpenTab } from "@waldo/contracts";
-import { conditionalUpdate, withTx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { openDayOf } from "../../settings";
+import { withTx } from "../../transaction";
 import { canUseTable, isOwner } from "../domain/rules";
+import {
+  billExists,
+  findBillOwner,
+  findOpenBillOfTable,
+  insertTab,
+  insertTableBill,
+  moveTabToTable,
+} from "../repositories/bills";
+import { isUniqueViolationOf } from "../repositories/errors";
+import { findLiveTable, findLiveTableWaiter } from "../repositories/tables";
 import { readBill } from "./bill-view";
 import {
   APPROVE,
   BILL_NOT_FOUND,
   DAY_NOT_OPEN,
-  isUniqueViolationOf,
   NOT_OWNER,
   OPEN_BILL,
   OPEN_TAB,
@@ -57,31 +66,20 @@ export async function openTableBill(
   let result: Result<OpenedBill, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<OpenedBill, DomainError>> => {
-      const table = await tx.diningTable.findFirst({
-        where: { id: tableId, removedAt: null },
-        select: { id: true, waiterId: true },
-      });
+      const table = await findLiveTable(tx, tableId);
       if (!table) return err(TABLE_NOT_FOUND);
       if (!canUseTable(ctx.actor.id, table)) return err(TABLE_LOCKED);
 
-      const existing = await tx.bill.findFirst({
-        where: { tableId, status: "open" },
-        select: { id: true },
-      });
+      const existing = await findOpenBillOfTable(tx, tableId);
       if (existing) return ok({ bill: await readBill(tx, existing.id), created: false });
 
       const day = await openDayOf(tx);
       if (!day) return err(DAY_NOT_OPEN);
-      const { id } = await tx.bill.create({
-        data: {
-          id: newId(),
-          kind: "table",
-          tableId,
-          ownerId: ctx.actor.id,
-          businessDayId: day.id,
-          openedAt: ctx.clock.now(),
-        },
-        select: { id: true },
+      const { id } = await insertTableBill(tx, {
+        tableId,
+        ownerId: ctx.actor.id,
+        businessDayId: day.id,
+        openedAt: ctx.clock.now(),
       });
       billChanged(ctx, id);
       return ok({ bill: await readBill(tx, id), created: true });
@@ -89,10 +87,7 @@ export async function openTableBill(
   } catch (error) {
     if (!isUniqueViolationOf(error, ONE_OPEN_PER_TABLE)) throw error;
     // Another waiter opened it at the same moment: theirs is the table's bill.
-    const winner = await ctx.db.bill.findFirst({
-      where: { tableId, status: "open" },
-      select: { id: true },
-    });
+    const winner = await findOpenBillOfTable(ctx.db, tableId);
     if (!winner) throw error;
     return ok({ bill: await readBill(ctx.db, winner.id), created: false });
   }
@@ -108,16 +103,11 @@ export async function openTab(ctx: Ctx, input: OpenTab): Promise<Result<BillView
   const result = await withTx(ctx.db, async (tx): Promise<Result<BillView, DomainError>> => {
     const day = await openDayOf(tx);
     if (!day) return err(DAY_NOT_OPEN);
-    const { id } = await tx.bill.create({
-      data: {
-        id: newId(),
-        kind: "tab",
-        tabName: input.tabName,
-        ownerId: ctx.actor.id,
-        businessDayId: day.id,
-        openedAt: ctx.clock.now(),
-      },
-      select: { id: true },
+    const { id } = await insertTab(tx, {
+      tabName: input.tabName,
+      ownerId: ctx.actor.id,
+      businessDayId: day.id,
+      openedAt: ctx.clock.now(),
     });
     billChanged(ctx, id);
     return ok(await readBill(tx, id));
@@ -144,21 +134,15 @@ export async function moveTab(
   let result: Result<BillView, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<BillView, DomainError>> => {
-      const bill = await tx.bill.findUnique({ where: { id }, select: { ownerId: true } });
+      const bill = await findBillOwner(tx, id);
       if (!bill) return err(BILL_NOT_FOUND);
       if (!isOwner(ctx.actor.id, bill)) return err(NOT_OWNER);
 
-      const table = await tx.diningTable.findFirst({
-        where: { id: tableId, removedAt: null },
-        select: { waiterId: true },
-      });
+      const table = await findLiveTableWaiter(tx, tableId);
       if (!table) return err(TABLE_NOT_FOUND);
       if (!canUseTable(ctx.actor.id, table)) return err(TABLE_LOCKED);
 
-      const moved = await conditionalUpdate(tx.bill, {
-        where: { id, kind: "tab", status: "open", ownerId: ctx.actor.id },
-        data: { kind: "table", tableId, version: { increment: 1 } },
-      });
+      const moved = await moveTabToTable(tx, id, ctx.actor.id, tableId);
       if (!moved.ok) return err(NOT_A_TAB);
       billChanged(ctx, id);
       return ok(await readBill(tx, id));
@@ -180,8 +164,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Result<BillView, Do
     ctx.access.assert(ctx.actor, OPEN_BILL);
   }
   if (!isUuid(id)) return err(BILL_NOT_FOUND);
-  const exists = await ctx.db.bill.count({ where: { id } });
-  if (exists === 0) return err(BILL_NOT_FOUND);
+  if (!(await billExists(ctx.db, id))) return err(BILL_NOT_FOUND);
   return ok(await readBill(ctx.db, id));
 }
 

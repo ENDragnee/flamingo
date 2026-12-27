@@ -1,15 +1,25 @@
 import type { StationQueue, TicketView } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Db, type Prisma, type Tx } from "@waldo/db";
+import type { Db, Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { notifier } from "../../staff";
+import { withTx } from "../../transaction";
 import { billLabel, isOwner } from "../domain/rules";
 import { ticketLabel, type Station } from "../domain/tickets";
+import {
+  closeRoundIfServed,
+  findTicket,
+  findTicketRow,
+  lateTicketMinutesOf,
+  markTicketReady,
+  queuedTickets,
+  readyTickets,
+  serveFrom,
+  servedTicketsSince,
+  type TicketRow,
+} from "../repositories/tickets";
 import { ADVANCE, signals } from "./shared";
-
-/** `VenueSettings.lateTicketMinutes` when the settings row does not exist yet. */
-const DEFAULT_LATE_MINUTES = 15;
 /** The queue shows tickets served in the last two hours (D8). */
 const SERVED_WINDOW_MS = 2 * 60 * 60 * 1000;
 
@@ -22,37 +32,6 @@ const NOT_OWN_TAB: DomainError = {
   code: "forbidden",
   message: "Serve at the counter is only for a bar ticket on your own tab",
 };
-
-export const TICKET_SELECT = {
-  id: true,
-  roundId: true,
-  station: true,
-  number: true,
-  status: true,
-  approvedAt: true,
-  readyAt: true,
-  servedAt: true,
-  version: true,
-  items: {
-    select: { itemName: true, serveName: true, quantity: true, note: true },
-    orderBy: { id: "asc" },
-  },
-  round: {
-    select: {
-      bill: {
-        select: {
-          id: true,
-          kind: true,
-          tabName: true,
-          ownerId: true,
-          table: { select: { label: true } },
-          owner: { select: { id: true, name: true } },
-        },
-      },
-    },
-  },
-} as const satisfies Prisma.TicketSelect;
-type TicketRow = Prisma.TicketGetPayload<{ select: typeof TICKET_SELECT }>;
 
 export function ticketView(ticket: TicketRow): TicketView {
   const { bill } = ticket.round;
@@ -73,7 +52,7 @@ export function ticketView(ticket: TicketRow): TicketView {
 }
 
 export async function readTicket(db: Db | Tx, id: string): Promise<TicketView> {
-  return ticketView(await db.ticket.findUniqueOrThrow({ where: { id }, select: TICKET_SELECT }));
+  return ticketView(await findTicketRow(db, id));
 }
 
 /**
@@ -86,30 +65,18 @@ export async function readTicket(db: Db | Tx, id: string): Promise<TicketView> {
 export async function stationQueue(ctx: Ctx, station: Station): Promise<StationQueue> {
   ctx.access.assert(ctx.actor, ADVANCE, { scope: station });
   const since = new Date(ctx.clock.now().getTime() - SERVED_WINDOW_MS);
-  const [queued, ready, served, settings] = await Promise.all([
-    ctx.db.ticket.findMany({
-      where: { station, status: "queued" },
-      select: TICKET_SELECT,
-      orderBy: [{ approvedAt: "asc" }, { id: "asc" }],
-    }),
-    ctx.db.ticket.findMany({
-      where: { station, status: "ready" },
-      select: TICKET_SELECT,
-      orderBy: [{ readyAt: "asc" }, { id: "asc" }],
-    }),
-    ctx.db.ticket.findMany({
-      where: { station, status: "served", servedAt: { gte: since } },
-      select: TICKET_SELECT,
-      orderBy: [{ servedAt: "desc" }, { id: "desc" }],
-    }),
-    ctx.db.venueSettings.findUnique({ where: { id: 1 }, select: { lateTicketMinutes: true } }),
+  const [queued, ready, served, lateTicketMinutes] = await Promise.all([
+    queuedTickets(ctx.db, station),
+    readyTickets(ctx.db, station),
+    servedTicketsSince(ctx.db, station, since),
+    lateTicketMinutesOf(ctx.db),
   ]);
   return {
     station,
     queued: queued.map(ticketView),
     ready: ready.map(ticketView),
     served: served.map(ticketView),
-    lateTicketMinutes: settings?.lateTicketMinutes ?? DEFAULT_LATE_MINUTES,
+    lateTicketMinutes,
   };
 }
 
@@ -117,12 +84,12 @@ export async function stationQueue(ctx: Ctx, station: Station): Promise<StationQ
  * Refuses someone who may advance no station before saying whether the
  * ticket exists, then reads the ticket and checks its station's scope.
  */
-async function stationTicket(ctx: Ctx, db: Db | Tx, id: string) {
+async function stationTicket(ctx: Ctx, db: Db | Tx, id: string): Promise<TicketRow | null> {
   if (!["bar", "kitchen"].some((scope) => ctx.access.can(ctx.actor, ADVANCE, { scope }))) {
     ctx.access.assert(ctx.actor, ADVANCE, { scope: "bar" });
   }
   if (!isUuid(id)) return null;
-  const ticket = await db.ticket.findUnique({ where: { id }, select: TICKET_SELECT });
+  const ticket = await findTicket(db, id);
   if (ticket) ctx.access.assert(ctx.actor, ADVANCE, { scope: ticket.station });
   return ticket;
 }
@@ -141,10 +108,7 @@ export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView
   const result = await withTx(ctx.db, async (tx): Promise<Result<TicketView, DomainError>> => {
     const ticket = await stationTicket(ctx, tx, id);
     if (!ticket) return err(TICKET_NOT_FOUND);
-    const changed = await conditionalUpdate(tx.ticket, {
-      where: { id: ticket.id, status: "queued" },
-      data: { status: "ready", readyAt: ctx.clock.now(), version: { increment: 1 } },
-    });
+    const changed = await markTicketReady(tx, ticket.id, ctx.clock.now());
     if (!changed.ok) return err(ALREADY_HANDLED);
     // Stock use (`add-stock`) plugs in here, in this transaction (D6).
 
@@ -191,16 +155,11 @@ export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketV
     if (ticket.status !== "queued" && ticket.status !== "ready") return err(ALREADY_HANDLED);
 
     const now = ctx.clock.now();
-    const changed = await conditionalUpdate(tx.ticket, {
-      // The status read above, so a ticket that changed since is not overwritten.
-      where: { id: ticket.id, status: ticket.status },
-      data: {
-        status: "served",
-        readyAt: ticket.readyAt ?? now,
-        servedAt: now,
-        servedById: ctx.actor.id,
-        version: { increment: 1 },
-      },
+    // The status read above, so a ticket that changed since is not overwritten.
+    const changed = await serveFrom(tx, ticket.id, ticket.status, {
+      readyAt: ticket.readyAt ?? now,
+      servedAt: now,
+      servedById: ctx.actor.id,
     });
     if (!changed.ok) return err(ALREADY_HANDLED);
     // Stock use (`add-stock`) plugs in here, in this transaction (D6).
@@ -212,19 +171,4 @@ export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketV
     return ok(await readTicket(tx, ticket.id));
   });
   return result;
-}
-
-/**
- * Moves an approved round to served once none of its tickets is left
- * unserved (D6), in one statement, so two last tickets served at once close
- * it once. True when it did.
- */
-export async function closeRoundIfServed(tx: Tx, roundId: string): Promise<boolean> {
-  const closed = await tx.$executeRaw`
-    UPDATE "Round" SET status = 'served', version = version + 1
-     WHERE id = ${roundId}::uuid AND status = 'approved'
-       AND NOT EXISTS (
-         SELECT 1 FROM "Ticket" t
-          WHERE t."roundId" = ${roundId}::uuid AND t.status NOT IN ('served', 'cancelled'))`;
-  return closed > 0;
 }

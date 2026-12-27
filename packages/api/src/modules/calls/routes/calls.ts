@@ -1,10 +1,10 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { dataEnvelope, errorBodySchema, tableCallSchema } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { unwrapped } from "../http";
-import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
-import { requirePermission } from "../middleware/principal";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem, errorResponses, validationHook } from "../../../errors";
+import { unwrapped } from "../../../http";
+import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
+import { requirePermission } from "../../../middleware/principal";
 
 const json = <T extends z.ZodType>(schema: T) => ({
   "application/json": { schema: dataEnvelope(schema) },

@@ -1,12 +1,24 @@
 import type { ApprovalQueueEntry, RejectRound, RoundView } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import type { Tx } from "@waldo/db";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { notifier } from "../../staff";
+import { withTx } from "../../transaction";
 import { billLabel } from "../domain/rules";
-import { REJECT_REASON_TEXT, splitByStation, type Station } from "../domain/tickets";
-import { ROUND_SELECT, roundView } from "./bill-view";
+import { REJECT_REASON_TEXT, splitByStation } from "../domain/tickets";
+import { findBillDay, findBillOfRound } from "../repositories/bills";
+import {
+  assignTicket,
+  findRoundRow,
+  markApproved,
+  markRejected,
+  pendingRoundsWithBill,
+  roundExists,
+  roundLines,
+} from "../repositories/rounds";
+import { insertTicket, nextTicketNumber } from "../repositories/tickets";
+import { roundView } from "./bill-view";
 import { APPROVE, signals } from "./shared";
 
 const ROUND_NOT_FOUND: DomainError = { code: "not_found", message: "No such round" };
@@ -15,26 +27,13 @@ const ALREADY_HANDLED: DomainError = {
   message: "This round was already handled",
 };
 
-const BILL_OF_ROUND = {
-  id: true,
-  number: true,
-  tabName: true,
-  businessDayId: true,
-  table: { select: { label: true } },
-  owner: { select: { id: true, name: true } },
-} as const;
-
 /**
  * Every round waiting for the cashier, oldest `sentAt` first, with its bill
  * (table or tab), owner, lines and subtotal (D8). Uses `Round(status, sentAt)`.
  */
 export async function listApprovals(ctx: Ctx): Promise<ApprovalQueueEntry[]> {
   ctx.access.assert(ctx.actor, APPROVE);
-  const rounds = await ctx.db.round.findMany({
-    where: { status: "pending" },
-    select: { ...ROUND_SELECT, bill: { select: BILL_OF_ROUND } },
-    orderBy: [{ sentAt: "asc" }, { id: "asc" }],
-  });
+  const rounds = await pendingRoundsWithBill(ctx.db);
   return rounds.map(({ bill, ...round }) => ({
     round: roundView(round),
     bill: { id: bill.id, number: bill.number, label: billLabel(bill) },
@@ -59,45 +58,25 @@ export async function approveRound(ctx: Ctx, id: string): Promise<Result<RoundVi
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<RoundView, DomainError>> => {
     const now = ctx.clock.now();
-    const approved = await conditionalUpdate(tx.round, {
-      where: { id, status: "pending" },
-      data: {
-        status: "approved",
-        decidedAt: now,
-        decidedById: ctx.actor.id,
-        version: { increment: 1 },
-      },
-    });
+    const approved = await markApproved(tx, id, now, ctx.actor.id);
     if (!approved.ok) return err(await missingOr(tx, id));
-    const { businessDayId } = await tx.bill.findUniqueOrThrow({
-      where: { id: approved.value.billId },
-      select: { businessDayId: true },
-    });
+    const { businessDayId } = await findBillDay(tx, approved.value.billId);
 
-    const lines = await tx.roundItem.findMany({
-      where: { roundId: id },
-      select: { id: true, station: true },
-    });
+    const lines = await roundLines(tx, id);
     for (const { station, lineIds } of splitByStation(lines)) {
-      const ticket = await tx.ticket.create({
-        data: {
-          id: newId(),
-          roundId: id,
-          businessDayId,
-          station,
-          number: await nextNumber(tx, businessDayId, station),
-          approvedAt: now,
-        },
-        select: { id: true },
+      const number = await nextTicketNumber(tx, businessDayId, station);
+      const ticket = await insertTicket(tx, {
+        roundId: id,
+        businessDayId,
+        station,
+        number,
+        approvedAt: now,
       });
-      await tx.roundItem.updateMany({
-        where: { id: { in: lineIds } },
-        data: { ticketId: ticket.id },
-      });
+      await assignTicket(tx, lineIds, ticket.id);
       sent.add([station], { type: "ticket.changed", id: ticket.id });
     }
     sent.add(["cashier", "floor"], { type: "round.changed", id });
-    return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
+    return ok(roundView(await findRoundRow(tx, id)));
   });
   return result;
 }
@@ -127,20 +106,15 @@ export async function rejectRound(
   const notices = notifier(ctx);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<RoundView, DomainError>> => {
-    const rejected = await conditionalUpdate(tx.round, {
-      where: { id, status: "pending" },
-      data: {
-        status: "rejected",
-        rejectReason: input.reason,
-        rejectNote: note,
-        decidedAt: ctx.clock.now(),
-        decidedById: ctx.actor.id,
-        version: { increment: 1 },
-      },
+    const rejected = await markRejected(tx, id, {
+      rejectReason: input.reason,
+      rejectNote: note,
+      decidedAt: ctx.clock.now(),
+      decidedById: ctx.actor.id,
     });
     if (!rejected.ok) return err(await missingOr(tx, id));
     const { seq, billId } = rejected.value;
-    const bill = await tx.bill.findUniqueOrThrow({ where: { id: billId }, select: BILL_OF_ROUND });
+    const bill = await findBillOfRound(tx, billId);
     const ownerId = bill.owner.id;
     const label = billLabel(bill);
     const reason = REJECT_REASON_TEXT[input.reason];
@@ -166,7 +140,7 @@ export async function rejectRound(
     for (const topic of ["cashier", "floor", userTopic(ownerId)] as const) {
       ctx.events.add(topic, event);
     }
-    return ok(roundView(await tx.round.findUniqueOrThrow({ where: { id }, select: ROUND_SELECT })));
+    return ok(roundView(await findRoundRow(tx, id)));
   });
   if (result.ok) await notices.cleared();
   return result;
@@ -174,20 +148,5 @@ export async function rejectRound(
 
 /** Why a conditional update on a pending round changed nothing. */
 async function missingOr(tx: Tx, id: string): Promise<DomainError> {
-  return (await tx.round.count({ where: { id } })) === 0 ? ROUND_NOT_FOUND : ALREADY_HANDLED;
-}
-
-/**
- * The day's next ticket number at `station` (DEC-0034): one upsert on the
- * `(businessDayId, station)` counter, whose row lock serializes approvals
- * and rolls back with a failed one, so numbers have no gaps.
- */
-async function nextNumber(tx: Tx, businessDayId: string, station: Station): Promise<number> {
-  const [row] = await tx.$queryRaw<{ last: number }[]>`
-    INSERT INTO "TicketCounter" ("businessDayId", "station", "last")
-    VALUES (${businessDayId}::uuid, ${station}::"Station", 1)
-    ON CONFLICT ("businessDayId", "station")
-    DO UPDATE SET "last" = "TicketCounter"."last" + 1
-    RETURNING "last"`;
-  return row!.last;
+  return (await roundExists(tx, id)) ? ALREADY_HANDLED : ROUND_NOT_FOUND;
 }
