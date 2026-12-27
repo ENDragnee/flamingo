@@ -49,10 +49,10 @@ Depends on: FEATURE-0501.
 
 Depends on: FEATURE-0501.
 
-- [ ] 5.1 [backend] Add `GET /reservations` with the Today, Coming up and Past views and the phone only for `lounge.reservation.contact` (design.md D11); verify the "Tonight's list" and "Waiter's list" scenarios and that Today keeps a seated reservation from before midnight
-- [ ] 5.2 [backend] Add the late flag to the list (design.md D10); verify the "Late guest" scenario's list half with a fixed clock
-- [ ] 5.3 [backend] Add `GET /reservations/upcoming` for the board (design.md D11); verify the "Table booked tonight" scenario, that a booking 4 hours ahead is not listed, and the section counts
-- [ ] 5.4 [backend] Check the `lounge` flag end to end (design.md D12): every lounge route refuses with `module-off` and the `lounge` topic is not granted while it is off; verify the "Lounge off" scenario's server half
+- [x] 5.1 [backend] Add `GET /reservations` with the Today, Coming up and Past views and the phone only for `lounge.reservation.contact` (design.md D11); verify the "Tonight's list" and "Waiter's list" scenarios and that Today keeps a seated reservation from before midnight
+- [x] 5.2 [backend] Add the late flag to the list (design.md D10); verify the "Late guest" scenario's list half with a fixed clock
+- [x] 5.3 [backend] Add `GET /reservations/upcoming` for the board (design.md D11); verify the "Table booked tonight" scenario, that a booking 4 hours ahead is not listed, and the section counts
+- [x] 5.4 [backend] Check the `lounge` flag end to end (design.md D12): every lounge route refuses with `module-off` and the `lounge` topic is not granted while it is off; verify the "Lounge off" scenario's server half
 - [ ] 5.5 [frontend] Add `/reservations` (design.md D16): the chips with counts, the rows and badges, the waiter's default filter, live refresh on the `lounge` topic, and its navigation entries for front desk, waiters and admin's Oversight as the screen of `lounge.reservation.view`; verify the "Tonight's list" and "Waiter's list" scenarios with Playwright at phone and tablet width
 - [ ] 5.6 [frontend] Show "Reserved 20:00" with the guest and party on the board's tables, the late flag, and the section-header count, refreshed on `reservation.changed` (design.md D11, D16); verify the "Table booked tonight" and "Lounge off" scenarios with Playwright
 

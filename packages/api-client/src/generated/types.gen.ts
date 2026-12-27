@@ -824,6 +824,74 @@ export type TableCall = {
 
 export type TableCallStatus = 'open' | 'attended' | 'cancelled';
 
+export type UpcomingReservations = {
+    tables: Array<{
+        tableId: string;
+        reservation: UpcomingReservation;
+    }>;
+    sections: Array<{
+        sectionId: string;
+        count: number;
+        firstStartsAt: string;
+    }>;
+};
+
+export type UpcomingReservation = {
+    id: string;
+    guestName: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    late: boolean;
+};
+
+export type ReservationList = {
+    view: ReservationListView;
+    reservations: Array<Reservation>;
+    counts: {
+        today: number;
+        upcoming: number;
+        past: number;
+    };
+};
+
+export type ReservationListView = 'today' | 'upcoming' | 'past';
+
+export type Reservation = {
+    id: string;
+    guestName: string;
+    phone?: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    minutes: number;
+    place: 'table' | 'section';
+    section: {
+        id: string;
+        name: string;
+    };
+    table: {
+        id: string;
+        label: string;
+        seats: number;
+    } | null;
+    status: ReservationStatus;
+    late: boolean;
+    overCapacityOk: boolean;
+    note: string | null;
+    billId: string | null;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    createdAt: string;
+    seatedAt: string | null;
+    endedAt: string | null;
+    version: number;
+};
+
+export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4304,3 +4372,68 @@ export type AttendCallResponses = {
 };
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
+
+export type ListUpcomingReservationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reservations/upcoming';
+};
+
+export type ListUpcomingReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListUpcomingReservationsError = ListUpcomingReservationsErrors[keyof ListUpcomingReservationsErrors];
+
+export type ListUpcomingReservationsResponses = {
+    /**
+     * The table board's reservations
+     */
+    200: {
+        data: UpcomingReservations;
+    };
+};
+
+export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type ListReservationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: ReservationListView;
+        sectionId?: string;
+    };
+    url: '/reservations';
+};
+
+export type ListReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListReservationsError = ListReservationsErrors[keyof ListReservationsErrors];
+
+export type ListReservationsResponses = {
+    /**
+     * One view of the Reservations screen
+     */
+    200: {
+        data: ReservationList;
+    };
+};
+
+export type ListReservationsResponse = ListReservationsResponses[keyof ListReservationsResponses];

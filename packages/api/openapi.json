@@ -3554,6 +3554,303 @@
           "attended",
           "cancelled"
         ]
+      },
+      "UpcomingReservations": {
+        "type": "object",
+        "properties": {
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tableId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reservation": {
+                  "$ref": "#/components/schemas/UpcomingReservation"
+                }
+              },
+              "required": [
+                "tableId",
+                "reservation"
+              ]
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sectionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "firstStartsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "sectionId",
+                "count",
+                "firstStartsAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tables",
+          "sections"
+        ]
+      },
+      "UpcomingReservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "partySize": {
+            "type": "integer"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "guestName",
+          "partySize",
+          "startsAt",
+          "endsAt",
+          "late"
+        ]
+      },
+      "ReservationList": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "$ref": "#/components/schemas/ReservationListView"
+          },
+          "reservations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reservation"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "today": {
+                "type": "integer"
+              },
+              "upcoming": {
+                "type": "integer"
+              },
+              "past": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "today",
+              "upcoming",
+              "past"
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "reservations",
+          "counts"
+        ]
+      },
+      "ReservationListView": {
+        "type": "string",
+        "enum": [
+          "today",
+          "upcoming",
+          "past"
+        ]
+      },
+      "Reservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "partySize": {
+            "type": "integer"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "table",
+              "section"
+            ]
+          },
+          "section": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "table": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string"
+              },
+              "seats": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "seats"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationStatus"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "overCapacityOk": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "guestName",
+          "partySize",
+          "startsAt",
+          "endsAt",
+          "minutes",
+          "place",
+          "section",
+          "table",
+          "status",
+          "late",
+          "overCapacityOk",
+          "note",
+          "billId",
+          "createdBy",
+          "createdAt",
+          "seatedAt",
+          "endedAt",
+          "version"
+        ]
+      },
+      "ReservationStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "seated",
+          "completed",
+          "cancelled",
+          "no_show"
+        ]
       }
     },
     "parameters": {}
@@ -10517,6 +10814,123 @@
           },
           "422": {
             "description": "The Idempotency-Key is not valid or was used for another request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/upcoming": {
+      "get": {
+        "operationId": "listUpcomingReservations",
+        "tags": [
+          "lounge"
+        ],
+        "summary": "For each live table its next booking within 3 hours, and each section's count of section bookings",
+        "responses": {
+          "200": {
+            "description": "The table board's reservations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UpcomingReservations"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the lounge module is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations": {
+      "get": {
+        "operationId": "listReservations",
+        "tags": [
+          "lounge"
+        ],
+        "summary": "Today's, coming or past reservations, with each view's count",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ReservationListView"
+            },
+            "required": false,
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "sectionId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One view of the Reservations screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReservationList"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the lounge module is switched off",
             "content": {
               "application/json": {
                 "schema": {

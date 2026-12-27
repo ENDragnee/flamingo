@@ -9,7 +9,8 @@
 
 // FEATURE-0504: cancel, no-show, left without ordering and endWithBill (services/ending.ts).
 
-// FEATURE-0505: the Reservations list and the table board (services/lists.ts).
+export { listReservationsView, upcomingReservations } from "./services/lists";
+export { listViewOf, localDateOf, localDay, upcomingBoard, type LocalDay } from "./domain/lists";
 
 export {
   canMarkNoShow,
