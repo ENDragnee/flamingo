@@ -72,7 +72,7 @@ Depends on: FEATURE-0501.
 
 Depends on: FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507.
 
-- [ ] 8.1 [shared] Correct ARCH-003 (the `lounge` module and `billing` calling it), ARCH-005 §2 (the lounge permissions), ARCH-006 §3 and §7 (the `lounge` area, `reservation.changed` and the audit actions) and ARCH-009 (§3.5, a Reservation state machine in §4, the new rules in §5) for what this epic built, and update `STATUS.md`
+- [x] 8.1 [shared] Correct ARCH-003 (the `lounge` module and `billing` calling it), ARCH-005 §2 (the lounge permissions), ARCH-006 §3 and §7 (the `lounge` area, `reservation.changed` and the audit actions) and ARCH-009 (§3.5, a Reservation state machine in §4, the new rules in §5) for what this epic built, and update `STATUS.md`
 - [ ] 8.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's spec has a matching test
 
 ## Workflow follow-up

@@ -73,7 +73,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0505](../openspec/changes/add-lounge-reservations/tasks.md#5-feature-0505--the-reservations-list-and-the-table-board-lounge-reservations) | The Reservations list and the table board (lounge-reservations) | EPIC-05 | 4/6 | be 4/4 · fe 0/2 | active | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
 | [FEATURE-0506](../openspec/changes/add-lounge-reservations/tasks.md#6-feature-0506--seat-from-the-table-board-lounge-reservations) | Seat from the table board (lounge-reservations) | EPIC-05 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0503, FEATURE-0505 | FEATURE-0508 |
 | [FEATURE-0507](../openspec/changes/add-lounge-reservations/tasks.md#7-feature-0507--seed-data) | Seed data | EPIC-05 | done | be 1/1 · fe 0/0 | done | FEATURE-0501 | FEATURE-0508 |
-| [FEATURE-0508](../openspec/changes/add-lounge-reservations/tasks.md#8-feature-0508--finish-and-full-check) | Finish and full check | EPIC-05 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507 | — |
+| [FEATURE-0508](../openspec/changes/add-lounge-reservations/tasks.md#8-feature-0508--finish-and-full-check) | Finish and full check | EPIC-05 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -154,7 +154,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-27 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-27 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-26 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-27 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-27 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |

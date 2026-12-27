@@ -2,7 +2,7 @@
 id: ARCH-005
 title: Authorization: modules, permissions, roles and rules
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ARCH-005 · Authorization: modules, permissions, roles and rules
@@ -55,7 +55,8 @@ The role rules (`ROLE_ACCESS_RULES` in `core/staff/domain/role-rules.ts`, part o
 - `system-role`: deleting any of the 7 system roles. The others may be renamed and given other permissions.
 - `role-in-use`: deleting a role that any account holds, deactivated ones included.
 
-Role management (`packages/core/src/staff/application/roles.ts`, routes `GET`/`POST /api/v1/roles`, `PATCH`/`DELETE /api/v1/roles/{key}`) checks each grant against `PERMISSIONS` and its scopes, so an undeclared key or scope is refused on save. A stored one the code no longer declares is listed with `stale: true` and grants nothing; saving the role without it removes it. A custom role's key comes from its name and never changes. An edit is version-checked (DEC-0020), and every write is audited in its transaction and signals `staff` after commit (ARCH-006 §3).
+Role management (`packages/core/src/staff/services/roles.ts`, routes `GET`/`POST /api/v1/roles`, `PATCH`/`DELETE /api/v1/roles/{key}`) checks each grant against `PERMISSIONS` and its scopes, so an undeclared key or scope is refused on save. A stored one the code no longer declares is listed with `stale: true` and grants nothing; saving the role without it removes it. A custom role's key comes from its name and never changes. An edit is version-checked (DEC-0020), and every write is audited in its transaction and signals `staff` after commit (ARCH-006 §3).
+Lounge reservations (EPIC-05/D12, migration `lounge_permissions`) add five permissions behind the `lounge` flag: `lounge.reservation.view`, `lounge.reservation.book` (book, change, cancel, no-show), `lounge.reservation.seat`, `lounge.reservation.contact` (the guest's phone in answers) and `lounge.settings.manage` (the default length). Waiters and front desk hold view, book and seat; only front desk holds contact; only admin (every permission) manages the settings. `GET /lounge/settings` is open to book or manage, because the booking form reads the default length. No screen is declared for them yet: the `/reservations` screen comes with its frontend (FEATURE-0505, 5.5).
 
 ## 3. The guard
 
@@ -73,4 +74,4 @@ Role management (`packages/core/src/staff/application/roles.ts`, routes `GET`/`P
 
 ## Code
 
-`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/access-cache.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`, `packages/core/src/staff/domain/role-rules.ts`, `packages/core/src/staff/application/roles.ts`.
+`packages/authz/`, `packages/capabilities/`, `packages/db/src/role-store.ts`, `packages/api/src/middleware/principal.ts`, `apps/web/src/server/auth.ts`, `apps/web/src/server/access-cache.ts`, `apps/web/src/server/context.ts`, `apps/web/src/server/staff.ts`, `packages/core/src/staff/domain/access-rules.ts`, `packages/core/src/staff/domain/role-rules.ts`, `packages/core/src/staff/services/roles.ts`.

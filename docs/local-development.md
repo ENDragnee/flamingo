@@ -84,7 +84,9 @@ For payments it sends Telebirr, CBE Birr and Card to the `simulated` provider, l
 - V1, with a comp and a discount applied;
 - B1, with a discount above the limit waiting for admin.
 
-The waiting discount notifies the admins that exist when the seed runs, so run `pnpm seed:admin` first. Because Card has a provider, a card typed in with its POS reference needs a reason.
+The waiting discount notifies the admins that exist when the seed runs, so run `pnpm seed:admin` first.
+
+For the lounge it adds five reservations booked by the front desk (`apps/web/scripts/demo-lounge.ts`): two tonight (a VIP section booking and a Lounge section booking), one on table L6 in two days, one cancelled and one no-show from yesterday. None is seated, and none uses a table with a demo bill. They show while the `lounge` flag is on, which is its default. Because Card has a provider, a card typed in with its POS reference needs a reason.
 
 To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) in `.env` and call:
 
