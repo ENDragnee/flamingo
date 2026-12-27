@@ -13,7 +13,7 @@ flowchart LR
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
-  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 1/14"]:::active
+  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 2/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
@@ -239,7 +239,7 @@ flowchart LR
   FEATURE_0610["FEATURE-0610<br/>Check-in, departure and moves (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0611["FEATURE-0611<br/>The folio and check-out (guest-folio)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0612["FEATURE-0612<br/>Charge to room in the payment sheet (guest-folio)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
-  FEATURE_0613["FEATURE-0613<br/>Seed data<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0613["FEATURE-0613<br/>Seed data<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0614["FEATURE-0614<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
   FEATURE_0601 --> FEATURE_0602
   FEATURE_0601 --> FEATURE_0603

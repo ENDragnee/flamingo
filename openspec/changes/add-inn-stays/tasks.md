@@ -124,7 +124,7 @@ Depends on: FEATURE-0606, FEATURE-0402.
 
 Depends on: FEATURE-0601.
 
-- [ ] 13.1 [backend] Extend `pnpm db:seed` with the demo inn of design.md D27 in `apps/web/scripts/demo-inn.ts`; verify a second run changes nothing, it adds no table bill and no reservation, every CHECK and `booking_room_no_overlap` hold, and it refuses to run in production
+- [x] 13.1 [backend] Extend `pnpm db:seed` with the demo inn of design.md D27 in `apps/web/scripts/demo-inn.ts`; verify a second run changes nothing, it adds no table bill and no reservation, every CHECK and `booking_room_no_overlap` hold, and it refuses to run in production
 
 ## 14. FEATURE-0614 · Finish and full check
 

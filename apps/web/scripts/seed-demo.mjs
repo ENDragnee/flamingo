@@ -17,6 +17,7 @@ import { newId } from "@waldo/shared";
 import { z } from "zod";
 // Node strips the types (Node 22.18 or later).
 import { seedDemoData } from "./demo-data.ts";
+import { seedDemoInn } from "./demo-inn.ts";
 import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
@@ -60,6 +61,7 @@ async function main() {
       await seedDemoService(db, { hashPassword, generateId: newId }),
       await seedDemoPayments(db, { generateId: newId }),
       await seedDemoLounge(db),
+      await seedDemoInn(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }
