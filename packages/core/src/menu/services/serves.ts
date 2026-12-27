@@ -4,19 +4,21 @@ import type {
   ReorderMenuServes,
   UpdateMenuServe,
 } from "@waldo/contracts";
-import { conditionalUpdate, versionedUpdate, withTx, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import type { Tx } from "@waldo/db";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { isUniqueViolation } from "./db-errors";
+import { withTx } from "../../transaction";
+import { isUniqueViolation } from "../repositories/db-errors";
+import { lockItem, readItem } from "../repositories/items";
 import {
-  ITEM_NOT_FOUND,
-  lockItem,
-  MANAGE,
-  readItem,
-  recordItem,
-  SERVE_ORDER,
-  toItemView,
-} from "./item-view";
+  findServe,
+  insertServe,
+  liveServes,
+  retireServeRow,
+  setServeSortOrder,
+  updateServeRow,
+} from "../repositories/serves";
+import { ITEM_NOT_FOUND, MANAGE, recordItem, toItemView } from "./item-view";
 import { signalled } from "./signals";
 
 const SERVE_NOT_FOUND: DomainError = { code: "not_found", message: "No such serve" };
@@ -50,16 +52,7 @@ export async function addServe(
 
   return serveWrite(ctx, async (tx) => {
     if (!(await lockItem(tx, itemId))) return err(ITEM_NOT_FOUND);
-    const last = await tx.menuServe.aggregate({ where: { itemId }, _max: { sortOrder: true } });
-    await tx.menuServe.create({
-      data: {
-        id: newId(),
-        itemId,
-        name: input.name,
-        price: input.price,
-        sortOrder: (last._max.sortOrder ?? -1) + 1,
-      },
-    });
+    await insertServe(tx, itemId, { name: input.name, price: input.price });
     const item = await readItem(tx, itemId);
     await recordItem(ctx, tx, "menu.serve-added", item, null, {
       serve: input.name,
@@ -84,14 +77,13 @@ export async function updateServe(
   if (!isUuid(itemId) || !isUuid(serveId)) return err(SERVE_NOT_FOUND);
 
   return serveWrite(ctx, async (tx) => {
-    const before = await tx.menuServe.findFirst({ where: { id: serveId, itemId } });
+    const before = await findServe(tx, itemId, serveId);
     if (!before) return err(SERVE_NOT_FOUND);
     if (before.retiredAt !== null) return err(SERVE_RETIRED);
 
-    const updated = await versionedUpdate(tx.menuServe, {
-      id: serveId,
-      version: input.version,
-      data: { name: input.name, price: input.price },
+    const updated = await updateServeRow(tx, serveId, input.version, {
+      name: input.name,
+      price: input.price,
     });
     if (!updated.ok) return updated;
 
@@ -137,7 +129,7 @@ export async function reorderServes(
       return err(NOT_ALL_SERVES);
     }
     for (const [sortOrder, id] of input.ids.entries()) {
-      await tx.menuServe.update({ where: { id }, data: { sortOrder } });
+      await setServeSortOrder(tx, id, sortOrder);
     }
     const item = await readItem(tx, itemId);
     const nameOf = new Map(live.map(({ id, name }) => [id, name]));
@@ -169,16 +161,13 @@ export async function retireServe(
   return serveWrite(ctx, async (tx) => {
     // Two retires of an item's last two serves wait for each other here.
     if (!(await lockItem(tx, itemId))) return err(SERVE_NOT_FOUND);
-    const serve = await tx.menuServe.findFirst({ where: { id: serveId, itemId } });
+    const serve = await findServe(tx, itemId, serveId);
     if (!serve) return err(SERVE_NOT_FOUND);
     if (serve.retiredAt === null && (await liveServes(tx, itemId)).length === 1) {
       return err(LAST_SERVE);
     }
 
-    const retired = await conditionalUpdate(tx.menuServe, {
-      where: { id: serveId, retiredAt: null },
-      data: { retiredAt: ctx.clock.now(), version: { increment: 1 } },
-    });
+    const retired = await retireServeRow(tx, serveId, ctx.clock.now());
     if (!retired.ok) return retired;
 
     const item = await readItem(tx, itemId);
@@ -207,12 +196,4 @@ async function serveWrite(
     throw error;
   }
   return result;
-}
-
-function liveServes(tx: Tx, itemId: string) {
-  return tx.menuServe.findMany({
-    where: { itemId, retiredAt: null },
-    select: { id: true, name: true },
-    orderBy: SERVE_ORDER,
-  });
 }

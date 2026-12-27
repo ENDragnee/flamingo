@@ -1,25 +1,11 @@
 import type { AuditJson } from "@waldo/audit";
 import type { AuditAction, AuditEntityType } from "@waldo/contracts";
-import { Prisma, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import type { Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 
 /** Every venue write needs this; reads of the admin screens too. */
 export const MANAGE = "venue.table.manage";
-
-/**
- * True when `error` is the unique violation of the index named `index`.
- * Only named indexes are mapped (design.md, "Risks"): any other database
- * error stays a 500.
- */
-export function isUniqueViolationOf(error: unknown, index: string): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
-    return false;
-  }
-  const cause = (error.meta?.driverAdapterError as { cause?: { constraint?: { index?: string } } })
-    ?.cause;
-  return cause?.constraint?.index === index;
-}
 
 /**
  * Tells the table board and the cashier that a section or table changed.

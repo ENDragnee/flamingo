@@ -12,10 +12,10 @@ import {
   updateDiningTableSchema,
   updateSectionSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { unwrapped } from "../http";
-import { requirePermission } from "../middleware/principal";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem, errorResponses, validationHook } from "../../../errors";
+import { unwrapped } from "../../../http";
+import { requirePermission } from "../../../middleware/principal";
 
 const json = <T extends z.ZodType>(schema: T) => ({
   "application/json": { schema: dataEnvelope(schema) },

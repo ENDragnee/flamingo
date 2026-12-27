@@ -1,17 +1,18 @@
 import type { MenuItemView, SetMenuItemHidden, SetMenuItemSoldOut } from "@waldo/contracts";
-import { conditionalUpdate, withTx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { isForeignKeyViolation } from "./db-errors";
+import { withTx } from "../../transaction";
+import { isForeignKeyViolation } from "../repositories/db-errors";
 import {
-  ITEM_NOT_FOUND,
-  ITEM_SELECT,
-  itemSnapshot,
-  MANAGE,
+  deleteItemRow,
+  findItem,
+  findItemName,
+  findItemStock,
   readItem,
-  recordItem,
-  toItemView,
-} from "./item-view";
+  setHiddenAt,
+  setManualSoldOut,
+} from "../repositories/items";
+import { ITEM_NOT_FOUND, itemSnapshot, MANAGE, recordItem, toItemView } from "./item-view";
 import { signalled } from "./signals";
 
 const MARK_SOLD_OUT = "menu.item.mark-sold-out";
@@ -46,18 +47,12 @@ export async function setSoldOut(
   if (!isUuid(id)) return err(ITEM_NOT_FOUND);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<MenuItemView, DomainError>> => {
-    const before = await tx.menuItem.findUnique({
-      where: { id },
-      select: { id: true, name: true, station: true, soldOutReason: true },
-    });
+    const before = await findItemStock(tx, id);
     if (!before) return err(ITEM_NOT_FOUND);
     ctx.access.assert(ctx.actor, MARK_SOLD_OUT, { scope: before.station });
     if (before.soldOutReason === "out_of_stock") return err(OUT_OF_STOCK);
 
-    const changed = await conditionalUpdate(tx.menuItem, {
-      where: input.soldOut ? { id, soldOutReason: null } : { id, soldOutReason: "manual" },
-      data: { soldOutReason: input.soldOut ? "manual" : null },
-    });
+    const changed = await setManualSoldOut(tx, id, input.soldOut);
     if (!changed.ok) return changed;
 
     await recordItem(
@@ -87,16 +82,10 @@ export async function setHidden(
   if (!isUuid(id)) return err(ITEM_NOT_FOUND);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<MenuItemView, DomainError>> => {
-    const before = await tx.menuItem.findUnique({
-      where: { id },
-      select: { id: true, name: true },
-    });
+    const before = await findItemName(tx, id);
     if (!before) return err(ITEM_NOT_FOUND);
 
-    const changed = await conditionalUpdate(tx.menuItem, {
-      where: input.hidden ? { id, hiddenAt: null } : { id, hiddenAt: { not: null } },
-      data: { hiddenAt: input.hidden ? ctx.clock.now() : null },
-    });
+    const changed = await setHiddenAt(tx, id, input.hidden ? ctx.clock.now() : null);
     if (!changed.ok) return changed;
 
     await recordItem(
@@ -125,9 +114,9 @@ export async function deleteItem(ctx: Ctx, id: string): Promise<Result<MenuItemV
   let result: Result<MenuItemView, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<MenuItemView, DomainError>> => {
-      const before = await tx.menuItem.findUnique({ where: { id }, select: ITEM_SELECT });
+      const before = await findItem(tx, id);
       if (!before) return err(ITEM_NOT_FOUND);
-      await tx.menuItem.delete({ where: { id } });
+      await deleteItemRow(tx, id);
       await recordItem(ctx, tx, "menu.item-deleted", before, itemSnapshot(before), {
         deleted: true,
       });

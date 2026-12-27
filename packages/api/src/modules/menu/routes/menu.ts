@@ -16,10 +16,10 @@ import {
   updateMenuItemSchema,
   updateMenuServeSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { unwrapped } from "../http";
-import { requirePermission, requirePrincipal } from "../middleware/principal";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem, errorResponses, validationHook } from "../../../errors";
+import { unwrapped } from "../../../http";
+import { requirePermission, requirePrincipal } from "../../../middleware/principal";
 
 const problem = (description: string) => ({
   description,

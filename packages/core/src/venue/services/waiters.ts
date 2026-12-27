@@ -1,19 +1,22 @@
 import type { AssignWaiter, DiningTableView, ShareEvenlyResult } from "@waldo/contracts";
-import { versionedUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { lockActiveWaiter, lockActiveWaiters, type Waiter } from "../../staff";
+import { withTx } from "../../transaction";
+import { sortTables } from "../domain/labels";
 import { shareInBlocks } from "../domain/share-evenly";
-import { record, signalled } from "./shared";
 import {
+  getTable,
   liveTable,
-  liveTables,
-  snapshot,
-  sortTables,
-  TABLE_SELECT,
-  tableTarget,
-  tableView,
-} from "./tables";
+  liveTableRows,
+  lockLiveTables,
+  moveTableTo,
+  setWaiterOf,
+  tablesOf,
+} from "../repositories/tables";
+import { record, signalled } from "./shared";
+import { liveTables, snapshot, tableTarget, tableView } from "./tables";
 
 const ASSIGN = "venue.table.assign";
 
@@ -48,13 +51,9 @@ export async function assignWaiter(
     if (!before) return err(NOT_FOUND);
     if (waiterId !== null && !(await lockActiveWaiter(tx, waiterId))) return err(NOT_A_WAITER);
 
-    const updated = await versionedUpdate(tx.diningTable, {
-      id,
-      version: input.version,
-      data: { waiterId },
-    });
+    const updated = await setWaiterOf(tx, id, input.version, waiterId);
     if (!updated.ok) return updated;
-    const after = await tx.diningTable.findUniqueOrThrow({ where: { id }, select: TABLE_SELECT });
+    const after = await getTable(tx, id);
     await record(
       ctx,
       tx,
@@ -81,19 +80,14 @@ export async function shareTablesEvenly(ctx: Ctx): Promise<Result<ShareEvenlyRes
   const result = await withTx(
     ctx.db,
     async (tx): Promise<Result<ShareEvenlyResult, DomainError>> => {
-      await tx.$queryRaw`SELECT 1 FROM "DiningTable" WHERE "removedAt" IS NULL FOR UPDATE`;
+      await lockLiveTables(tx);
       const waiters = await lockActiveWaiters(tx);
       if (waiters.length === 0) return err(NO_WAITERS);
 
-      const tables = sortTables(
-        await tx.diningTable.findMany({ where: { removedAt: null }, select: TABLE_SELECT }),
-      );
+      const tables = sortTables(await liveTableRows(tx));
       for (const [table, waiter] of shareInBlocks(tables, waiters)) {
         if (table.waiter?.id === waiter.id) continue;
-        await tx.diningTable.update({
-          where: { id: table.id },
-          data: { waiterId: waiter.id, version: { increment: 1 } },
-        });
+        await moveTableTo(tx, table.id, waiter.id);
       }
       const after = await liveTables(tx);
       await record(
@@ -133,16 +127,10 @@ export async function unassignWaiter(
   tx: Tx,
   waiter: Waiter,
 ): Promise<(() => void) | void> {
-  const tables = await tx.diningTable.findMany({
-    where: { waiterId: waiter.id, removedAt: null },
-    select: TABLE_SELECT,
-  });
+  const tables = await tablesOf(tx, waiter.id);
   if (tables.length === 0) return;
   for (const table of tables) {
-    await tx.diningTable.update({
-      where: { id: table.id },
-      data: { waiterId: null, version: { increment: 1 } },
-    });
+    await moveTableTo(tx, table.id, null);
     await record(ctx, tx, "venue.waiter-unassigned", tableTarget(table), snapshot(table), {
       ...snapshot(table),
       waiterId: null,

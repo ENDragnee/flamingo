@@ -1,7 +1,7 @@
 import type { RealtimeArea } from "@waldo/contracts";
-import { currentTx } from "@waldo/db";
 import type { Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { afterCommit } from "../repositories/commit";
 
 /**
  * The areas whose screens show the menu (EPIC-02/D5): the floor and the
@@ -24,10 +24,7 @@ export function signalled<T>(
   id: (value: T) => string,
 ): Result<T, DomainError> {
   if (!result.ok) return result;
-  const clear = () => ctx.cache.invalidate({ kind: "menu" });
-  const scope = currentTx();
-  if (scope) scope.afterCommit(clear);
-  else void clear();
+  afterCommit(() => ctx.cache.invalidate({ kind: "menu" }));
   const event = { type: "menu.changed", id: id(result.value) } as const;
   for (const topic of MENU_TOPICS) ctx.events.add(topic, event);
   return result;

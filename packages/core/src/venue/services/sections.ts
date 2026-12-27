@@ -1,8 +1,21 @@
 import type { CreateSection, ReorderSections, SectionView, UpdateSection } from "@waldo/contracts";
-import { conditionalUpdate, RECORD_CHANGED, versionedUpdate, withTx, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { isUniqueViolationOf, MANAGE, record, signalled } from "./shared";
+import { RECORD_CHANGED, withTx } from "../../transaction";
+import { isUniqueViolationOf } from "../repositories/db-errors";
+import {
+  getSection,
+  insertSection,
+  liveSection,
+  liveSections,
+  lockLiveSections,
+  lockSection,
+  markSectionRemoved,
+  renameSectionRow,
+  setSectionSortOrder,
+} from "../repositories/sections";
+import { liveTableCount } from "../repositories/tables";
+import { MANAGE, record, signalled } from "./shared";
 
 const NOT_FOUND: DomainError = { code: "not_found", message: "No such section" };
 const NAME_TAKEN: DomainError = {
@@ -20,16 +33,10 @@ const NOT_EVERY_SECTION: DomainError = {
   fields: [{ field: "ids", messages: ["Send every section once, in the new order"] }],
 };
 
-const SECTION_SELECT = { id: true, name: true, sortOrder: true, version: true } as const;
-
 /** Every live section, in floor order. */
 export async function listSections(ctx: Ctx): Promise<SectionView[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  return ctx.db.section.findMany({
-    where: { removedAt: null },
-    select: SECTION_SELECT,
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
+  return liveSections(ctx.db);
 }
 
 /**
@@ -44,15 +51,7 @@ export async function addSection(
   let result: Result<SectionView, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<SectionView, DomainError>> => {
-      const last = await tx.section.findFirst({
-        where: { removedAt: null },
-        orderBy: { sortOrder: "desc" },
-        select: { sortOrder: true },
-      });
-      const created = await tx.section.create({
-        data: { id: newId(), name: input.name, sortOrder: (last?.sortOrder ?? -1) + 1 },
-        select: SECTION_SELECT,
-      });
+      const created = await insertSection(tx, input.name);
       await record(ctx, tx, "venue.section-created", target(created), null, snapshot(created));
       return signalled(ctx, ok(created), (section) => section.id);
     });
@@ -76,13 +75,9 @@ export async function renameSection(
     result = await withTx(ctx.db, async (tx): Promise<Result<SectionView, DomainError>> => {
       const before = await liveSection(tx, id);
       if (!before) return err(NOT_FOUND);
-      const updated = await versionedUpdate(tx.section, {
-        id,
-        version: input.version,
-        data: { name: input.name },
-      });
+      const updated = await renameSectionRow(tx, id, input.version, input.name);
       if (!updated.ok) return updated;
-      const after = await tx.section.findUniqueOrThrow({ where: { id }, select: SECTION_SELECT });
+      const after = await getSection(tx, id);
       await record(
         ctx,
         tx,
@@ -114,24 +109,16 @@ export async function reorderSections(
   if (!input.ids.every(isUuid)) return err(NOT_EVERY_SECTION);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<SectionView[], DomainError>> => {
-    await tx.$queryRaw`SELECT 1 FROM "Section" WHERE "removedAt" IS NULL FOR UPDATE`;
-    const before = await tx.section.findMany({
-      where: { removedAt: null },
-      select: SECTION_SELECT,
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    });
+    await lockLiveSections(tx);
+    const before = await liveSections(tx);
     const live = new Set(before.map((section) => section.id));
     if (input.ids.length !== live.size) return err(RECORD_CHANGED);
     if (!input.ids.every((id) => live.has(id))) return err(RECORD_CHANGED);
 
     for (const [sortOrder, id] of input.ids.entries()) {
-      await tx.section.update({ where: { id }, data: { sortOrder } });
+      await setSectionSortOrder(tx, id, sortOrder);
     }
-    const after = await tx.section.findMany({
-      where: { removedAt: null },
-      select: SECTION_SELECT,
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    });
+    const after = await liveSections(tx);
     await record(
       ctx,
       tx,
@@ -159,36 +146,19 @@ export async function removeSection(
   if (!isUuid(id)) return err(NOT_FOUND);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<SectionView, DomainError>> => {
-    await tx.$queryRaw`SELECT 1 FROM "Section" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    await lockSection(tx, id);
     const before = await liveSection(tx, id);
     if (!before) return err(NOT_FOUND);
-    if ((await tx.diningTable.count({ where: { sectionId: id, removedAt: null } })) > 0) {
+    if ((await liveTableCount(tx, id)) > 0) {
       return err(HAS_TABLES);
     }
-    const removed = await conditionalUpdate(tx.section, {
-      where: { id, removedAt: null },
-      data: { removedAt: ctx.clock.now(), version: { increment: 1 } },
-    });
+    const removed = await markSectionRemoved(tx, id, ctx.clock.now());
     if (!removed.ok) return removed;
-    const after = await tx.section.findUniqueOrThrow({ where: { id }, select: SECTION_SELECT });
+    const after = await getSection(tx, id);
     await record(ctx, tx, "venue.section-removed", target(before), snapshot(before), null);
     return signalled(ctx, ok(after), (section) => section.id);
   });
   return result;
-}
-
-/**
- * A live section, locked against removal until the transaction ends, for a
- * table being added to it or moved into it.
- */
-export async function lockLiveSection(tx: Tx, id: string): Promise<boolean> {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Section" WHERE "id" = ${id}::uuid AND "removedAt" IS NULL FOR SHARE`;
-  return rows.length === 1;
-}
-
-function liveSection(tx: Tx, id: string) {
-  return tx.section.findFirst({ where: { id, removedAt: null }, select: SECTION_SELECT });
 }
 
 const target = (section: SectionView) =>

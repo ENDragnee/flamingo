@@ -14,10 +14,7 @@ import {
 } from "@waldo/core/venue";
 import { contextFor } from "@/server/context";
 
-/**
- * The venue module's use cases for `@waldo/api` (EPIC-11/D5). Its wiring is
- * moved here as it was; FEATURE-1103 moves the module itself.
- */
+/** The venue module's use cases for `@waldo/api` (EPIC-11/D5). */
 export const venue: VenueModuleDeps = {
   listSections: (actor) => listSections(contextFor(actor)),
   addSection: (actor, input, headers) => addSection(contextFor(actor, headers), input),

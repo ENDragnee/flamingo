@@ -5,11 +5,27 @@ import type {
   ReorderMenuCategories,
   UpdateMenuCategory,
 } from "@waldo/contracts";
-import { Prisma, versionedUpdate, withTx, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import type { Tx } from "@waldo/db";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { isWholeSiblingGroup, nestingError } from "../domain/category-rules";
-import { isUniqueViolation } from "./db-errors";
+import { withTx } from "../../transaction";
+import { inMenuOrder, isWholeSiblingGroup, nestingError } from "../domain/category-rules";
+import {
+  categoryRows,
+  findCategory,
+  findGroupOf,
+  findParent,
+  getCategory,
+  groupIds,
+  hasChildren,
+  insertCategory,
+  lockTree,
+  nextSortOrder,
+  setCategorySortOrder,
+  updateCategoryRow,
+  type CategoryRow,
+} from "../repositories/categories";
+import { isUniqueViolation } from "../repositories/db-errors";
 import { signalled } from "./signals";
 
 const MANAGE = "menu.item.manage";
@@ -31,26 +47,13 @@ const NOT_ONE_GROUP: DomainError = {
   fields: [{ field: "ids", messages: ["Give every category of one group, each once"] }],
 };
 
-const CATEGORY_SELECT = {
-  id: true,
-  name: true,
-  parentId: true,
-  sortOrder: true,
-  version: true,
-} as const satisfies Prisma.MenuCategorySelect;
-type CategoryRow = Prisma.MenuCategoryGetPayload<{ select: typeof CATEGORY_SELECT }>;
-
 /**
  * Every category, in menu order: each top-level category followed by its
  * sub-categories, each group by `sortOrder`, then name.
  */
 export async function listCategories(ctx: Ctx): Promise<MenuCategoryView[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  const rows = await ctx.db.menuCategory.findMany({
-    select: CATEGORY_SELECT,
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
-  });
-  return inMenuOrder(rows);
+  return inMenuOrder(await categoryRows(ctx.db));
 }
 
 /**
@@ -70,14 +73,10 @@ export async function addCategory(
       await lockTree(tx);
       const placed = await checkPlacement(tx, null, input.parentId);
       if (placed) return err(placed);
-      const created = await tx.menuCategory.create({
-        data: {
-          id: newId(),
-          name: input.name,
-          parentId: input.parentId,
-          sortOrder: await nextSortOrder(tx, input.parentId),
-        },
-        select: CATEGORY_SELECT,
+      const created = await insertCategory(tx, {
+        name: input.name,
+        parentId: input.parentId,
+        sortOrder: await nextSortOrder(tx, input.parentId),
       });
       await record(ctx, tx, "menu.category-created", null, created);
       return signalled(ctx, ok(created), ({ id }) => id);
@@ -108,7 +107,7 @@ export async function updateCategory(
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<MenuCategoryView, DomainError>> => {
       await lockTree(tx);
-      const before = await tx.menuCategory.findUnique({ where: { id }, select: CATEGORY_SELECT });
+      const before = await findCategory(tx, id);
       if (!before) return err(NOT_FOUND);
       const moved = input.parentId !== before.parentId;
       if (moved) {
@@ -116,21 +115,14 @@ export async function updateCategory(
         if (placed) return err(placed);
       }
 
-      const updated = await versionedUpdate(tx.menuCategory, {
-        id,
-        version: input.version,
-        data: {
-          name: input.name,
-          parentId: input.parentId,
-          ...(moved && { sortOrder: await nextSortOrder(tx, input.parentId) }),
-        },
+      const updated = await updateCategoryRow(tx, id, input.version, {
+        name: input.name,
+        parentId: input.parentId,
+        ...(moved && { sortOrder: await nextSortOrder(tx, input.parentId) }),
       });
       if (!updated.ok) return updated;
 
-      const after = await tx.menuCategory.findUniqueOrThrow({
-        where: { id },
-        select: CATEGORY_SELECT,
-      });
+      const after = await getCategory(tx, id);
       await record(ctx, tx, "menu.category-updated", before, after);
       return signalled(ctx, ok(after), ({ id: changed }) => changed);
     });
@@ -158,21 +150,13 @@ export async function reorderCategories(
     ctx.db,
     async (tx): Promise<Result<{ parentId: string | null }, DomainError>> => {
       await lockTree(tx);
-      const first = await tx.menuCategory.findUnique({
-        where: { id: input.ids[0]! },
-        select: { parentId: true, parent: { select: { name: true } } },
-      });
+      const first = await findGroupOf(tx, input.ids[0]!);
       if (!first) return err(NOT_ONE_GROUP);
-      const siblings = await tx.menuCategory.findMany({
-        where: { parentId: first.parentId },
-        select: { id: true },
-        orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
-      });
-      const before = siblings.map(({ id }) => id);
+      const before = await groupIds(tx, first.parentId);
       if (!isWholeSiblingGroup(input.ids, before)) return err(NOT_ONE_GROUP);
 
       for (const [sortOrder, id] of input.ids.entries()) {
-        await tx.menuCategory.update({ where: { id }, data: { sortOrder } });
+        await setCategorySortOrder(tx, id, sortOrder);
       }
       await ctx.audit.inTransaction(tx, {
         action: "menu.categories-reordered",
@@ -197,27 +181,6 @@ export async function reorderCategories(
   return ok(await listCategories(ctx));
 }
 
-/** Top-level categories in order, each followed by its own in order. */
-function inMenuOrder(rows: CategoryRow[]): CategoryRow[] {
-  const children = new Map<string, CategoryRow[]>();
-  for (const row of rows) {
-    if (row.parentId !== null) {
-      children.set(row.parentId, [...(children.get(row.parentId) ?? []), row]);
-    }
-  }
-  return rows
-    .filter((row) => row.parentId === null)
-    .flatMap((top) => [top, ...(children.get(top.id) ?? [])]);
-}
-
-/**
- * Makes moves wait for each other, so two admins cannot each nest one
- * category in the other at the same time and leave a tree two levels deep.
- */
-async function lockTree(tx: Tx): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('menu-category-tree'))`;
-}
-
 /** The refusal for putting category `id` (or a new one) into `parentId`, or `null`. */
 async function checkPlacement(
   tx: Tx,
@@ -225,21 +188,10 @@ async function checkPlacement(
   parentId: string | null,
 ): Promise<DomainError | null> {
   if (parentId === null) return null;
-  const parent = await tx.menuCategory.findUnique({
-    where: { id: parentId },
-    select: { id: true, parentId: true },
-  });
+  const parent = await findParent(tx, parentId);
   if (!parent) return NO_SUCH_PARENT;
-  const hasChildren = id !== null && (await tx.menuCategory.count({ where: { parentId: id } })) > 0;
-  return nestingError({ id, hasChildren, parent });
-}
-
-async function nextSortOrder(tx: Tx, parentId: string | null): Promise<number> {
-  const last = await tx.menuCategory.aggregate({
-    where: { parentId },
-    _max: { sortOrder: true },
-  });
-  return (last._max.sortOrder ?? -1) + 1;
+  const holdsOthers = id !== null && (await hasChildren(tx, id));
+  return nestingError({ id, hasChildren: holdsOthers, parent });
 }
 
 /** The audit entry for one change, in the change's transaction (DEC-0027). */
