@@ -12,7 +12,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | active | EPIC-01 |
 | [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | active | EPIC-03 |
-| [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03 |
+| [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | blocked | EPIC-02, EPIC-03, EPIC-11 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | blocked | EPIC-01, EPIC-04 |
 | [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06 |
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
@@ -65,6 +65,14 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0410](../openspec/changes/add-bill-payment/tasks.md#10-feature-0410--gateway-charges-in-the-app-payment-gateway) | Gateway charges in the app (payment-gateway) | EPIC-04 | 8/10 | be 8/8 · fe 0/2 | active | FEATURE-0402, FEATURE-0407 | FEATURE-0411, FEATURE-0412 |
 | [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--card-through-direct-pay-payment-gateway) | Card through direct pay (payment-gateway) | EPIC-04 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0410 | — |
 | [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | 2/3 | be 2/3 · fe 1/2 | active | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
+| [FEATURE-0501](../openspec/changes/add-lounge-reservations/tasks.md#1-feature-0501--schema-permissions-contracts-and-the-module) | Schema, permissions, contracts and the module | EPIC-05 | todo | be 0/5 · fe 0/0 | blocked | — | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0507 |
+| [FEATURE-0502](../openspec/changes/add-lounge-reservations/tasks.md#2-feature-0502--booking-create-change-overlap-and-warnings-lounge-reservations) | Booking: create, change, overlap and warnings (lounge-reservations) | EPIC-05 | todo | be 0/7 · fe 0/1 | blocked | FEATURE-0501 | FEATURE-0508 |
+| [FEATURE-0503](../openspec/changes/add-lounge-reservations/tasks.md#3-feature-0503--seating-lounge-reservations) | Seating (lounge-reservations) | EPIC-05 | todo | be 0/5 · fe 0/1 | blocked | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
+| [FEATURE-0504](../openspec/changes/add-lounge-reservations/tasks.md#4-feature-0504--ending-completed-left-cancelled-and-no-show-lounge-reservations) | Ending: completed, left, cancelled and no-show (lounge-reservations) | EPIC-05 | todo | be 0/5 · fe 0/1 | blocked | FEATURE-0501 | FEATURE-0508 |
+| [FEATURE-0505](../openspec/changes/add-lounge-reservations/tasks.md#5-feature-0505--the-reservations-list-and-the-table-board-lounge-reservations) | The Reservations list and the table board (lounge-reservations) | EPIC-05 | todo | be 0/4 · fe 0/2 | blocked | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
+| [FEATURE-0506](../openspec/changes/add-lounge-reservations/tasks.md#6-feature-0506--seat-from-the-table-board-lounge-reservations) | Seat from the table board (lounge-reservations) | EPIC-05 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0503, FEATURE-0505 | FEATURE-0508 |
+| [FEATURE-0507](../openspec/changes/add-lounge-reservations/tasks.md#7-feature-0507--seed-data) | Seed data | EPIC-05 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0501 | FEATURE-0508 |
+| [FEATURE-0508](../openspec/changes/add-lounge-reservations/tasks.md#8-feature-0508--finish-and-full-check) | Finish and full check | EPIC-05 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -197,6 +205,23 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-04/D13](../openspec/changes/add-bill-payment/design.md#d13-database-rules) | Database rules | `add-bill-payment` |
 | [EPIC-04/D14](../openspec/changes/add-bill-payment/design.md#d14-signals-and-idempotency) | Signals and idempotency | `add-bill-payment` |
 | [EPIC-04/D15](../openspec/changes/add-bill-payment/design.md#d15-screens) | Screens | `add-bill-payment` |
+| [EPIC-05/D1](../openspec/changes/add-lounge-reservations/design.md#d1-the-lounge-module-and-its-layout) | The `lounge` module and its layout | `add-lounge-reservations` |
+| [EPIC-05/D2](../openspec/changes/add-lounge-reservations/design.md#d2-the-reservation-model-and-its-states) | The `Reservation` model and its states | `add-lounge-reservations` |
+| [EPIC-05/D3](../openspec/changes/add-lounge-reservations/design.md#d3-booking-a-section-or-a-table) | Booking a section or a table | `add-lounge-reservations` |
+| [EPIC-05/D4](../openspec/changes/add-lounge-reservations/design.md#d4-default-length-2-hours-q-04) | Default length: 2 hours (Q-04) | `add-lounge-reservations` |
+| [EPIC-05/D5](../openspec/changes/add-lounge-reservations/design.md#d5-the-overlap-rule) | The overlap rule | `add-lounge-reservations` |
+| [EPIC-05/D6](../openspec/changes/add-lounge-reservations/design.md#d6-capacity-and-section-full-warnings) | Capacity and section-full warnings | `add-lounge-reservations` |
+| [EPIC-05/D7](../openspec/changes/add-lounge-reservations/design.md#d7-changing-a-booked-reservation) | Changing a booked reservation | `add-lounge-reservations` |
+| [EPIC-05/D8](../openspec/changes/add-lounge-reservations/design.md#d8-seating) | Seating | `add-lounge-reservations` |
+| [EPIC-05/D9](../openspec/changes/add-lounge-reservations/design.md#d9-completed-with-the-bill-and-left-without-ordering) | Completed with the bill, and "Left without ordering" | `add-lounge-reservations` |
+| [EPIC-05/D10](../openspec/changes/add-lounge-reservations/design.md#d10-cancel-and-no-show) | Cancel and no-show | `add-lounge-reservations` |
+| [EPIC-05/D11](../openspec/changes/add-lounge-reservations/design.md#d11-the-reservations-list-and-the-table-board) | The Reservations list and the table board | `add-lounge-reservations` |
+| [EPIC-05/D12](../openspec/changes/add-lounge-reservations/design.md#d12-permissions-and-the-lounge-flag) | Permissions and the `lounge` flag | `add-lounge-reservations` |
+| [EPIC-05/D13](../openspec/changes/add-lounge-reservations/design.md#d13-live-signals-and-idempotency) | Live signals and idempotency | `add-lounge-reservations` |
+| [EPIC-05/D14](../openspec/changes/add-lounge-reservations/design.md#d14-audit) | Audit | `add-lounge-reservations` |
+| [EPIC-05/D15](../openspec/changes/add-lounge-reservations/design.md#d15-database-rules) | Database rules | `add-lounge-reservations` |
+| [EPIC-05/D16](../openspec/changes/add-lounge-reservations/design.md#d16-screens) | Screens | `add-lounge-reservations` |
+| [EPIC-05/D17](../openspec/changes/add-lounge-reservations/design.md#d17-demo-seed) | Demo seed | `add-lounge-reservations` |
 | [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-one-stock-module-that-owns-the-ledger) | One `stock` module that owns the ledger | `add-stock` |
 | [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-use-stock-inside-the-tickets-transaction) | Use stock inside the ticket's transaction | `add-stock` |
 | [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers) | Amount used, in integers | `add-stock` |
