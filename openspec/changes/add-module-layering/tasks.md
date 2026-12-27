@@ -12,8 +12,8 @@
 
 Depends on: FEATURE-1101.
 
-- [ ] 2.1 [backend] Move core `staff` (accounts, roles, notifications, waiter-role listeners) to `domain/`, `services/` and `repositories/`, and delete `staff` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the staff, roles, sign-in, access, notifications and venue-waiter-role server tests
-- [ ] 2.2 [backend] Move the `staff` and `notifications` API modules' routes and tests into `modules/staff/routes/` and `modules/notifications/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 2.1 [backend] Move core `staff` (accounts, roles, notifications, waiter-role listeners) to `domain/`, `services/` and `repositories/`, and delete `staff` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the staff, roles, sign-in, access, notifications and venue-waiter-role server tests
+- [x] 2.2 [backend] Move the `staff` and `notifications` API modules' routes and tests into `modules/staff/routes/` and `modules/notifications/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 3. FEATURE-1103 · menu and venue modules
 

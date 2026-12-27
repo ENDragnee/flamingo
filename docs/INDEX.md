@@ -83,7 +83,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-1006](../openspec/changes/add-redis-infrastructure/tasks.md#6-feature-1006--each-persons-inbox-in-redis) | Each person's inbox in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1005 | FEATURE-1007 |
 | [FEATURE-1007](../openspec/changes/add-redis-infrastructure/tasks.md#7-feature-1007--integration) | Integration | EPIC-10 | done | be 2/2 · fe 1/1 | done | FEATURE-1002, FEATURE-1003, FEATURE-1006 | — |
 | [FEATURE-1101](../openspec/changes/add-module-layering/tasks.md#1-feature-1101--base-module-layering) | Base (module layering) | EPIC-11 | done | be 5/5 · fe 1/1 | done | — | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 |
-| [FEATURE-1102](../openspec/changes/add-module-layering/tasks.md#2-feature-1102--staff-module) | staff module | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1102](../openspec/changes/add-module-layering/tasks.md#2-feature-1102--staff-module) | staff module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1103](../openspec/changes/add-module-layering/tasks.md#3-feature-1103--menu-and-venue-modules) | menu and venue modules | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1104](../openspec/changes/add-module-layering/tasks.md#4-feature-1104--service-module) | service module | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1105](../openspec/changes/add-module-layering/tasks.md#5-feature-1105--billing-module) | billing module | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |

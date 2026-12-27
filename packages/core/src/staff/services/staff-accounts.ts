@@ -7,11 +7,31 @@ import type {
   UpdateStaff,
 } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, Prisma, versionedUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
 import { staffCheck, type StaffChange } from "../domain/access-rules";
-import { WAITER_ROLE, waiterRoleLost, type StaffListeners } from "./waiters";
+import { WAITER_ROLE } from "../domain/waiters";
+import { isUniqueViolation } from "../repositories/errors";
+import { roleExists } from "../repositories/roles";
+import {
+  activeAdminCount,
+  banStaff,
+  deleteSessions,
+  emailTaken,
+  findStaff,
+  getStaff,
+  insertStaff,
+  lockAdmins,
+  requirePasswordChange,
+  setPassword,
+  staffRows,
+  unbanStaff,
+  updateStaffDetails,
+  type StaffRow,
+} from "../repositories/staff-accounts";
+import { waiterRoleLost, type StaffListeners } from "./waiters";
 
 const MANAGE = "staff.account.manage";
 
@@ -34,26 +54,10 @@ const NO_SUCH_ROLE: DomainError = {
 };
 const NOT_FOUND: DomainError = { code: "not_found", message: "No such staff member" };
 
-/** What is read for the staff list. No password or hash: those live in `Account`. */
-const STAFF_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  banned: true,
-  mustChangePassword: true,
-  version: true,
-  roleRecord: { select: { name: true } },
-} as const satisfies Prisma.UserSelect;
-type StaffRow = Prisma.UserGetPayload<{ select: typeof STAFF_SELECT }>;
-
 /** Every staff account, active and deactivated, by name. */
 export async function listStaff(ctx: Ctx): Promise<StaffMember[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  const rows = await ctx.db.user.findMany({
-    select: STAFF_SELECT,
-    orderBy: [{ name: "asc" }, { id: "asc" }],
-  });
+  const rows = await staffRows(ctx.db);
   return rows.map(toView);
 }
 
@@ -76,17 +80,10 @@ export async function addStaff(
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
       if (!(await roleExists(tx, input.role))) return err(NO_SUCH_ROLE);
-      if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-        return err(EMAIL_TAKEN);
-      }
+      if (await emailTaken(tx, email)) return err(EMAIL_TAKEN);
       const id = newId();
-      await tx.user.create({
-        data: { id, name: input.name, email, role: input.role, mustChangePassword: true },
-      });
-      await tx.account.create({
-        data: { id: newId(), userId: id, accountId: id, providerId: "credential", password: hash },
-      });
-      const created = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
+      await insertStaff(tx, { id, name: input.name, email, role: input.role, passwordHash: hash });
+      const created = await getStaff(tx, id);
       await record(ctx, tx, "staff.created", null, created);
       return staffChanged(ctx, ok(toView(created)));
     });
@@ -117,23 +114,22 @@ export async function updateStaff(
   const afterCommit: (() => void)[] = [];
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
-    const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
+    const before = await findStaff(tx, id);
     if (!before) return err(NOT_FOUND);
     const roleChanged = input.role !== before.role;
     if (roleChanged && !(await roleExists(tx, input.role))) return err(NO_SUCH_ROLE);
     await assertAllowed(ctx, tx, before, roleChanged ? "role" : "details");
 
-    const updated = await versionedUpdate(tx.user, {
-      id,
-      version: input.version,
-      data: { name: input.name, role: input.role },
+    const updated = await updateStaffDetails(tx, id, input.version, {
+      name: input.name,
+      role: input.role,
     });
     if (!updated.ok) return updated;
     if (before.role === WAITER_ROLE && input.role !== WAITER_ROLE && !before.banned) {
       afterCommit.push(...(await waiterRoleLost(listeners, ctx, tx, before)));
     }
 
-    const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
+    const after = await getStaff(tx, id);
     await record(ctx, tx, roleChanged ? "staff.role-changed" : "staff.updated", before, after);
     return staffChanged(ctx, ok(toView(after)));
   });
@@ -159,21 +155,18 @@ export async function deactivateStaff(
   const afterCommit: (() => void)[] = [];
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
     await lockAdmins(tx);
-    const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
+    const before = await findStaff(tx, id);
     if (!before) return err(NOT_FOUND);
     await assertAllowed(ctx, tx, before, "deactivate");
 
-    const updated = await conditionalUpdate(tx.user, {
-      where: { id, banned: false },
-      data: { banned: true, banReason: null, banExpires: null, version: { increment: 1 } },
-    });
+    const updated = await banStaff(tx, id);
     if (!updated.ok) return updated;
-    await tx.session.deleteMany({ where: { userId: id } });
+    await deleteSessions(tx, id);
     if (before.role === WAITER_ROLE) {
       afterCommit.push(...(await waiterRoleLost(listeners, ctx, tx, before)));
     }
 
-    const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
+    const after = await getStaff(tx, id);
     await record(ctx, tx, "staff.deactivated", before, after);
     return staffChanged(ctx, ok(toView(after)));
   });
@@ -189,17 +182,14 @@ export async function reactivateStaff(
   if (!isUuid(id)) return err(NOT_FOUND);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
-    const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
+    const before = await findStaff(tx, id);
     if (!before) return err(NOT_FOUND);
     await assertAllowed(ctx, tx, before, "reactivate");
 
-    const updated = await conditionalUpdate(tx.user, {
-      where: { id, banned: true },
-      data: { banned: false, banReason: null, banExpires: null, version: { increment: 1 } },
-    });
+    const updated = await unbanStaff(tx, id);
     if (!updated.ok) return updated;
 
-    const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
+    const after = await getStaff(tx, id);
     await record(ctx, tx, "staff.reactivated", before, after);
     return staffChanged(ctx, ok(toView(after)));
   });
@@ -223,24 +213,15 @@ export async function resetStaffPassword(
   const hash = await hashPassword(input.temporaryPassword);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<StaffMember, DomainError>> => {
-    const before = await tx.user.findUnique({ where: { id }, select: STAFF_SELECT });
+    const before = await findStaff(tx, id);
     if (!before) return err(NOT_FOUND);
     await assertAllowed(ctx, tx, before, "password-reset");
 
-    await tx.user.update({
-      where: { id },
-      data: { mustChangePassword: true, version: { increment: 1 } },
-    });
-    const credential = { userId: id, providerId: "credential" };
-    const changed = await tx.account.updateMany({ where: credential, data: { password: hash } });
-    if (changed.count === 0) {
-      await tx.account.create({
-        data: { id: newId(), accountId: id, ...credential, password: hash },
-      });
-    }
-    await tx.session.deleteMany({ where: { userId: id } });
+    await requirePasswordChange(tx, id);
+    await setPassword(tx, id, hash);
+    await deleteSessions(tx, id);
 
-    const after = await tx.user.findUniqueOrThrow({ where: { id }, select: STAFF_SELECT });
+    const after = await getStaff(tx, id);
     await record(ctx, tx, "staff.password-reset", before, after);
     return staffChanged(ctx, ok(toView(after)));
   });
@@ -281,14 +262,6 @@ async function committed(
   return result;
 }
 
-/**
- * Makes two lock-out checks wait for each other, so two admins cannot each
- * deactivate or demote the other at the same time and leave none.
- */
-async function lockAdmins(tx: Tx): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('staff-active-admins'))`;
-}
-
 /** Runs the staff rules (`STAFF_ACCESS_RULES`) for this change to this account. */
 async function assertAllowed(
   ctx: Ctx,
@@ -297,17 +270,8 @@ async function assertAllowed(
   change: StaffChange,
 ): Promise<void> {
   const activeAdmin = account.role === ADMIN_ROLE && !account.banned;
-  const lastActiveAdmin =
-    activeAdmin && (await tx.user.count({ where: { role: ADMIN_ROLE, banned: false } })) === 1;
+  const lastActiveAdmin = activeAdmin && (await activeAdminCount(tx)) === 1;
   ctx.access.assert(ctx.actor, MANAGE, staffCheck({ id: account.id, lastActiveAdmin }, change));
-}
-
-async function roleExists(tx: Tx, key: string): Promise<boolean> {
-  return (await tx.role.count({ where: { key } })) === 1;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 /** The audit entry for one change, in the change's transaction (DEC-0018). */

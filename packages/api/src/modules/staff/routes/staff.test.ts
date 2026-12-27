@@ -1,9 +1,9 @@
 import type { StaffMember } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { StaffAccountDeps } from "../modules/staff";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { StaffAccountDeps } from "../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const member: StaffMember = {
   id: "s1",
