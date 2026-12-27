@@ -753,6 +753,51 @@ export const zVoidBill = z.object({
     reason: z.string().min(1).max(200)
 });
 
+export const zOpenBillBlockingClose = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: zBillKind,
+    label: z.string(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    total: z.int()
+});
+
+export const zDayMethodTotal = z.object({
+    method: zPaymentMethod,
+    amount: z.int(),
+    tips: z.int(),
+    count: z.int()
+});
+
+export const zDayClosePreview = z.object({
+    day: zBusinessDay,
+    openBills: z.array(zOpenBillBlockingClose),
+    totals: z.array(zDayMethodTotal),
+    expectedCash: z.int()
+});
+
+export const zClosedDay = z.object({
+    day: zBusinessDay,
+    closedAt: z.iso.datetime(),
+    closedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    totals: z.array(zDayMethodTotal),
+    expectedCash: z.int(),
+    countedCash: z.int(),
+    cashDifference: z.int(),
+    note: z.string().nullable()
+});
+
+export const zCloseDay = z.object({
+    countedCash: z.int().gte(0).lte(2147483647),
+    note: z.string().max(500).optional()
+});
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1565,6 +1610,37 @@ export const zVoidBillPath = z.object({
  */
 export const zVoidBillResponse = z.object({
     data: zBillPayment
+});
+
+/**
+ * The close preview
+ */
+export const zGetDayClosePreviewResponse = z.object({
+    data: zDayClosePreview
+});
+
+export const zCloseDayBody = zCloseDay;
+
+export const zCloseDayHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+/**
+ * The closed day's record
+ */
+export const zCloseDayResponse = z.object({
+    data: zClosedDay
+});
+
+export const zGetClosedDayPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The closed day's record
+ */
+export const zGetClosedDayResponse = z.object({
+    data: zClosedDay
 });
 
 /**
