@@ -30,12 +30,13 @@ const SIMULATED_ANSWER_SECONDS = 4;
  * Each provider's own code for a gateway method (EPIC-04/D12). `null`: it
  * does not take the method. YagoutPay's `CBE-MB` is CBE Birr (the user
  * confirmed it, 2026-12-27); it answers with a PRN the guest enters in the
- * CBE Birr app (`payment_code`).
+ * CBE Birr app (`payment_code`). Card is YagoutPay's `MASTERCARD`, whose
+ * direct pay answers with a card form (DEC-0043); Chapa's port has no card.
  */
 const WALLET_CODES: Record<ProviderName, Record<GatewayMethod, string | null>> = {
-  chapa: { telebirr: "telebirr", cbe_birr: "cbebirr" },
-  yagoutpay: { telebirr: "TELEBIRR", cbe_birr: "CBE-MB" },
-  simulated: { telebirr: "telebirr", cbe_birr: "cbe_birr" },
+  chapa: { card: null, telebirr: "telebirr", cbe_birr: "cbebirr" },
+  yagoutpay: { card: "MASTERCARD", telebirr: "TELEBIRR", cbe_birr: "CBE-MB" },
+  simulated: { card: "card", telebirr: "telebirr", cbe_birr: "cbe_birr" },
 };
 
 type PaymentSettings = Pick<
@@ -78,6 +79,9 @@ export function buildPayments(settings: PaymentSettings, now: () => Date = () =>
       { code: "telebirr", displayName: "Telebirr", type: "mobile_money", action: "ussd_push" },
       // A one-time code, as Chapa answers for CBE Birr.
       { code: "cbe_birr", displayName: "CBE Birr", type: "mobile_money", action: "otp" },
+      // A card form, as YagoutPay's MASTERCARD answers (DEC-0043). It goes by
+      // the amount's last whole-birr digit: a tip of 1 to 5 ETB picks a failure.
+      { code: "card", displayName: "Card", type: "card", action: "redirect" },
     ],
     webhookSecret: simulatedWebhookSecret(settings),
   });

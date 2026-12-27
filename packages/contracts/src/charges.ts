@@ -4,8 +4,9 @@ import { MAX_PRICE_SANTIM } from "./menu";
 
 /**
  * Gateway charges (EPIC-04/D8, ARCH-006 §5): a push charge to the guest's
- * wallet for one bill part. It counts as paid only once the server has
- * verified it with the provider. Money is integer santim.
+ * wallet, or a card form on the staff phone (DEC-0043), for one bill part.
+ * It counts as paid only once the server has verified it with the provider.
+ * Money is integer santim.
  */
 
 const when = z.iso.datetime({ offset: true });
@@ -37,6 +38,8 @@ export const chargeActionSchema = z
     z.object({ kind: z.literal("otp"), length: z.int() }),
     /** The guest enters this code in their bank or wallet app (YagoutPay's CBE-MB PRN). */
     z.object({ kind: z.literal("payment_code"), code: z.string() }),
+    /** The provider's card form; it opens on the staff phone and the guest enters the card. */
+    z.object({ kind: z.literal("redirect"), url: z.string() }),
   ])
   .meta({ id: "ChargeAction" });
 export type ChargeAction = z.infer<typeof chargeActionSchema>;
@@ -50,8 +53,8 @@ export const chargeSchema = z
     /** Santim asked of the guest: the part's amount plus `tip`. */
     amount: z.int(),
     tip: z.int(),
-    /** "09•••••123"; the full number is not kept. */
-    phoneMasked: z.string(),
+    /** "09•••••123"; the full number is not kept. `null` for a card. */
+    phoneMasked: z.string().nullable(),
     status: chargeStatusSchema,
     failure: chargeFailureSchema.nullable(),
     /** What the guest must do; `null` once the charge is over. */
@@ -78,16 +81,27 @@ export const guestPhoneSchema = z
       .regex(/^(?:\+?251|0)[79]\d{8}$/, "Enter the guest's phone number, such as 0911 234 567"),
   );
 
-/** `POST /bill-parts/{id}/charges`. */
+/**
+ * `POST /bill-parts/{id}/charges`. Telebirr and CBE Birr need the guest's
+ * phone; a card takes none (its form opens on the staff phone, DEC-0043).
+ */
 export const startChargeSchema = z
   .object({
     method: gatewayMethodSchema,
-    phone: guestPhoneSchema,
+    phone: guestPhoneSchema.optional(),
     tip: z
       .int("Enter the tip in whole santim")
       .nonnegative("The tip cannot be negative")
       .max(MAX_PRICE_SANTIM, "Enter a smaller tip")
       .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.method === "card" && value.phone !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: "A card takes no phone number" });
+    }
+    if (value.method !== "card" && value.phone === undefined) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: "Enter the guest's phone number" });
+    }
   })
   .meta({ id: "StartCharge" });
 export type StartCharge = z.infer<typeof startChargeSchema>;

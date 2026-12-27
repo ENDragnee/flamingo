@@ -27,9 +27,12 @@ export const paymentMethodSchema = z
   .meta({ id: "PaymentMethod" });
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
-/** The mobile-money methods a provider charges, as staff may choose them. */
+/**
+ * The methods a provider charges, as staff may choose them: mobile money,
+ * and card through the provider's card form (DEC-0043).
+ */
 export const gatewayMethodSchema = z
-  .enum(["telebirr", "cbe_birr"], { error: "Choose Telebirr or CBE Birr" })
+  .enum(["card", "telebirr", "cbe_birr"], { error: "Choose Card, Telebirr or CBE Birr" })
   .meta({ id: "GatewayMethod" });
 export type GatewayMethod = z.infer<typeof gatewayMethodSchema>;
 
@@ -190,8 +193,8 @@ const reference = z
   .max(100, "Enter a shorter reference");
 
 /**
- * `POST /bill-parts/{id}/payments`: what staff type in. Telebirr and CBE Birr
- * through a provider are charges (`startChargeSchema`), never typed.
+ * `POST /bill-parts/{id}/payments`: what staff type in. Telebirr, CBE Birr
+ * and card through a provider are charges (`startChargeSchema`), never typed.
  */
 export const recordPaymentSchema = z
   .discriminatedUnion("entry", [
@@ -201,6 +204,12 @@ export const recordPaymentSchema = z
       method: z.literal("card"),
       /** The POS terminal's approval reference (DEC-0010). */
       reference: reference.meta({ description: "The POS approval reference" }),
+      /**
+       * Why the card is typed in instead of charged: needed while a provider
+       * is set for Card, and then the payment is listed for review
+       * (DEC-0043, EPIC-04/D10).
+       */
+      reason: reason("Say why the card is not charged through the provider").optional(),
       tip: tip.optional(),
     }),
     z.object({

@@ -1270,7 +1270,7 @@ export const getClosedDayOptions = (options: Options<GetClosedDayData>) => query
 });
 
 /**
- * Send a push charge for one part to the guest's phone
+ * Charge one part: a push to the guest's phone, or for a card the provider's card form (no phone)
  */
 export const startChargeMutation = (options?: Partial<Options<StartChargeData>>): UseMutationOptions<StartChargeResponse, StartChargeError, Options<StartChargeData>> => {
     const mutationOptions: UseMutationOptions<StartChargeResponse, StartChargeError, Options<StartChargeData>> = {

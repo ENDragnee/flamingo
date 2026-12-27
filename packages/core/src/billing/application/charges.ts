@@ -23,6 +23,7 @@ import {
   PART_PAID,
 } from "./shared";
 import {
+  CARD_PROVIDER_UNAVAILABLE,
   CHARGE_NOT_FOUND,
   CHARGE_SELECT,
   chargeChanged,
@@ -49,6 +50,11 @@ const NOTHING_TO_CHARGE: DomainError = {
   message: "Some fields are not valid",
   fields: [{ field: "method", messages: ["This part has nothing to pay"] }],
 };
+const PHONE_NEEDED: DomainError = {
+  code: "validation",
+  message: "Some fields are not valid",
+  fields: [{ field: "phone", messages: ["Enter the guest's phone number"] }],
+};
 const NOT_WAITING: DomainError = {
   code: "record_changed",
   message: "This charge is no longer waiting for the guest",
@@ -65,16 +71,21 @@ const WRONG_CODE: DomainError = {
 };
 
 /**
- * Starts a push charge for one due part (EPIC-04/D8, spec "Start a
- * Telebirr charge"): under the bill's row lock it checks the row rule
+ * Starts a charge for one due part (EPIC-04/D8, spec "Start a Telebirr
+ * charge"): a push to the guest's phone, or, for a card, the provider's card
+ * form, which opens on the staff phone and takes no phone number (DEC-0043).
+ * Under the bill's row lock it checks the row rule
  * (D1), the payment lock (D2), that the part is due with no charge
  * waiting ("Double tap": `charge_pending`) and that the method has a
  * provider switched on (D12; otherwise `unavailable`, `provider_unavailable`,
- * where the screen offers the manual fallback). It stores the charge as
+ * where the screen offers the manual fallback, or for a card the typed POS
+ * reference). It stores the charge as
  * `pending` for the part's amount plus the tip, commits, and only then asks
  * the provider, with the full phone number, which is not kept. If the
  * provider is unreachable or refuses, the charge is `failed` with the
- * reason, and the answer says so.
+ * reason, and the answer says so. A card's form is kept with the charge; a
+ * card answered with anything but a form, or mobile money answered with a
+ * form, is `failed` (`other`).
  */
 export async function startCharge(
   ctx: ChargeCtx,
@@ -84,6 +95,10 @@ export async function startCharge(
   const taker = assertTaker(ctx);
   if (!isUuid(partId)) return err(PART_NOT_FOUND);
   const tip = input.tip ?? 0;
+  const isCard = input.method === "card";
+  // The contract asks for a phone for mobile money; this keeps the rule here too.
+  if (!isCard && input.phone === undefined) return err(PHONE_NEEDED);
+  const phone = isCard ? null : (input.phone ?? null);
 
   let started: Result<{ row: ChargeRow; provider: PaymentProvider; wallet: string }, DomainError>;
   try {
@@ -109,7 +124,9 @@ export async function startCharge(
       const name = await resolveProvider(tx, ctx.payments, input.method);
       const provider = name === null ? null : providerOf(ctx.payments, name);
       const wallet = name === null ? null : ctx.payments.walletCode(name, input.method);
-      if (name === null || !provider || wallet === null) return err(PROVIDER_UNAVAILABLE);
+      if (name === null || !provider || wallet === null) {
+        return err(isCard ? CARD_PROVIDER_UNAVAILABLE : PROVIDER_UNAVAILABLE);
+      }
 
       const now = ctx.clock.now();
       const row = await tx.gatewayCharge.create({
@@ -120,7 +137,7 @@ export async function startCharge(
           billPartId: partId,
           amount: part.amountDue + tip,
           tip,
-          phoneMasked: maskPhone(input.phone),
+          phoneMasked: phone === null ? null : maskPhone(phone),
           txRef: newTxRef(),
           status: "pending",
           requestedById: ctx.actor.id,
@@ -149,13 +166,13 @@ export async function startCharge(
       amountMinor: row.amount,
       currency: "ETB",
       method: wallet,
-      phone: internationalPhone(input.phone),
+      phone: phone === null ? null : internationalPhone(phone),
       expiresAt: row.expiresAt,
       callbackUrl: ctx.payments.callbackUrl(row.provider),
       metadata: { chargeId: row.id, billPartId: partId },
     });
-    // A card form is not a push charge: no mobile method answers with one.
-    if (action.kind === "redirect") failure = { status: "failed", reason: "other" };
+    // A card is paid on its form, and only a card is (DEC-0043).
+    if ((action.kind === "redirect") !== isCard) failure = { status: "failed", reason: "other" };
   } catch (error) {
     if (error instanceof PaymentRejectedError && error.reason === "declined") {
       failure = { status: "declined", reason: "declined_by_guest" };
@@ -190,6 +207,7 @@ async function endCharge(
           providerRef: action.providerReference,
           ...(action.kind === "payment_code" && { paymentCode: action.code }),
           ...(action.kind === "otp" && { otpLength: action.otpLength }),
+          ...(action.kind === "redirect" && row.method === "card" && { formUrl: action.url }),
         },
       });
     }
@@ -366,7 +384,7 @@ export async function cancelCharge(
 }
 
 /** A charge's method is always a gateway method (`gateway_charge_method`). */
-function gatewayMethodOf(method: ChargeRow["method"]): "telebirr" | "cbe_birr" {
-  if (method === "telebirr" || method === "cbe_birr") return method;
+function gatewayMethodOf(method: ChargeRow["method"]): "card" | "telebirr" | "cbe_birr" {
+  if (method === "card" || method === "telebirr" || method === "cbe_birr") return method;
   throw new Error(`A charge cannot be paid by ${method}`);
 }

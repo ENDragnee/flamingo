@@ -178,7 +178,8 @@ model GatewayCharge {
   /// santim of `amount` that is a tip (EPIC-04/D4).
   tip           Int             @default(0)
   /// "09•••••123". The full number goes to the provider and is not kept.
-  phoneMasked   String
+  /// `null` for a card, which takes no phone (DEC-0043).
+  phoneMasked   String?
   /// Our reference sent to the provider; also the idempotency key.
   txRef         String          @unique
   providerRef   String?         @unique
@@ -190,6 +191,9 @@ model GatewayCharge {
   /// Digits of the one-time code the guest received, when the provider
   /// answered with one (Chapa for some wallets); the guest types it in.
   otpLength     Int?
+  /// The provider's card form, when it answered with one (YagoutPay's
+  /// `MASTERCARD`, DEC-0043); it opens on the staff phone.
+  formUrl       String?
   requestedById String          @db.Uuid
   cancelledById String?         @db.Uuid
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)

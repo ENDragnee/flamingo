@@ -7,8 +7,9 @@ import { createDb, type Prisma } from "../src";
  * The bill payment rules the database holds (FEATURE-0401, tasks 1.1 and
  * 1.2; EPIC-04/D13): from `init`, one payment target, the reference rules,
  * one pending charge per part and the note on a cash difference; from
- * `bill_payment`, everything the design adds. Each rule refuses a bad row
- * and accepts a good one.
+ * `bill_payment`, everything the design adds; from `card_charges`, card
+ * through a provider (FEATURE-0411, task 11.1; DEC-0043). Each rule refuses
+ * a bad row and accepts a good one.
  */
 const db = createDb({ url: testDatabaseUrl(), poolMax: 4 });
 afterAll(() => db.$disconnect());
@@ -125,13 +126,37 @@ describe("charges", () => {
     );
   });
 
-  it("charge mobile money only (gateway_charge_method)", async () => {
+  it("charge mobile money and card only (gateway_charge_method)", async () => {
     const { id } = await part((await bill()).id);
-    for (const method of ["cash", "card", "room"] as const) {
+    for (const method of ["cash", "room"] as const) {
       await expect(charge(id, { method })).rejects.toThrow(/gateway_charge_method/);
     }
     await expect(charge(id, { method: "cbe_birr", provider: "yagoutpay" })).resolves.toMatchObject({
       provider: "yagoutpay",
+    });
+    const card = await part((await bill()).id);
+    await expect(
+      charge(card.id, { method: "card", provider: "yagoutpay", phoneMasked: null }),
+    ).resolves.toMatchObject({ method: "card", phoneMasked: null });
+  });
+
+  it("have a phone exactly when they are not a card (gateway_charge_phone)", async () => {
+    const { id } = await part((await bill()).id);
+    await expect(charge(id, { phoneMasked: null })).rejects.toThrow(/gateway_charge_phone/);
+    await expect(charge(id, { method: "card" })).rejects.toThrow(/gateway_charge_phone/);
+  });
+
+  it("keep a card form on a card only (gateway_charge_form_url)", async () => {
+    const form = "https://pay.example.test/card/form";
+    const mobile = await part((await bill()).id);
+    await expect(charge(mobile.id, { formUrl: form })).rejects.toThrow(/gateway_charge_form_url/);
+    const card = (await part((await bill()).id)).id;
+    const asCard = { method: "card", phoneMasked: null } as const;
+    for (const data of [{ formUrl: " " }, { formUrl: form, paymentCode: "4400123456" }]) {
+      await expect(charge(card, { ...asCard, ...data })).rejects.toThrow(/gateway_charge_form_url/);
+    }
+    await expect(charge(card, { ...asCard, formUrl: form })).resolves.toMatchObject({
+      formUrl: form,
     });
   });
 
@@ -223,6 +248,26 @@ describe("payments", () => {
         chargeId,
       }),
     ).resolves.toMatchObject({ entry: "gateway" });
+    // A card confirmed by a provider (FEATURE-0411).
+    const card = await on();
+    const { id: cardCharge } = await charge(card, { method: "card", phoneMasked: null });
+    await expect(
+      payment({
+        billPartId: card,
+        method: "card",
+        entry: "gateway",
+        reference: "cs_1",
+        chargeId: cardCharge,
+      }),
+    ).resolves.toMatchObject({ method: "card", entry: "gateway" });
+  });
+
+  it("list manual entries, overpayments and cards typed with a reason for review (payment_needs_review)", async () => {
+    const [index] = await db.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes WHERE indexname = 'payment_needs_review'`;
+    expect(index?.indexdef).toMatch(/entry = 'manual'/);
+    expect(index?.indexdef).toMatch(/"isOverpayment"/);
+    expect(index?.indexdef).toMatch(/entry = 'pos'.*"manualReason" IS NOT NULL/);
   });
 
   it("are one per part, overpayments aside (payment_one_per_part)", async () => {
@@ -471,6 +516,9 @@ describe("settings", () => {
     await expect(
       db.paymentMethodProvider.create({ data: { method: "cash", provider: "chapa" } }),
     ).rejects.toThrow(/payment_method_provider_method/);
+    await expect(
+      db.paymentMethodProvider.create({ data: { method: "card", provider: "yagoutpay" } }),
+    ).resolves.toMatchObject({ method: "card" });
     await expect(
       db.paymentMethodProvider.create({
         data: { method: "telebirr", provider: "chapa", updatedById: admin.id },

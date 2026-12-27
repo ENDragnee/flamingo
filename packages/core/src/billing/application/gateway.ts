@@ -48,6 +48,13 @@ export const PROVIDER_UNAVAILABLE: DomainError = {
   message: "Mobile payment is not available now. Record it by hand with a reference",
   details: { reason: "provider_unavailable" },
 };
+/** Card with no provider (DEC-0043): staff type the POS approval reference instead. */
+export const CARD_PROVIDER_UNAVAILABLE: DomainError = {
+  code: "unavailable",
+  message:
+    "Card payment through the provider is not available now. Enter the POS approval reference",
+  details: { reason: "provider_unavailable" },
+};
 export const CHARGE_NOT_FOUND: DomainError = { code: "not_found", message: "No such charge" };
 
 /**
@@ -66,6 +73,19 @@ export async function resolveProvider(
     select: { provider: true },
   });
   return usable(payments, method, row ? row.provider : "simulated");
+}
+
+/**
+ * Whether admin set a provider for Card that takes new charges (DEC-0043):
+ * then a card typed in with the POS reference needs a reason and is listed
+ * for review (D10). The `simulated` fallback with no row does not count.
+ */
+export async function cardProviderSet(tx: Tx, payments: Payments): Promise<boolean> {
+  const row = await tx.paymentMethodProvider.findUnique({
+    where: { method: "card" },
+    select: { provider: true },
+  });
+  return row !== null && usable(payments, "card", row.provider) !== null;
 }
 
 /** The provider if it is switched on and takes the method. */
@@ -135,6 +155,7 @@ export const CHARGE_SELECT = {
   failureReason: true,
   paymentCode: true,
   otpLength: true,
+  formUrl: true,
   requestedById: true,
   createdAt: true,
   expiresAt: true,
@@ -147,6 +168,7 @@ function actionOf(row: ChargeRow): ChargeAction | null {
   if (row.status !== "pending") return null;
   if (row.paymentCode !== null) return { kind: "payment_code", code: row.paymentCode };
   if (row.otpLength !== null) return { kind: "otp", length: row.otpLength };
+  if (row.formUrl !== null) return { kind: "redirect", url: row.formUrl };
   return { kind: "ussd_push" };
 }
 

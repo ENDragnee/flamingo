@@ -37,7 +37,8 @@ export type SimulatedOutcome =
 
 /**
  * The default choice of outcome: by the last digit of the payer's phone. Any
- * other digit succeeds.
+ * other digit succeeds. A charge with no phone (a card form) goes by the
+ * last digit of its amount in whole units instead (`simulatedOutcomeFor`).
  */
 export const SIMULATED_OUTCOME_BY_LAST_DIGIT: Readonly<Record<string, SimulatedOutcome>> = {
   "1": "wrong_pin",
@@ -51,9 +52,21 @@ export function simulatedOutcomeOf(phone: string): SimulatedOutcome {
   return SIMULATED_OUTCOME_BY_LAST_DIGIT[phone.at(-1) ?? ""] ?? "succeeds";
 }
 
+/**
+ * The default outcome of a charge: by its phone's last digit, or, with no
+ * phone, by the last digit of the amount in whole units (110,100 santim is
+ * 1,101 ETB: a wrong PIN, which a card form reports as a refused card).
+ */
+export function simulatedOutcomeFor(
+  input: Pick<ChargeInput, "phone" | "amountMinor">,
+): SimulatedOutcome {
+  return simulatedOutcomeOf(input.phone ?? String(Math.floor(input.amountMinor / 100)));
+}
+
 /** One method the simulated provider charges, and what the payer is asked to do. */
 export interface SimulatedMethod extends PaymentMethod {
-  readonly action: Extract<ChargeActionKind, "ussd_push" | "otp" | "payment_code">;
+  /** `redirect`: a card form (`cardFormUrl`); it is the one action that takes no phone. */
+  readonly action: ChargeActionKind;
 }
 
 export interface SimulatedProviderOptions {
@@ -77,8 +90,14 @@ export interface SimulatedProviderOptions {
   readonly webhookSecret: string;
   /** The code an `otp` method sends. Default `123456`. */
   readonly otpCode?: string;
-  /** Default `simulatedOutcomeOf`, by the phone's last digit. */
-  readonly outcomeFor?: (phone: string) => SimulatedOutcome;
+  /** Default `simulatedOutcomeFor`, by the phone's last digit or the amount's. */
+  readonly outcomeFor?: (input: ChargeInput) => SimulatedOutcome;
+  /**
+   * The form a `redirect` method answers with. Default
+   * `https://simulated.invalid/card/<providerReference>`, a host that never
+   * resolves: the charge ends by the clock, whatever the form shows.
+   */
+  readonly cardFormUrl?: (providerReference: string) => string;
 }
 
 /** The header that carries the hex HMAC-SHA256 of the raw body. */
@@ -154,7 +173,11 @@ export function createSimulatedProvider(options: SimulatedProviderOptions): Simu
   if (options.methods.length === 0) throw new RangeError("The simulated provider needs a method");
   if (webhookSecret === "") throw new RangeError("The simulated provider needs a webhook secret");
   const otpCode = options.otpCode ?? "123456";
-  const outcomeFor = options.outcomeFor ?? simulatedOutcomeOf;
+  const outcomeFor = options.outcomeFor ?? simulatedOutcomeFor;
+  const cardFormUrl =
+    options.cardFormUrl ??
+    ((providerReference: string) =>
+      `https://simulated.invalid/card/${encodeURIComponent(providerReference)}`);
   const methods = new Map(options.methods.map((method) => [method.code, method]));
   const charges = new Map<string, SimulatedCharge>();
   let unavailable = false;
@@ -256,7 +279,10 @@ export function createSimulatedProvider(options: SimulatedProviderOptions): Simu
           `No simulated method ${input.method}`,
         );
       }
-      const outcome = outcomeFor(input.phone);
+      if (method.action !== "redirect" && input.phone === null) {
+        throw new PaymentRejectedError(id, "invalid_input", `${method.displayName} needs a phone`);
+      }
+      const outcome = outcomeFor(input);
       if (outcome === "gateway_down") {
         throw new ProviderUnavailableError(id, "The simulated gateway did not reach the wallet");
       }
@@ -287,6 +313,8 @@ export function createSimulatedProvider(options: SimulatedProviderOptions): Simu
             providerReference,
             code: String(4_000_000_000 + sequence),
           };
+        case "redirect":
+          return { kind: "redirect", providerReference, url: cardFormUrl(providerReference) };
       }
     },
 

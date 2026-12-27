@@ -83,9 +83,10 @@ describe("ChapaPaymentProvider (Chapa specifics)", () => {
     expect(request?.headers.get("idempotency-key")).toBe(`direct-${input.reference}`);
   });
 
-  it("refuses a reference over 20 characters or a phone that is not Ethiopian, before calling Chapa", async () => {
+  it("refuses a reference over 20 characters or a phone that is not Ethiopian or missing, before calling Chapa", async () => {
     const { chapa, provider } = build();
-    for (const overrides of [{ reference: "r".repeat(21) }, { phone: "+14155550100" }]) {
+    const cases = [{ reference: "r".repeat(21) }, { phone: "+14155550100" }, { phone: null }];
+    for (const overrides of cases) {
       const error = await errorOf(
         provider.createCharge(contractChargeInput("telebirr", overrides)),
       );

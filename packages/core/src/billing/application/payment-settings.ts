@@ -21,7 +21,11 @@ const PROVIDER_TEXT: Record<ProviderName, string> = {
   yagoutpay: "YagoutPay",
   simulated: "The simulated provider",
 };
-const METHOD_TEXT: Record<GatewayMethod, string> = { telebirr: "Telebirr", cbe_birr: "CBE Birr" };
+const METHOD_TEXT: Record<GatewayMethod, string> = {
+  card: "Card",
+  telebirr: "Telebirr",
+  cbe_birr: "CBE Birr",
+};
 
 async function read(db: Db | Tx, payments: Payments): Promise<PaymentSettingsView> {
   // One after the other: inside a transaction they share a connection.
