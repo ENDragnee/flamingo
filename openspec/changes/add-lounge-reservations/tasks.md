@@ -27,11 +27,11 @@ Depends on: FEATURE-0501.
 
 Depends on: FEATURE-0501.
 
-- [ ] 3.1 [backend] Add `openBillForSeating(ctx, tx, { tableId, ownerId })` to the `service` module's `index.ts` (design.md D8), sharing `openTableBill`'s insert; verify with server tests that it needs an open day and refuses a table with an open bill with `table_has_bill`
-- [ ] 3.2 [backend] Add `seatReservation` with the seating window, the table choice, the bill's owner and the overlap rule on the chosen table, in one transaction (design.md D8); verify the "Guest arrives", "Seat a section booking", "Table from another section", "Booked table still occupied", "Day not open" and "Too early" scenarios, and that a refused seat leaves no bill
-- [ ] 3.3 [backend] Add the seatable-tables query (`GET /reservations/{id}/tables`, free tables of the right section first); verify a table with an open bill or an overlapping booking is left out
-- [ ] 3.4 [backend] Notify the bill's owner when someone else seats (`reservation_seated`); verify the "Front desk seats a waiter's table" scenario, and that front desk seating an unassigned table must name a waiter on shift
-- [ ] 3.5 [backend] Add the seat routes, the signals, `Idempotency-Key` and the `reservation.seated` audit entry (design.md D13, D14); verify a repeated seat with the same key opens one bill
+- [x] 3.1 [backend] Add `openBillForSeating(ctx, tx, { tableId, ownerId })` to the `service` module's `index.ts` (design.md D8), sharing `openTableBill`'s insert; verify with server tests that it needs an open day and refuses a table with an open bill with `table_has_bill`
+- [x] 3.2 [backend] Add `seatReservation` with the seating window, the table choice, the bill's owner and the overlap rule on the chosen table, in one transaction (design.md D8); verify the "Guest arrives", "Seat a section booking", "Table from another section", "Booked table still occupied", "Day not open" and "Too early" scenarios, and that a refused seat leaves no bill
+- [x] 3.3 [backend] Add the seatable-tables query (`GET /reservations/{id}/tables`, free tables of the right section first); verify a table with an open bill or an overlapping booking is left out
+- [x] 3.4 [backend] Notify the bill's owner when someone else seats (`reservation_seated`); verify the "Front desk seats a waiter's table" scenario, and that front desk seating an unassigned table must name a waiter on shift
+- [x] 3.5 [backend] Add the seat routes, the signals, `Idempotency-Key` and the `reservation.seated` audit entry (design.md D13, D14); verify a repeated seat with the same key opens one bill
 - [ ] 3.6 [frontend] Add "Seat" on `/reservations`: straight to a free booked table, else the free-table picker, and the waiter question (design.md D16); verify the "Guest arrives" and "Seat a section booking" scenarios with Playwright
 
 ## 4. FEATURE-0504 · Ending: completed, left, cancelled and no-show (lounge-reservations)

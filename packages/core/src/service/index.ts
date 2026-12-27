@@ -1,4 +1,6 @@
 export { getBill, moveTab, openTab, openTableBill, type OpenedBill } from "./services/bills";
+/** For `lounge` seating a reservation, inside its transaction (EPIC-05/D8). */
+export { openBillForSeating } from "./services/bills";
 export { approveRound, listApprovals, rejectRound } from "./services/approval";
 export {
   addDraftItem,

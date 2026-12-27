@@ -951,33 +951,6 @@ export const zTableCall = z.object({
     }).nullable()
 });
 
-export const zUpcomingReservation = z.object({
-    id: z.uuid(),
-    guestName: z.string(),
-    partySize: z.int(),
-    startsAt: z.iso.datetime(),
-    endsAt: z.iso.datetime(),
-    late: z.boolean()
-});
-
-export const zUpcomingReservations = z.object({
-    tables: z.array(z.object({
-        tableId: z.uuid(),
-        reservation: zUpcomingReservation
-    })),
-    sections: z.array(z.object({
-        sectionId: z.uuid(),
-        count: z.int(),
-        firstStartsAt: z.iso.datetime()
-    }))
-});
-
-export const zReservationListView = z.enum([
-    'today',
-    'upcoming',
-    'past'
-]);
-
 export const zReservationStatus = z.enum([
     'booked',
     'seated',
@@ -1019,14 +992,26 @@ export const zReservation = z.object({
     version: z.int()
 });
 
-export const zReservationList = z.object({
-    view: zReservationListView,
-    reservations: z.array(zReservation),
-    counts: z.object({
-        today: z.int(),
-        upcoming: z.int(),
-        past: z.int()
-    })
+export const zSeatReservation = z.object({
+    tableId: z.uuid(),
+    ownerId: z.uuid().optional(),
+    confirmOverCapacity: z.boolean().optional()
+});
+
+export const zSeatableTable = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    seats: z.int(),
+    section: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    booked: z.boolean(),
+    overCapacity: z.boolean()
 });
 
 /**
@@ -1966,21 +1951,30 @@ export const zAttendCallResponse = z.object({
     data: zTableCall
 });
 
-/**
- * The table board's reservations
- */
-export const zListUpcomingReservationsResponse = z.object({
-    data: zUpcomingReservations
+export const zSeatReservationBody = zSeatReservation;
+
+export const zSeatReservationHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
 });
 
-export const zListReservationsQuery = z.object({
-    view: zReservationListView.optional(),
-    sectionId: z.uuid().optional()
+export const zSeatReservationPath = z.object({
+    id: z.string().min(1)
 });
 
 /**
- * One view of the Reservations screen
+ * The seated reservation, with its bill's id
  */
-export const zListReservationsResponse = z.object({
-    data: zReservationList
+export const zSeatReservationResponse = z.object({
+    data: zReservation
+});
+
+export const zListSeatableTablesPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * Free tables
+ */
+export const zListSeatableTablesResponse = z.object({
+    data: z.array(zSeatableTable)
 });

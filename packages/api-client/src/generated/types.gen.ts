@@ -824,39 +824,6 @@ export type TableCall = {
 
 export type TableCallStatus = 'open' | 'attended' | 'cancelled';
 
-export type UpcomingReservations = {
-    tables: Array<{
-        tableId: string;
-        reservation: UpcomingReservation;
-    }>;
-    sections: Array<{
-        sectionId: string;
-        count: number;
-        firstStartsAt: string;
-    }>;
-};
-
-export type UpcomingReservation = {
-    id: string;
-    guestName: string;
-    partySize: number;
-    startsAt: string;
-    endsAt: string;
-    late: boolean;
-};
-
-export type ReservationList = {
-    view: ReservationListView;
-    reservations: Array<Reservation>;
-    counts: {
-        today: number;
-        upcoming: number;
-        past: number;
-    };
-};
-
-export type ReservationListView = 'today' | 'upcoming' | 'past';
-
 export type Reservation = {
     id: string;
     guestName: string;
@@ -891,6 +858,28 @@ export type Reservation = {
 };
 
 export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+export type SeatReservation = {
+    tableId: string;
+    ownerId?: string;
+    confirmOverCapacity?: boolean;
+};
+
+export type SeatableTable = {
+    id: string;
+    label: string;
+    seats: number;
+    section: {
+        id: string;
+        name: string;
+    };
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    booked: boolean;
+    overCapacity: boolean;
+};
 
 export type GetHealthData = {
     body?: never;
@@ -4373,67 +4362,98 @@ export type AttendCallResponses = {
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
 
-export type ListUpcomingReservationsData = {
-    body?: never;
-    path?: never;
+export type SeatReservationData = {
+    body: SeatReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
     query?: never;
-    url: '/reservations/upcoming';
+    url: '/reservations/{id}/seat';
 };
 
-export type ListUpcomingReservationsErrors = {
+export type SeatReservationErrors = {
     /**
-     * Not allowed, or the lounge module is switched off
+     * Not allowed
      */
     403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
     /**
      * Unexpected server error
      */
     500: ErrorBody;
 };
 
-export type ListUpcomingReservationsError = ListUpcomingReservationsErrors[keyof ListUpcomingReservationsErrors];
+export type SeatReservationError = SeatReservationErrors[keyof SeatReservationErrors];
 
-export type ListUpcomingReservationsResponses = {
+export type SeatReservationResponses = {
     /**
-     * The table board's reservations
+     * The seated reservation, with its bill's id
      */
     200: {
-        data: UpcomingReservations;
+        data: Reservation;
     };
 };
 
-export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+export type SeatReservationResponse = SeatReservationResponses[keyof SeatReservationResponses];
 
-export type ListReservationsData = {
+export type ListSeatableTablesData = {
     body?: never;
-    path?: never;
-    query?: {
-        view?: ReservationListView;
-        sectionId?: string;
+    path: {
+        id: string;
     };
-    url: '/reservations';
+    query?: never;
+    url: '/reservations/{id}/tables';
 };
 
-export type ListReservationsErrors = {
+export type ListSeatableTablesErrors = {
     /**
-     * Not allowed, or the lounge module is switched off
+     * Not allowed
      */
     403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
     /**
      * Unexpected server error
      */
     500: ErrorBody;
 };
 
-export type ListReservationsError = ListReservationsErrors[keyof ListReservationsErrors];
+export type ListSeatableTablesError = ListSeatableTablesErrors[keyof ListSeatableTablesErrors];
 
-export type ListReservationsResponses = {
+export type ListSeatableTablesResponses = {
     /**
-     * One view of the Reservations screen
+     * Free tables
      */
     200: {
-        data: ReservationList;
+        data: Array<SeatableTable>;
     };
 };
 
-export type ListReservationsResponse = ListReservationsResponses[keyof ListReservationsResponses];
+export type ListSeatableTablesResponse = ListSeatableTablesResponses[keyof ListSeatableTablesResponses];

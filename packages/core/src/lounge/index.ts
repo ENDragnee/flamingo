@@ -5,7 +5,7 @@
  */
 // FEATURE-0502: booking, changing and the default length (services/booking.ts, services/settings.ts).
 
-// FEATURE-0503: seating (services/seating.ts).
+export { listSeatableTables, seatReservation } from "./services/seating";
 
 // FEATURE-0504: cancel, no-show, left without ordering and endWithBill (services/ending.ts).
 
