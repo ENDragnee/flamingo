@@ -1,4 +1,4 @@
-import { ADMIN_ROLE, PERMISSIONS, type StaffPermission } from "@waldo/capabilities";
+import { ADMIN_ROLE } from "@waldo/capabilities";
 import type {
   AuditAction,
   CreateRole,
@@ -8,10 +8,32 @@ import type {
   UpdateRole,
 } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, Prisma, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
+import {
+  checkGrants as grantsOf,
+  isStaleGrant,
+  roleKeyCandidate,
+  type RoleGrant,
+} from "../domain/role-grants";
 import { roleCheck, type RoleChange } from "../domain/role-rules";
+import { isUniqueViolation } from "../repositories/errors";
+import {
+  deleteRoleRow,
+  findRole,
+  getRole,
+  insertRole,
+  lockRole,
+  renameRole,
+  replaceGrants,
+  roleHolders,
+  roleKeyByName,
+  roleKeyTaken,
+  roleRows,
+  type RoleRow,
+} from "../repositories/roles";
 
 const MANAGE = "staff.role.manage";
 
@@ -22,26 +44,10 @@ const NAME_TAKEN: DomainError = {
   fields: [{ field: "name", messages: ["This name is already taken"] }],
 };
 
-const ROLE_SELECT = {
-  key: true,
-  name: true,
-  system: true,
-  version: true,
-  permissions: {
-    select: { permission: true, scope: true },
-    orderBy: [{ permission: "asc" }, { scope: "asc" }],
-  },
-  _count: { select: { users: true } },
-} as const satisfies Prisma.RoleSelect;
-type RoleRow = Prisma.RoleGetPayload<{ select: typeof ROLE_SELECT }>;
-
 /** Every role, system roles first, then by name, with how many accounts hold each. */
 export async function listRoles(ctx: Ctx): Promise<RoleView[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  const rows = await ctx.db.role.findMany({
-    select: ROLE_SELECT,
-    orderBy: [{ system: "desc" }, { name: "asc" }],
-  });
+  const rows = await roleRows(ctx.db);
   return rows.map(toView);
 }
 
@@ -63,10 +69,8 @@ export async function createRole(
     result = await withTx(ctx.db, async (tx): Promise<Result<RoleView, DomainError>> => {
       if (await nameTaken(tx, input.name)) return err(NAME_TAKEN);
       const key = await freeKey(tx, input.name);
-      await tx.role.create({
-        data: { key, name: input.name, system: false, permissions: { create: grants.value } },
-      });
-      const created = await tx.role.findUniqueOrThrow({ where: { key }, select: ROLE_SELECT });
+      await insertRole(tx, { key, name: input.name, grants: grants.value });
+      const created = await getRole(tx, key);
       await record(ctx, tx, "role.created", null, created);
       return roleChanged(ctx, tx, ok(toView(created)));
     });
@@ -96,23 +100,17 @@ export async function updateRole(
   let result: Result<RoleView, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<RoleView, DomainError>> => {
-      const before = await tx.role.findUnique({ where: { key }, select: ROLE_SELECT });
+      const before = await findRole(tx, key);
       if (!before) return err(NOT_FOUND);
       assertAllowed(ctx, before, "edit");
       if (!grants.ok) return grants;
       if (await nameTaken(tx, input.name, key)) return err(NAME_TAKEN);
 
-      const updated = await conditionalUpdate(tx.role, {
-        where: { key, version: input.version },
-        data: { name: input.name, version: { increment: 1 } },
-      });
+      const updated = await renameRole(tx, key, input.version, input.name);
       if (!updated.ok) return updated;
-      await tx.rolePermission.deleteMany({ where: { roleKey: key } });
-      await tx.rolePermission.createMany({
-        data: grants.value.map((grant) => ({ ...grant, roleKey: key })),
-      });
+      await replaceGrants(tx, key, grants.value);
 
-      const after = await tx.role.findUniqueOrThrow({ where: { key }, select: ROLE_SELECT });
+      const after = await getRole(tx, key);
       await record(ctx, tx, "role.updated", before, after);
       return roleChanged(ctx, tx, ok(toView(after)));
     });
@@ -133,12 +131,12 @@ export async function deleteRole(ctx: Ctx, key: string): Promise<Result<RoleView
   const result = await withTx(ctx.db, async (tx): Promise<Result<RoleView, DomainError>> => {
     // Holds the row until commit, so no account is moved onto it meanwhile
     // (the foreign key would refuse the delete anyway).
-    await tx.$queryRaw`SELECT 1 FROM "Role" WHERE "key" = ${key} FOR UPDATE`;
-    const before = await tx.role.findUnique({ where: { key }, select: ROLE_SELECT });
+    await lockRole(tx, key);
+    const before = await findRole(tx, key);
     if (!before) return err(NOT_FOUND);
     assertAllowed(ctx, before, "delete");
 
-    await tx.role.delete({ where: { key } });
+    await deleteRoleRow(tx, key);
     await record(ctx, tx, "role.deleted", before, null);
     return roleChanged(ctx, tx, ok(toView(before)));
   });
@@ -168,11 +166,7 @@ async function roleChanged(
   if (!result.ok) return result;
   const event = { type: "role.changed", id: result.value.key } as const;
   ctx.events.add("staff", event);
-  const holders = await tx.user.findMany({
-    where: { role: result.value.key },
-    select: { id: true },
-  });
-  for (const { id } of holders) ctx.events.add(userTopic(id), event);
+  for (const id of await roleHolders(tx, result.value.key)) ctx.events.add(userTopic(id), event);
   return result;
 }
 
@@ -189,66 +183,31 @@ async function committed(
   return result;
 }
 
-const declared = new Map<string, StaffPermission>(
-  PERMISSIONS.map((permission) => [permission.key, permission]),
-);
-
 /**
  * Checks each grant against the permissions the code declares, and drops
  * duplicates and scoped grants already covered by an all-scopes one.
  */
-function checkGrants(
-  input: readonly RoleGrantInput[],
-): Result<{ permission: string; scope: string | null }[], DomainError> {
-  const messages: string[] = [];
-  for (const { permission, scope } of input) {
-    const definition = declared.get(permission);
-    if (!definition) messages.push(`No such permission: ${permission}`);
-    else if (scope !== undefined && !(definition.scopes ?? []).includes(scope)) {
-      messages.push(`${permission} has no scope ${scope}`);
-    }
-  }
-  if (messages.length > 0) {
-    const fields: FieldError[] = [{ field: "permissions", messages }];
+function checkGrants(input: readonly RoleGrantInput[]): Result<RoleGrant[], DomainError> {
+  const grants = grantsOf(input);
+  if (!grants.ok) {
+    const fields: FieldError[] = [{ field: "permissions", messages: grants.error }];
     return err({ code: "validation", message: "Some fields are not valid", fields });
   }
-
-  const unscoped = new Set(input.filter((g) => g.scope === undefined).map((g) => g.permission));
-  const seen = new Set<string>();
-  const grants: { permission: string; scope: string | null }[] = [];
-  for (const { permission, scope } of input) {
-    if (scope !== undefined && unscoped.has(permission)) continue;
-    const id = `${permission} ${scope ?? ""}`;
-    if (seen.has(id)) continue;
-    seen.add(id);
-    grants.push({ permission, scope: scope ?? null });
-  }
-  return ok(grants);
+  return grants;
 }
 
 async function nameTaken(tx: Tx, name: string, exceptKey?: string): Promise<boolean> {
   // `name` is citext, so this compares without case.
-  const found = await tx.role.findUnique({ where: { name }, select: { key: true } });
-  return found !== null && found.key !== exceptKey;
+  const found = await roleKeyByName(tx, name);
+  return found !== null && found !== exceptKey;
 }
 
 /** A key made from the name (`Bar lead` → `bar_lead`), numbered if one is taken. */
 async function freeKey(tx: Tx, name: string): Promise<string> {
-  const base =
-    name
-      .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "")
-      .slice(0, 40) || "role";
   for (let n = 1; ; n++) {
-    const key = n === 1 ? base : `${base}_${n}`;
-    if ((await tx.role.count({ where: { key } })) === 0) return key;
+    const key = roleKeyCandidate(name, n);
+    if (!(await roleKeyTaken(tx, key))) return key;
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 /** The audit entry for one change, in the change's transaction (DEC-0018). */
@@ -287,11 +246,11 @@ function toView(row: RoleRow): RoleView {
     system: row.system,
     grantsAll: row.key === ADMIN_ROLE,
     staffCount: row._count.users,
-    permissions: row.permissions.map(({ permission, scope }) => {
-      const definition = declared.get(permission);
-      const stale = !definition || (scope !== null && !(definition.scopes ?? []).includes(scope));
-      return { permission, scope, stale };
-    }),
+    permissions: row.permissions.map(({ permission, scope }) => ({
+      permission,
+      scope,
+      stale: isStaleGrant(permission, scope),
+    })),
     version: row.version,
   };
 }

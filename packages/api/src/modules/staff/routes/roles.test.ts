@@ -1,9 +1,9 @@
 import type { RoleView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { RoleDeps } from "../modules/staff";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { RoleDeps } from "../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const role: RoleView = {
   key: "bar_lead",

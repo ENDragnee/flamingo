@@ -1,8 +1,18 @@
 import type { NotificationKind, NotificationView, RealtimeEvent } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
+import {
+  dismissMatching,
+  dismissOwn,
+  inboxRows,
+  insertNotification,
+  ownsNotification,
+  type NotificationEntity,
+  type NotificationRow,
+} from "../repositories/notifications";
 
 /** What another module asks to tell one staff member (EPIC-03/D7). */
 export interface NewNotification {
@@ -18,11 +28,7 @@ export interface NewNotification {
 }
 
 /** Which undismissed notifications `Notifier.dismiss` closes, for every recipient. */
-export interface NotificationMatch {
-  kind: NotificationKind;
-  entityType: string;
-  entityId: string;
-}
+export type NotificationMatch = NotificationEntity;
 
 /**
  * Writes and dismisses notifications inside another use case's transaction,
@@ -50,26 +56,6 @@ export interface Notifier {
   cleared(): Promise<void>;
 }
 
-const SELECT = {
-  id: true,
-  recipientId: true,
-  kind: true,
-  title: true,
-  body: true,
-  href: true,
-  createdAt: true,
-} as const;
-
-interface NotificationRow {
-  id: string;
-  recipientId: string;
-  kind: NotificationKind;
-  title: string;
-  body: string | null;
-  href: string | null;
-  createdAt: Date;
-}
-
 const NOT_FOUND: DomainError = { code: "not_found", message: "No such notification" };
 
 /** Needs only the clock and the signals, so a guest's request (no actor) can use it too. */
@@ -77,18 +63,15 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events" | "cache">): Notifier
   const recipients = new Set<string>();
   return {
     async notify(tx, input) {
-      const row = await tx.notification.create({
-        data: {
-          recipientId: input.recipientId,
-          kind: input.kind,
-          title: input.title,
-          body: input.body ?? null,
-          href: input.href ?? null,
-          entityType: input.entityType ?? null,
-          entityId: input.entityId ?? null,
-          createdAt: ctx.clock.now(),
-        },
-        select: SELECT,
+      const row = await insertNotification(tx, {
+        recipientId: input.recipientId,
+        kind: input.kind,
+        title: input.title,
+        body: input.body ?? null,
+        href: input.href ?? null,
+        entityType: input.entityType ?? null,
+        entityId: input.entityId ?? null,
+        createdAt: ctx.clock.now(),
       });
       const view = toView(row);
       recipients.add(row.recipientId);
@@ -96,11 +79,7 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events" | "cache">): Notifier
       return view;
     },
     async dismiss(tx, match) {
-      const rows = await tx.notification.updateManyAndReturn({
-        where: { ...match, dismissedAt: null },
-        data: { dismissedAt: ctx.clock.now() },
-        select: { id: true, recipientId: true },
-      });
+      const rows = await dismissMatching(tx, match, ctx.clock.now());
       for (const { recipientId, id } of rows) {
         recipients.add(recipientId);
         ctx.events.add(userTopic(recipientId), notificationDismissed(id));
@@ -125,12 +104,7 @@ export function notifier(ctx: Pick<Ctx, "clock" | "events" | "cache">): Notifier
  * caches the answer per person; every write that changes it clears that.
  */
 export async function listNotifications(ctx: Ctx, limit = 100): Promise<NotificationView[]> {
-  const rows = await ctx.db.notification.findMany({
-    where: { recipientId: ctx.actor.id, dismissedAt: null },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit,
-    select: SELECT,
-  });
+  const rows = await inboxRows(ctx.db, ctx.actor.id, limit);
   return rows.map(toView);
 }
 
@@ -148,14 +122,8 @@ export async function dismissNotification(
     ctx.db,
     async (tx): Promise<Result<NotificationView, DomainError>> => {
       const mine = { id, recipientId: ctx.actor.id };
-      const changed = await conditionalUpdate(tx.notification, {
-        where: { ...mine, dismissedAt: null },
-        data: { dismissedAt: ctx.clock.now() },
-        select: SELECT,
-      });
-      if (!changed.ok) {
-        return (await tx.notification.count({ where: mine })) > 0 ? changed : err(NOT_FOUND);
-      }
+      const changed = await dismissOwn(tx, mine, ctx.clock.now());
+      if (!changed.ok) return (await ownsNotification(tx, mine)) ? changed : err(NOT_FOUND);
       // The inbox on the caller's other screens drops it too.
       ctx.events.add(userTopic(ctx.actor.id), notificationDismissed(id));
       return ok(toView(changed.value));

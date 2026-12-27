@@ -6,10 +6,10 @@ import {
   roleSchema,
   updateRoleSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { unwrapped } from "../http";
-import { requirePermission } from "../middleware/principal";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem, errorResponses, validationHook } from "../../../errors";
+import { unwrapped } from "../../../http";
+import { requirePermission } from "../../../middleware/principal";
 
 const one = { "application/json": { schema: dataEnvelope(roleSchema) } };
 const problem = (description: string) => ({
