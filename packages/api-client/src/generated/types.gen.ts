@@ -957,6 +957,117 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
+export type RoomBoard = {
+    today: string;
+    currentNight: string;
+    checkInTime: string;
+    checkOutTime: string;
+    counts: {
+        inHouse: number;
+        arrivals: number;
+        dueOut: number;
+        needsCleaning: number;
+        outOfOrder: number;
+        vacantReady: number;
+    };
+    rooms: Array<BoardRoom>;
+    arrivals: Array<BoardBooking>;
+    departures: Array<BoardBooking>;
+    overbooked: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        nights: Array<{
+            date: string;
+            over: number;
+        }>;
+    }>;
+};
+
+export type BoardRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    stay: {
+        bookingId: string;
+        guestName: string;
+        checkOutDate: string;
+        dueOut: boolean;
+        overdue: boolean;
+        balance?: number;
+    } | null;
+    arrival: {
+        bookingId: string;
+        guestName: string;
+        late: boolean;
+    } | null;
+    version: number;
+};
+
+export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
+
+export type BoardBooking = {
+    id: string;
+    guestName: string;
+    guests: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+};
+
+export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
+export type BookingList = {
+    view: BookingListView;
+    bookings: Array<BookingListEntry>;
+    nextCursor: string | null;
+};
+
+export type BookingListView = 'arrivals' | 'in_house' | 'departures' | 'upcoming' | 'past';
+
+export type BookingListEntry = {
+    id: string;
+    guestName: string;
+    guests: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+    phone: string;
+    balance: number | null;
+    endedAt: string | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4915,3 +5026,73 @@ export type ListUpcomingReservationsResponses = {
 };
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type GetRoomBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/board';
+};
+
+export type GetRoomBoardErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetRoomBoardError = GetRoomBoardErrors[keyof GetRoomBoardErrors];
+
+export type GetRoomBoardResponses = {
+    /**
+     * The room board
+     */
+    200: {
+        data: RoomBoard;
+    };
+};
+
+export type GetRoomBoardResponse = GetRoomBoardResponses[keyof GetRoomBoardResponses];
+
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: BookingListView;
+        q?: string;
+        cursor?: string;
+    };
+    url: '/inn/bookings';
+};
+
+export type ListBookingsErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * The cursor is not one this list gave (`cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListBookingsError = ListBookingsErrors[keyof ListBookingsErrors];
+
+export type ListBookingsResponses = {
+    /**
+     * One view of the Bookings screen
+     */
+    200: {
+        data: BookingList;
+    };
+};
+
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];

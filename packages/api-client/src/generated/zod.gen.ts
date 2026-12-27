@@ -1095,6 +1095,135 @@ export const zReservationList = z.object({
     })
 });
 
+export const zRoomStatus = z.enum([
+    'ready',
+    'occupied',
+    'dirty',
+    'cleaning',
+    'out_of_order'
+]);
+
+export const zBoardRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    stay: z.object({
+        bookingId: z.uuid(),
+        guestName: z.string(),
+        checkOutDate: z.iso.date(),
+        dueOut: z.boolean(),
+        overdue: z.boolean(),
+        balance: z.int().optional()
+    }).nullable(),
+    arrival: z.object({
+        bookingId: z.uuid(),
+        guestName: z.string(),
+        late: z.boolean()
+    }).nullable(),
+    version: z.int()
+});
+
+export const zBookingStatus = z.enum([
+    'booked',
+    'checked_in',
+    'checked_out',
+    'cancelled',
+    'no_show'
+]);
+
+export const zBoardBooking = z.object({
+    id: z.uuid(),
+    guestName: z.string(),
+    guests: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    room: z.object({
+        id: z.uuid(),
+        number: z.string()
+    }).nullable(),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    status: zBookingStatus,
+    late: z.boolean(),
+    notClosed: z.boolean(),
+    dueOut: z.boolean(),
+    overdue: z.boolean()
+});
+
+export const zRoomBoard = z.object({
+    today: z.iso.date(),
+    currentNight: z.iso.date(),
+    checkInTime: z.string(),
+    checkOutTime: z.string(),
+    counts: z.object({
+        inHouse: z.int(),
+        arrivals: z.int(),
+        dueOut: z.int(),
+        needsCleaning: z.int(),
+        outOfOrder: z.int(),
+        vacantReady: z.int()
+    }),
+    rooms: z.array(zBoardRoom),
+    arrivals: z.array(zBoardBooking),
+    departures: z.array(zBoardBooking),
+    overbooked: z.array(z.object({
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }),
+        nights: z.array(z.object({
+            date: z.iso.date(),
+            over: z.int()
+        }))
+    }))
+});
+
+export const zBookingListView = z.enum([
+    'arrivals',
+    'in_house',
+    'departures',
+    'upcoming',
+    'past'
+]);
+
+export const zBookingListEntry = z.object({
+    id: z.uuid(),
+    guestName: z.string(),
+    guests: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    room: z.object({
+        id: z.uuid(),
+        number: z.string()
+    }).nullable(),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    status: zBookingStatus,
+    late: z.boolean(),
+    notClosed: z.boolean(),
+    dueOut: z.boolean(),
+    overdue: z.boolean(),
+    phone: z.string(),
+    balance: z.int().nullable(),
+    endedAt: z.iso.datetime().nullable()
+});
+
+export const zBookingList = z.object({
+    view: zBookingListView,
+    bookings: z.array(zBookingListEntry),
+    nextCursor: z.string().nullable()
+});
+
 /**
  * The API is up
  */
@@ -2166,4 +2295,24 @@ export const zMarkReservationLeftResponse = z.object({
  */
 export const zListUpcomingReservationsResponse = z.object({
     data: zUpcomingReservations
+});
+
+/**
+ * The room board
+ */
+export const zGetRoomBoardResponse = z.object({
+    data: zRoomBoard
+});
+
+export const zListBookingsQuery = z.object({
+    view: zBookingListView.optional(),
+    q: z.string().max(100).optional(),
+    cursor: z.string().optional()
+});
+
+/**
+ * One view of the Bookings screen
+ */
+export const zListBookingsResponse = z.object({
+    data: zBookingList
 });
