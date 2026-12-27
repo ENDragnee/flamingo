@@ -957,6 +957,60 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
+export type Room = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    version: number;
+};
+
+export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
+
+export type ChangeRoomStatus = {
+    to: 'cleaning' | 'ready' | 'out_of_order' | 'dirty';
+    note?: string;
+    version: number;
+};
+
+export type HousekeepingBoard = {
+    today: string;
+    groups: Array<{
+        status: RoomStatus;
+        rooms: Array<HousekeepingRoom>;
+    }>;
+    waiting: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        count: number;
+    }>;
+};
+
+export type HousekeepingRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    arrivalToday: boolean;
+    lastChange: {
+        at: string;
+        by: string;
+    } | null;
+    version: number;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4915,3 +4969,79 @@ export type ListUpcomingReservationsResponses = {
 };
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type ChangeRoomStatusData = {
+    body: ChangeRoomStatus;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}/status';
+};
+
+export type ChangeRoomStatusErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Not the room's next step (`details.reason`: not_allowed_now, room_occupied, with `details.status`), or the room changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: out of order needs a note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChangeRoomStatusError = ChangeRoomStatusErrors[keyof ChangeRoomStatusErrors];
+
+export type ChangeRoomStatusResponses = {
+    /**
+     * The room with its new status
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type ChangeRoomStatusResponse = ChangeRoomStatusResponses[keyof ChangeRoomStatusResponses];
+
+export type GetHousekeepingBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/housekeeping';
+};
+
+export type GetHousekeepingBoardErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetHousekeepingBoardError = GetHousekeepingBoardErrors[keyof GetHousekeepingBoardErrors];
+
+export type GetHousekeepingBoardResponses = {
+    /**
+     * The housekeeping board
+     */
+    200: {
+        data: HousekeepingBoard;
+    };
+};
+
+export type GetHousekeepingBoardResponse = GetHousekeepingBoardResponses[keyof GetHousekeepingBoardResponses];

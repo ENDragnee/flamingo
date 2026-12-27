@@ -233,7 +233,7 @@ flowchart LR
   FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>blocked 0/6<br/>be 0/6 · fe 0/0"]:::blocked
   FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
   FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
+  FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0608["FEATURE-0608<br/>The room board and the booking lists (room-bookings)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
   FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0610["FEATURE-0610<br/>Check-in, departure and moves (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
