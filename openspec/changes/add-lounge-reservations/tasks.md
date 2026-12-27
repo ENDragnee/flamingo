@@ -66,7 +66,7 @@ Depends on: FEATURE-0503, FEATURE-0505.
 
 Depends on: FEATURE-0501.
 
-- [ ] 7.1 [backend] Extend `pnpm db:seed` with the demo reservations of design.md D17; verify a second run changes nothing, the reservations avoid the demo bills' tables, and it refuses to run in production
+- [x] 7.1 [backend] Extend `pnpm db:seed` with the demo reservations of design.md D17; verify a second run changes nothing, the reservations avoid the demo bills' tables, and it refuses to run in production
 
 ## 8. FEATURE-0508 · Finish and full check
 
