@@ -112,7 +112,8 @@ export class ChapaPaymentProvider implements PaymentProvider {
         `Chapa takes references of at most ${CHAPA_DIRECT_MERCHANT_REFERENCE_MAX} characters`,
       );
     }
-    const phoneNumber = toChapaPhoneNumber(input.phone);
+    // Every Chapa direct charge pushes to a phone: a charge with none (a card) is refused.
+    const phoneNumber = input.phone === null ? null : toChapaPhoneNumber(input.phone);
     if (phoneNumber === null) {
       throw new PaymentRejectedError(this.id, "invalid_input", "Use an Ethiopian mobile number");
     }

@@ -616,7 +616,7 @@ export const closeDay = <ThrowOnError extends boolean = true>(options: Options<C
 export const getClosedDay = <ThrowOnError extends boolean = true>(options: Options<GetClosedDayData, ThrowOnError>): RequestResult<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError> => (options.client ?? client).get<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError>({ url: '/days/{id}', ...options });
 
 /**
- * Send a push charge for one part to the guest's phone
+ * Charge one part: a push to the guest's phone, or for a card the provider's card form (no phone)
  */
 export const startCharge = <ThrowOnError extends boolean = true>(options: Options<StartChargeData, ThrowOnError>): RequestResult<StartChargeResponses, StartChargeErrors, ThrowOnError> => (options.client ?? client).post<StartChargeResponses, StartChargeErrors, ThrowOnError>({
     url: '/bill-parts/{id}/charges',

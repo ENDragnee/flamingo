@@ -32,20 +32,21 @@ export function chargeRoutes(deps: ApiDeps) {
     path: "/bill-parts/{id}/charges",
     operationId: "startCharge",
     tags: ["billing"],
-    summary: "Send a push charge for one part to the guest's phone",
+    summary:
+      "Charge one part: a push to the guest's phone, or for a card the provider's card form (no phone)",
     middleware: [signedIn, idempotent(deps)] as const,
     request: { params: idParam, headers: idempotencyHeaders, ...body(startChargeSchema) },
     responses: {
       201: {
         description:
-          "The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached",
+          "The charge: `pending` with what the guest must do (for a card, `redirect` with the form to open), or `failed` with the reason when the provider refused or could not be reached",
         content: json(chargeSchema),
       },
       409: problem(
         "Payment is locked (`details.reason`), a charge already waits on the part (`charge_pending`), the day is not open, or the part was already paid",
       ),
       503: problem(
-        "No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand",
+        "No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand, or a card with its POS reference",
       ),
       ...refusals,
     },

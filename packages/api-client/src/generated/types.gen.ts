@@ -619,6 +619,7 @@ export type RecordPayment = {
      * The POS approval reference
      */
     reference: string;
+    reason?: string;
     tip?: number;
 } | {
     entry: 'manual';
@@ -719,7 +720,7 @@ export type Charge = {
     provider: PaymentProvider;
     amount: number;
     tip: number;
-    phoneMasked: string;
+    phoneMasked: string | null;
     status: ChargeStatus;
     failure: ChargeFailure;
     action: ChargeAction;
@@ -743,15 +744,18 @@ export type ChargeAction = {
 } | {
     kind: 'payment_code';
     code: string;
+} | {
+    kind: 'redirect';
+    url: string;
 } | null;
 
 export type StartCharge = {
     method: GatewayMethod;
-    phone: string;
+    phone?: string;
     tip?: number;
 };
 
-export type GatewayMethod = 'telebirr' | 'cbe_birr';
+export type GatewayMethod = 'card' | 'telebirr' | 'cbe_birr';
 
 export type AuthorizeCharge = {
     code: string;
@@ -3842,7 +3846,7 @@ export type StartChargeErrors = {
      */
     500: ErrorBody;
     /**
-     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand
+     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand, or a card with its POS reference
      */
     503: ErrorBody;
 };
@@ -3851,7 +3855,7 @@ export type StartChargeError = StartChargeErrors[keyof StartChargeErrors];
 
 export type StartChargeResponses = {
     /**
-     * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+     * The charge: `pending` with what the guest must do (for a card, `redirect` with the form to open), or `failed` with the reason when the provider refused or could not be reached
      */
     201: {
         data: Charge;

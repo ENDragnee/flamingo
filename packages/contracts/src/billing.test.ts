@@ -3,6 +3,7 @@ import {
   applyAdjustmentSchema,
   AUDIT_ACTIONS,
   authorizeChargeSchema,
+  chargeActionSchema,
   closeDaySchema,
   realtimeEventSchema,
   recordPaymentSchema,
@@ -43,6 +44,17 @@ describe("recording a payment", () => {
       reference: "APP-48",
       tip: 10000,
     });
+  });
+
+  it("takes a reason with a typed card, for when a provider is set for Card (DEC-0043)", () => {
+    const card = { entry: "pos", method: "card", reference: "APP-49" };
+    expect(recordPaymentSchema.parse({ ...card, reason: " Form would not open " })).toEqual({
+      ...card,
+      reason: "Form would not open",
+    });
+    expect(messagesOf(recordPaymentSchema.safeParse({ ...card, reason: " " }))).toEqual([
+      "Say why the card is not charged through the provider",
+    ]);
   });
 
   it("needs a reference and a reason by hand, for card or mobile money only", () => {
@@ -136,13 +148,32 @@ describe("charges", () => {
     expect(start("0911-234-567").data?.phone).toBe("0911234567");
   });
 
-  it("charge Telebirr and CBE Birr only, M-Pesa waiting for Q-10", () => {
-    for (const method of ["cash", "card", "mpesa"]) {
+  it("charge Telebirr, CBE Birr and card only, M-Pesa waiting for Q-10", () => {
+    for (const method of ["cash", "mpesa", "room"]) {
       expect(startChargeSchema.safeParse({ method, phone: "0911234567" }).success).toBe(false);
     }
     expect(startChargeSchema.safeParse({ method: "cbe_birr", phone: "0911234567" }).success).toBe(
       true,
     );
+  });
+
+  it("need a phone for mobile money and none for a card (DEC-0043)", () => {
+    expect(messagesOf(startChargeSchema.safeParse({ method: "telebirr" }))).toEqual([
+      "Enter the guest's phone number",
+    ]);
+    expect(startChargeSchema.parse({ method: "card", tip: 10_000 })).toEqual({
+      method: "card",
+      tip: 10_000,
+    });
+    expect(
+      messagesOf(startChargeSchema.safeParse({ method: "card", phone: "0911234567" })),
+    ).toEqual(["A card takes no phone number"]);
+  });
+
+  it("keep a card's form as what the guest must do", () => {
+    expect(
+      chargeActionSchema.parse({ kind: "redirect", url: "https://pay.example.test/card" }),
+    ).toEqual({ kind: "redirect", url: "https://pay.example.test/card" });
   });
 
   it("take a code of 4 to 8 digits", () => {

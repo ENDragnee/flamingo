@@ -118,6 +118,27 @@ describe("YagoutPayPaymentProvider (YagoutPay specifics)", () => {
     expect((await start("DASHEN-SUPERAPP")).action.kind).toBe("ussd_push");
   });
 
+  it("starts a card with no phone: neither the session nor the pay carries one (FEATURE-0411)", async () => {
+    const { yagoutpay, action } = await start("MASTERCARD", { phone: null });
+    const [, create, pay] = yagoutpay.requests;
+    expect(create?.body).not.toHaveProperty("customerPhone");
+    expect(pay).toMatchObject({ body: { paymentMethod: "MASTERCARD" } });
+    expect(pay?.body).not.toHaveProperty("customerPhone");
+    expect(action).toEqual({
+      kind: "redirect",
+      providerReference: "cs_fake_1",
+      url: "https://yagoutpay.fake.test/card/form",
+    });
+  });
+
+  it("refuses a phone-less charge for a method that needs a phone as invalid input", async () => {
+    const { provider } = build();
+    const error = await errorOf(
+      provider.createCharge(contractChargeInput("TELEBIRR", { phone: null })),
+    );
+    expect(error).toMatchObject({ reason: "invalid_input" });
+  });
+
   it("ends the prompt with the session, at most the app's timeout", async () => {
     const { provider } = build(3_600);
     const action = await provider.createCharge(contractChargeInput("TELEBIRR"));

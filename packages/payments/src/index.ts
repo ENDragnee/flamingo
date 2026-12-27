@@ -75,5 +75,6 @@ export {
   createSimulatedProvider,
   SIMULATED_OUTCOME_BY_LAST_DIGIT,
   SIMULATED_SIGNATURE_HEADER,
+  simulatedOutcomeFor,
   simulatedOutcomeOf,
 } from "./simulated/simulated-provider";

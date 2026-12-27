@@ -71,6 +71,7 @@ describe("Payment settings", () => {
     expect(await dataOf<PaymentSettingsView>(response)).toEqual({
       discountLimit: 20_000,
       methods: [
+        { method: "card", provider: null, resolved: "simulated" },
         { method: "telebirr", provider: null, resolved: "simulated" },
         { method: "cbe_birr", provider: null, resolved: "simulated" },
       ],
@@ -114,6 +115,7 @@ describe("Payment settings", () => {
     expect(saved).toMatchObject({
       discountLimit: 30_000,
       methods: [
+        { method: "card", provider: null, resolved: "simulated" },
         { method: "telebirr", provider: "simulated", resolved: "simulated" },
         { method: "cbe_birr", provider: null, resolved: "simulated" },
       ],
@@ -128,8 +130,11 @@ describe("Payment settings", () => {
     const [entry] = await auditEntries("settings.payments-changed", admin.id);
     expect(entry).toMatchObject({
       entityType: "settings",
-      before: { discountLimit: 20_000, methods: { telebirr: null, cbe_birr: null } },
-      after: { discountLimit: 30_000, methods: { telebirr: "simulated", cbe_birr: null } },
+      before: { discountLimit: 20_000, methods: { card: null, telebirr: null, cbe_birr: null } },
+      after: {
+        discountLimit: 30_000,
+        methods: { card: null, telebirr: "simulated", cbe_birr: null },
+      },
     });
 
     const stale = await save({ discountLimit: 1, methods: [], version });
