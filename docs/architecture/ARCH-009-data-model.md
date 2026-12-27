@@ -2,7 +2,7 @@
 id: ARCH-009
 title: Data model
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ARCH-009 · Data model
@@ -135,14 +135,14 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 
 ### 3.4 Billing
 
-| Model             | Key fields                                                                                                                    | Notes                                                                                                                                    |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Adjustment**    | `kind` (`discount_percent`, `discount_amount`, `comp`), `value`, `amount`, `reason`, `status`                                 | Above `discountLimit` → `pending_approval` and totals unchanged until an admin decides. `amount` is clamped so no total goes negative.   |
-| **BillPart**      | `index`, `mode` (`whole`, `even`, `by_item`), `amountDue`, `status`                                                           | An unsplit bill has one `whole` part. Even split puts leftover santim in part 1. The set can be replaced while no part is paid.          |
-| BillPartLine      | `(partId, roundItemId)`, `quantity`                                                                                           | For `by_item`: each line's quantities across parts must add up to the line quantity, checked in the domain before payment.               |
-| **Payment**       | `billPartId` xor `folioId`, `method`, `entry`, `amount`, `tip`, `reference`, `manualReason`, `isOverpayment`, `businessDayId` | Immutable. `entry` says how it was confirmed (`counter`, `gateway`, `pos`, `manual`, `room_charge`); CHECKs enforce the reference rules. |
-| **GatewayCharge** | `provider`, `method`, target, `amount`, `phoneMasked`, `txRef` (unique), `providerRef`, `status`, `expiresAt`                 | One pending charge per part or folio (partial unique). The full phone number is not stored.                                              |
-| GatewayEvent      | `(provider, eventKey)` unique, `payload`                                                                                      | Raw webhook or verify answer, stored before it is acted on. Replays are ignored.                                                         |
+| Model             | Key fields                                                                                                                                  | Notes                                                                                                                                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Adjustment**    | `kind` (`discount_percent`, `discount_amount`, `comp`), `value`, `amount`, `reason`, `status`                                               | Above `discountLimit` → `pending_approval` and totals unchanged until an admin decides. `amount` is clamped so no total goes negative.                                                                                                                                                                |
+| **BillPart**      | `index`, `mode` (`whole`, `even`, `by_item`), `amountDue`, `status`                                                                         | An unsplit bill has one `whole` part. Even split puts leftover santim in part 1. While no part is paid a new split, a new round or a void moves the live parts to `replaced` (kept, since charges point at them); the index is unique among live parts. A part of 0 santim is paid with no `Payment`. |
+| BillPartLine      | `(partId, roundItemId)`, `quantity`                                                                                                         | For `by_item`: each line's quantities across parts must add up to the line quantity, checked in the domain before payment.                                                                                                                                                                            |
+| **Payment**       | `billPartId` xor `folioId`, `method`, `entry`, `amount`, `tip`, `reference`, `manualReason`, `isOverpayment`, `businessDayId`               | Immutable. `entry` says how it was confirmed (`counter`, `gateway`, `pos`, `manual`, `room_charge`); CHECKs enforce the reference rules.                                                                                                                                                              |
+| **GatewayCharge** | `provider`, `method`, target, `amount`, `phoneMasked`, `txRef` (unique), `providerRef`, `status`, `expiresAt`, `paymentCode?`, `otpLength?` | One pending charge per part or folio (partial unique). The full phone number is not stored. `paymentCode` is a code the guest enters (YagoutPay's PRN) and `otpLength` says a one-time code is awaited, so the sheet survives a reload.                                                               |
+| GatewayEvent      | `(provider, eventKey)` unique, `payload`                                                                                                    | Raw webhook or verify answer, stored before it is acted on. Replays are ignored.                                                                                                                                                                                                                      |
 
 ### 3.5 Lounge and requests
 
@@ -222,7 +222,10 @@ stateDiagram-v2
     pending --> failed
     pending --> expired: past expiresAt
     pending --> cancelled: staff cancel
-    cancelled --> succeeded: late confirm → overpayment
+    cancelled --> succeeded: late confirm
+    expired --> succeeded: late confirm
+    declined --> succeeded: late confirm
+    failed --> succeeded: late confirm
   }
 ```
 
@@ -247,43 +250,54 @@ stateDiagram-v2
   }
 ```
 
-`GatewayCharge` moves from `cancelled` to `succeeded` only when the provider confirms after staff cancelled. That records a payment flagged `isOverpayment` and alerts the cashier (spec "Late confirmation").
+A cancelled, expired, declined or failed `GatewayCharge` moves to `succeeded` only when the provider confirms afterwards (found by the webhook or the `charges-sweep` job). It pays the part when the part is still due and the bill open; otherwise it records a payment flagged `isOverpayment` and alerts the cashier (EPIC-04/D9, spec "Late confirmation").
 
 ## 5. Where each rule is enforced
 
 The database enforces what must never be wrong, even after a bug. The domain enforces everything that needs a message or a choice.
 
-| Spec rule                                                | Enforced by                                                                                                                       |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| One open business day                                    | partial unique `business_day_one_open`                                                                                            |
-| Day close note when cash differs                         | CHECK `business_day_note_on_difference` + domain message                                                                          |
-| Day close needs no open bills/tabs                       | domain (lists what is open)                                                                                                       |
-| Table labels unique                                      | partial unique `dining_table_label_live` (citext)                                                                                 |
-| Section names unique                                     | partial unique `section_name_live` (citext)                                                                                       |
-| One open bill per table                                  | partial unique `bill_one_open_per_table`                                                                                          |
-| Table bill has a table, tab has a name                   | CHECK `bill_kind_shape`                                                                                                           |
-| Round "other" rejection needs a note                     | CHECK `round_reject_note` + domain message                                                                                        |
-| One draft round per bill                                 | partial unique `round_one_draft_per_bill`                                                                                         |
-| No ticket without an approved round, on its bill's day   | trigger `ticket_needs_approved_round`                                                                                             |
-| Ticket numbers count up per day and station              | `TicketCounter` row lock + unique `(businessDayId, station, number)`                                                              |
-| One open guest call per table                            | partial unique `table_call_one_open`                                                                                              |
-| Price changes don't touch past rounds                    | RoundItem price snapshot                                                                                                          |
-| Item on a past bill can't be deleted                     | FK `Restrict` from RoundItem → domain offers "Hide"                                                                               |
-| Payment unlocks only when all served                     | domain (round statuses)                                                                                                           |
-| Every item in exactly one split part                     | domain, before any payment                                                                                                        |
-| Discount never makes a total negative                    | domain clamp + CHECK `amount >= 0`                                                                                                |
-| Card needs POS approval ref; manual needs ref and reason | CHECK `payment_reference_rules`                                                                                                   |
-| One waiting charge per part                              | partial unique `gateway_charge_one_pending_part`                                                                                  |
-| Paid only when the provider confirms                     | domain: `settleCharge` calls `verify()` before any Payment insert                                                                 |
-| Webhook replays ignored                                  | unique `(provider, eventKey)`                                                                                                     |
-| No overlapping table reservations                        | exclusion `reservation_no_overlap` (btree_gist)                                                                                   |
-| Room not double-booked                                   | exclusion `booking_room_no_overlap`; by-type bookings: `SELECT … FOR UPDATE` on the RoomType row, then count free rooms per night |
-| Nightly charge posted once                               | unique `(folioId, nightDate)`                                                                                                     |
-| Folio lines never edited                                 | trigger `folio_line_append_only`                                                                                                  |
-| Audit never edited                                       | trigger + `REVOKE UPDATE, DELETE` from the app role                                                                               |
-| Out-of-order room has a note                             | CHECK `room_ooo_note`                                                                                                             |
-| Guest ID and phone only for front desk/admin             | API response schemas per role (contracts)                                                                                         |
-| Five public requests per phone per 24 h                  | domain count on index `(phone, createdAt)`                                                                                        |
+| Spec rule                                                  | Enforced by                                                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| One open business day                                      | partial unique `business_day_one_open`                                                                                            |
+| Day close note when cash differs                           | CHECK `business_day_note_on_difference` + domain message                                                                          |
+| Day close needs no open bills/tabs                         | domain (lists what is open)                                                                                                       |
+| Table labels unique                                        | partial unique `dining_table_label_live` (citext)                                                                                 |
+| Section names unique                                       | partial unique `section_name_live` (citext)                                                                                       |
+| One open bill per table                                    | partial unique `bill_one_open_per_table`                                                                                          |
+| Table bill has a table, tab has a name                     | CHECK `bill_kind_shape`                                                                                                           |
+| Round "other" rejection needs a note                       | CHECK `round_reject_note` + domain message                                                                                        |
+| One draft round per bill                                   | partial unique `round_one_draft_per_bill`                                                                                         |
+| No ticket without an approved round, on its bill's day     | trigger `ticket_needs_approved_round`                                                                                             |
+| Ticket numbers count up per day and station                | `TicketCounter` row lock + unique `(businessDayId, station, number)`                                                              |
+| One open guest call per table                              | partial unique `table_call_one_open`                                                                                              |
+| Price changes don't touch past rounds                      | RoundItem price snapshot                                                                                                          |
+| Item on a past bill can't be deleted                       | FK `Restrict` from RoundItem → domain offers "Hide"                                                                               |
+| Payment unlocks only when all served                       | domain (round statuses)                                                                                                           |
+| Every item in exactly one split part                       | domain, before any payment                                                                                                        |
+| Discount never makes a total negative                      | domain clamp + CHECK `amount >= 0`                                                                                                |
+| Card needs POS approval ref; manual needs ref and reason   | CHECK `payment_reference_rules`                                                                                                   |
+| One waiting charge per part                                | partial unique `gateway_charge_one_pending_part`                                                                                  |
+| Paid only when the provider confirms                       | domain: `settleCharge` calls `verify()` before any Payment insert                                                                 |
+| A payment is never edited                                  | trigger `payment_immutable`                                                                                                       |
+| One payment per part (overpayments aside)                  | partial unique `payment_one_per_part`                                                                                             |
+| Payments only on the open business day                     | trigger `payment_on_open_day`                                                                                                     |
+| An overpayment is a gateway payment                        | CHECK `payment_overpayment_gateway`                                                                                               |
+| Manual payments and overpayments are listed until reviewed | partial index `payment_needs_review` (`reviewedAt IS NULL`)                                                                       |
+| One live adjustment per line; a reason on every adjustment | partial unique `adjustment_one_live_per_line`, CHECK `adjustment_reason`                                                          |
+| Live part indexes unique; replaced parts kept              | partial unique `bill_part_index_live`                                                                                             |
+| A closed day is final, and its method totals frozen        | trigger `business_day_closed_final`, trigger `day_method_total_frozen`                                                            |
+| A provider is set only for mobile-money methods            | CHECK `payment_method_provider_method` (`telebirr`, `cbe_birr`, `mpesa`); which provider can charge which is the domain's         |
+| Webhook replays ignored                                    | unique `(provider, eventKey)`                                                                                                     |
+| No overlapping table reservations                          | exclusion `reservation_no_overlap` (btree_gist)                                                                                   |
+| Room not double-booked                                     | exclusion `booking_room_no_overlap`; by-type bookings: `SELECT … FOR UPDATE` on the RoomType row, then count free rooms per night |
+| Nightly charge posted once                                 | unique `(folioId, nightDate)`                                                                                                     |
+| Folio lines never edited                                   | trigger `folio_line_append_only`                                                                                                  |
+| Audit never edited                                         | trigger + `REVOKE UPDATE, DELETE` from the app role                                                                               |
+| Out-of-order room has a note                               | CHECK `room_ooo_note`                                                                                                             |
+| Guest ID and phone only for front desk/admin               | API response schemas per role (contracts)                                                                                         |
+| Five public requests per phone per 24 h                    | domain count on index `(phone, createdAt)`                                                                                        |
+
+The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`, `bill_part_shape`, `bill_closed_at`, `bill_voided_by`, `business_day_money`, `business_day_closed_shape`, `gateway_charge_amounts`, `gateway_charge_expiry`, `gateway_charge_method`, `gateway_charge_settled`, `gateway_charge_otp_length`, `payment_entry_method`, `venue_settings_discount_limit`) are in the `bill_payment` and `gateway_charge_otp` migrations (EPIC-04/D13).
 
 ## 6. Money definitions (reporting)
 

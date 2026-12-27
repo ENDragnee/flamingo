@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ARCH-006 · Platform services
@@ -70,7 +70,7 @@ sequenceDiagram
   participant W as Waiter phone
   participant API as /api/v1
   participant B as core.billing
-  participant P as Provider (Chapa / YaGout)
+  participant P as Provider (Chapa / YagoutPay / simulated)
   participant WH as /api/webhooks/payments
 
   W->>API: POST /bill-parts/{id}/charges {method: telebirr, phone}
@@ -90,19 +90,21 @@ sequenceDiagram
 
 - A charge counts as paid only after the server's own `verify` call succeeds (spec "Paid only when confirmed"). A webhook body alone is never enough.
 - Three paths reach the same idempotent `settleCharge`: the webhook, the polling while the sheet is open, and the `charges-sweep` cron.
-- `simulated` adapter for dev, demos and e2e. It reproduces the v2 prototype flows: a 90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down.
-- Card goes through the POS: `entry = pos` with a required approval reference. If YaGout POS turns out to be integrated (Q-02), it becomes another adapter method.
+- The port is `@waldo/payments` (`PaymentProvider`: `createCharge`, `verify`, `parseWebhook`, and the optional `otp`, `closeCheckout` and `methods` capabilities), with the settlement rules (`decideSettlement`, `applySettlement`), a registry of the enabled providers, and contract tests every adapter passes. `@waldo/chapa` and `@waldo/yagoutpay` are the two real adapters; there are no refunds (DEC-0042). Admin picks the provider for each method (DEC-0041), in `/api/v1/settings/payments`; each charge keeps the provider it started with, and a method whose provider is off has no provider (503), never a fallback.
+- `simulated` adapter for dev, demos and e2e. It reproduces the v2 prototype flows: a 90 s prompt, wrong PIN, low balance, guest cancels, timeout, gateway down. Chapa and YagoutPay charges time out after 180 s.
+- The webhook is `POST /api/webhooks/payments/{provider}`, outside `/api/v1`: a bad signature is 401, the event is stored (phone redacted) before anything acts on it, and a replay changes nothing. A late success pays the part while it is still due and the bill is open, otherwise it is an overpayment with an alert to the cashier (EPIC-04/D9). Manual payments are listed for admin review (`/api/v1/payments/review`).
+- Card goes through the POS: `entry = pos` with a required approval reference. If the YagoutPay POS turns out to be integrated (Q-02), it becomes another adapter method (FEATURE-0411).
 
 ## 6. Background jobs
 
 No workers. Each job is an idempotent Route Handler that a scheduler calls (Vercel Cron, a crontab line with `curl` on a VPS, or a cPanel cron on shared hosting):
 
-| Job             | Schedule                        | Does                                                                                                                                                                                                                       |
-| --------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s; expire them past `expiresAt`                                                                                                                                                 |
-| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe)                                                                                                                          |
-| `outbox`        | every minute                    | send `OutboxMessage` rows still unsent after 30 s; give up on them after 1 h; delete sent rows after 24 h (`FOR UPDATE SKIP LOCKED`, not an advisory lock; DEC-0039)                                                       |
-| `cleanup`       | daily                           | delete expired `IdempotencyKey` rows (`deleteExpired`; with Redis on, only requests Redis could not take, DEC-0038) and notifications dismissed over 7 days ago (built); drop expired sessions and verifications (not yet) |
+| Job             | Schedule                        | Does                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `charges-sweep` | every minute                    | verify pending charges with no news for 20 s, charges whose provider was unreachable, and ended charges the provider may still take money for; expire pending ones past `expiresAt` (closing them at the provider when it can); settle stored but unprocessed events. It claims charges under its advisory lock and calls the providers outside it |
+| `night-audit`   | daily, 1 h after check-out time | post tonight's charge for every checked-in stay (unique `(folioId, nightDate)` makes reruns safe)                                                                                                                                                                                                                                                  |
+| `outbox`        | every minute                    | send `OutboxMessage` rows still unsent after 30 s; give up on them after 1 h; delete sent rows after 24 h (`FOR UPDATE SKIP LOCKED`, not an advisory lock; DEC-0039)                                                                                                                                                                               |
+| `cleanup`       | daily                           | delete expired `IdempotencyKey` rows (`deleteExpired`; with Redis on, only requests Redis could not take, DEC-0038) and notifications dismissed over 7 days ago (built); drop expired sessions and verifications (not yet)                                                                                                                         |
 
 Each job takes an advisory lock, so overlapping calls do nothing; `cleanup`'s is a transaction lock on `hashtext('flamingo:cron:cleanup')`. `/api/cron/{job}` answers 401 for a wrong token, 404 for an unknown job and 503 when `CRON_SECRET` is unset. If the client later wants durable multi-step workflows, Next's Workflow SDK with a Postgres "world" can replace these handlers without changing `core`.
 
@@ -136,11 +138,11 @@ A new audited action is added to `AUDIT_ACTIONS` in the change that first record
 
 All settings are read once, through `serverEnv()` (zod-validated). Nothing else reads `process.env`. The generic package holds only the helpers; Flamingo's schema is `apps/web/src/env-schema.ts`, which `next.config.ts` runs at start-up after layering the repository root's `.env` under the app's (template: `.env.example`):
 
-`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_ENABLED` (default `false`; DEC-0037), `REDIS_URL?` (`redis://` or `rediss://`; read only when `REDIS_ENABLED` is true), `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `PAYMENT_PROVIDER` (`chapa | yagout | simulated`), `CHAPA_SECRET_KEY?`, `CHAPA_WEBHOOK_SECRET?`, `CRON_SECRET?` (32 characters or more; without it every job answers 503), `FEATURE_FLAGS`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
+`DATABASE_URL`, `DATABASE_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `REDIS_ENABLED` (default `false`; DEC-0037), `REDIS_URL?` (`redis://` or `rediss://`; read only when `REDIS_ENABLED` is true), `REALTIME_DRIVER` (`ably | redis-sse | memory`), `ABLY_API_KEY?`, `CHAPA_ENABLED` (default `false`) with `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET` and `CHAPA_BASE_URL?`, `YAGOUTPAY_ENABLED` (default `false`) with `YAGOUTPAY_CLIENT_ID`, `YAGOUTPAY_CLIENT_SECRET`, `YAGOUTPAY_WEBHOOK_SECRET`, `YAGOUTPAY_SANDBOX` (required when on) and `YAGOUTPAY_SANDBOX_BASE_URL?`/`YAGOUTPAY_LIVE_BASE_URL?`, `PAYMENTS_SIMULATED_ENABLED` (default on outside production; DEC-0041), `CRON_SECRET?` (32 characters or more; without it every job answers 503), `FEATURE_FLAGS`, `LOG_LEVEL`, `REDIS_KEY_PREFIX` (default `flamingo`), `VENUE_TIME_ZONE` (default `Africa/Addis_Ababa`). Client: `NEXT_PUBLIC_APP_URL`.
 
 `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` and `ADMIN_SEED_NAME?` are read only by `pnpm seed:admin` (`apps/web/scripts/seed-admin.mjs`), which checks them itself; the running app never sees the password.
 
-Cross-field rules fail at start-up, for example `REALTIME_DRIVER=ably` without `ABLY_API_KEY`, `redis-sse` without `REDIS_ENABLED=true`, or `REDIS_ENABLED=true` without `REDIS_URL`. With `REDIS_ENABLED` off, `REDIS_URL` is ignored, even when it is set or malformed.
+Cross-field rules fail at start-up, for example `CHAPA_ENABLED=true` without its keys, `YAGOUTPAY_ENABLED=true` without `YAGOUTPAY_SANDBOX` or an https `BETTER_AUTH_URL`, `REALTIME_DRIVER=ably` without `ABLY_API_KEY`, `redis-sse` without `REDIS_ENABLED=true`, or `REDIS_ENABLED=true` without `REDIS_URL`. With `REDIS_ENABLED` off, `REDIS_URL` is ignored, even when it is set or malformed.
 
 ## 9. Feature flags (`@waldo/feature-flags`)
 

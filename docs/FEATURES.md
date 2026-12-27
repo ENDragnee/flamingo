@@ -160,7 +160,7 @@ flowchart LR
   FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0410["FEATURE-0410<br/>Gateway charges in the app (payment-gateway)<br/>active 8/10<br/>be 8/8 · fe 0/2"]:::active
   FEATURE_0411["FEATURE-0411<br/>POS terminal integration (payment-gateway)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
-  FEATURE_0412["FEATURE-0412<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/2"]:::blocked
+  FEATURE_0412["FEATURE-0412<br/>Seed data and finish<br/>active 1/3<br/>be 1/3 · fe 1/2"]:::active
   FEATURE_0401 --> FEATURE_0402
   FEATURE_0402 --> FEATURE_0403
   FEATURE_0403 --> FEATURE_0404

@@ -44,6 +44,11 @@
 - Row rule for every part, payment, charge and adjustment: the actor is the bill's owner and holds `billing.payment.take`, or holds `billing.payment.take-any`. A use case checks the permission first, then the row rule; a failure is `forbidden` with `details.reason = "not_owner"`. Unlike rounds (EPIC-03/D1, second amendment), admin may take payment on any bill, as the cashier does, because it holds `take-any`.
 - The payment taker is recorded in `Payment.takenById`; the bill's owner never changes (spec "Cashier closes a waiter's bill").
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0402 (PR #60):* Billing closes a bill through `service.closeBill` and checks the round freeze through `service.isPaying`, as modules call each other through `index.ts` (ARCH-003); service reads `BillPart` and `GatewayCharge` itself, so there is no import cycle.
+- *2026-12-27, FEATURE-0406 (PR #67):* The day-close use cases are `settings`', but their routes are registered with the billing routes (`tags: ["billing"]`) and reached through `ApiDeps.billing` (`dayClosePreview`, `closeDay`, `getClosedDay`).
+
 ### D2. Payment unlocks when every round is served
 - `paymentLock` answers `null` (unlocked) only for an open bill with at least one round, every round `served`, and no adjustment `pending_approval`. Otherwise it gives the reason: `nothing_served`, `not_served` ("Payment unlocks once every item is served"; a draft, pending, rejected or approved round counts), or `adjustment_pending` ("Waiting for admin approval").
 - Every write of this module re-reads the bill under `SELECT … FOR UPDATE` on its row and checks the lock inside the transaction, so a round sent at the same moment cannot slip past it. A refusal is `conflict` with `details.reason` set to the lock reason.
@@ -55,6 +60,11 @@
 - **By item:** the request assigns each line's units to parts (`BillPartLine.quantity`). Every unit of every line must be in exactly one part, or the split is refused with `validation` listing the lines left out or over-assigned (spec "Item left unassigned"). A part's amount is its units' share of each line's net amount (a line's item adjustment shared out by units, santim left over to the lowest part holding that line), less its share of the bill adjustments in proportion to its net (santim left over to part 1). The parts always add up to the bill total exactly.
 - **Replacing the set:** a split is allowed only while no part is paid and no charge is pending. The old parts are not deleted, because a charge that failed on one keeps a reference to it (`GatewayCharge` → `BillPart` is `Restrict`): they move to the new status `replaced`, and the new set takes indexes 1 to n. `bill_part_index_live` keeps `(billId, index)` unique among live parts (D13).
 - **Amounts are fixed when parts are made.** `billTotals` computes each adjustment's amount from its kind and value on every read; making parts writes the computed amounts back to `Adjustment.amount`. Since parts are remade whenever the bill changes before money is taken (D2), the stored amounts of a paid bill are the ones it was paid at, and reports read them.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0402 (PR #60):* Adding a round to a bill whose parts are still due moves those parts to `replaced` instead of deleting them.
+- *2026-12-27, FEATURE-0403 (PR #62):* In a by-item split the bill discount's leftover santim go to part 1, or to the next part with enough left when part 1's net would go below 0 (a part holding only comped lines). The same line named twice in one part is added up, not refused. A split refused because a part is paid answers `details.reason = "bill_paying"`, the same reason as the round freeze (D2).
 
 ### D4. Taking a payment: cash, card, manual; tips; closing frees the table
 - A part is paid by one payment of exactly its `amountDue`, plus an optional tip: a guest who hands over more gets change, and a tip is entered as a tip (spec "Card payment with tip": 1,100 ETB amount, 100 ETB tip). `payment_one_per_part` makes a second payment on a part impossible, an overpayment aside (D9).
@@ -73,6 +83,10 @@
 - **Closing frees the table.** A table is free when it has no open bill (EPIC-03/D8), so `open → paid` frees it with no other write. The board hears `bill.changed` (D14).
 - Routine payments are not audited, as round approval is not (EPIC-03/D5): the `Payment` row records who, when, how and the reference, and it is immutable (D13).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0402 (PR #60):* A part of 0 santim (everything on it comped or discounted) is marked paid with no `Payment` row, because `payment_amounts` needs `amount > 0`; a tip on such a part is refused (`validation` on `tip`). `BillPayment.subtotal` counts approved and served lines, as `BillView.total` does. The lock answer for a bill that is no longer open is `conflict` with `details.reason = "closed"`.
+
 ### D5. Discounts, comps and the approval limit
 - Kinds (`AdjustmentKind`): `discount_percent` (value in basis points, 1 to 10,000), `discount_amount` (value in santim) and `comp` (a line made free). A discount is on the whole bill or on one line; a comp is always on one line. An item adjustment covers the whole line, all its units. A line has at most one live (pending or applied) adjustment (`adjustment_one_live_per_line`). A reason is required (spec "Discount without reason"; CHECK `adjustment_reason`).
 - **Order and clamping:** item adjustments come off their line, each clamped to the line's amount; bill adjustments then come off the rest in the order they were asked for, each clamped to what is left, so no total goes negative (CHECK `adjustment_amount`). A percentage rounds half up to the santim.
@@ -81,10 +95,19 @@
 - **Remove:** an applied or pending adjustment moves to `removed` while no part is paid, by whoever may apply on that bill. Removing a pending one is how staff withdraw a request.
 - Every adjustment change is audited (`adjustment.requested`, `.applied`, `.approved`, `.declined`, `.removed`) with the reason, as money given away is what the audit log is for.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0402 (PR #60):* A bill-level percentage discount is a percentage of what is left when it comes off: after item adjustments and earlier bill adjustments.
+- *2026-12-27, FEATURE-0404 (PR #64):* A comp counts toward the limit like a discount. Approving does not check the limit again, and is refused when the bill has closed, has a paid part or has a waiting charge. A waiting adjustment stores `amount = 0`; the amount it would take is in the `adjustment.requested` audit entry and the notification, and is computed again on approval. Applying an adjustment does not need payment to be unlocked: it needs only that no part is paid and no charge waits.
+
 ### D6. Void
 - `voidBill(ctx, billId, { reason })`, admin only (`billing.bill.void`): a conditional update `open → voided` with `voidedById`, `voidReason` and `closedAt`, refused with `conflict`, `details.reason = "bill_has_payments"` when any part has a payment (spec "Void after a partial payment"), or `"charge_pending"` while a charge waits. `bill_void_reason` already requires the reason.
 - In the same transaction: the draft round is deleted (drafts have no history, EPIC-03/D4); a pending round moves to `rejected` with reason `other` and note "Bill voided"; queued, preparing, on-hold and ready tickets move to `cancelled`. The table is free (D4), and voided bills drop out of revenue on their own (ARCH-009 §6).
 - Audited as `bill.voided` with the reason.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0405 (PR #65):* A void also moves the bill's due parts to `replaced` and dismisses the `discount_needs_approval` notifications of its waiting adjustments.
 
 ### D7. Day close and the opening float
 - **Float:** `settings.openDay` (EPIC-03/D2) already stores it; this epic adds CHECK `business_day_money` (not negative) and nothing else.
@@ -92,6 +115,10 @@
 - **Close:** `settings.closeDay(ctx, { countedCash, note })` by `settings.day.close`, in one transaction that locks the open day's row: refuse with `conflict`, `details.reason = "open_bills"` and the list when any bill is open; compute expected cash; refuse with `validation` on `note` when the difference is not zero and there is no note (spec "Close with a difference and no note"; `business_day_note_on_difference` backs it); write one `DayMethodTotal` per method that took money (amount, tips, count, overpayments left out); then a conditional update `open → closed` with `closedAt`, `closedById`, `expectedCash`, `countedCash`, `cashDifference = counted − expected` and `closeNote`. Two cashiers closing at once give one close and one `record_changed`.
 - **The closed-day record** (`GET /days/{id}`) is read-only: the day, its method totals, the cash count, the difference and the note (spec "View a closed day"). The trigger `business_day_closed_final` refuses any update of a closed day, and `day_method_total_frozen` any change to its totals, so it is never reopened. The next day opens through `settings.openDay` as before.
 - Audited as `day.closed` with the cash count, the difference and the note.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0406 (PR #67):* The preview's open-bill totals are the approved and served lines less the stored `Adjustment.amount` of applied adjustments, because `settings` cannot import `billing` (billing → service → settings). A stored amount can lag until the bill's parts are next made, for example a bill percentage after a new round. Totals are listed in the order cash, card, telebirr, cbe_birr, mpesa, room, and only for methods that took money.
 
 ### D8. Gateway charges
 The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_pending_part` allows one pending charge per part (spec "One charge at a time"; "Double tap" gets `charge_pending`, 409).
@@ -104,6 +131,11 @@ The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_
 - **`settleCharge(chargeId, result)`**, the only way to a gateway `Payment`, in one transaction: lock the charge, then its part and bill. `chargeOutcome` (built on `@waldo/payments`' settlement rules) decides from the verified result: a success for this `txRef`, in ETB, for exactly `amount` (or `amount` plus a fee the provider says it added) settles; a pending answer waits; a failure moves a pending charge to `declined`, `failed` or `expired` with the reason; anything else is refused and logged. Settling sets the charge `succeeded` with `providerRef` and `settledAt`, inserts the `Payment` (`entry = gateway`, `reference = providerRef`, `amount = charge.amount − tip`, `tip`, `chargeId`), and pays the part and maybe the bill as D4 does. `Payment.chargeId` is unique, so a second settlement of one charge finds it done and does nothing.
 - **Cancel** (`POST /charges/{id}/cancel`): a conditional update `pending → cancelled` with `cancelledById`; after commit, close it at the provider when the adapter can (best effort). The part is free for another method at once.
 - **Failure reasons** shown to staff (spec "Guest declines"): declined by the guest, wrong PIN too many times, not enough balance, no answer in time, and the provider unavailable, mapped by each adapter onto the port's reasons. A `simulated` charge reproduces each of them (D11).
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0407 (PR #61):* Timeouts are in seconds (`chargeTimeoutSeconds`, 30 s to 12 h), because the simulated prompt is 90 s; `checkoutOpenMinutes` is one number, as the port has no hosted channel.
+- *2026-12-27, FEATURE-0410 (PR #68):* Chapa and YagoutPay charges time out after 180 s. The port's `declined` becomes `declined` (`declined_by_guest`), `timed_out` becomes `expired` and everything else `failed`; a `redirect` answer (a card form) gives `failed` (`other`). The `charges-sweep` job claims charges first and calls the providers outside its lock, and it also re-verifies `failed` charges whose reason is `provider_unavailable`. A settlement that pays a part also cancels any newer pending charge on it; the sweep still verifies that one, so its late success becomes an overpayment. A method with no provider row while the simulated provider is off, or whose provider is off, resolves to none and answers 503 `provider_unavailable`; it never falls back to `simulated`.
 
 ### D9. Late confirmation and overpayment
 - A verified success can arrive after the charge was cancelled or expired, or after the part was paid another way. `chargeOutcome` decides what it pays:
@@ -134,11 +166,21 @@ The user's choice: three framework-free packages with no Flamingo defaults (DEC-
   - No refund, cancel or POS endpoint: `closeCheckout` is unsupported, so a cancelled YagoutPay charge can still be paid until its session expires and then settles as D9 says.
 - **Layer rules** in `.dependency-cruiser.cjs` (ARCH-002 §2): `@waldo/payments` imports no other workspace package; `@waldo/chapa` and `@waldo/yagoutpay` import only `@waldo/payments`; only the app's composition root (`apps/web/src/server/`) imports `@waldo/chapa` and `@waldo/yagoutpay`, so `core` sees the port alone; `core/<module>/domain` and client code import none of the three. `docs/mappings/packages.md` lists them.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, DEC-0042, FEATURE-0407 (PR #61):* The port has no refund field at all, no dispute types and no OTP resend. Action kinds are `ussd_push`, `otp`, `payment_code` (YagoutPay's `CBE-MB` PRN) and `redirect`. Failed and cancelled results carry a typed `PaymentFailureReason` (`declined`, `wrong_pin`, `insufficient_balance`, `timed_out`, `unavailable`, `other`) and the provider's message. The settlement subject is the charge's state (`open`, `ended`, `settled`). The registry's error for a switched-off provider is `PaymentProviderNotEnabledError`. The simulated provider takes its timings as parameters (`promptSeconds`, `answerAfterSeconds`), supports `closeCheckout` and optional `otp` and `payment_code` methods, and is exported from the main entry, because development and e2e run it.
+- *2026-12-27, FEATURE-0408 (PR #63):* `@waldo/chapa` ports direct charge only: no hosted checkout and no refunds. Failure reasons are inferred from Chapa's status and reason text, to be checked against real failures once there are keys. Chapa's refunded statuses map to `succeeded`. The app, not the package, maps methods to wallet codes, and the package logs nothing.
+- *2026-12-27, FEATURE-0409 (PR #66):* `@waldo/yagoutpay` sends the amount as a JSON number in ETB, converted exactly from santim. `providerReference` is the `sessionId`; status, fee and paid-at are parsed loosely, as the full status answer is not documented. Failure reasons are inferred from its words (`expired` gives `timed_out`). `methods` is unsupported (it lists methods only on a session). `returnUrls` are required options. A 409 `payment_in_progress` on a retried charge counts as started. `checkoutOpenMinutes` is 10. The token is renewed 60 s early from `expires_in`, and a 401 other than `invalid_credentials` gets one new token.
+
 ### D12. Provider setting and environment
 - **Per method** (DEC-0041): the table `PaymentMethodProvider` has one row per gateway method (`telebirr`, `cbe_birr`, `mpesa`) with its provider, `version`, `updatedAt` and `updatedById`. Admin edits it with `settings.payments.manage` (version check, audited as `settings.payments-changed`), together with `VenueSettings.discountLimit`. A charge keeps its own `provider`, so a change applies to new charges only.
 - **Switches** from the environment (`@waldo/env`, ARCH-006 §8): `CHAPA_ENABLED` and `YAGOUTPAY_ENABLED`, default `false`, each requiring its keys when on (`CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`; `YAGOUTPAY_CLIENT_ID`, `YAGOUTPAY_CLIENT_SECRET`, `YAGOUTPAY_WEBHOOK_SECRET`, `YAGOUTPAY_SANDBOX`). `PAYMENTS_SIMULATED_ENABLED` defaults to `true` outside production and `false` in production; the end-to-end tests set it. The single `PAYMENT_PROVIDER` that ARCH-006 §8 lists is dropped. Keys never go in the repository or the database.
 - **Resolving a method:** its row's provider if that provider is switched on; with no row, `simulated` if it is switched on; otherwise none, and the method offers only the manual fallback. Saving a provider that is switched off is refused, so the setting screen offers only those that are on.
 - The app builds the providers once in `apps/web/src/server/payments.ts` and passes them to `core` in `Ctx` as a port keyed by provider (DEC-0024: two or more adapters). The mapping from a `PaymentMethod` to each provider's wallet code (`telebirr` → Chapa's `telebirr`, YagoutPay's `TELEBIRR`) lives there too.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0410 (PR #68):* The switches are in the app's schema, `apps/web/src/env-schema.ts`, not `@waldo/env` (DEC-0023): `CHAPA_ENABLED` with `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET` and `CHAPA_BASE_URL`; `YAGOUTPAY_ENABLED` with `YAGOUTPAY_CLIENT_ID`, `YAGOUTPAY_CLIENT_SECRET`, `YAGOUTPAY_WEBHOOK_SECRET` and an explicit `YAGOUTPAY_SANDBOX` (its base URLs are `YAGOUTPAY_SANDBOX_BASE_URL` and `YAGOUTPAY_LIVE_BASE_URL`), which also needs an https `BETTER_AUTH_URL`; and `PAYMENTS_SIMULATED_ENABLED`, on by default outside production. CBE Birr is not routed to YagoutPay until YagoutPay confirms that `CBE-MB` is CBE Birr: saving it answers 422. The simulated CBE Birr answers with a one-time code (`123456`), as Chapa does; its Telebirr is a USSD push.
 
 ### D13. Database rules
 One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks; `bill_payment_permissions` grants D1's permissions (a test compares them with `SYSTEM_ROLES`).
@@ -162,6 +204,10 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 - A trigger's error is SQLSTATE 23514 with a message starting with its name, as `ticket_needs_approved_round`'s is (EPIC-03/D5, first amendment); only a bug reaches one, so it maps to a 500.
 - Contracts in `@waldo/contracts`: `billing.ts` (methods, entries, adjustments, parts, payments, the bill's payment view, splits, void, the review list, the payment settings), `charges.ts` (charge view, start, code, statuses and failure reasons) and the day close in `day.ts` (preview, close, closed-day record). The audit vocabulary gains D5's, D7's, D10's and D12's actions and the entity types `adjustment`, `charge` and `settings`.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0410 (PR #68):* `GatewayCharge.otpLength` (migration `20261226190000_gateway_charge_otp`, CHECK `gateway_charge_otp_length`), so a charge waiting for a one-time code shows the code entry again after a reload.
+
 ### D14. Signals and idempotency
 | Action | Signal and topics |
 | --- | --- |
@@ -174,6 +220,11 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 
 - `charge.changed` is the one new signal type; the sheet stops polling once it hears a final state.
 - Record payment, split, apply, approve, decline and remove an adjustment, start, cancel and code a charge, void, close the day and mark reviewed accept an `Idempotency-Key` (DEC-0038). The webhook is idempotent through `GatewayEvent`'s unique key, the settlement through `Payment.chargeId`, and the provider call through our `txRef`.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0405 (PR #65):* A void's `ticket.changed` also goes to `floor`, as every other ticket change does (EPIC-03/D9).
+- *2026-12-27, FEATURE-0410 (PR #68):* Starting, ending or cancelling a charge, and marking a payment reviewed, also add `bill.changed`, because the payment view changes.
 
 ### D15. Screens
 - The payment sheet on `/floor/bills/[id]` (waiter and bartender, 375 px) and `/cashier` (768 px): the lock message, totals with adjustments, splits, method choice, the waiting-for-guest state with cancel, failure reasons with retry or another method, and the manual fallback.
