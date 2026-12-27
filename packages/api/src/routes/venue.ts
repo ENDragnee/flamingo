@@ -14,8 +14,8 @@ import {
 } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { requirePermission } from "../middleware/principal";
-import { unwrapped } from "./staff";
 
 const json = <T extends z.ZodType>(schema: T) => ({
   "application/json": { schema: dataEnvelope(schema) },
@@ -32,8 +32,9 @@ const idParam = z.object({ id: z.string().min(1) });
 /** Sections and tables (FEATURE-0206, EPIC-02/D7 and D8) and their waiters (FEATURE-0207, D9). */
 export function venueRoutes(deps: ApiDeps) {
   const venue = () => {
-    if (!deps.venue) throw new ApiProblem("unavailable", "Sections and tables are not configured");
-    return deps.venue;
+    if (!deps.modules?.venue)
+      throw new ApiProblem("unavailable", "Sections and tables are not configured");
+    return deps.modules.venue;
   };
   const manage = requirePermission(deps.guard, "venue.table.manage");
   const assign = requirePermission(deps.guard, "venue.table.assign");

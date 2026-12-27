@@ -2,10 +2,10 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { stationQueueSchema, stationSchema, ticketSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { idParam, json, problem, unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePrincipal } from "../middleware/principal";
-import { idParam, json, problem, serviceOf } from "./service-shared";
-import { unwrapped } from "./staff";
+import { serviceOf } from "./service-shared";
 
 /**
  * Station tickets (FEATURE-0305, EPIC-03/D6): the queue, mark ready and

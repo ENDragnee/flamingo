@@ -2,11 +2,10 @@ import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { billPaymentSchema, voidBillSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { body, idParam, json, problem, unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePermission } from "../middleware/principal";
 import { billingOf } from "./billing-shared";
-import { body, idParam, json, problem } from "./service-shared";
-import { unwrapped } from "./staff";
 
 /** Void a bill (FEATURE-0405, EPIC-04/D6): admin only, with a reason and an `Idempotency-Key`. */
 export function voidRoutes(deps: ApiDeps) {

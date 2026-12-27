@@ -1,9 +1,9 @@
 import type { UpdateFeatureFlag } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { FeatureFlagDeps } from "../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const clock = fixedClock("2026-12-19T08:00:00Z");
 const updates: unknown[] = [];
@@ -11,7 +11,7 @@ beforeEach(() => {
   updates.length = 0;
 });
 
-const flags: NonNullable<ApiDeps["featureFlags"]> = {
+const flags: FeatureFlagDeps = {
   effective: async ({ role }) => [{ key: "stock", enabled: role === "bartender" }],
   list: async () => [],
   update: async (by, key, input) => {
@@ -29,7 +29,7 @@ const flags: NonNullable<ApiDeps["featureFlags"]> = {
 const { app } = createApp({
   clock,
   guard: guardFor(actor("a1", "admin", "*"), actor("b1", "bartender", [])),
-  featureFlags: flags,
+  modules: { settings: { featureFlags: flags } },
 });
 
 describe("GET /api/v1/feature-flags/effective", () => {

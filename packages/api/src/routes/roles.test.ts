@@ -2,7 +2,7 @@ import type { RoleView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
+import type { RoleDeps } from "../modules/staff";
 import { actor, guardFor, signedInAs } from "../testing";
 
 const role: RoleView = {
@@ -14,7 +14,7 @@ const role: RoleView = {
   permissions: [{ permission: "service.ticket.advance", scope: "bar", stale: false }],
   version: 0,
 };
-const roles: NonNullable<ApiDeps["roles"]> = {
+const roles: RoleDeps = {
   list: async () => [role],
   create: async (_by, input) => ok({ ...role, name: input.name }),
   update: async (_by, key, input) =>
@@ -26,7 +26,7 @@ const roles: NonNullable<ApiDeps["roles"]> = {
 const { app } = createApp({
   clock: fixedClock("2026-12-22T08:00:00Z"),
   guard: guardFor(actor("a1", "admin", "*"), actor("w1", "waiter", [])),
-  roles,
+  modules: { staff: { roles } },
 });
 
 const send = (method: string, path: string, id: string, body?: unknown) =>

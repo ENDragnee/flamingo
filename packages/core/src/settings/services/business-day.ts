@@ -1,7 +1,16 @@
 import type { BusinessDayView, CurrentDay, OpenDay } from "@waldo/contracts";
-import { Prisma, withTx, type Db, type Tx } from "@waldo/db";
-import { err, localDateOf, newId, ok, type Result } from "@waldo/shared";
+import { err, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { withTx } from "../../transaction";
+import { businessDateOf } from "../domain/business-day";
+import {
+  findOpenDay,
+  insertDay,
+  isSecondOpenDay,
+  openDayOf,
+  timeZoneOf,
+  type DayRow,
+} from "../repositories/business-days";
 
 const OPEN = "settings.day.open";
 /** Who may ask whether the day is open: whoever opens it or opens bills on it. */
@@ -11,25 +20,12 @@ const READERS = [
   "service.bill.open-tab",
   "service.round.approve",
 ] as const;
-/** The venue's zone when `VenueSettings` has no row yet (its column default). */
-const DEFAULT_TIME_ZONE = "Africa/Addis_Ababa";
 
 const ALREADY_OPEN: DomainError = {
   code: "conflict",
   message: "The day is already open",
   details: { reason: "day_already_open" },
 };
-
-export const DAY_SELECT = {
-  id: true,
-  number: true,
-  businessDate: true,
-  status: true,
-  openingFloat: true,
-  openedAt: true,
-  openedBy: { select: { id: true, name: true } },
-} as const satisfies Prisma.BusinessDaySelect;
-type DayRow = Prisma.BusinessDayGetPayload<{ select: typeof DAY_SELECT }>;
 
 /**
  * The open business day, or `null` before the cashier opens it (EPIC-03/D2).
@@ -40,7 +36,7 @@ export async function currentDay(ctx: Ctx): Promise<CurrentDay> {
   if (!READERS.some((permission) => ctx.access.can(ctx.actor, permission))) {
     ctx.access.assert(ctx.actor, OPEN);
   }
-  const day = await ctx.db.businessDay.findFirst({ where: { status: "open" }, select: DAY_SELECT });
+  const day = await findOpenDay(ctx.db);
   return day ? dayView(day) : null;
 }
 
@@ -62,15 +58,11 @@ export async function openDay(
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<BusinessDayView, DomainError>> => {
       if (await openDayOf(tx)) return err(ALREADY_OPEN);
-      const day = await tx.businessDay.create({
-        data: {
-          id: newId(),
-          businessDate: new Date(`${localDateOf(now, await timeZoneOf(tx))}T00:00:00Z`),
-          openingFloat: input.openingFloat,
-          openedAt: now,
-          openedById: ctx.actor.id,
-        },
-        select: DAY_SELECT,
+      const day = await insertDay(tx, {
+        businessDate: businessDateOf(now, await timeZoneOf(tx)),
+        openingFloat: input.openingFloat,
+        openedAt: now,
+        openedById: ctx.actor.id,
       });
       const view = dayView(day);
       await ctx.audit.inTransaction(tx, {
@@ -87,23 +79,10 @@ export async function openDay(
       return ok(view);
     });
   } catch (error) {
-    if (isUniqueViolation(error, "business_day_one_open")) return err(ALREADY_OPEN);
+    if (isSecondOpenDay(error)) return err(ALREADY_OPEN);
     throw error;
   }
   return result;
-}
-
-/** The open day's id, for the use cases that need one (a bill needs a day). */
-export async function openDayOf(db: Db | Tx): Promise<{ id: string } | null> {
-  return db.businessDay.findFirst({ where: { status: "open" }, select: { id: true } });
-}
-
-async function timeZoneOf(tx: Tx): Promise<string> {
-  const settings = await tx.venueSettings.findUnique({
-    where: { id: 1 },
-    select: { timezone: true },
-  });
-  return settings?.timezone ?? DEFAULT_TIME_ZONE;
 }
 
 export function dayView(day: DayRow): BusinessDayView {
@@ -116,12 +95,4 @@ export function dayView(day: DayRow): BusinessDayView {
     openedAt: day.openedAt.toISOString(),
     openedBy: day.openedBy,
   };
-}
-
-function isUniqueViolation(error: unknown, index: string): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002" &&
-    (JSON.stringify(error.meta ?? {}).includes(index) || error.message.includes(index))
-  );
 }

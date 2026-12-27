@@ -2,9 +2,9 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { dataEnvelope, errorBodySchema, tableCallSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePermission } from "../middleware/principal";
-import { unwrapped } from "./staff";
 
 const json = <T extends z.ZodType>(schema: T) => ({
   "application/json": { schema: dataEnvelope(schema) },
@@ -17,8 +17,8 @@ const problem = (description: string) => ({
 /** The calls list and attending a call (FEATURE-0307 tasks 7.3 and 7.4, EPIC-03/D7). */
 export function callRoutes(deps: ApiDeps) {
   const calls = () => {
-    if (!deps.calls) throw new ApiProblem("unavailable", "Guest calls are not configured");
-    return deps.calls;
+    if (!deps.modules?.calls) throw new ApiProblem("unavailable", "Guest calls are not configured");
+    return deps.modules.calls;
   };
   const attendPermission = requirePermission(deps.guard, "service.call.attend");
 

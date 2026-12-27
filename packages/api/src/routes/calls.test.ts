@@ -42,19 +42,22 @@ const deps: ApiDeps = {
     actor("c1", "cashier", []),
   ),
   idempotency: createMemoryIdempotencyStore(),
-  notifications: {
-    list: async () => [notice],
-    dismiss: async (_by, id) =>
-      id === notice.id ? ok(notice) : err({ code: "not_found", message: "No such notification" }),
-  },
-  calls: {
-    list: async () => [call],
-    attend: async (by) => ok({ ...call, status: "attended", attendedBy: { id: by.id, name: "W" } }),
-    guestCall: async (qrCode) => {
-      guestCalls.push(qrCode);
-      return qrCode === "known"
-        ? ok({ message: "A waiter is on the way" })
-        : err({ code: "not_found", message: "No such table" });
+  modules: {
+    notifications: {
+      list: async () => [notice],
+      dismiss: async (_by, id) =>
+        id === notice.id ? ok(notice) : err({ code: "not_found", message: "No such notification" }),
+    },
+    calls: {
+      list: async () => [call],
+      attend: async (by) =>
+        ok({ ...call, status: "attended", attendedBy: { id: by.id, name: "W" } }),
+      guestCall: async (qrCode) => {
+        guestCalls.push(qrCode);
+        return qrCode === "known"
+          ? ok({ message: "A waiter is on the way" })
+          : err({ code: "not_found", message: "No such table" });
+      },
     },
   },
   rateLimit: async (bucket, subject) => {

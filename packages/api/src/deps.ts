@@ -1,51 +1,17 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
-import type {
-  CreateMenuCategory,
-  CreateMenuItem,
-  AssignWaiter,
-  CreateDiningTable,
-  CreateRole,
-  CreateSection,
-  CreateStaff,
-  DiningTableView,
-  ErrorCode,
-  FeatureFlagKey,
-  FeatureFlagView,
-  FieldError,
-  GuestCallResult,
-  NotificationView,
-  TableCallView,
-  MenuCategoryView,
-  MenuItemView,
-  MenuServeInput,
-  OrderableMenu,
-  RealtimeTopic,
-  ReorderMenuCategories,
-  ReorderMenuServes,
-  SetMenuItemHidden,
-  SetMenuItemSoldOut,
-  ReorderSections,
-  ResetStaffPassword,
-  RoleView,
-  SectionView,
-  ShareEvenlyResult,
-  StaffMember,
-  UpdateDiningTable,
-  UpdateFeatureFlag,
-  UpdateMenuCategory,
-  UpdateMenuItem,
-  UpdateMenuServe,
-  UpdateRole,
-  UpdateSection,
-  UpdateStaff,
-} from "@waldo/contracts";
-import type { EffectiveFlag } from "@waldo/feature-flags";
+import type { ErrorCode, FieldError, RealtimeTopic } from "@waldo/contracts";
 import type { TokenIssuer } from "@waldo/realtime";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
-import type { BillingDeps } from "./billing-deps";
 import type { IdempotencyStore } from "./middleware/idempotency";
-import type { ServiceDeps } from "./service-deps";
+import type { BillingModuleDeps } from "./modules/billing/deps";
+import type { CallsModuleDeps } from "./modules/calls/deps";
+import type { MenuModuleDeps } from "./modules/menu/deps";
+import type { NotificationsModuleDeps } from "./modules/notifications/deps";
+import type { ServiceModuleDeps } from "./modules/service/deps";
+import type { SettingsModuleDeps } from "./modules/settings/deps";
+import type { StaffModuleDeps } from "./modules/staff/deps";
+import type { VenueModuleDeps } from "./modules/venue/deps";
 
 /** An expected failure from a use case, as the API reports it. */
 export interface UseCaseError {
@@ -57,9 +23,33 @@ export interface UseCaseError {
 }
 
 /**
+ * Each module's use cases, typed by that module's `deps.ts` (EPIC-11/D4).
+ * A module the app leaves out answers `unavailable`. The order is the order
+ * `app.ts` mounts them in, which is the OpenAPI document's.
+ */
+export interface ApiModules {
+  /** Feature flags (`modules/settings`). */
+  settings?: SettingsModuleDeps;
+  /** Staff accounts and roles (`modules/staff`). */
+  staff?: StaffModuleDeps;
+  /** The menu catalog (`modules/menu`). */
+  menu?: MenuModuleDeps;
+  /** Sections, tables and waiter assignment (`modules/venue`). */
+  venue?: VenueModuleDeps;
+  /** Table service: the business day, bills, rounds, tickets and the floor (`modules/service`). */
+  service?: ServiceModuleDeps;
+  /** Bill payment: payments, splits, adjustments, void, charges and the day close (`modules/billing`). */
+  billing?: BillingModuleDeps;
+  /** The caller's own inbox (`modules/notifications`). */
+  notifications?: NotificationsModuleDeps;
+  /** Guest calls, staff side and the public call (`modules/calls`). */
+  calls?: CallsModuleDeps;
+}
+
+/**
  * What the API needs from the outside world. The app builds it once from
- * its settings; tests pass fakes. Later epics add the database, Redis and
- * payments here.
+ * its settings; tests pass fakes. The platform's own dependencies sit at the
+ * top level; the use cases are under `modules`.
  */
 export interface ApiDeps {
   clock: Clock;
@@ -76,17 +66,8 @@ export interface ApiDeps {
    * DEC-0036). Without it, those routes ignore `Idempotency-Key`.
    */
   idempotency?: IdempotencyStore;
-  featureFlags?: {
-    /** Every declared flag, evaluated for one person (`@waldo/feature-flags`). */
-    effective(actor: StaffActor): Promise<EffectiveFlag[]>;
-    list(actor: StaffActor): Promise<FeatureFlagView[]>;
-    update(
-      actor: StaffActor,
-      key: FeatureFlagKey,
-      input: UpdateFeatureFlag,
-      headers: Headers,
-    ): Promise<Result<FeatureFlagView, UseCaseError>>;
-  };
+  /** The modules' use cases (EPIC-11/D4). */
+  modules?: ApiModules;
   /**
    * Live updates (FEATURE-0106): issues the browser's listen-only tokens.
    * Without it, `/api/realtime/token` answers `unavailable`.
@@ -98,230 +79,6 @@ export interface ApiDeps {
      * Events; without it `/api/realtime/stream` answers `unavailable`.
      */
     stream?: (token: string | null, signal: AbortSignal) => Promise<Response>;
-  };
-  /**
-   * The menu catalog (EPIC-02). Each call checks its permission and the menu
-   * rules itself; `headers` are the request's, for the audit entry.
-   */
-  menu?: {
-    /** The orderable menu (`menu.item.view`), for every ordering and station screen. */
-    listOrderable(actor: StaffActor): Promise<OrderableMenu>;
-    listCategories(actor: StaffActor): Promise<MenuCategoryView[]>;
-    createCategory(
-      actor: StaffActor,
-      input: CreateMenuCategory,
-      headers: Headers,
-    ): Promise<Result<MenuCategoryView, UseCaseError>>;
-    updateCategory(
-      actor: StaffActor,
-      id: string,
-      input: UpdateMenuCategory,
-      headers: Headers,
-    ): Promise<Result<MenuCategoryView, UseCaseError>>;
-    reorderCategories(
-      actor: StaffActor,
-      input: ReorderMenuCategories,
-      headers: Headers,
-    ): Promise<Result<MenuCategoryView[], UseCaseError>>;
-    listItems(actor: StaffActor): Promise<MenuItemView[]>;
-    createItem(
-      actor: StaffActor,
-      input: CreateMenuItem,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    updateItem(
-      actor: StaffActor,
-      id: string,
-      input: UpdateMenuItem,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    addServe(
-      actor: StaffActor,
-      itemId: string,
-      input: MenuServeInput,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    updateServe(
-      actor: StaffActor,
-      itemId: string,
-      serveId: string,
-      input: UpdateMenuServe,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    reorderServes(
-      actor: StaffActor,
-      itemId: string,
-      input: ReorderMenuServes,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    retireServe(
-      actor: StaffActor,
-      itemId: string,
-      serveId: string,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    /** Checks `menu.item.mark-sold-out` in the scope of the item's station itself. */
-    setSoldOut(
-      actor: StaffActor,
-      id: string,
-      input: SetMenuItemSoldOut,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    setHidden(
-      actor: StaffActor,
-      id: string,
-      input: SetMenuItemHidden,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-    deleteItem(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<MenuItemView, UseCaseError>>;
-  };
-  /**
-   * Roles (FEATURE-0109). Each call checks `staff.role.manage` and the role
-   * rules itself; `headers` are the request's, for the audit entry.
-   */
-  roles?: {
-    list(actor: StaffActor): Promise<RoleView[]>;
-    create(
-      actor: StaffActor,
-      input: CreateRole,
-      headers: Headers,
-    ): Promise<Result<RoleView, UseCaseError>>;
-    update(
-      actor: StaffActor,
-      key: string,
-      input: UpdateRole,
-      headers: Headers,
-    ): Promise<Result<RoleView, UseCaseError>>;
-    remove(
-      actor: StaffActor,
-      key: string,
-      headers: Headers,
-    ): Promise<Result<RoleView, UseCaseError>>;
-  };
-  /**
-   * Staff accounts (FEATURE-0104). Each call checks the permission and the
-   * staff rules itself; `headers` are the request's, for the audit entry.
-   */
-  staff?: {
-    list(actor: StaffActor): Promise<StaffMember[]>;
-    create(
-      actor: StaffActor,
-      input: CreateStaff,
-      headers: Headers,
-    ): Promise<Result<StaffMember, UseCaseError>>;
-    update(
-      actor: StaffActor,
-      id: string,
-      input: UpdateStaff,
-      headers: Headers,
-    ): Promise<Result<StaffMember, UseCaseError>>;
-    deactivate(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<StaffMember, UseCaseError>>;
-    reactivate(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<StaffMember, UseCaseError>>;
-    resetPassword(
-      actor: StaffActor,
-      id: string,
-      input: ResetStaffPassword,
-      headers: Headers,
-    ): Promise<Result<StaffMember, UseCaseError>>;
-  };
-  /** Table service (EPIC-03): the business day, bills, rounds, tickets and the floor. */
-  service?: ServiceDeps;
-  /** Bill payment (EPIC-04): payments, splits, adjustments, void and the day close. */
-  billing?: BillingDeps;
-  /**
-   * Sections, tables (FEATURE-0206) and waiter assignment (FEATURE-0207).
-   * Each call checks its permission itself; `headers` are the request's, for the audit
-   * entry.
-   */
-  venue?: {
-    listSections(actor: StaffActor): Promise<SectionView[]>;
-    addSection(
-      actor: StaffActor,
-      input: CreateSection,
-      headers: Headers,
-    ): Promise<Result<SectionView, UseCaseError>>;
-    renameSection(
-      actor: StaffActor,
-      id: string,
-      input: UpdateSection,
-      headers: Headers,
-    ): Promise<Result<SectionView, UseCaseError>>;
-    reorderSections(
-      actor: StaffActor,
-      input: ReorderSections,
-      headers: Headers,
-    ): Promise<Result<SectionView[], UseCaseError>>;
-    removeSection(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<SectionView, UseCaseError>>;
-    listTables(actor: StaffActor): Promise<DiningTableView[]>;
-    createTable(
-      actor: StaffActor,
-      input: CreateDiningTable,
-      headers: Headers,
-    ): Promise<Result<DiningTableView, UseCaseError>>;
-    updateTable(
-      actor: StaffActor,
-      id: string,
-      input: UpdateDiningTable,
-      headers: Headers,
-    ): Promise<Result<DiningTableView, UseCaseError>>;
-    removeTable(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<DiningTableView, UseCaseError>>;
-    /** FEATURE-0207: each checks `venue.table.assign` itself. */
-    assignWaiter(
-      actor: StaffActor,
-      id: string,
-      input: AssignWaiter,
-      headers: Headers,
-    ): Promise<Result<DiningTableView, UseCaseError>>;
-    shareEvenly(
-      actor: StaffActor,
-      headers: Headers,
-    ): Promise<Result<ShareEvenlyResult, UseCaseError>>;
-  };
-  /**
-   * Notifications (FEATURE-0307): the caller's own inbox, so no permission
-   * is checked; `headers` are the request's.
-   */
-  notifications?: {
-    list(actor: StaffActor): Promise<NotificationView[]>;
-    dismiss(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<NotificationView, UseCaseError>>;
-  };
-  /**
-   * Guest calls (FEATURE-0307, EPIC-03/D7). `list` and `attend` check
-   * `service.call.attend` themselves; `guestCall` is the public, signed-out
-   * call from a table's QR page.
-   */
-  calls?: {
-    list(actor: StaffActor): Promise<TableCallView[]>;
-    attend(
-      actor: StaffActor,
-      id: string,
-      headers: Headers,
-    ): Promise<Result<TableCallView, UseCaseError>>;
-    guestCall(qrCode: string, headers: Headers): Promise<Result<GuestCallResult, UseCaseError>>;
   };
   /**
    * Provider webhooks (`POST /api/webhooks/payments/{provider}`, EPIC-04/D8):

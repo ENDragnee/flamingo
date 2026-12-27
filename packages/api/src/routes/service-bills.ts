@@ -10,9 +10,9 @@ import {
 } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { body, idParam, json, problem, unwrapped } from "../http";
 import { requirePermission, requirePrincipal } from "../middleware/principal";
-import { body, idParam, json, problem, serviceOf } from "./service-shared";
-import { unwrapped } from "./staff";
+import { serviceOf } from "./service-shared";
 
 /**
  * Table service (EPIC-03): the business day (FEATURE-0302, D2) and bills and

@@ -36,6 +36,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 | EPIC-07 | `add-reporting`           | Specs drafted                                                       |
 | EPIC-08 | `add-public-site`         | Specs drafted                                                       |
 | EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag                   |
+| EPIC-11 | `add-module-layering`     | In progress: base (1101) built; lanes 1102–1105 and 1106 left       |
 
 ## Blockers
 

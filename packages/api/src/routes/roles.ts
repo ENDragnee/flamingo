@@ -8,8 +8,8 @@ import {
 } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { requirePermission } from "../middleware/principal";
-import { unwrapped } from "./staff";
 
 const one = { "application/json": { schema: dataEnvelope(roleSchema) } };
 const problem = (description: string) => ({
@@ -21,8 +21,9 @@ const keyParam = z.object({ key: z.string().min(1).max(100) });
 /** Roles admin (FEATURE-0109): roles and the permissions they hold. */
 export function roleRoutes(deps: ApiDeps) {
   const roles = () => {
-    if (!deps.roles) throw new ApiProblem("unavailable", "Role management is not configured");
-    return deps.roles;
+    if (!deps.modules?.staff?.roles)
+      throw new ApiProblem("unavailable", "Role management is not configured");
+    return deps.modules.staff.roles;
   };
   const manage = requirePermission(deps.guard, "staff.role.manage");
   const refusals = {

@@ -6,16 +6,16 @@ import {
   featureFlagSchema,
   updateFeatureFlagSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { ApiProblem, errorResponses, validationHook } from "../errors";
-import { requirePermission, requirePrincipal } from "../middleware/principal";
+import type { ApiDeps } from "../../../deps";
+import { ApiProblem, errorResponses, validationHook } from "../../../errors";
+import { requirePermission, requirePrincipal } from "../../../middleware/principal";
 
 export function featureFlagRoutes(deps: ApiDeps) {
   const flags = () => {
-    if (!deps.featureFlags) {
+    if (!deps.modules?.settings?.featureFlags) {
       throw new ApiProblem("unavailable", "Feature flags are not configured");
     }
-    return deps.featureFlags;
+    return deps.modules.settings.featureFlags;
   };
   const manage = requirePermission(deps.guard, "settings.feature-flag.manage");
 

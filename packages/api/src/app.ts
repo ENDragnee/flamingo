@@ -1,22 +1,37 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { isAuthenticationError, isAuthorizationError } from "@waldo/authz";
 import type { ErrorHandler } from "hono";
-import { defaultDeps, type ApiDeps } from "./deps";
+import { defaultDeps, type ApiDeps, type ApiModules } from "./deps";
 import { ApiProblem, problemResponse, validationHook } from "./errors";
-import { featureFlagRoutes } from "./routes/feature-flags";
-import { healthRoutes } from "./routes/health";
-import { menuRoutes } from "./routes/menu";
-import { realtimeRoutes } from "./routes/realtime";
-import { roleRoutes } from "./routes/roles";
-import { billingRoutes } from "./routes/billing";
-import { serviceRoutes } from "./routes/service";
-import { staffRoutes } from "./routes/staff";
-import { venueRoutes } from "./routes/venue";
-import { callRoutes } from "./routes/calls";
-import { cronRoutes } from "./routes/cron";
-import { notificationRoutes } from "./routes/notifications";
-import { publicRoutes } from "./routes/public";
-import { webhookRoutes } from "./routes/webhooks";
+import { billingModule } from "./modules/billing";
+import { callsModule } from "./modules/calls";
+import { menuModule } from "./modules/menu";
+import { notificationsModule } from "./modules/notifications";
+import { serviceModule } from "./modules/service";
+import { settingsModule } from "./modules/settings";
+import { staffModule } from "./modules/staff";
+import { venueModule } from "./modules/venue";
+import { cronRoutes } from "./platform/cron";
+import { healthRoutes } from "./platform/health";
+import { publicRoutes } from "./platform/public";
+import { realtimeRoutes } from "./platform/realtime";
+import { webhookRoutes } from "./platform/webhooks";
+
+/**
+ * Each module's `/api/v1` routes (EPIC-11/D4), mounted in this order. The
+ * order is the OpenAPI document's: a new module goes at the end, and moving
+ * one changes `openapi.json`.
+ */
+const MODULES = {
+  settings: settingsModule,
+  staff: staffModule,
+  menu: menuModule,
+  venue: venueModule,
+  service: serviceModule,
+  billing: billingModule,
+  notifications: notificationsModule,
+  calls: callsModule,
+} satisfies Record<keyof ApiModules, (deps: ApiDeps) => OpenAPIHono>;
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
 export type ApiInfo = Parameters<OpenAPIHono["getOpenAPI31Document"]>[0]["info"];
@@ -47,16 +62,7 @@ export const handleError: ErrorHandler = (error, c) => {
 export function createApp(deps: ApiDeps = defaultDeps) {
   const v1 = new OpenAPIHono({ defaultHook: validationHook });
   v1.route("/", healthRoutes(deps));
-  v1.route("/", featureFlagRoutes(deps));
-  v1.route("/", staffRoutes(deps));
-  v1.route("/", roleRoutes(deps));
-  v1.route("/", menuRoutes(deps));
-  v1.route("/", venueRoutes(deps));
-  v1.route("/", serviceRoutes(deps));
-  v1.route("/", billingRoutes(deps));
-  // calls (FEATURE-0307)
-  v1.route("/", notificationRoutes(deps));
-  v1.route("/", callRoutes(deps));
+  for (const routesOf of Object.values(MODULES)) v1.route("/", routesOf(deps));
 
   const app = new OpenAPIHono().basePath("/api");
   app.route("/v1", v1);

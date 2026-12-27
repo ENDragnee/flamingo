@@ -7,9 +7,9 @@ import {
   staffMemberSchema,
   updateStaffSchema,
 } from "@waldo/contracts";
-import type { Result } from "@waldo/shared";
-import type { ApiDeps, UseCaseError } from "../deps";
+import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { requirePermission } from "../middleware/principal";
 
 const one = { "application/json": { schema: dataEnvelope(staffMemberSchema) } };
@@ -22,8 +22,9 @@ const idParam = z.object({ id: z.string().min(1) });
 /** Staff management (FEATURE-0104): accounts, never their passwords. */
 export function staffRoutes(deps: ApiDeps) {
   const staff = () => {
-    if (!deps.staff) throw new ApiProblem("unavailable", "Staff management is not configured");
-    return deps.staff;
+    if (!deps.modules?.staff?.staff)
+      throw new ApiProblem("unavailable", "Staff management is not configured");
+    return deps.modules.staff.staff;
   };
   const manage = requirePermission(deps.guard, "staff.account.manage");
   const refusals = {
@@ -148,12 +149,4 @@ export function staffRoutes(deps: ApiDeps) {
       );
       return c.json({ data: unwrapped(result) }, 200);
     });
-}
-
-/** The value, or the use case's error as the `{ error }` response. */
-export function unwrapped<T>(result: Result<T, UseCaseError>): T {
-  if (result.ok) return result.value;
-  const { code, message, fields, details } = result.error;
-  const all = { ...details, ...(fields && { fields }) };
-  throw new ApiProblem(code, message, Object.keys(all).length > 0 ? all : undefined);
 }
