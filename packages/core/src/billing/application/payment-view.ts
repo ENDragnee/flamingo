@@ -50,7 +50,10 @@ export const BILL_PAYMENT_SELECT = {
   rounds: {
     select: {
       status: true,
-      items: { select: { id: true, unitPrice: true, quantity: true }, orderBy: { id: "asc" } },
+      items: {
+        select: { id: true, itemName: true, unitPrice: true, quantity: true },
+        orderBy: { id: "asc" },
+      },
     },
     orderBy: { seq: "asc" },
   },
@@ -98,7 +101,7 @@ export type BillPaymentRow = Prisma.BillGetPayload<{ select: typeof BILL_PAYMENT
 export interface BillState {
   lock: PaymentLock | null;
   /** The lines counted on the bill. */
-  lines: { id: string; unitPrice: number; quantity: number }[];
+  lines: { id: string; itemName: string; unitPrice: number; quantity: number }[];
   /** The applied adjustments, in the order they were asked for. */
   applied: BillPaymentRow["adjustments"];
   totals: BillTotals;
