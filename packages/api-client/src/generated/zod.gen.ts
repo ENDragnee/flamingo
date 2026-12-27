@@ -1031,6 +1031,69 @@ export const zUpdateLoungeSettings = z.object({
     version: z.int().gte(0)
 });
 
+export const zSeatReservation = z.object({
+    tableId: z.uuid(),
+    ownerId: z.uuid().optional(),
+    confirmOverCapacity: z.boolean().optional()
+});
+
+export const zSeatableTable = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    seats: z.int(),
+    section: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    booked: z.boolean(),
+    overCapacity: z.boolean()
+});
+
+export const zCancelReservation = z.object({
+    note: z.string().max(500).optional()
+});
+
+export const zUpcomingReservation = z.object({
+    id: z.uuid(),
+    guestName: z.string(),
+    partySize: z.int(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    late: z.boolean()
+});
+
+export const zUpcomingReservations = z.object({
+    tables: z.array(z.object({
+        tableId: z.uuid(),
+        reservation: zUpcomingReservation
+    })),
+    sections: z.array(z.object({
+        sectionId: z.uuid(),
+        count: z.int(),
+        firstStartsAt: z.iso.datetime()
+    }))
+});
+
+export const zReservationListView = z.enum([
+    'today',
+    'upcoming',
+    'past'
+]);
+
+export const zReservationList = z.object({
+    view: zReservationListView,
+    reservations: z.array(zReservation),
+    counts: z.object({
+        today: z.int(),
+        upcoming: z.int(),
+        past: z.int()
+    })
+});
+
 /**
  * The API is up
  */
@@ -1968,6 +2031,18 @@ export const zAttendCallResponse = z.object({
     data: zTableCall
 });
 
+export const zListReservationsQuery = z.object({
+    view: zReservationListView.optional(),
+    sectionId: z.uuid().optional()
+});
+
+/**
+ * One view of the Reservations screen
+ */
+export const zListReservationsResponse = z.object({
+    data: zReservationList
+});
+
 export const zCreateReservationBody = zCreateReservation;
 
 export const zCreateReservationHeaders = z.object({
@@ -2008,4 +2083,86 @@ export const zUpdateLoungeSettingsBody = zUpdateLoungeSettings;
  */
 export const zUpdateLoungeSettingsResponse = z.object({
     data: zLoungeSettings
+});
+
+export const zSeatReservationBody = zSeatReservation;
+
+export const zSeatReservationHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSeatReservationPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The seated reservation, with its bill's id
+ */
+export const zSeatReservationResponse = z.object({
+    data: zReservation
+});
+
+export const zListSeatableTablesPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * Free tables
+ */
+export const zListSeatableTablesResponse = z.object({
+    data: z.array(zSeatableTable)
+});
+
+export const zCancelReservationBody = zCancelReservation;
+
+export const zCancelReservationHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCancelReservationPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The reservation as it ended
+ */
+export const zCancelReservationResponse = z.object({
+    data: zReservation
+});
+
+export const zMarkReservationNoShowHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkReservationNoShowPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The reservation as it ended
+ */
+export const zMarkReservationNoShowResponse = z.object({
+    data: zReservation
+});
+
+export const zMarkReservationLeftHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkReservationLeftPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The reservation as it ended
+ */
+export const zMarkReservationLeftResponse = z.object({
+    data: zReservation
+});
+
+/**
+ * The table board's reservations
+ */
+export const zListUpcomingReservationsResponse = z.object({
+    data: zUpcomingReservations
 });
