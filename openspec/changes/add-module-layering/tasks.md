@@ -19,8 +19,8 @@ Depends on: FEATURE-1101.
 
 Depends on: FEATURE-1101.
 
-- [ ] 3.1 [backend] Move core `menu` and `venue` to `domain/`, `services/` and `repositories/`, and delete both from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the menu and venue server tests
-- [ ] 3.2 [backend] Move the `menu` and `venue` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 3.1 [backend] Move core `menu` and `venue` to `domain/`, `services/` and `repositories/`, and delete both from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the menu and venue server tests
+- [x] 3.2 [backend] Move the `menu` and `venue` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 4. FEATURE-1104 · service module
 

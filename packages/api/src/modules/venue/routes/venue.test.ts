@@ -1,9 +1,9 @@
 import type { DiningTableView, SectionView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { ApiModules } from "../deps";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { ApiModules } from "../../../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const SECTION_ID = "01a2b27b-d1c1-76b7-afe7-1e3dbf637610";
 const section: SectionView = { id: SECTION_ID, name: "VIP", sortOrder: 0, version: 0 };

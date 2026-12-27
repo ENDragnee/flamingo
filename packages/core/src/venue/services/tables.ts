@@ -1,10 +1,23 @@
 import type { CreateDiningTable, DiningTableView, UpdateDiningTable } from "@waldo/contracts";
-import { conditionalUpdate, Prisma, versionedUpdate, withTx, type Db, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import type { Db, Tx } from "@waldo/db";
+import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { compareLabels } from "../domain/labels";
-import { lockLiveSection } from "./sections";
-import { isUniqueViolationOf, MANAGE, record, signalled } from "./shared";
+import { withTx } from "../../transaction";
+import { sortTables } from "../domain/labels";
+import { isUniqueViolationOf } from "../repositories/db-errors";
+import { lockLiveSection } from "../repositories/sections";
+import {
+  getTable,
+  insertTable,
+  liveTable,
+  liveTableRows,
+  lockTable,
+  markTableRemoved,
+  occupiedTableIds,
+  updateTableRow,
+  type TableRow,
+} from "../repositories/tables";
+import { MANAGE, record, signalled } from "./shared";
 
 const NOT_FOUND: DomainError = { code: "not_found", message: "No such table" };
 const LABEL_TAKEN: DomainError = {
@@ -21,17 +34,6 @@ const OCCUPIED: DomainError = {
   code: "conflict",
   message: "This table has an open bill or a reservation that has not ended",
 };
-
-export const TABLE_SELECT = {
-  id: true,
-  label: true,
-  sectionId: true,
-  seats: true,
-  version: true,
-  waiter: { select: { id: true, name: true } },
-  section: { select: { sortOrder: true, name: true } },
-} as const satisfies Prisma.DiningTableSelect;
-export type TableRow = Prisma.DiningTableGetPayload<{ select: typeof TABLE_SELECT }>;
 
 /**
  * Every live table, by section order and then label ("T2" before "T10"),
@@ -58,15 +60,11 @@ export async function createTable(
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<DiningTableView, DomainError>> => {
       if (!(await lockLiveSection(tx, input.sectionId))) return err(NO_SUCH_SECTION);
-      const created = await tx.diningTable.create({
-        data: {
-          id: newId(),
-          label: input.label,
-          sectionId: input.sectionId,
-          seats: input.seats,
-          qrCode: newQrCode(),
-        },
-        select: TABLE_SELECT,
+      const created = await insertTable(tx, {
+        label: input.label,
+        sectionId: input.sectionId,
+        seats: input.seats,
+        qrCode: newQrCode(),
       });
       await record(ctx, tx, "venue.table-created", tableTarget(created), null, snapshot(created));
       return signalled(ctx, ok(await tableView(tx, created)), (table) => table.id);
@@ -96,13 +94,13 @@ export async function updateTable(
       const before = await liveTable(tx, id);
       if (!before) return err(NOT_FOUND);
       if (!(await lockLiveSection(tx, input.sectionId))) return err(NO_SUCH_SECTION);
-      const updated = await versionedUpdate(tx.diningTable, {
-        id,
-        version: input.version,
-        data: { label: input.label, sectionId: input.sectionId, seats: input.seats },
+      const updated = await updateTableRow(tx, id, input.version, {
+        label: input.label,
+        sectionId: input.sectionId,
+        seats: input.seats,
       });
       if (!updated.ok) return updated;
-      const after = await tx.diningTable.findUniqueOrThrow({ where: { id }, select: TABLE_SELECT });
+      const after = await getTable(tx, id);
       await record(
         ctx,
         tx,
@@ -135,17 +133,14 @@ export async function removeTable(
   if (!isUuid(id)) return err(NOT_FOUND);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<DiningTableView, DomainError>> => {
-    await tx.$queryRaw`SELECT 1 FROM "DiningTable" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    await lockTable(tx, id);
     const before = await liveTable(tx, id);
     if (!before) return err(NOT_FOUND);
     if ((await occupiedTableIds(tx, [id])).has(id)) return err(OCCUPIED);
 
-    const removed = await conditionalUpdate(tx.diningTable, {
-      where: { id, removedAt: null },
-      data: { removedAt: ctx.clock.now(), waiterId: null, version: { increment: 1 } },
-    });
+    const removed = await markTableRemoved(tx, id, ctx.clock.now());
     if (!removed.ok) return removed;
-    const after = await tx.diningTable.findUniqueOrThrow({ where: { id }, select: TABLE_SELECT });
+    const after = await getTable(tx, id);
     await record(ctx, tx, "venue.table-removed", tableTarget(before), snapshot(before), null);
     return signalled(ctx, ok(toView(after, false)), (table) => table.id);
   });
@@ -154,7 +149,7 @@ export async function removeTable(
 
 /** Every live table as the screens show it, in floor order. */
 export async function liveTables(db: Db | Tx): Promise<DiningTableView[]> {
-  const rows = await db.diningTable.findMany({ where: { removedAt: null }, select: TABLE_SELECT });
+  const rows = await liveTableRows(db);
   const occupied = await occupiedTableIds(
     db,
     rows.map((row) => row.id),
@@ -162,44 +157,9 @@ export async function liveTables(db: Db | Tx): Promise<DiningTableView[]> {
   return sortTables(rows).map((row) => toView(row, !occupied.has(row.id)));
 }
 
-/** Tables by section order, then section name, then label in natural order. */
-export function sortTables<T extends TableRow>(rows: T[]): T[] {
-  return [...rows].sort(
-    (a, b) =>
-      a.section.sortOrder - b.section.sortOrder ||
-      a.section.name.localeCompare(b.section.name) ||
-      compareLabels(a.label, b.label),
-  );
-}
-
-/**
- * Of these tables, those with an open bill or a booked or seated reservation
- * whose end is still ahead of the database's `now()`.
- */
-async function occupiedTableIds(db: Db | Tx, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT t."id" FROM "DiningTable" t
-    WHERE t."id" = ANY(${ids}::uuid[])
-      AND (
-        EXISTS (SELECT 1 FROM "Bill" b WHERE b."tableId" = t."id" AND b."status" = 'open')
-        OR EXISTS (
-          SELECT 1 FROM "Reservation" r
-          WHERE r."tableId" = t."id"
-            AND r."status" IN ('booked', 'seated')
-            AND r."endsAt" > now()
-        )
-      )`;
-  return new Set(rows.map((row) => row.id));
-}
-
 /** 16 random bytes in base64url: unguessable, never derived from the label (D7). */
 function newQrCode(): string {
   return Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url");
-}
-
-export function liveTable(tx: Tx, id: string) {
-  return tx.diningTable.findFirst({ where: { id, removedAt: null }, select: TABLE_SELECT });
 }
 
 export async function tableView(db: Db | Tx, row: TableRow): Promise<DiningTableView> {

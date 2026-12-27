@@ -1,17 +1,11 @@
 import type { CreateMenuItem, MenuItemView, UpdateMenuItem } from "@waldo/contracts";
-import { versionedUpdate, withTx, type Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { isUniqueViolation } from "./db-errors";
-import {
-  ITEM_NOT_FOUND,
-  ITEM_SELECT,
-  itemSnapshot,
-  MANAGE,
-  readItem,
-  recordItem,
-  toItemView,
-} from "./item-view";
+import { withTx } from "../../transaction";
+import { categoryExists } from "../repositories/categories";
+import { isUniqueViolation } from "../repositories/db-errors";
+import { findItem, insertItem, itemRows, readItem, updateItemRow } from "../repositories/items";
+import { ITEM_NOT_FOUND, itemSnapshot, MANAGE, recordItem, toItemView } from "./item-view";
 import { signalled } from "./signals";
 
 /** The serve an item created with only a price gets (EPIC-02/D2). Screens hide the name when it is the only serve. */
@@ -35,16 +29,7 @@ const NAME_TAKEN: DomainError = {
  */
 export async function listItems(ctx: Ctx): Promise<MenuItemView[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  const rows = await ctx.db.menuItem.findMany({
-    select: ITEM_SELECT,
-    orderBy: [
-      { category: { sortOrder: "asc" } },
-      { categoryId: "asc" },
-      { sortOrder: "asc" },
-      { name: "asc" },
-      { id: "asc" },
-    ],
-  });
+  const rows = await itemRows(ctx.db);
   return rows.map(toItemView);
 }
 
@@ -66,24 +51,18 @@ export async function addItem(
     result = await withTx(ctx.db, async (tx): Promise<Result<MenuItemView, DomainError>> => {
       if (!(await categoryExists(tx, input.categoryId))) return err(NO_SUCH_CATEGORY);
       const id = newId();
-      await tx.menuItem.create({
-        data: {
-          id,
+      await insertItem(
+        tx,
+        id,
+        {
           categoryId: input.categoryId,
           name: input.name,
           station: input.station,
           description: input.description || null,
           tags: input.tags,
-          serves: {
-            create: serves.map(({ name, price }, sortOrder) => ({
-              id: newId(),
-              name,
-              price,
-              sortOrder,
-            })),
-          },
         },
-      });
+        serves,
+      );
       const created = await readItem(tx, id);
       await recordItem(ctx, tx, "menu.item-created", created, null, itemSnapshot(created));
       return signalled(ctx, ok(toItemView(created)), ({ id }) => id);
@@ -112,20 +91,16 @@ export async function updateItem(
   let result: Result<MenuItemView, DomainError>;
   try {
     result = await withTx(ctx.db, async (tx): Promise<Result<MenuItemView, DomainError>> => {
-      const before = await tx.menuItem.findUnique({ where: { id }, select: ITEM_SELECT });
+      const before = await findItem(tx, id);
       if (!before) return err(ITEM_NOT_FOUND);
       if (!(await categoryExists(tx, input.categoryId))) return err(NO_SUCH_CATEGORY);
 
-      const updated = await versionedUpdate(tx.menuItem, {
-        id,
-        version: input.version,
-        data: {
-          categoryId: input.categoryId,
-          name: input.name,
-          station: input.station,
-          description: input.description || null,
-          tags: input.tags,
-        },
+      const updated = await updateItemRow(tx, id, input.version, {
+        categoryId: input.categoryId,
+        name: input.name,
+        station: input.station,
+        description: input.description || null,
+        tags: input.tags,
       });
       if (!updated.ok) return updated;
 
@@ -145,8 +120,4 @@ export async function updateItem(
     throw error;
   }
   return result;
-}
-
-async function categoryExists(tx: Tx, id: string): Promise<boolean> {
-  return (await tx.menuCategory.count({ where: { id } })) === 1;
 }

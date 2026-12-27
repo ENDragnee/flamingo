@@ -1,9 +1,9 @@
 import type { MenuCategoryView, MenuItemView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { ApiModules } from "../deps";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { ApiModules } from "../../../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const CATEGORY_ID = "0194e8a0-0000-7000-8000-000000000001";
 const category: MenuCategoryView = {
