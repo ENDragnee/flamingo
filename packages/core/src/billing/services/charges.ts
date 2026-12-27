@@ -1,5 +1,4 @@
 import type { AuthorizeCharge, ChargeFailure, ChargeView, StartCharge } from "@waldo/contracts";
-import { conditionalUpdate, withTx } from "@waldo/db";
 import {
   isPaymentProviderError,
   PaymentRejectedError,
@@ -9,13 +8,27 @@ import {
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { DomainError } from "../../context";
 import { openDayOf } from "../../settings";
-import { billState, readBillPayment } from "./payment-view";
+import { withTx } from "../../transaction";
+import { lockBill, readBillPayment } from "../repositories/bills";
+import {
+  cancelPendingCharge,
+  claimCheck,
+  failPendingCharge,
+  findChargeWithBill,
+  insertCharge,
+  isSecondPendingCharge,
+  markChecked,
+  readCharge as readChargeRow,
+  recordProviderAnswer,
+  type ChargeRow,
+} from "../repositories/charges";
+import { billOfPart } from "../repositories/parts";
+import { billState } from "./payment-view";
 import { refreshCharge, settleCharge } from "./settle";
 import {
   assertTaker,
   billChanged,
   CHARGE_PENDING,
-  lockBill,
   locked,
   mayTake,
   NOT_OWNER,
@@ -25,7 +38,6 @@ import {
 import {
   CARD_PROVIDER_UNAVAILABLE,
   CHARGE_NOT_FOUND,
-  CHARGE_SELECT,
   chargeChanged,
   chargeView,
   internationalPhone,
@@ -37,7 +49,6 @@ import {
   refOf,
   resolveProvider,
   type ChargeCtx,
-  type ChargeRow,
 } from "./gateway";
 
 const DAY_NOT_OPEN: DomainError = {
@@ -103,10 +114,7 @@ export async function startCharge(
   let started: Result<{ row: ChargeRow; provider: PaymentProvider; wallet: string }, DomainError>;
   try {
     started = await withTx(ctx.db, async (tx) => {
-      const found = await tx.billPart.findUnique({
-        where: { id: partId },
-        select: { billId: true },
-      });
+      const found = await billOfPart(tx, partId);
       if (!found) return err(PART_NOT_FOUND);
       const owner = await lockBill(tx, found.billId);
       if (!owner) return err(PART_NOT_FOUND);
@@ -129,22 +137,18 @@ export async function startCharge(
       }
 
       const now = ctx.clock.now();
-      const row = await tx.gatewayCharge.create({
-        data: {
-          id: newId(),
-          provider: name,
-          method: input.method,
-          billPartId: partId,
-          amount: part.amountDue + tip,
-          tip,
-          phoneMasked: phone === null ? null : maskPhone(phone),
-          txRef: newTxRef(),
-          status: "pending",
-          requestedById: ctx.actor.id,
-          createdAt: now,
-          expiresAt: new Date(now.getTime() + provider.chargeTimeoutSeconds * 1_000),
-        },
-        select: CHARGE_SELECT,
+      const row = await insertCharge(tx, {
+        id: newId(),
+        provider: name,
+        method: input.method,
+        billPartId: partId,
+        amount: part.amountDue + tip,
+        tip,
+        phoneMasked: phone === null ? null : maskPhone(phone),
+        txRef: newTxRef(),
+        requestedById: ctx.actor.id,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + provider.chargeTimeoutSeconds * 1_000),
       });
       chargeChanged(ctx, row);
       billChanged(ctx, found.billId);
@@ -152,7 +156,7 @@ export async function startCharge(
     });
   } catch (error) {
     // `gateway_charge_one_pending_part`: the bill's lock makes this a backstop.
-    if ((error as { code?: unknown } | null)?.code === "P2002") return err(CHARGE_PENDING);
+    if (isSecondPendingCharge(error)) return err(CHARGE_PENDING);
     throw error;
   }
   if (!started.ok) return started;
@@ -201,36 +205,24 @@ async function endCharge(
 ): Promise<ChargeRow> {
   return withTx(ctx.db, async (tx) => {
     if (action) {
-      await tx.gatewayCharge.update({
-        where: { id: row.id },
-        data: {
-          providerRef: action.providerReference,
-          ...(action.kind === "payment_code" && { paymentCode: action.code }),
-          ...(action.kind === "otp" && { otpLength: action.otpLength }),
-          ...(action.kind === "redirect" && row.method === "card" && { formUrl: action.url }),
-        },
+      await recordProviderAnswer(tx, row.id, {
+        providerRef: action.providerReference,
+        ...(action.kind === "payment_code" && { paymentCode: action.code }),
+        ...(action.kind === "otp" && { otpLength: action.otpLength }),
+        ...(action.kind === "redirect" && row.method === "card" && { formUrl: action.url }),
       });
     }
     if (failure) {
-      await conditionalUpdate(tx.gatewayCharge, {
-        where: { id: row.id, status: "pending" },
-        data: {
-          status: failure.status,
-          failureReason: failure.reason,
-          lastCheckedAt: ctx.clock.now(),
-        },
+      await failPendingCharge(tx, row.id, {
+        status: failure.status,
+        failureReason: failure.reason,
+        lastCheckedAt: ctx.clock.now(),
       });
     }
-    const updated = await tx.gatewayCharge.findUniqueOrThrow({
-      where: { id: row.id },
-      select: CHARGE_SELECT,
-    });
+    const updated = await readChargeRow(tx, row.id);
     chargeChanged(ctx, updated);
     if (failure && row.billPartId) {
-      const part = await tx.billPart.findUnique({
-        where: { id: row.billPartId },
-        select: { billId: true },
-      });
+      const part = await billOfPart(tx, row.billPartId);
       if (part) billChanged(ctx, part.billId);
     }
     return updated;
@@ -244,13 +236,7 @@ async function chargeForTaker(
 ): Promise<Result<ChargeRow & { billId: string }, DomainError>> {
   const taker = assertTaker(ctx);
   if (!isUuid(chargeId)) return err(CHARGE_NOT_FOUND);
-  const row = await ctx.db.gatewayCharge.findUnique({
-    where: { id: chargeId },
-    select: {
-      ...CHARGE_SELECT,
-      billPart: { select: { bill: { select: { id: true, ownerId: true } } } },
-    },
-  });
+  const row = await findChargeWithBill(ctx.db, chargeId);
   const bill = row?.billPart?.bill;
   if (!row || !bill) return err(CHARGE_NOT_FOUND);
   if (!mayTake(ctx, taker, bill) && row.requestedById !== ctx.actor.id) return err(NOT_OWNER);
@@ -259,9 +245,7 @@ async function chargeForTaker(
 }
 
 async function readCharge(ctx: ChargeCtx, id: string): Promise<ChargeView> {
-  return chargeView(
-    await ctx.db.gatewayCharge.findUniqueOrThrow({ where: { id }, select: CHARGE_SELECT }),
-  );
+  return chargeView(await readChargeRow(ctx.db, id));
 }
 
 /**
@@ -280,17 +264,12 @@ export async function getCharge(
   if (!found.ok) return found;
   if (found.value.status === "pending") {
     const now = ctx.clock.now();
-    const claimed = await conditionalUpdate(ctx.db.gatewayCharge, {
-      where: {
-        id: chargeId,
-        status: "pending",
-        OR: [
-          { lastCheckedAt: null },
-          { lastCheckedAt: { lte: new Date(now.getTime() - POLL_EVERY_MS) } },
-        ],
-      },
-      data: { lastCheckedAt: now },
-    });
+    const claimed = await claimCheck(
+      ctx.db,
+      chargeId,
+      now,
+      new Date(now.getTime() - POLL_EVERY_MS),
+    );
     if (claimed.ok) await refreshCharge(ctx, chargeId);
   }
   return ok(await readCharge(ctx, chargeId));
@@ -330,11 +309,7 @@ export async function authorizeCharge(
   if (settled.outcome === "pending" || settled.outcome === "unavailable") {
     // Nothing settled yet: still tell the sheets that a code was entered (D14).
     await withTx(ctx.db, async (tx) => {
-      const row = await tx.gatewayCharge.update({
-        where: { id: chargeId },
-        data: { lastCheckedAt: ctx.clock.now() },
-        select: CHARGE_SELECT,
-      });
+      const row = await markChecked(tx, chargeId, ctx.clock.now());
       chargeChanged(ctx, row);
     });
   }
@@ -357,11 +332,7 @@ export async function cancelCharge(
   const { billId } = found.value;
 
   const cancelled = await withTx(ctx.db, async (tx): Promise<Result<ChargeRow, DomainError>> => {
-    const moved = await conditionalUpdate(tx.gatewayCharge, {
-      where: { id: chargeId, status: "pending" },
-      data: { status: "cancelled", cancelledById: ctx.actor.id, lastCheckedAt: ctx.clock.now() },
-      select: CHARGE_SELECT,
-    });
+    const moved = await cancelPendingCharge(tx, chargeId, ctx.actor.id, ctx.clock.now());
     if (!moved.ok) return err(NOT_WAITING);
     chargeChanged(ctx, moved.value);
     billChanged(ctx, billId);

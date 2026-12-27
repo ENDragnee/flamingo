@@ -7,14 +7,22 @@ import {
   type PaymentSettingsView,
   type UpdatePaymentSettings,
 } from "@waldo/contracts";
-import { conditionalUpdate, withTx, type Db, type Tx } from "@waldo/db";
+import type { Db, Tx } from "@waldo/db";
 import { err, ok, type Result } from "@waldo/shared";
 import type { DomainError } from "../../context";
+import { withTx } from "../../transaction";
+import {
+  clearMethodProvider,
+  DEFAULT_DISCOUNT_LIMIT,
+  ensureVenueSettings,
+  methodProviders,
+  readVenuePayments,
+  setMethodProvider,
+  updateDiscountLimit,
+} from "../repositories/payment-settings";
 import { usable, type ChargeCtx, type Payments } from "./gateway";
 
 const MANAGE = "settings.payments.manage";
-/** `VenueSettings.discountLimit`'s default (EPIC-04/D5), while no row is stored. */
-const DEFAULT_DISCOUNT_LIMIT = 20_000;
 
 const PROVIDER_TEXT: Record<ProviderName, string> = {
   chapa: "Chapa",
@@ -29,13 +37,8 @@ const METHOD_TEXT: Record<GatewayMethod, string> = {
 
 async function read(db: Db | Tx, payments: Payments): Promise<PaymentSettingsView> {
   // One after the other: inside a transaction they share a connection.
-  const venue = await db.venueSettings.findUnique({
-    where: { id: 1 },
-    select: { discountLimit: true, version: true },
-  });
-  const rows = await db.paymentMethodProvider.findMany({
-    select: { method: true, provider: true },
-  });
+  const venue = await readVenuePayments(db);
+  const rows = await methodProviders(db);
   const stored = new Map(rows.map((row) => [row.method, row.provider]));
   return {
     discountLimit: venue?.discountLimit ?? DEFAULT_DISCOUNT_LIMIT,
@@ -94,24 +97,17 @@ export async function updatePaymentSettings(
     return err({ code: "validation", message: "Some fields are not valid", fields });
 
   return withTx(ctx.db, async (tx): Promise<Result<PaymentSettingsView, DomainError>> => {
-    await tx.venueSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
+    await ensureVenueSettings(tx);
     const before = await read(tx, ctx.payments);
-    const moved = await conditionalUpdate(tx.venueSettings, {
-      where: { id: 1, version: input.version },
-      data: { discountLimit: input.discountLimit, version: { increment: 1 } },
-    });
+    const moved = await updateDiscountLimit(tx, input.version, input.discountLimit);
     if (!moved.ok) return moved;
 
     for (const { method, provider } of input.methods) {
       if (provider === null) {
-        await tx.paymentMethodProvider.deleteMany({ where: { method } });
+        await clearMethodProvider(tx, method);
         continue;
       }
-      await tx.paymentMethodProvider.upsert({
-        where: { method },
-        create: { method, provider, updatedById: ctx.actor.id },
-        update: { provider, updatedById: ctx.actor.id, version: { increment: 1 } },
-      });
+      await setMethodProvider(tx, method, provider, ctx.actor.id);
     }
     const after = await read(tx, ctx.payments);
     const stored = (view: PaymentSettingsView) => ({

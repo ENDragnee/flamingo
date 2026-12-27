@@ -1,4 +1,5 @@
-import { withTx } from "@waldo/db";
+import { withTx } from "../../transaction";
+import { claimCharges, sweepCandidates, tryLockSweep } from "../repositories/charges";
 import type { GatewayCtx } from "./gateway";
 import { refreshCharge, type SettleOutcome } from "./settle";
 
@@ -24,9 +25,6 @@ const BATCH = 50;
 export async function sweepCharges(ctx: GatewayCtx): Promise<Record<string, unknown>> {
   const now = ctx.clock.now();
   const quiet = new Date(now.getTime() - NO_NEWS_MS);
-  const notChecked = {
-    OR: [{ lastCheckedAt: null, createdAt: { lte: quiet } }, { lastCheckedAt: { lte: quiet } }],
-  };
   // The longest a provider stays open; each charge is then held to its own.
   const providers = (["chapa", "yagoutpay", "simulated"] as const).flatMap((name) => {
     const provider = ctx.payments.registry.get(name);
@@ -36,45 +34,11 @@ export async function sweepCharges(ctx: GatewayCtx): Promise<Record<string, unkn
   const longest = Math.max(0, ...openMinutes.values());
 
   const claimed = await withTx(ctx.db, async (tx) => {
-    const [lock] = await tx.$queryRaw<{ locked: boolean }[]>`
-      SELECT pg_try_advisory_xact_lock(hashtext('flamingo:cron:charges-sweep')) AS locked`;
-    if (!lock?.locked) return null;
-    const candidates = await tx.gatewayCharge.findMany({
-      where: {
-        billPartId: { not: null },
-        OR: [
-          { status: "pending", ...notChecked },
-          { status: "pending", expiresAt: { lte: now } },
-          {
-            AND: [
-              notChecked,
-              { createdAt: { gte: new Date(now.getTime() - longest * 60_000) } },
-              { payment: null },
-              {
-                OR: [
-                  { status: { in: ["cancelled", "expired"] } },
-                  { status: "failed", failureReason: "provider_unavailable" },
-                ],
-              },
-            ],
-          },
-          {
-            AND: [
-              notChecked,
-              { status: { not: "succeeded" } },
-              { events: { some: { processedAt: null } } },
-            ],
-          },
-        ],
-      },
-      select: {
-        id: true,
-        provider: true,
-        status: true,
-        createdAt: true,
-        events: { where: { processedAt: null }, select: { id: true }, take: 1 },
-      },
-      orderBy: { createdAt: "asc" },
+    if (!(await tryLockSweep(tx))) return null;
+    const candidates = await sweepCandidates(tx, {
+      now,
+      quiet,
+      createdSince: new Date(now.getTime() - longest * 60_000),
       take: BATCH,
     });
     const due = candidates.filter((charge) => {
@@ -83,10 +47,11 @@ export async function sweepCharges(ctx: GatewayCtx): Promise<Record<string, unkn
       return charge.createdAt.getTime() + minutes * 60_000 > now.getTime();
     });
     if (due.length > 0) {
-      await tx.gatewayCharge.updateMany({
-        where: { id: { in: due.map((charge) => charge.id) } },
-        data: { lastCheckedAt: now },
-      });
+      await claimCharges(
+        tx,
+        due.map((charge) => charge.id),
+        now,
+      );
     }
     return due.map((charge) => charge.id);
   });

@@ -1,11 +1,11 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { billPaymentSchema, recordPaymentSchema } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { errorResponses, validationHook } from "../errors";
-import { body, idParam, json, problem, unwrapped } from "../http";
-import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
-import { requirePrincipal } from "../middleware/principal";
-import { billingOf } from "./billing-shared";
+import type { ApiDeps } from "../../../deps";
+import { errorResponses, validationHook } from "../../../errors";
+import { body, idParam, json, problem, unwrapped } from "../../../http";
+import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
+import { requirePrincipal } from "../../../middleware/principal";
+import { billingOf } from "./shared";
 
 /**
  * Payments on a bill (FEATURE-0402, EPIC-04/D2, D4, D10): the bill's payment

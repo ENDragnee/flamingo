@@ -1,4 +1,3 @@
-import type { Tx } from "@waldo/db";
 import type { Ctx, DomainError } from "../../context";
 import { PAYMENT_LOCK_TEXT, type PaymentLockReason } from "../domain/lock";
 
@@ -43,45 +42,9 @@ export function mayTake(ctx: Ctx, taker: { any: boolean }, bill: { ownerId: stri
   return taker.any || bill.ownerId === ctx.actor.id;
 }
 
-export interface LockedBill {
-  id: string;
-  ownerId: string;
-  status: "open" | "paid" | "voided";
-  businessDayId: string;
-}
-
-/**
- * Locks the bill's row for the rest of the transaction (EPIC-04/D2), so a
- * round sent, a part paid or a split made on one bill run one at a time.
- * Taking it again in the same transaction is harmless.
- */
-export async function lockBill(tx: Tx, id: string): Promise<LockedBill | undefined> {
-  const [bill] = await tx.$queryRaw<LockedBill[]>`
-    SELECT id::text AS id, "ownerId"::text AS "ownerId", status::text AS status,
-           "businessDayId"::text AS "businessDayId"
-    FROM "Bill" WHERE id = ${id}::uuid FOR UPDATE`;
-  return bill;
-}
-
 /** `bill.changed` on `floor` and `cashier` (EPIC-04/D14), added inside the write's transaction. */
 export function billChanged(ctx: Pick<Ctx, "events">, id: string): void {
   const event = { type: "bill.changed", id } as const;
   ctx.events.add("floor", event);
   ctx.events.add("cashier", event);
-}
-
-/**
- * The active accounts whose role holds `permission`: admin holds every one
- * (`"*"`, no rows stored), other roles through their grants. For the
- * notifications that go to whoever may act (EPIC-04/D5, D9).
- */
-export async function holdersOf(tx: Tx, permission: string): Promise<{ id: string }[]> {
-  return tx.user.findMany({
-    where: {
-      banned: false,
-      OR: [{ role: "admin" }, { roleRecord: { permissions: { some: { permission } } } }],
-    },
-    select: { id: true },
-    orderBy: { id: "asc" },
-  });
 }

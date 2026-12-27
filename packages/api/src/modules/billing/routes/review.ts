@@ -4,12 +4,12 @@ import {
   paymentSettingsSchema,
   updatePaymentSettingsSchema,
 } from "@waldo/contracts";
-import type { ApiDeps } from "../deps";
-import { errorResponses, validationHook } from "../errors";
-import { body, idParam, json, problem, unwrapped } from "../http";
-import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
-import { requirePermission } from "../middleware/principal";
-import { billingOf } from "./billing-shared";
+import type { ApiDeps } from "../../../deps";
+import { errorResponses, validationHook } from "../../../errors";
+import { body, idParam, json, problem, unwrapped } from "../../../http";
+import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
+import { requirePermission } from "../../../middleware/principal";
+import { billingOf } from "./shared";
 
 /**
  * Admin's side of payments (FEATURE-0410): the review list of manual
