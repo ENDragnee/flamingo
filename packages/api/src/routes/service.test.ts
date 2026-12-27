@@ -3,7 +3,7 @@ import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app";
 import { createMemoryIdempotencyStore } from "../middleware/idempotency";
-import type { ApiDeps } from "../deps";
+import type { ApiModules } from "../deps";
 import { actor, guardFor, signedInAs } from "../testing";
 
 const TABLE_ID = "01a2b27b-d1c1-76b7-afe7-1e3dbf637611";
@@ -46,7 +46,9 @@ const service = {
     sends += 1;
     return ok(bill);
   },
-} satisfies Partial<NonNullable<ApiDeps["service"]>> as unknown as NonNullable<ApiDeps["service"]>;
+} satisfies Partial<NonNullable<ApiModules["service"]>> as unknown as NonNullable<
+  ApiModules["service"]
+>;
 
 const guard = guardFor(
   actor("w1", "waiter", [{ permission: "service.bill.open" }]),
@@ -57,7 +59,7 @@ const idempotency = createMemoryIdempotencyStore();
 const { app } = createApp({
   clock: fixedClock("2026-12-26T08:00:00Z"),
   guard,
-  service,
+  modules: { service },
   idempotency,
 });
 

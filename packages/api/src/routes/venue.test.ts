@@ -2,7 +2,7 @@ import type { DiningTableView, SectionView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
+import type { ApiModules } from "../deps";
 import { actor, guardFor, signedInAs } from "../testing";
 
 const SECTION_ID = "01a2b27b-d1c1-76b7-afe7-1e3dbf637610";
@@ -18,7 +18,7 @@ const table: DiningTableView = {
 };
 const calls: unknown[] = [];
 
-const venue: NonNullable<ApiDeps["venue"]> = {
+const venue: NonNullable<ApiModules["venue"]> = {
   listSections: async () => [section],
   addSection: async (_by, input) => ok({ ...section, name: input.name }),
   renameSection: async (_by, id, input) => ok({ ...section, id, name: input.name }),
@@ -49,7 +49,7 @@ const venue: NonNullable<ApiDeps["venue"]> = {
     err({ code: "conflict", message: "There are no active waiters to share the tables between" }),
 };
 const guard = guardFor(actor("a1", "admin", "*"), actor("w1", "waiter", []));
-const { app } = createApp({ clock: fixedClock("2026-12-26T08:00:00Z"), guard, venue });
+const { app } = createApp({ clock: fixedClock("2026-12-26T08:00:00Z"), guard, modules: { venue } });
 
 const send = (method: string, path: string, id: string, body?: unknown) =>
   app.request(path, {

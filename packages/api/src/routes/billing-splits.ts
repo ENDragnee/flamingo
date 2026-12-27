@@ -2,11 +2,10 @@ import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { billPaymentSchema, splitBillSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { body, idParam, json, problem, unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePrincipal } from "../middleware/principal";
 import { billingOf } from "./billing-shared";
-import { body, idParam, json, problem } from "./service-shared";
-import { unwrapped } from "./staff";
 
 /**
  * Split bills (FEATURE-0403, EPIC-04/D3): whole, evenly or by item, which

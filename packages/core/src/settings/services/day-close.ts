@@ -5,10 +5,23 @@ import type {
   DayMethodTotalView,
   OpenBillBlockingClose,
 } from "@waldo/contracts";
-import { conditionalUpdate, RECORD_CHANGED, withTx, type Db, type Tx } from "@waldo/db";
+import type { Db, Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
-import { DAY_SELECT, dayView } from "./business-day";
+import { RECORD_CHANGED, withTx } from "../../transaction";
+import { expectedCashOf, inMethodOrder, openBillTotal, totalsByMethod } from "../domain/day-close";
+import {
+  countedPayments,
+  findOpenDay,
+  insertMethodTotals,
+  isClosedDay,
+  lockDay,
+  markClosed,
+  openDayOf,
+  readClosedDay,
+} from "../repositories/business-days";
+import { openBillRows } from "../repositories/open-bills";
+import { dayView } from "./business-day";
 
 const CLOSE = "settings.day.close";
 
@@ -18,11 +31,6 @@ const DAY_NOT_OPEN: DomainError = {
   details: { reason: "day_not_open" },
 };
 const DAY_NOT_FOUND: DomainError = { code: "not_found", message: "No such closed day" };
-/** Rounds whose lines count on a bill (EPIC-03/D8). */
-const COUNTED = ["approved", "served"] as const;
-
-/** One method's takings, in the order the methods are declared. */
-const METHOD_ORDER = ["cash", "card", "telebirr", "cbe_birr", "mpesa", "room"] as const;
 
 /**
  * The day's takings by method (EPIC-04/D7): every payment on the day, on
@@ -30,30 +38,7 @@ const METHOD_ORDER = ["cash", "card", "telebirr", "cbe_birr", "mpesa", "room"] a
  * method appears once it took money.
  */
 async function methodTotals(db: Db | Tx, dayId: string): Promise<DayMethodTotalView[]> {
-  const payments = await db.payment.findMany({
-    where: { businessDayId: dayId, isOverpayment: false },
-    select: { method: true, amount: true, tip: true },
-  });
-  const totals = new Map<string, DayMethodTotalView>();
-  for (const payment of payments) {
-    const total = totals.get(payment.method) ?? {
-      method: payment.method,
-      amount: 0,
-      tips: 0,
-      count: 0,
-    };
-    total.amount += payment.amount;
-    total.tips += payment.tip;
-    total.count += 1;
-    totals.set(payment.method, total);
-  }
-  return METHOD_ORDER.flatMap((method) => totals.get(method) ?? []);
-}
-
-/** Expected cash (ARCH-009 §6): the float plus the day's cash payments and their tips. */
-function expectedCashOf(openingFloat: number, totals: readonly DayMethodTotalView[]): number {
-  const cash = totals.find((total) => total.method === "cash");
-  return openingFloat + (cash ? cash.amount + cash.tips : 0);
+  return totalsByMethod(await countedPayments(db, dayId));
 }
 
 /**
@@ -62,37 +47,18 @@ function expectedCashOf(openingFloat: number, totals: readonly DayMethodTotalVie
  * lines less the applied adjustments' amounts as last worked out.
  */
 async function openBills(db: Db | Tx): Promise<OpenBillBlockingClose[]> {
-  const bills = await db.bill.findMany({
-    where: { status: "open" },
-    select: {
-      id: true,
-      number: true,
-      kind: true,
-      tabName: true,
-      table: { select: { label: true } },
-      owner: { select: { id: true, name: true } },
-      rounds: {
-        where: { status: { in: [...COUNTED] } },
-        select: { items: { select: { unitPrice: true, quantity: true } } },
-      },
-      adjustments: { where: { status: "applied" }, select: { amount: true } },
-    },
-    orderBy: { number: "asc" },
-  });
-  return bills.map((bill) => {
-    const subtotal = bill.rounds
-      .flatMap((round) => round.items)
-      .reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-    const off = bill.adjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
-    return {
-      id: bill.id,
-      number: bill.number,
-      kind: bill.kind,
-      label: bill.table?.label ?? bill.tabName ?? "",
-      owner: bill.owner,
-      total: Math.max(0, subtotal - off),
-    };
-  });
+  const bills = await openBillRows(db);
+  return bills.map((bill) => ({
+    id: bill.id,
+    number: bill.number,
+    kind: bill.kind,
+    label: bill.table?.label ?? bill.tabName ?? "",
+    owner: bill.owner,
+    total: openBillTotal(
+      bill.rounds.flatMap((round) => round.items),
+      bill.adjustments,
+    ),
+  }));
 }
 
 /**
@@ -102,10 +68,7 @@ async function openBills(db: Db | Tx): Promise<OpenBillBlockingClose[]> {
  */
 export async function dayClosePreview(ctx: Ctx): Promise<Result<DayClosePreview, DomainError>> {
   ctx.access.assert(ctx.actor, CLOSE);
-  const day = await ctx.db.businessDay.findFirst({
-    where: { status: "open" },
-    select: DAY_SELECT,
-  });
+  const day = await findOpenDay(ctx.db);
   if (!day) return err(DAY_NOT_OPEN);
   const totals = await methodTotals(ctx.db, day.id);
   return ok({
@@ -135,14 +98,9 @@ export async function closeDay(
   const note = input.note ? input.note : null;
 
   return withTx(ctx.db, async (tx): Promise<Result<ClosedDayView, DomainError>> => {
-    const open = await tx.businessDay.findFirst({
-      where: { status: "open" },
-      select: { id: true },
-    });
+    const open = await openDayOf(tx);
     if (!open) return err(DAY_NOT_OPEN);
-    const [row] = await tx.$queryRaw<{ status: string; openingFloat: number }[]>`
-      SELECT status::text AS status, "openingFloat" FROM "BusinessDay"
-      WHERE id = ${open.id}::uuid FOR UPDATE`;
+    const row = await lockDay(tx, open.id);
     if (!row || row.status !== "open") return err(RECORD_CHANGED);
 
     const blocking = await openBills(tx);
@@ -174,32 +132,18 @@ export async function closeDay(
       });
     }
 
-    for (const total of totals) {
-      await tx.dayMethodTotal.create({
-        data: {
-          businessDayId: open.id,
-          method: total.method,
-          amount: total.amount,
-          tips: total.tips,
-          count: total.count,
-        },
-      });
-    }
-    const closed = await conditionalUpdate(tx.businessDay, {
-      where: { id: open.id, status: "open" },
-      data: {
-        status: "closed",
-        closedAt: ctx.clock.now(),
-        closedById: ctx.actor.id,
-        expectedCash,
-        countedCash: input.countedCash,
-        cashDifference,
-        closeNote: note,
-      },
+    await insertMethodTotals(tx, open.id, totals);
+    const closed = await markClosed(tx, open.id, {
+      closedAt: ctx.clock.now(),
+      closedById: ctx.actor.id,
+      expectedCash,
+      countedCash: input.countedCash,
+      cashDifference,
+      closeNote: note,
     });
     if (!closed.ok) return closed;
 
-    const view = await readClosedDay(tx, open.id);
+    const view = await closedDayView(tx, open.id);
     await ctx.audit.inTransaction(tx, {
       action: "day.closed",
       target: { type: "business-day", id: open.id, label: `Day ${view.day.number}` },
@@ -232,36 +176,17 @@ export async function getClosedDay(
 ): Promise<Result<ClosedDayView, DomainError>> {
   ctx.access.assert(ctx.actor, CLOSE);
   if (!isUuid(id)) return err(DAY_NOT_FOUND);
-  const day = await ctx.db.businessDay.findFirst({
-    where: { id, status: "closed" },
-    select: { id: true },
-  });
-  if (!day) return err(DAY_NOT_FOUND);
-  return ok(await readClosedDay(ctx.db, id));
+  if (!(await isClosedDay(ctx.db, id))) return err(DAY_NOT_FOUND);
+  return ok(await closedDayView(ctx.db, id));
 }
 
-async function readClosedDay(db: Db | Tx, id: string): Promise<ClosedDayView> {
-  const day = await db.businessDay.findUniqueOrThrow({
-    where: { id },
-    select: {
-      ...DAY_SELECT,
-      closedAt: true,
-      closedBy: { select: { id: true, name: true } },
-      expectedCash: true,
-      countedCash: true,
-      cashDifference: true,
-      closeNote: true,
-      methodTotals: { select: { method: true, amount: true, tips: true, count: true } },
-    },
-  });
-  const totals = METHOD_ORDER.flatMap(
-    (method) => day.methodTotals.find((total) => total.method === method) ?? [],
-  );
+async function closedDayView(db: Db | Tx, id: string): Promise<ClosedDayView> {
+  const day = await readClosedDay(db, id);
   return {
     day: dayView(day),
     closedAt: day.closedAt!.toISOString(),
     closedBy: day.closedBy!,
-    totals,
+    totals: inMethodOrder(day.methodTotals),
     expectedCash: day.expectedCash!,
     countedCash: day.countedCash!,
     cashDifference: day.cashDifference!,

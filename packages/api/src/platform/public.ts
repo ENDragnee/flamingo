@@ -43,8 +43,8 @@ export function rateLimited(deps: ApiDeps, bucket: string) {
  */
 export function publicRoutes(deps: ApiDeps) {
   const calls = () => {
-    if (!deps.calls) throw new ApiProblem("unavailable", "Guest calls are not configured");
-    return deps.calls;
+    if (!deps.modules?.calls) throw new ApiProblem("unavailable", "Guest calls are not configured");
+    return deps.modules.calls;
   };
 
   const callWaiter = createRoute({

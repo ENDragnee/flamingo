@@ -2,10 +2,10 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { approvalQueueEntrySchema, rejectRoundSchema, roundSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { body, idParam, json, problem, unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePermission } from "../middleware/principal";
-import { body, idParam, json, problem, serviceOf } from "./service-shared";
-import { unwrapped } from "./staff";
+import { serviceOf } from "./service-shared";
 
 /**
  * Cashier approval (FEATURE-0304, EPIC-03/D5): the queue, approve and

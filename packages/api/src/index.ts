@@ -1,5 +1,19 @@
 export { createApiHandler, createApp, openApiDocument, type ApiInfo } from "./app";
-export { defaultDeps, type ApiDeps, type RateLimitVerdict, type UseCaseError } from "./deps";
+export {
+  defaultDeps,
+  type ApiDeps,
+  type ApiModules,
+  type RateLimitVerdict,
+  type UseCaseError,
+} from "./deps";
+export type { BillingModuleDeps } from "./modules/billing";
+export type { CallsModuleDeps } from "./modules/calls";
+export type { MenuModuleDeps } from "./modules/menu";
+export type { NotificationsModuleDeps } from "./modules/notifications";
+export type { ServiceModuleDeps } from "./modules/service";
+export type { FeatureFlagDeps, SettingsModuleDeps } from "./modules/settings";
+export type { RoleDeps, StaffAccountDeps, StaffModuleDeps } from "./modules/staff";
+export type { VenueModuleDeps } from "./modules/venue";
 export { ApiProblem } from "./errors";
 export {
   requirePermission,

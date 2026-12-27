@@ -2,10 +2,10 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { openTabSummarySchema, tableBoardSchema, ticketSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { errorResponses, validationHook } from "../errors";
+import { idParam, json, problem, unwrapped } from "../http";
 import { idempotencyHeaders, idempotent } from "../middleware/idempotency";
 import { requirePermission, requirePrincipal } from "../middleware/principal";
-import { idParam, json, problem, serviceOf } from "./service-shared";
-import { unwrapped } from "./staff";
+import { serviceOf } from "./service-shared";
 
 /**
  * Serving and the floor (FEATURE-0306, EPIC-03/D6, D8): mark served (with an

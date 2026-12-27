@@ -2,7 +2,7 @@ import type { StaffMember } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
+import type { StaffAccountDeps } from "../modules/staff";
 import { actor, guardFor, signedInAs } from "../testing";
 
 const member: StaffMember = {
@@ -19,7 +19,7 @@ beforeEach(() => {
   calls.length = 0;
 });
 
-const staff: NonNullable<ApiDeps["staff"]> = {
+const staff: StaffAccountDeps = {
   list: async () => [member],
   create: async (by, input) => {
     calls.push(["create", by.id, input]);
@@ -43,7 +43,7 @@ const staff: NonNullable<ApiDeps["staff"]> = {
 const { app } = createApp({
   clock: fixedClock("2026-12-22T08:00:00Z"),
   guard: guardFor(actor("a1", "admin", "*"), actor("w1", "waiter", [])),
-  staff,
+  modules: { staff: { staff } },
 });
 
 const send = (method: string, path: string, id: string, body?: unknown) =>

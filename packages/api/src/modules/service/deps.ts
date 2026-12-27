@@ -18,14 +18,14 @@ import type {
   UpdateDraftItem,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
-import type { UseCaseError } from "./deps";
+import type { UseCaseError } from "../../deps";
 
 /**
  * Table service (EPIC-03). Each call checks its permission and the row rules
  * (the bill's owner, the table's waiter) itself; `headers` are the
  * request's, for the audit entry.
  */
-export interface ServiceDeps {
+export interface ServiceModuleDeps {
   /** The open business day or `null` (EPIC-03/D2). */
   currentDay(actor: StaffActor): Promise<CurrentDay>;
   /** `settings.day.open`: the cashier opens the day with the float. */

@@ -49,15 +49,47 @@ module.exports = {
       name: "core-domain-pure",
       severity: "error",
       comment:
-        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, application or infrastructure code.",
+        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, services, repositories, application or infrastructure code (DEC-0044).",
       from: { path: "^packages/core/src/[^/]+/domain/" },
       to: {
         path: [
           "^packages/(db|redis|payments|chapa|yagoutpay|realtime|audit|auth|api)/",
-          "^packages/core/src/[^/]+/(application|infrastructure)/",
+          "^packages/core/src/[^/]+/(services|repositories|application|infrastructure)/",
           npm("@prisma/[^/]+|hono|@hono/[^/]+|ioredis"),
         ],
       },
+    },
+    {
+      name: "core-services-db-types-only",
+      severity: "error",
+      comment:
+        "core/<module>/services import @waldo/db for its types only; queries go in repositories/, and withTx and RECORD_CHANGED come from core's transaction.ts (DEC-0044, EPIC-11/D3).",
+      from: { path: "^packages/core/src/[^/]+/services/" },
+      to: { path: "^packages/db/", dependencyTypesNot: ["type-only"] },
+    },
+    {
+      name: "core-repositories-no-services",
+      severity: "error",
+      comment:
+        "core/<module>/repositories hold queries, not use cases: they never import services/ (DEC-0044).",
+      from: { path: "^packages/core/src/[^/]+/repositories/" },
+      to: { path: "^packages/core/src/[^/]+/services/" },
+    },
+    {
+      name: "core-repositories-private",
+      severity: "error",
+      comment:
+        "A module's repositories are its own: another module reaches it through its index.ts (DEC-0044, EPIC-11/D2).",
+      from: { path: "^packages/core/src/([^/]+)/" },
+      to: { path: "^packages/core/src/[^/]+/repositories/", pathNot: "^packages/core/src/$1/" },
+    },
+    {
+      name: "core-repositories-only-in-core",
+      severity: "error",
+      comment:
+        "Nothing outside packages/core reaches a module's repositories (DEC-0044, EPIC-11/D2).",
+      from: { pathNot: "^packages/core/" },
+      to: { path: "^packages/core/(src|dist)/[^/]+/repositories/" },
     },
     {
       name: "core-module-public-api",
@@ -68,6 +100,22 @@ module.exports = {
         path: "^packages/core/src/[^/]+/.+",
         pathNot: ["^packages/core/src/$1/", "^packages/core/src/[^/]+/index\\.ts$"],
       },
+    },
+    {
+      name: "api-module-isolation",
+      severity: "error",
+      comment:
+        "An API module never imports another; shared route helpers are in src/http.ts (EPIC-11/D4).",
+      from: { path: "^packages/api/src/modules/([^/]+)/" },
+      to: { path: "^packages/api/src/modules/", pathNot: "^packages/api/src/modules/$1/" },
+    },
+    {
+      name: "api-platform-no-modules",
+      severity: "error",
+      comment:
+        "The platform routes (health, realtime, public, cron, webhooks) read ApiDeps, never a module's routes (EPIC-11/D4).",
+      from: { path: "^packages/api/src/platform/" },
+      to: { path: "^packages/api/src/(modules|routes)/" },
     },
     {
       name: "payments-standalone",

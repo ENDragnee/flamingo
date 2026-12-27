@@ -37,6 +37,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm lint:depcruise
 
+      - name: Module layers
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint:layers
+
       - name: Package versions
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm syncpack:lint

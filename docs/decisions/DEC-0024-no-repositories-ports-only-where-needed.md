@@ -1,13 +1,13 @@
 ---
 id: DEC-0024
 title: Use cases call Prisma directly, and ports exist only where there are two adapters
-status: proposed
+status: superseded
 date: 2026-12-15
 decided-by: proposed by Claude when the user asked whether ports and adapters with controller, service and repository layers were overkill
 epics: [EPIC-01]
 answers: —
 supersedes: []
-superseded-by: []
+superseded-by: [DEC-0044]
 ---
 
 # DEC-0024 · Use cases call Prisma directly, and ports exist only where there are two adapters

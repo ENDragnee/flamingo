@@ -2,7 +2,7 @@ import type { MenuCategoryView, MenuItemView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
+import type { ApiModules } from "../deps";
 import { actor, guardFor, signedInAs } from "../testing";
 
 const CATEGORY_ID = "0194e8a0-0000-7000-8000-000000000001";
@@ -35,7 +35,7 @@ beforeEach(() => {
   calls.length = 0;
 });
 
-const menu: NonNullable<ApiDeps["menu"]> = {
+const menu: NonNullable<ApiModules["menu"]> = {
   listOrderable: async () => ({ categories: [] }),
   listCategories: async () => [category],
   createCategory: async (by, input) => {
@@ -92,7 +92,7 @@ const { app } = createApp({
     actor("w1", "waiter", []),
     actor("b1", "bartender", [{ permission: "menu.item.mark-sold-out", scope: "bar" }]),
   ),
-  menu,
+  modules: { menu },
 });
 
 const send = (method: string, path: string, id: string, body?: unknown) =>
@@ -110,7 +110,7 @@ describe("orderable menu route", () => {
         actor("w2", "waiter", [{ permission: "menu.item.view" }]),
         actor("h1", "housekeeping", [{ permission: "inn.room.clean" }]),
       ),
-      menu,
+      modules: { menu },
     });
     const as = (id: string) => withView.request("/api/v1/menu", { headers: signedInAs(id) });
     expect((await as("w2")).status).toBe(200);

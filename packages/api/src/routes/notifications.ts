@@ -2,8 +2,8 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { dataEnvelope, errorBodySchema, notificationSchema } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { requirePrincipal } from "../middleware/principal";
-import { unwrapped } from "./staff";
 
 const json = <T extends z.ZodType>(schema: T) => ({
   "application/json": { schema: dataEnvelope(schema) },
@@ -20,10 +20,10 @@ const problem = (description: string) => ({
  */
 export function notificationRoutes(deps: ApiDeps) {
   const notifications = () => {
-    if (!deps.notifications) {
+    if (!deps.modules?.notifications) {
       throw new ApiProblem("unavailable", "Notifications are not configured");
     }
-    return deps.notifications;
+    return deps.modules.notifications;
   };
   const signedIn = requirePrincipal(deps.guard);
 

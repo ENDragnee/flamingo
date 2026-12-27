@@ -18,8 +18,8 @@ import {
 } from "@waldo/contracts";
 import type { ApiDeps } from "../deps";
 import { ApiProblem, errorResponses, validationHook } from "../errors";
+import { unwrapped } from "../http";
 import { requirePermission, requirePrincipal } from "../middleware/principal";
-import { unwrapped } from "./staff";
 
 const problem = (description: string) => ({
   description,
@@ -37,8 +37,8 @@ const json = <T>(schema: T) => ({ required: true, content: { "application/json":
 /** The menu catalog (EPIC-02): categories, items, serves and prices. */
 export function menuRoutes(deps: ApiDeps) {
   const menu = () => {
-    if (!deps.menu) throw new ApiProblem("unavailable", "The menu is not configured");
-    return deps.menu;
+    if (!deps.modules?.menu) throw new ApiProblem("unavailable", "The menu is not configured");
+    return deps.modules.menu;
   };
   const manage = requirePermission(deps.guard, "menu.item.manage");
   // The sold-out grant is scoped to a station; the use case checks it

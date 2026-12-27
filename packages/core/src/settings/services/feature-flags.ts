@@ -3,19 +3,27 @@ import {
   FEATURE_FLAGS,
   type FeatureFlagKey,
   type FeatureFlagView,
-  type FieldError,
   type UpdateFeatureFlag,
 } from "@waldo/contracts";
-import { conditionalUpdate, RECORD_CHANGED, withTx, type Prisma, type Tx } from "@waldo/db";
-import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
+import { err, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { RECORD_CHANGED, withTx } from "../../transaction";
+import { subjectsOf, unknownTargetFields } from "../domain/feature-flags";
+import {
+  findFlag,
+  flagRows,
+  getFlag,
+  insertFlag,
+  knownSubjects,
+  replaceTargets,
+  updateFlag,
+  type FlagRow,
+} from "../repositories/feature-flags";
 
 const MANAGE = "settings.feature-flag.manage";
 
 /** What a flag answers in this deployment while nothing is stored for it. */
 export type DeploymentDefault = (key: FeatureFlagKey) => boolean;
-
-type FlagRow = Prisma.FeatureFlagGetPayload<{ include: { targets: true } }>;
 
 /** Every declared flag with its stored settings, for the admin screen. */
 export async function listFeatureFlags(
@@ -23,7 +31,7 @@ export async function listFeatureFlags(
   deploymentDefault: DeploymentDefault,
 ): Promise<FeatureFlagView[]> {
   ctx.access.assert(ctx.actor, MANAGE);
-  const rows = await ctx.db.featureFlag.findMany({ include: { targets: true } });
+  const rows = await flagRows(ctx.db);
   return FEATURE_FLAG_KEYS.map((key) =>
     toView(key, deploymentDefault(key), rows.find((row) => row.key === key) ?? null),
   );
@@ -45,13 +53,17 @@ export async function updateFeatureFlag(
   const view = (row: FlagRow | null) => toView(key, deploymentDefault(key), row);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<FeatureFlagView, DomainError>> => {
-    const fields = await unknownSubjects(tx, input.targets);
+    const known = await knownSubjects(tx, {
+      role: subjectsOf(input.targets, "role"),
+      user: subjectsOf(input.targets, "user"),
+    });
+    const fields = unknownTargetFields(input.targets, known);
     if (fields.length > 0) {
       return err({ code: "validation", message: "Some fields are not valid", fields });
     }
 
-    const before = await tx.featureFlag.findUnique({ where: { key }, include: { targets: true } });
-    const data = {
+    const before = await findFlag(tx, key);
+    const settings = {
       enabled: input.enabled,
       defaultValue: input.defaultValue,
       startsAt: input.startsAt,
@@ -59,27 +71,14 @@ export async function updateFeatureFlag(
       updatedById: ctx.actor.id,
     };
     if (input.version === null) {
-      const created = await tx.featureFlag.createMany({
-        data: [{ key, ...data }],
-        skipDuplicates: true,
-      });
-      if (created.count === 0) return err(RECORD_CHANGED);
+      if (!(await insertFlag(tx, key, settings))) return err(RECORD_CHANGED);
     } else {
-      const updated = await conditionalUpdate(tx.featureFlag, {
-        where: { key, version: input.version },
-        data: { ...data, version: { increment: 1 } },
-      });
+      const updated = await updateFlag(tx, key, input.version, settings);
       if (!updated.ok) return updated;
     }
-    await tx.featureFlagTarget.deleteMany({ where: { flagKey: key } });
-    await tx.featureFlagTarget.createMany({
-      data: input.targets.map((target) => ({ id: newId(), flagKey: key, ...target })),
-    });
+    await replaceTargets(tx, key, input.targets);
 
-    const after = await tx.featureFlag.findUniqueOrThrow({
-      where: { key },
-      include: { targets: true },
-    });
+    const after = await getFlag(tx, key);
     await ctx.audit.inTransaction(tx, {
       action: "feature-flag.changed",
       target: { type: "feature-flag", id: key, label: FEATURE_FLAGS[key].description },
@@ -93,31 +92,6 @@ export async function updateFeatureFlag(
   // Committed: everyone's cached flags go, so each next request reads them.
   if (result.ok) await ctx.cache.invalidate({ kind: "feature-flags" });
   return result;
-}
-
-/** Targets that name no existing role or account, as field errors. */
-async function unknownSubjects(
-  tx: Tx,
-  targets: UpdateFeatureFlag["targets"],
-): Promise<FieldError[]> {
-  const ids = (type: "user" | "role") =>
-    targets.filter((target) => target.targetType === type).map((target) => target.subjectId);
-  const [roles, users] = [
-    await tx.role.findMany({ where: { key: { in: ids("role") } }, select: { key: true } }),
-    await tx.user.findMany({
-      where: { id: { in: ids("user").filter(isUuid) } },
-      select: { id: true },
-    }),
-  ];
-  const known = {
-    role: new Set(roles.map((role) => role.key)),
-    user: new Set(users.map((user) => user.id)),
-  };
-  return targets.flatMap(({ targetType, subjectId }, index) =>
-    known[targetType].has(subjectId)
-      ? []
-      : [{ field: `targets.${index}.subjectId`, messages: [`No such ${targetType}`] }],
-  );
 }
 
 function toView(
