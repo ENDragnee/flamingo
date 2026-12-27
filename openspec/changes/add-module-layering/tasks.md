@@ -26,8 +26,8 @@ Depends on: FEATURE-1101.
 
 Depends on: FEATURE-1101.
 
-- [ ] 4.1 [backend] Move core `service` (bills, rounds, approval, tickets, floor, calls, closing) to `domain/`, `services/` and `repositories/`, and delete `service` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the service and calls server tests
-- [ ] 4.2 [backend] Move the `service` and `calls` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 4.1 [backend] Move core `service` (bills, rounds, approval, tickets, floor, calls, closing) to `domain/`, `services/` and `repositories/`, and delete `service` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the service and calls server tests
+- [x] 4.2 [backend] Move the `service` and `calls` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 5. FEATURE-1105 · billing module
 

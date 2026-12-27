@@ -85,7 +85,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-1101](../openspec/changes/add-module-layering/tasks.md#1-feature-1101--base-module-layering) | Base (module layering) | EPIC-11 | done | be 5/5 · fe 1/1 | done | — | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 |
 | [FEATURE-1102](../openspec/changes/add-module-layering/tasks.md#2-feature-1102--staff-module) | staff module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1103](../openspec/changes/add-module-layering/tasks.md#3-feature-1103--menu-and-venue-modules) | menu and venue modules | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
-| [FEATURE-1104](../openspec/changes/add-module-layering/tasks.md#4-feature-1104--service-module) | service module | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1104](../openspec/changes/add-module-layering/tasks.md#4-feature-1104--service-module) | service module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1105](../openspec/changes/add-module-layering/tasks.md#5-feature-1105--billing-module) | billing module | EPIC-11 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1106](../openspec/changes/add-module-layering/tasks.md#6-feature-1106--docs-and-full-check) | Docs and full check | EPIC-11 | todo | be 0/3 · fe 0/3 | blocked | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 | — |
 

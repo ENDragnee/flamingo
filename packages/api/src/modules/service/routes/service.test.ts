@@ -1,10 +1,10 @@
 import type { BillView, BusinessDayView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import { createMemoryIdempotencyStore } from "../middleware/idempotency";
-import type { ApiModules } from "../deps";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import { createMemoryIdempotencyStore } from "../../../middleware/idempotency";
+import type { ApiModules } from "../../../deps";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 const TABLE_ID = "01a2b27b-d1c1-76b7-afe7-1e3dbf637611";
 const bill: BillView = {

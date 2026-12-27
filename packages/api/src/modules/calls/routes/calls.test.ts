@@ -1,10 +1,10 @@
 import type { NotificationView, TableCallView } from "@waldo/contracts";
 import { err, fixedClock, ok } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import type { ApiDeps } from "../deps";
-import { createMemoryIdempotencyStore, REPLAYED_HEADER } from "../middleware/idempotency";
-import { actor, guardFor, signedInAs } from "../testing";
+import { createApp } from "../../../app";
+import type { ApiDeps } from "../../../deps";
+import { createMemoryIdempotencyStore, REPLAYED_HEADER } from "../../../middleware/idempotency";
+import { actor, guardFor, signedInAs } from "../../../testing";
 
 /**
  * The calls routes (FEATURE-0307): the inbox, the calls list and attend for

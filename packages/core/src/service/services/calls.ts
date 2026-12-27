@@ -1,9 +1,19 @@
 import type { GuestCallResult, TableCallView } from "@waldo/contracts";
 import { userTopic } from "@waldo/contracts";
-import { conditionalUpdate, Prisma, withTx, type Db, type Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { notifier } from "../../staff";
+import { withTx } from "../../transaction";
+import {
+  callExists,
+  findCallRow,
+  insertCall,
+  markAttended,
+  openCallRows,
+  type CallRow,
+} from "../repositories/calls";
+import { isUniqueViolationOf } from "../repositories/errors";
+import { findTableByQrCode } from "../repositories/tables";
 
 /**
  * Guest calls (FEATURE-0307, EPIC-03/D7, customer-calls spec): a guest calls
@@ -26,23 +36,6 @@ const NO_CALL: DomainError = { code: "not_found", message: "No such call" };
 const CALL_HREF = "/floor";
 const ENTITY = "table-call";
 
-const CALL_SELECT = {
-  id: true,
-  status: true,
-  createdAt: true,
-  attendedAt: true,
-  attendedBy: { select: { id: true, name: true } },
-  table: {
-    select: {
-      id: true,
-      label: true,
-      section: { select: { name: true } },
-      waiter: { select: { id: true, name: true } },
-    },
-  },
-} as const satisfies Prisma.TableCallSelect;
-type CallRow = Prisma.TableCallGetPayload<{ select: typeof CALL_SELECT }>;
-
 /**
  * A guest asks for a waiter at the table whose QR code they scanned. An
  * unknown or removed table is `not_found`. A table that already has an open
@@ -54,19 +47,13 @@ export async function callWaiter(
   ctx: GuestCtx,
   qrCode: string,
 ): Promise<Result<GuestCallResult, DomainError>> {
-  const table = await ctx.db.diningTable.findFirst({
-    where: { qrCode, removedAt: null },
-    select: { id: true, label: true, waiterId: true },
-  });
+  const table = await findTableByQrCode(ctx.db, qrCode);
   if (!table) return err(NO_TABLE);
 
   const notices = notifier(ctx);
   try {
     await withTx(ctx.db, async (tx) => {
-      const call = await tx.tableCall.create({
-        data: { tableId: table.id, createdAt: ctx.clock.now() },
-        select: { id: true },
-      });
+      const call = await insertCall(tx, table.id, ctx.clock.now());
       if (table.waiterId) {
         await notices.notify(tx, {
           recipientId: table.waiterId,
@@ -79,16 +66,14 @@ export async function callWaiter(
       }
       if (table.waiterId) {
         // The waiter's own topic carries the call, so it is read here.
-        const view = toView(
-          await tx.tableCall.findUniqueOrThrow({ where: { id: call.id }, select: CALL_SELECT }),
-        );
+        const view = toView(await findCallRow(tx, call.id));
         signalCall(ctx, view);
       } else {
         ctx.events.add("floor", { type: "call.changed", id: call.id });
       }
     });
   } catch (error) {
-    if (isUniqueViolation(error, "table_call_one_open")) return ok(ON_THE_WAY);
+    if (isUniqueViolationOf(error, "table_call_one_open")) return ok(ON_THE_WAY);
     throw error;
   }
   await notices.cleared();
@@ -102,11 +87,7 @@ export async function callWaiter(
  */
 export async function listOpenCalls(ctx: Ctx): Promise<TableCallView[]> {
   ctx.access.assert(ctx.actor, ATTEND);
-  const rows = await ctx.db.tableCall.findMany({
-    where: { status: "open" },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: CALL_SELECT,
-  });
+  const rows = await openCallRows(ctx.db);
   return rows.map(toView);
 }
 
@@ -125,14 +106,10 @@ export async function attendCall(
 
   const notices = notifier(ctx);
   const result = await withTx(ctx.db, async (tx): Promise<Result<CallRow, DomainError>> => {
-    const attended = await conditionalUpdate(tx.tableCall, {
-      where: { id, status: "open" },
-      data: { status: "attended", attendedAt: ctx.clock.now(), attendedById: ctx.actor.id },
-      select: { id: true },
-    });
-    if (!attended.ok) return (await exists(tx, id)) ? attended : err(NO_CALL);
+    const attended = await markAttended(tx, id, ctx.clock.now(), ctx.actor.id);
+    if (!attended.ok) return (await callExists(tx, id)) ? attended : err(NO_CALL);
     await notices.dismiss(tx, { kind: "table_call", entityType: ENTITY, entityId: id });
-    const call = await tx.tableCall.findUniqueOrThrow({ where: { id }, select: CALL_SELECT });
+    const call = await findCallRow(tx, id);
     signalCall(ctx, toView(call));
     return ok(call);
   });
@@ -151,21 +128,6 @@ function signalCall(ctx: Pick<Ctx, "events">, call: TableCallView): void {
   const event = { type: "call.changed", id: call.id, call } as const;
   ctx.events.add("floor", { type: "call.changed", id: call.id });
   if (call.waiter) ctx.events.add(userTopic(call.waiter.id), event);
-}
-
-async function exists(db: Db | Tx, id: string): Promise<boolean> {
-  return (await db.tableCall.count({ where: { id } })) > 0;
-}
-
-/**
- * True when `error` is the unique violation of the index named `index`.
- * Only that index is mapped; any other database error stays a 500.
- */
-function isUniqueViolation(error: unknown, index: string): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
-    return false;
-  }
-  return JSON.stringify(error.meta ?? {}).includes(index) || error.message.includes(index);
 }
 
 function toView(row: CallRow): TableCallView {

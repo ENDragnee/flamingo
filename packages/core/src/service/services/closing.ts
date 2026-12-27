@@ -1,5 +1,8 @@
-import { conditionalUpdate, type Tx } from "@waldo/db";
+import type { Tx } from "@waldo/db";
 import type { Ctx } from "../../context";
+import { countPaidParts, countPendingCharges, markBillPaid } from "../repositories/bills";
+import { deleteDraftRounds, rejectPendingRounds } from "../repositories/rounds";
+import { cancelTickets } from "../repositories/tickets";
 
 /**
  * Closes an open bill once it is paid (EPIC-04/D4): `open → paid` with
@@ -9,10 +12,7 @@ import type { Ctx } from "../../context";
  * Answers false when the bill was not open.
  */
 export async function closeBill(ctx: Pick<Ctx, "clock">, tx: Tx, id: string): Promise<boolean> {
-  const closed = await conditionalUpdate(tx.bill, {
-    where: { id, status: "open" },
-    data: { status: "paid", closedAt: ctx.clock.now(), version: { increment: 1 } },
-  });
+  const closed = await markBillPaid(tx, id, ctx.clock.now());
   return closed.ok;
 }
 
@@ -21,8 +21,8 @@ export async function closeBill(ctx: Pick<Ctx, "clock">, tx: Tx, id: string): Pr
  * charge waits on one. Such a bill takes no new rounds.
  */
 export async function isPaying(tx: Tx, billId: string): Promise<boolean> {
-  if ((await tx.billPart.count({ where: { billId, status: "paid" } })) > 0) return true;
-  return (await tx.gatewayCharge.count({ where: { status: "pending", billPart: { billId } } })) > 0;
+  if ((await countPaidParts(tx, billId)) > 0) return true;
+  return (await countPendingCharges(tx, billId)) > 0;
 }
 
 /** What `stopBillWork` changed, for the caller's signals. */
@@ -48,24 +48,13 @@ export async function stopBillWork(
   tx: Tx,
   billId: string,
 ): Promise<StoppedWork> {
-  await tx.round.deleteMany({ where: { billId, status: "draft" } });
-  const rejected = await tx.round.updateManyAndReturn({
-    where: { billId, status: "pending" },
-    data: {
-      status: "rejected",
-      rejectReason: "other",
-      rejectNote: "Bill voided",
-      decidedAt: ctx.clock.now(),
-      decidedById: ctx.actor.id,
-      version: { increment: 1 },
-    },
-    select: { id: true },
+  await deleteDraftRounds(tx, billId);
+  const rejected = await rejectPendingRounds(tx, billId, {
+    rejectNote: "Bill voided",
+    decidedAt: ctx.clock.now(),
+    decidedById: ctx.actor.id,
   });
-  const cancelled = await tx.ticket.updateManyAndReturn({
-    where: { round: { billId }, status: { in: [...UNFINISHED] } },
-    data: { status: "cancelled", version: { increment: 1 } },
-    select: { id: true, station: true },
-  });
+  const cancelled = await cancelTickets(tx, billId, [...UNFINISHED]);
   return {
     rejectedRoundIds: rejected.map((round) => round.id),
     cancelledTickets: cancelled,

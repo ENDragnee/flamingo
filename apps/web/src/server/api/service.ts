@@ -22,10 +22,7 @@ import {
 import { currentDay, openDay } from "@waldo/core/settings";
 import { contextFor } from "@/server/context";
 
-/**
- * The service module's use cases for `@waldo/api` (EPIC-11/D5). Its wiring is
- * moved here as it was; FEATURE-1104 moves the module itself.
- */
+/** The service module's use cases for `@waldo/api` (EPIC-11/D5). */
 export const service: ServiceModuleDeps = {
   currentDay: (actor) => currentDay(contextFor(actor)),
   openDay: (actor, input, headers) => openDay(contextFor(actor, headers), input),
