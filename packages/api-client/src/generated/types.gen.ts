@@ -800,7 +800,7 @@ export type Notification = {
     createdAt: string;
 };
 
-export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock' | 'reservation_seated';
+export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock' | 'reservation_seated' | 'room_ready_for_arrival';
 
 export type TableCall = {
     id: string;

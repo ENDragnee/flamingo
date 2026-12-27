@@ -9,6 +9,16 @@ export {
 export type { BillingModuleDeps } from "./modules/billing";
 export type { CallsModuleDeps } from "./modules/calls";
 export type {
+  InnBoardDeps,
+  InnBookingDeps,
+  InnFolioDeps,
+  InnHousekeepingDeps,
+  InnModuleDeps,
+  InnRoomChargeDeps,
+  InnRoomDeps,
+  InnStayDeps,
+} from "./modules/inn";
+export type {
   LoungeBookingDeps,
   LoungeEndingDeps,
   LoungeListDeps,

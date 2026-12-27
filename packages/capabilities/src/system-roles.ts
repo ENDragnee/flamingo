@@ -31,6 +31,7 @@ export const SYSTEM_ROLES = {
       { permission: "lounge.reservation.view" },
       { permission: "lounge.reservation.book" },
       { permission: "lounge.reservation.seat" },
+      { permission: "inn.folio.charge" },
     ],
   },
   cashier: {
@@ -44,6 +45,7 @@ export const SYSTEM_ROLES = {
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "bar" },
       { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+      { permission: "inn.folio.charge" },
     ],
   },
   kitchen: {
@@ -65,6 +67,7 @@ export const SYSTEM_ROLES = {
       { permission: "billing.adjustment.apply" },
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "bar" },
+      { permission: "inn.folio.charge" },
     ],
   },
   front_desk: {
@@ -72,13 +75,18 @@ export const SYSTEM_ROLES = {
     grants: [
       { permission: "inn.room.view" },
       { permission: "inn.booking.manage" },
+      { permission: "inn.room.out-of-order" },
+      { permission: "inn.folio.manage" },
       { permission: "lounge.reservation.view" },
       { permission: "lounge.reservation.book" },
       { permission: "lounge.reservation.seat" },
       { permission: "lounge.reservation.contact" },
     ],
   },
-  housekeeping: { name: "Housekeeping", grants: [{ permission: "inn.room.clean" }] },
+  housekeeping: {
+    name: "Housekeeping",
+    grants: [{ permission: "inn.room.clean" }, { permission: "inn.room.out-of-order" }],
+  },
 } as const satisfies Record<string, SystemRole>;
 
 export type SystemRoleKey = keyof typeof SYSTEM_ROLES;

@@ -1,0 +1,80 @@
+/**
+ * The `inn` module (EPIC-06/D1): room types, rooms, bookings, stays, folios
+ * and housekeeping. Its use cases arrive feature by feature, each from its
+ * own file in `services/`, with one export line here. `billing` calls the
+ * tx-scoped functions below for charge to room and folio payments; `inn`
+ * never imports `billing`, `service` or `lounge`.
+ */
+// FEATURE-0602: room types, rooms and the inn settings (services/rooms.ts, services/settings.ts).
+
+// FEATURE-0603: bookings, availability, change, cancel and no-show (services/bookings.ts).
+
+// FEATURE-0604: check-in, nights, check-out, departure, moves and the night-audit job (services/stays.ts, services/night-audit.ts).
+
+// FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
+
+// FEATURE-0606: chargeable rooms, lockStayInRoom and postRoomCharge (services/room-charge.ts).
+
+// FEATURE-0607: room status changes and the housekeeping board (services/housekeeping.ts).
+
+// FEATURE-0608: the room board and the booking lists (services/board.ts).
+
+/** Tx-scoped, for `billing`'s folio payments and corrections (D1, D17, D18). */
+export { lockOpenFolio, type FolioRow } from "./repositories/records";
+export {
+  addDays,
+  dateOf,
+  daysBetween,
+  dbDate,
+  localDay,
+  nightsOf,
+  shortDate,
+  stayDates,
+  wallClockOf,
+  type InnDay,
+  type LocalDate,
+} from "./domain/dates";
+export { nightDescription, roomReadyTitle } from "./domain/lines";
+export {
+  BOOKING_TRANSITIONS,
+  canCheckIn,
+  canMarkNoShow,
+  canReverse,
+  canStartOn,
+  checkInRefusal,
+  dueNights,
+  firstFullNight,
+  folioBalance,
+  freeByNight,
+  fullNights,
+  isArriving,
+  isDueOut,
+  isFinalBooking,
+  isLateArrival,
+  isLiveBooking,
+  isNotClosed,
+  isOverdue,
+  isUpcoming,
+  nextBookingStatus,
+  nextRoomStatus,
+  overbookedNights,
+  reversalRefusal,
+  ROOM_TRANSITIONS,
+  surnameFrom,
+  surnameMatches,
+  type BookingAction,
+  type FolioLineFacts,
+  type RoomAction,
+  type StayFacts,
+} from "./domain/rules";
+export {
+  toBookingView,
+  toFolioLineView,
+  toFolioView,
+  toRoomView,
+  type BookingRecord,
+  type FolioLineRecord,
+  type FolioRecord,
+  type RoomRecord,
+} from "./domain/view";
+export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

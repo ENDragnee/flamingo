@@ -83,6 +83,23 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * ended (EPIC-05/D13); `id` is the reservation. On `lounge` and `floor`.
    */
   z.object({ type: z.literal("reservation.changed"), id: z.string() }),
+  // Inn stays (EPIC-06/D23 lists the topics of each action).
+  /**
+   * A room type or room was added, changed or removed, or a room's status
+   * changed; `id` is the room (or the type). On `frontdesk` and `housekeeping`.
+   */
+  z.object({ type: z.literal("room.changed"), id: z.string() }),
+  /**
+   * A booking was created, changed, cancelled, marked no-show, checked in or
+   * out, moved, or its departure changed; `id` is the booking. On
+   * `frontdesk` and `housekeeping`.
+   */
+  z.object({ type: z.literal("booking.changed"), id: z.string() }),
+  /**
+   * A folio was opened or closed, or a line was posted on it (a night, a
+   * payment, a room charge or a reversal); `id` is the folio. On `frontdesk`.
+   */
+  z.object({ type: z.literal("folio.changed"), id: z.string() }),
   /**
    * One of the listener's notifications was written or dismissed; `id` is
    * it. On `user:{recipient}` only. A new one carries the `notification`, a

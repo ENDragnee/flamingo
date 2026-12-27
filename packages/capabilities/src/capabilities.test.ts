@@ -185,6 +185,47 @@ describe("SYSTEM_ROLES", () => {
     expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["frontdesk", "user:u1"]);
   });
 
+  it("gives each role the inn permissions of EPIC-06/D22", () => {
+    const inn = PERMISSIONS.map(({ key }) => key).filter((key) => key.startsWith("inn."));
+    const held = (role: SystemRoleKey) => inn.filter((key) => can(as(role), key));
+    expect(held("front_desk")).toEqual([
+      "inn.room.view",
+      "inn.booking.manage",
+      "inn.room.out-of-order",
+      "inn.folio.manage",
+    ]);
+    expect(held("housekeeping")).toEqual(["inn.room.clean", "inn.room.out-of-order"]);
+    for (const role of ["waiter", "bartender", "cashier"] as const) {
+      expect(held(role)).toEqual(["inn.folio.charge"]);
+    }
+    expect(held("kitchen")).toEqual([]);
+    expect(held("admin")).toEqual(inn);
+    const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
+    expect(holders("inn.room.manage")).toEqual(["admin"]);
+    expect(holders("inn.settings.manage")).toEqual(["admin"]);
+    // The phone and ID go with `inn.booking.manage`: front desk and admin only.
+    expect(holders("inn.booking.manage")).toEqual(["admin", "front_desk"]);
+  });
+
+  it("refuses every inn permission with module-off while the inn flag is off", () => {
+    const access = createStaffAccess();
+    const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "inn"));
+    const inn = PERMISSIONS.filter((p) => p.key.startsWith("inn."));
+    expect(inn).toHaveLength(8);
+    for (const role of SYSTEM_ROLE_KEYS) {
+      for (const { key } of inn) {
+        expect(access.check(as(role, { flags: off }), key)).toMatchObject({
+          allowed: false,
+          reason: "module-off",
+        });
+      }
+    }
+    // Charge to room goes with the flag; the waiter's own payments do not.
+    expect(can(as("waiter", { flags: off }), "billing.payment.take")).toBe(true);
+    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["lounge", "user:u1"]);
+    expect(topicsFor(as("housekeeping", { flags: off }))).toEqual(["user:u1"]);
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];

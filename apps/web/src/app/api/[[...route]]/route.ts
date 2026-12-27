@@ -2,6 +2,7 @@ import { createApiHandler } from "@waldo/api";
 import { after } from "next/server";
 import { billing } from "@/server/api/billing";
 import { calls } from "@/server/api/calls";
+import { inn } from "@/server/api/inn";
 import { lounge } from "@/server/api/lounge";
 import { menu } from "@/server/api/menu";
 import { notifications } from "@/server/api/notifications";
@@ -20,7 +21,7 @@ import { audit } from "@/server/audit";
  */
 const api = createApiHandler({
   ...platform,
-  modules: { settings, staff, menu, venue, service, billing, notifications, calls, lounge },
+  modules: { settings, staff, menu, venue, service, billing, notifications, calls, lounge, inn },
 });
 
 /**

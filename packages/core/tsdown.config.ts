@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: {
     "billing/index": "./src/billing/index.ts",
+    "inn/index": "./src/inn/index.ts",
     "lounge/index": "./src/lounge/index.ts",
     "menu/index": "./src/menu/index.ts",
     index: "./src/core.ts",

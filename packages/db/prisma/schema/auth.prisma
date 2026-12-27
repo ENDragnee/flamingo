@@ -84,7 +84,9 @@ model User {
   servedTickets      Ticket[]                @relation("TicketServer")
   reservations       Reservation[]           @relation("ReservationCreator")
   seatedReservations Reservation[]           @relation("ReservationSeater")
-  bookings           Booking[]
+  bookings           Booking[]               @relation("BookingCreator")
+  checkIns           Booking[]               @relation("BookingCheckIn")
+  checkOuts          Booking[]               @relation("BookingCheckOut")
   roomMoves          RoomMove[]
   roomStatusChanges  RoomStatusLog[]
   decidedRequests    BookingRequest[]

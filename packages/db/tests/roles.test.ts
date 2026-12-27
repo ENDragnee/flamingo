@@ -11,7 +11,7 @@ describe("roles", () => {
     const store = createRoleStore(db);
     const bartender = await store.find("bartender");
     expect(bartender).toMatchObject({ key: "bartender", name: "Bartender" });
-    expect(bartender?.grants).toHaveLength(8);
+    expect(bartender?.grants).toHaveLength(9);
     expect(bartender?.grants).toEqual(
       expect.arrayContaining([
         { permission: "service.ticket.advance", scope: "bar" },
@@ -22,6 +22,7 @@ describe("roles", () => {
         { permission: "billing.adjustment.apply", scope: null },
         { permission: "menu.item.view", scope: null },
         { permission: "menu.item.mark-sold-out", scope: "bar" },
+        { permission: "inn.folio.charge", scope: null },
       ]),
     );
     expect(await store.find("astronaut")).toBeNull();

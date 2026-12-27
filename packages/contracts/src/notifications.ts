@@ -3,7 +3,8 @@ import { z } from "zod";
 /**
  * A staff member's notifications (EPIC-03/D7): they stay until dismissed.
  * Every kind the schema has is listed; epic 3 writes `round_rejected`,
- * `ticket_ready` and `table_call`; epic 5 `reservation_seated`.
+ * `ticket_ready` and `table_call`; epic 5 `reservation_seated`; epic 6
+ * `room_ready_for_arrival`.
  */
 
 export const NOTIFICATION_KINDS = [
@@ -16,6 +17,7 @@ export const NOTIFICATION_KINDS = [
   "overpayment",
   "low_stock",
   "reservation_seated",
+  "room_ready_for_arrival",
 ] as const;
 export const notificationKindSchema = z.enum(NOTIFICATION_KINDS).meta({ id: "NotificationKind" });
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
