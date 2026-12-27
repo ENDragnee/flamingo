@@ -68,17 +68,17 @@ Depends on: FEATURE-0401.
 
 Depends on: FEATURE-0407.
 
-- [ ] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
-- [ ] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
-- [ ] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
+- [x] 8.1 [backend] Create `@waldo/chapa` with the client (direct charge with USSD or one-time code, validation, verify) ported from maya-flix; verify each call against the HTTP layer faked with msw
+- [x] 8.2 [backend] Add the `x-chapa-signature` webhook check; verify a tampered body and a wrong secret are refused
+- [x] 8.3 [backend] Add the adapter onto the port, ported from maya-flix's `chapa.adapter.ts` without NestJS; verify it passes the contract tests
 
 ## 9. FEATURE-0409 · `@waldo/yagoutpay`
 
 Depends on: FEATURE-0407.
 
-- [ ] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
-- [ ] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
-- [ ] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
+- [x] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
+- [x] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
+- [x] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
 
 ## 10. FEATURE-0410 · Gateway charges in the app (payment-gateway)
 
