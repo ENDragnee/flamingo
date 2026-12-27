@@ -33,26 +33,26 @@ Depends on: FEATURE-0402.
 
 Depends on: FEATURE-0403.
 
-- [ ] 4.1 [backend] Add bill and item discounts (percent and amount) with a reason and the clamping from design.md D5; verify the "Discount without reason" scenario and that a discount larger than the bill makes it 0, not negative
-- [ ] 4.2 [backend] Add comps on a line; verify the "Comp a dessert" scenario
-- [ ] 4.3 [backend] Add the approval limit with `pending_approval`, the admin notification, approve and decline, and remove (design.md D5); verify the "Over the limit" scenario, that two discounts under the limit whose sum is over it wait, and that two admins deciding at once give one decision
-- [ ] 4.4 [backend] Audit every adjustment change; verify the entries for a request, an approval and a removal
+- [x] 4.1 [backend] Add bill and item discounts (percent and amount) with a reason and the clamping from design.md D5; verify the "Discount without reason" scenario and that a discount larger than the bill makes it 0, not negative
+- [x] 4.2 [backend] Add comps on a line; verify the "Comp a dessert" scenario
+- [x] 4.3 [backend] Add the approval limit with `pending_approval`, the admin notification, approve and decline, and remove (design.md D5); verify the "Over the limit" scenario, that two discounts under the limit whose sum is over it wait, and that two admins deciding at once give one decision
+- [x] 4.4 [backend] Audit every adjustment change; verify the entries for a request, an approval and a removal
 - [ ] 4.5 [frontend] Add discounts and comps to the payment sheet and the admin approval from the notification; verify the "Over the limit" scenario with Playwright
 
 ## 5. FEATURE-0405 · Void a bill (bill-payment)
 
 Depends on: FEATURE-0402.
 
-- [ ] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
+- [x] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
 - [ ] 5.2 [frontend] Add void on the bill for admin; verify a void with a reason frees the table on the board
 
 ## 6. FEATURE-0406 · Day close (day-close)
 
 Depends on: FEATURE-0402.
 
-- [ ] 6.1 [backend] Add the day-close preview with open bills and tabs, totals by method and expected cash (design.md D7, ARCH-009 §6); verify the "Tab still open" scenario and the "Start of day" scenario's expected cash
-- [ ] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
-- [ ] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
+- [x] 6.1 [backend] Add the day-close preview with open bills and tabs, totals by method and expected cash (design.md D7, ARCH-009 §6); verify the "Tab still open" scenario and the "Start of day" scenario's expected cash
+- [x] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
+- [x] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
 - [ ] 6.4 [frontend] Add day close on `/cashier` and the closed-day view; verify the "Drawer short" scenario with Playwright at tablet width
 
 ## 7. FEATURE-0407 · `@waldo/payments`: port, settlement and the simulated provider

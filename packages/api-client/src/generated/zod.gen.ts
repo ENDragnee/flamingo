@@ -729,6 +729,75 @@ export const zSplitBill = z.union([
     zSplitByItem
 ]);
 
+export const zApplyAdjustment = z.union([
+    z.object({
+        kind: z.enum(['discount_percent']),
+        percent: z.int().gte(1).lte(10000),
+        roundItemId: z.uuid().optional(),
+        reason: z.string().min(1).max(200)
+    }),
+    z.object({
+        kind: z.enum(['discount_amount']),
+        amount: z.int().gt(0).lte(2147483647),
+        roundItemId: z.uuid().optional(),
+        reason: z.string().min(1).max(200)
+    }),
+    z.object({
+        kind: z.enum(['comp']),
+        roundItemId: z.uuid(),
+        reason: z.string().min(1).max(200)
+    })
+]);
+
+export const zVoidBill = z.object({
+    reason: z.string().min(1).max(200)
+});
+
+export const zOpenBillBlockingClose = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: zBillKind,
+    label: z.string(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    total: z.int()
+});
+
+export const zDayMethodTotal = z.object({
+    method: zPaymentMethod,
+    amount: z.int(),
+    tips: z.int(),
+    count: z.int()
+});
+
+export const zDayClosePreview = z.object({
+    day: zBusinessDay,
+    openBills: z.array(zOpenBillBlockingClose),
+    totals: z.array(zDayMethodTotal),
+    expectedCash: z.int()
+});
+
+export const zClosedDay = z.object({
+    day: zBusinessDay,
+    closedAt: z.iso.datetime(),
+    closedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    totals: z.array(zDayMethodTotal),
+    expectedCash: z.int(),
+    countedCash: z.int(),
+    cashDifference: z.int(),
+    note: z.string().nullable()
+});
+
+export const zCloseDay = z.object({
+    countedCash: z.int().gte(0).lte(2147483647),
+    note: z.string().max(500).optional()
+});
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1462,6 +1531,116 @@ export const zSplitBillPath = z.object({
  */
 export const zSplitBillResponse = z.object({
     data: zBillPayment
+});
+
+export const zApplyAdjustmentBody = zApplyAdjustment;
+
+export const zApplyAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApplyAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zApplyAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zApproveAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zApproveAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zApproveAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zDeclineAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zDeclineAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zDeclineAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zRemoveAdjustmentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRemoveAdjustmentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill with its adjustments and totals
+ */
+export const zRemoveAdjustmentResponse = z.object({
+    data: zBillPayment
+});
+
+export const zVoidBillBody = zVoidBill;
+
+export const zVoidBillHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zVoidBillPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The voided bill
+ */
+export const zVoidBillResponse = z.object({
+    data: zBillPayment
+});
+
+/**
+ * The close preview
+ */
+export const zGetDayClosePreviewResponse = z.object({
+    data: zDayClosePreview
+});
+
+export const zCloseDayBody = zCloseDay;
+
+export const zCloseDayHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+/**
+ * The closed day's record
+ */
+export const zCloseDayResponse = z.object({
+    data: zClosedDay
+});
+
+export const zGetClosedDayPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The closed day's record
+ */
+export const zGetClosedDayResponse = z.object({
+    data: zClosedDay
 });
 
 /**
