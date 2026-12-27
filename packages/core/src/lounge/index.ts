@@ -3,13 +3,15 @@
  * Its use cases arrive feature by feature, each from its own file in
  * `services/`, with one export line here.
  */
-// FEATURE-0502: booking, changing and the default length (services/booking.ts, services/settings.ts).
+export { changeReservation, createReservation } from "./services/booking";
+export { getLoungeSettings, updateLoungeSettings } from "./services/settings";
 
-// FEATURE-0503: seating (services/seating.ts).
+export { listSeatableTables, seatReservation } from "./services/seating";
 
-// FEATURE-0504: cancel, no-show, left without ordering and endWithBill (services/ending.ts).
+export { cancelReservation, endWithBill, leftWithoutOrdering, markNoShow } from "./services/ending";
 
-// FEATURE-0505: the Reservations list and the table board (services/lists.ts).
+export { listReservationsView, upcomingReservations } from "./services/lists";
+export { listViewOf, localDateOf, localDay, upcomingBoard, type LocalDay } from "./domain/lists";
 
 export {
   canMarkNoShow,

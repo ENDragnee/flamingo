@@ -31,6 +31,10 @@
 - `domain/` holds: `reservationWindow(date, time, minutes, timezone)` (local date and time to `startsAt` and `endsAt`), `overlaps(a, b)` on `[start, end)`, `capacityWarning(partySize, seats)`, `canSeat(reservation, now)`, `canMarkNoShow(reservation, now)`, `isLate(reservation, now)`, `seatableTables(reservation, tables, now)` and the transitions of D2.
 - `lounge` calls `service` (to open the bill, D8) and `venue` (to read sections and tables) through their `index.ts`. `billing` calls `lounge` (to end a reservation with its bill, D9). Neither `service` nor `venue` imports `lounge`, so there is no cycle.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 (PR #81):* the app's wiring is `apps/web/src/server/api/lounge.ts` plus one file per lane in `apps/web/src/server/api/lounge/` (`booking.ts`, `seating.ts`, `ending.ts`, `lists.ts`), and the API module's deps are grouped the same way, with the settings use cases under `booking`, so parallel lanes edit no shared file.
+
 ### D2. The `Reservation` model and its states
 ```text
 booked ──seat──▶ seated ──bill paid or voided──▶ completed
@@ -54,6 +58,10 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - The default length is `VenueSettings.reservationDefaultMinutes`, 120 minutes, the answer to Q-04 that the user accepted. The booking form starts with it, and a booking that names no length gets it. Every reservation stores its own `endsAt`, so the overlap rule (D5) compares the stored windows and a later change of the default does not move existing bookings.
 - Admin changes it with `PATCH /api/v1/lounge/settings { reservationDefaultMinutes }` (`lounge.settings.manage`, D12): 30 to 720 minutes in steps of 15, version-checked on `VenueSettings` (DEC-0020) and audited as `settings.lounge-changed`.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0502 (PR #86):* `GET /lounge/settings` returns the default length to holders of `lounge.reservation.book` or `lounge.settings.manage`, because the booking form needs it; `PATCH` still needs `lounge.settings.manage`.
+
 ### D5. The overlap rule
 - Two reservations on one table overlap when both are `booked` or `seated` and their windows meet: `a.startsAt < b.endsAt AND b.startsAt < a.endsAt`. Windows are half-open, so 19:00–21:00 and 21:00–23:00 do not clash (spec "Overlap check").
 - **Checked twice.** The use case first looks for a clash on the table (the `(tableId, startsAt)` index) and refuses with `conflict`, `details.reason = "overlap"` and the clashing booking (`{ id, guestName, startsAt, endsAt }`), which the screen shows as "V1 is booked for Saba from 21:00 to 00:00. Choose another table or time." Then `reservation_no_overlap` backs it: two bookings saved at the same moment get one row and one exclusion violation (SQLSTATE `23P01`), which the repository maps to the same `overlap` answer after reading the winner.
@@ -65,10 +73,18 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - **Section full:** a section booking whose window meets as many live reservations in that section (table bookings on its tables and other section bookings) as the section has live tables is refused with `conflict`, `details.reason = "section_full"` and the count, unless the request says `confirmSectionFull: true`. It is a warning, not a rule, because guests at a section often share or leave early (Open Questions).
 - Neither warning is a database rule: both are a choice staff make, recorded in the audit entry (D14).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0502 (PR #86):* a section with no live tables always gets the section-full warning (0 bookings is as many as its 0 tables).
+
 ### D7. Changing a booked reservation
 - `PATCH /reservations/{id}` (`lounge.reservation.book`) changes the guest name, phone, party size, date, time, length, place and note of a `booked` reservation, with its `version` (DEC-0020). A changed place or window runs D5's overlap rule and D6's warnings again; a smaller party may clear `overCapacityOk`.
 - A seated, completed, cancelled or no-show reservation is refused with `conflict`, `details.reason = "not_booked"`.
 - Audited as `reservation.changed` with the fields before and after.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 and FEATURE-0502 (PRs #81, #86):* the change sends the whole booking (the length required) with `version`, as the v4 form does. A change does not ask again for a warning staff already confirmed: over capacity on the same table with a party no larger than before, section full for the same section and window; a party that now fits clears `overCapacityOk`. The "start more than 30 minutes ago" refusal applies only when the start moves, so a late guest's booking can still be edited.
 
 ### D8. Seating
 - `POST /reservations/{id}/seat { tableId, ownerId?, confirmOverCapacity? }` (`lounge.reservation.seat`) seats a `booked` reservation, from the Reservations screen or from the table on the board.
@@ -79,9 +95,17 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - When the owner is not the actor, the owner gets a `reservation_seated` notification: "V1: Saba, party of 6, is seated" (v4's `rvseatgo`).
 - The answer is the reservation with its bill's id, so a waiter who seated it goes straight to `/floor/bills/[id]`.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 and FEATURE-0503 (PRs #81, #84):* seating before the start holds the table over `[min(now, startsAt), endsAt)`: the seatable list and the overlap check use that window, so a table booked by someone else until 21:00 is not offered at 20:30. The stored window does not move, so `reservation_no_overlap` still checks `[startsAt, endsAt)`. A named `ownerId` must be an active waiter; a live session (DEC-0035's "on shift") is not checked. "Who is serving this table?" is asked before `table_has_bill`. `GET /reservations/{id}/tables` needs `lounge.reservation.seat` and answers `not_booked` for a reservation that is not booked. Seating sets `overCapacityOk` to whether the party is over the seated table's seats; at the booked table an earlier confirmation still counts.
+
 ### D9. Completed with the bill, and "Left without ordering"
 - **With the bill** (spec "Reservation end states"): a seated reservation becomes `completed`, with `endedAt`, when its bill closes. `billing` calls `lounge.endWithBill(ctx, tx, billId)` from `index.ts` inside the transaction that pays the last part (EPIC-04/D4), the one that settles a charge (EPIC-04/D8) and the one that voids the bill (EPIC-04/D6). It is a no-op for a bill with no reservation, and runs whatever the `lounge` flag says, because the rows exist. It is not audited, as closing a bill is not.
 - **Left without ordering** (v4's `rvdone`): `POST /reservations/{id}/left` (`lounge.reservation.seat`) ends a seated reservation whose bill has no round other than an empty draft. It calls `service.closeEmptyBill(ctx, tx, billId)`, a new tx-scoped function that deletes the empty draft and moves the bill `open → voided` with `voidReason = "Left without ordering"`, `voidedById` and `closedAt`, refusing with `conflict`, `details.reason = "bill_has_rounds"` when a round was sent. The reservation becomes `completed` through `endWithBill`. Audited as `reservation.left`, not `bill.voided`, because no money or order is given away. Without it, an empty bill would keep the day from closing (DEC-0008) until admin voided it.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0504 (PR #85):* `billing` calls `endWithBill` from `payPart`, which both paying the last part and settling a charge go through, and from `voidBill`. A draft round with a line on it also refuses "Left without ordering" with `bill_has_rounds`. "Left without ordering" on a reservation that is not seated is a 409 with no `details.reason`. It locks the bill before the reservation, in the same order as paying and voiding.
 
 ### D10. Cancel and no-show
 - **Cancel** (`POST /reservations/{id}/cancel { note? }`, `lounge.reservation.book`): `booked → cancelled` with `endedAt`, at any time before seating. The note is kept in the audit entry.
@@ -89,10 +113,18 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - **Late:** a booked reservation more than 30 minutes past `startsAt` shows "Over 30 min late" on the screen and the board (`isLate`, v4's `rvLate`). Nothing changes on its own: there is no job that marks no-shows (Open Questions). A booked reservation whose `endsAt` has passed stays in the Past list with "Not closed" until staff cancel it or mark it a no-show.
 - Both audited (D14).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 (PR #81):* a no-show needs the start to have passed (`now > startsAt`); exactly at the start it is refused with `not_started`.
+
 ### D11. The Reservations list and the table board
 - **Reservations** (`GET /reservations?view=today|upcoming|past&sectionId=`, `lounge.reservation.view`): v4's three views. Today is every reservation whose `startsAt` falls on today's local date, plus every seated one and every booked one whose window has not ended; Coming up is later dates; Past is earlier ones, newest first. Each row has the guest, the party, the time and length, the place (table and section, or "Any table in Lounge"), the status, the late flag and, for a seated one, its bill's id. The phone is in the answer only for an actor holding `lounge.reservation.contact` (D12), as v4 hides it from waiters.
 - **The table board** (spec "Upcoming reservations on the table board"): `GET /reservations/upcoming` (`lounge.reservation.view`) answers, for each live table, its next `booked` reservation whose window has not ended and that starts within the next 3 hours (`UPCOMING_HOURS = 3` in `domain/`), late ones included, and for each section the count of its section bookings in that time. The board's screen reads it beside `service.tableBoard` and shows "Reserved 20:00" with the guest and party on the table, and "2 bookings at 19:00" on the section's header. `service.tableBoard` itself is unchanged and never reads `Reservation`, so `service` does not depend on `lounge`; with the flag off the screen does not ask (D12).
 - Both are plain queries on `(startsAt)` and `(tableId, startsAt)` plus the partial index of D15.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0505 (PR #83):* Today holds every reservation starting today, every seated one, and every booked one from before today whose window has not ended (read literally, "every booked one whose window has not ended" would pull every future booking into Today). The section filter also filters the chip counts. Past has no limit or paging yet. The board lists tables and sections in the order of their first booking's start.
 
 ### D12. Permissions and the `lounge` flag
 - Permissions in DEC-0028's `module.resource.action` form, granted to the system roles by the migration `lounge_permissions` (a test compares the rows with `SYSTEM_ROLES`); admin holds all of them through `*`:
@@ -108,6 +140,10 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - Admin books, changes and seats like front desk, as the spec says; v4's "view only" for admin is not followed (DEC-0031). Admin's navigation lists Reservations under Oversight; front desk and waiters have it in their own.
 - **The flag:** `lounge` is a switchable module (ARCH-005 §2). While it is off for an actor, every `lounge.*` permission is refused with `module-off`, `/reservations` is hidden, the board does not ask for reservations (the screen checks `can(actor, "lounge.reservation.view")`), and the `lounge` topic is not granted. Existing rows stay: `endWithBill` still completes a seated reservation (D9), and venue still refuses to remove a table or section with a live one.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 (PR #81):* `lounge.reservation.view` declares no screen until `/reservations` exists (FEATURE-0505, 5.5), so no navigation entry points at a missing page.
+
 ### D13. Live signals and idempotency
 | Action | Signal and topics |
 | --- | --- |
@@ -121,6 +157,10 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 ### D14. Audit
 - Transactional entries (ARCH-006 §7), entity type `reservation`: `reservation.created` (with `overCapacityOk` and `sectionFullConfirmed`), `reservation.changed` (before and after), `reservation.seated` (table, owner, and the table booked when it differs), `reservation.cancelled` (with the note), `reservation.no-show`, `reservation.left`; and `settings.lounge-changed`.
 - The phone is kept in the entries (front desk needs to see who was booked), and `diffAuditValues` shows its change. Completing with the bill is not audited (D9).
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0503 (PR #84):* `reservation.seated` records before `{status, table}` and after `{status, table, tableId, billId, owner, ownerId, bookedTable?, overCapacityOk?}`.
 
 ### D15. Database rules
 One migration, `lounge_reservations`, made with `--create-only`, adds what `init` lacks; `lounge_permissions` grants D12's permissions.
@@ -141,6 +181,10 @@ One migration, `lounge_reservations`, made with `--create-only`, adds what `init
 - Venue's section removal (`removeSection`, FEATURE-0206) also refuses while a booked section reservation has not ended, with the same message as tables.
 - Contracts in `@waldo/contracts`: `lounge.ts` (the reservation view with and without the phone, book, change, seat, cancel, the list views, the upcoming view, seatable tables, the settings), the `reservation.changed` signal, the `lounge` area, the `reservation_seated` notification and D14's audit vocabulary.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0501 and FEATURE-0502 (PRs #81, #86):* `reservation_length` also refuses `endsAt <= startsAt`, so on such a row Postgres may name it instead of `reservation_times`. `Reservation`'s relations to `User` are named `ReservationCreator` and `ReservationSeater` (Prisma names only). Venue's OpenAPI description of the section-removal refusal still says only "a section with tables".
+
 ### D16. Screens
 v4's Reservations screen (`loungeV`), at `/reservations` for front desk and waiters (375 px and 768 px) and in admin's Oversight:
 
@@ -151,6 +195,10 @@ v4's Reservations screen (`loungeV`), at `/reservations` for front desk and wait
 
 ### D17. Demo seed
 `pnpm db:seed` adds v4's three reservations, without deposits: Henok Tilahun, 8 guests, V1 tonight at 20:00 for 3 hours, "Birthday"; Rahel Abebe, 4 guests, any Lounge table tonight at 19:00 for 2 hours; Nardos Yilma, 6 guests, L3 in two days at 21:00 for 3 hours. Also one cancelled and one no-show from yesterday, so the Past view has rows. All are created by the demo front desk account (Ruth Assefa), on tables that have no demo bill (EPIC-03's seed uses L1, L2, L4, T2, T3 and V2). It matches rows on guest name and `startsAt` and adds only what is missing, so a second run changes nothing, and it refuses to run in production, as the other demo seeds do.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-0507 (PR #82):* EPIC-04's payments seed now also has bills on L3, L5, T1, V1 and B1, so no VIP table is free of a demo bill: Henok's birthday is a VIP section booking (seatable once a VIP bill closes), and Nardos is on L6, which also seats 6. The cancelled booking (Selam Haile, T4) and the no-show (Yared Mulugeta, L6) are named by the seed. The seed writes no audit entries, like the other demo seeds.
 
 ## Risks / Trade-offs
 

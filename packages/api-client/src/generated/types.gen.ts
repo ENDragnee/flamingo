@@ -824,6 +824,139 @@ export type TableCall = {
 
 export type TableCallStatus = 'open' | 'attended' | 'cancelled';
 
+export type Reservation = {
+    id: string;
+    guestName: string;
+    phone?: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    minutes: number;
+    place: 'table' | 'section';
+    section: {
+        id: string;
+        name: string;
+    };
+    table: {
+        id: string;
+        label: string;
+        seats: number;
+    } | null;
+    status: ReservationStatus;
+    late: boolean;
+    overCapacityOk: boolean;
+    note: string | null;
+    billId: string | null;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    createdAt: string;
+    seatedAt: string | null;
+    endedAt: string | null;
+    version: number;
+};
+
+export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+export type CreateReservation = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    tableId?: string;
+    sectionId?: string;
+    note?: string;
+    confirmOverCapacity?: boolean;
+    confirmSectionFull?: boolean;
+    minutes?: number;
+};
+
+export type UpdateReservation = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    tableId?: string;
+    sectionId?: string;
+    note?: string;
+    confirmOverCapacity?: boolean;
+    confirmSectionFull?: boolean;
+    minutes: number;
+    version: number;
+};
+
+export type LoungeSettings = {
+    reservationDefaultMinutes: number;
+    version: number;
+};
+
+export type UpdateLoungeSettings = {
+    reservationDefaultMinutes: number;
+    version: number;
+};
+
+export type SeatReservation = {
+    tableId: string;
+    ownerId?: string;
+    confirmOverCapacity?: boolean;
+};
+
+export type SeatableTable = {
+    id: string;
+    label: string;
+    seats: number;
+    section: {
+        id: string;
+        name: string;
+    };
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    booked: boolean;
+    overCapacity: boolean;
+};
+
+export type CancelReservation = {
+    note?: string;
+};
+
+export type UpcomingReservations = {
+    tables: Array<{
+        tableId: string;
+        reservation: UpcomingReservation;
+    }>;
+    sections: Array<{
+        sectionId: string;
+        count: number;
+        firstStartsAt: string;
+    }>;
+};
+
+export type UpcomingReservation = {
+    id: string;
+    guestName: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    late: boolean;
+};
+
+export type ReservationList = {
+    view: ReservationListView;
+    reservations: Array<Reservation>;
+    counts: {
+        today: number;
+        upcoming: number;
+        past: number;
+    };
+};
+
+export type ReservationListView = 'today' | 'upcoming' | 'past';
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4304,3 +4437,481 @@ export type AttendCallResponses = {
 };
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
+
+export type ListReservationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: ReservationListView;
+        sectionId?: string;
+    };
+    url: '/reservations';
+};
+
+export type ListReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListReservationsError = ListReservationsErrors[keyof ListReservationsErrors];
+
+export type ListReservationsResponses = {
+    /**
+     * One view of the Reservations screen
+     */
+    200: {
+        data: ReservationList;
+    };
+};
+
+export type ListReservationsResponse = ListReservationsResponses[keyof ListReservationsResponses];
+
+export type CreateReservationData = {
+    body: CreateReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/reservations';
+};
+
+export type CreateReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, not booked, or refused by the overlap rule (`details.clash`), or a warning to confirm: over capacity or section full (`details.reason`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateReservationError = CreateReservationErrors[keyof CreateReservationErrors];
+
+export type CreateReservationResponses = {
+    /**
+     * The reservation as saved
+     */
+    201: {
+        data: Reservation;
+    };
+};
+
+export type CreateReservationResponse = CreateReservationResponses[keyof CreateReservationResponses];
+
+export type UpdateReservationData = {
+    body: UpdateReservation;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}';
+};
+
+export type UpdateReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, not booked, or refused by the overlap rule (`details.clash`), or a warning to confirm: over capacity or section full (`details.reason`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateReservationError = UpdateReservationErrors[keyof UpdateReservationErrors];
+
+export type UpdateReservationResponses = {
+    /**
+     * The reservation as saved
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type UpdateReservationResponse = UpdateReservationResponses[keyof UpdateReservationResponses];
+
+export type GetLoungeSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/lounge/settings';
+};
+
+export type GetLoungeSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetLoungeSettingsError = GetLoungeSettingsErrors[keyof GetLoungeSettingsErrors];
+
+export type GetLoungeSettingsResponses = {
+    /**
+     * The lounge settings
+     */
+    200: {
+        data: LoungeSettings;
+    };
+};
+
+export type GetLoungeSettingsResponse = GetLoungeSettingsResponses[keyof GetLoungeSettingsResponses];
+
+export type UpdateLoungeSettingsData = {
+    body: UpdateLoungeSettings;
+    path?: never;
+    query?: never;
+    url: '/lounge/settings';
+};
+
+export type UpdateLoungeSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateLoungeSettingsError = UpdateLoungeSettingsErrors[keyof UpdateLoungeSettingsErrors];
+
+export type UpdateLoungeSettingsResponses = {
+    /**
+     * The lounge settings
+     */
+    200: {
+        data: LoungeSettings;
+    };
+};
+
+export type UpdateLoungeSettingsResponse = UpdateLoungeSettingsResponses[keyof UpdateLoungeSettingsResponses];
+
+export type SeatReservationData = {
+    body: SeatReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/seat';
+};
+
+export type SeatReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SeatReservationError = SeatReservationErrors[keyof SeatReservationErrors];
+
+export type SeatReservationResponses = {
+    /**
+     * The seated reservation, with its bill's id
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type SeatReservationResponse = SeatReservationResponses[keyof SeatReservationResponses];
+
+export type ListSeatableTablesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/tables';
+};
+
+export type ListSeatableTablesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListSeatableTablesError = ListSeatableTablesErrors[keyof ListSeatableTablesErrors];
+
+export type ListSeatableTablesResponses = {
+    /**
+     * Free tables
+     */
+    200: {
+        data: Array<SeatableTable>;
+    };
+};
+
+export type ListSeatableTablesResponse = ListSeatableTablesResponses[keyof ListSeatableTablesResponses];
+
+export type CancelReservationData = {
+    body: CancelReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/cancel';
+};
+
+export type CancelReservationErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked reservation can be cancelled (`not_booked`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CancelReservationError = CancelReservationErrors[keyof CancelReservationErrors];
+
+export type CancelReservationResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type CancelReservationResponse = CancelReservationResponses[keyof CancelReservationResponses];
+
+export type MarkReservationNoShowData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/no-show';
+};
+
+export type MarkReservationNoShowErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked reservation can be marked a no-show (`not_booked`), and only after its start (`not_started`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkReservationNoShowError = MarkReservationNoShowErrors[keyof MarkReservationNoShowErrors];
+
+export type MarkReservationNoShowResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type MarkReservationNoShowResponse = MarkReservationNoShowResponses[keyof MarkReservationNoShowResponses];
+
+export type MarkReservationLeftData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/left';
+};
+
+export type MarkReservationLeftErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * The reservation is not seated, or a round was sent on its bill (`bill_has_rounds`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkReservationLeftError = MarkReservationLeftErrors[keyof MarkReservationLeftErrors];
+
+export type MarkReservationLeftResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type MarkReservationLeftResponse = MarkReservationLeftResponses[keyof MarkReservationLeftResponses];
+
+export type ListUpcomingReservationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reservations/upcoming';
+};
+
+export type ListUpcomingReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListUpcomingReservationsError = ListUpcomingReservationsErrors[keyof ListUpcomingReservationsErrors];
+
+export type ListUpcomingReservationsResponses = {
+    /**
+     * The table board's reservations
+     */
+    200: {
+        data: UpcomingReservations;
+    };
+};
+
+export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];

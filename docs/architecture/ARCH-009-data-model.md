@@ -7,7 +7,7 @@ updated: 2026-12-27
 
 # ARCH-009 · Data model
 
-Entities, state machines and where each rule is enforced. The schema itself is in [`packages/db/prisma/schema/`](../../packages/db/prisma/schema/) (44 models, 9 files), and the rules Prisma cannot express (partial unique indexes, exclusion constraints, append-only triggers) are at the end of the `init` migration (and, for `section_name_live`, in `section_soft_removal`; for `round_one_draft_per_bill` and `ticket_needs_approved_round`, in `table_service`) in [`packages/db/prisma/migrations/`](../../packages/db/prisma/migrations/). Both were checked against PostgreSQL 18: the schema validates, the migration applies cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger. The decisions behind it are DEC-0018, DEC-0020 and DEC-0021.
+Entities, state machines and where each rule is enforced. The schema itself is in [`packages/db/prisma/schema/`](../../packages/db/prisma/schema/) (44 models, 9 files), and the rules Prisma cannot express (partial unique indexes, exclusion constraints, append-only triggers) are at the end of the `init` migration (and, for `section_name_live`, in `section_soft_removal`; for `round_one_draft_per_bill` and `ticket_needs_approved_round`, in `table_service`; for the reservation shape rules, in `lounge_reservations`) in [`packages/db/prisma/migrations/`](../../packages/db/prisma/migrations/). Both were checked against PostgreSQL 18: the schema validates, the migration applies cleanly, and smoke tests confirmed the one-open-day index, the live-label index, one open bill per table, the bill shape check, the reservation overlap exclusion and the append-only trigger. The decisions behind it are DEC-0018, DEC-0020 and DEC-0021.
 
 ## 1. Conventions
 
@@ -146,10 +146,10 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 
 ### 3.5 Lounge and requests
 
-| Model              | Key fields                                                                                                                                      | Notes                                                                                                                                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Reservation**    | `guestName`, `phone`, `partySize`, `startsAt`, `endsAt`, `sectionId?`, `tableId?`, `status`, `overCapacityOk`, `billId?`                        | Exclusion constraint: live reservations on one table never overlap (`[start, end)`, so back-to-back slots are allowed). Seating sets `tableId` and `billId`. |
-| **BookingRequest** | `kind` (`room` or `lounge`), guest fields, dates or `startsAt`, preferred `roomTypeId` or `sectionId`, `status`, `bookingId?`, `reservationId?` | Holds nothing. Confirmed only when the linked booking or reservation is saved. Per-phone limit via the `(phone, createdAt)` index.                           |
+| Model              | Key fields                                                                                                                                                                                          | Notes                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Reservation**    | `guestName`, `phone`, `partySize`, `startsAt`, `endsAt`, `sectionId?`, `tableId?`, `status`, `overCapacityOk`, `note?`, `billId?`, `createdById`, `seatedAt?`, `seatedById?`, `endedAt?`, `version` | Booked for a section or a table (exactly one, checked by the domain). Exclusion constraint: live reservations on one table never overlap (`[start, end)`, so back-to-back slots are allowed). Seating sets `tableId`, `billId`, `seatedAt` and `seatedById`; ending sets `endedAt`. Relations to `User` are named `ReservationCreator` and `ReservationSeater`. |
+| **BookingRequest** | `kind` (`room` or `lounge`), guest fields, dates or `startsAt`, preferred `roomTypeId` or `sectionId`, `status`, `bookingId?`, `reservationId?`                                                     | Holds nothing. Confirmed only when the linked booking or reservation is saved. Per-phone limit via the `(phone, createdAt)` index.                                                                                                                                                                                                                              |
 
 ### 3.6 Inn
 
@@ -250,6 +250,20 @@ stateDiagram-v2
   }
 ```
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "Reservation" as V {
+    [*] --> booked
+    booked --> seated: from 2 h before the start, bill opened
+    booked --> cancelled: note
+    booked --> no_show: after the start
+    seated --> completed: bill paid or voided
+  }
+```
+
+A reservation's window can change only while it is `booked` (EPIC-05/D7). "Left without ordering" voids the empty bill, which completes the reservation (EPIC-05/D9).
+
 A cancelled, expired, declined or failed `GatewayCharge` moves to `succeeded` only when the provider confirms afterwards (found by the webhook or the `charges-sweep` job). It pays the part when the part is still due and the bill open; otherwise it records a payment flagged `isOverpayment` and alerts the cashier (EPIC-04/D9, spec "Late confirmation").
 
 ## 5. Where each rule is enforced
@@ -288,7 +302,11 @@ The database enforces what must never be wrong, even after a bug. The domain enf
 | A closed day is final, and its method totals frozen                                   | trigger `business_day_closed_final`, trigger `day_method_total_frozen`                                                            |
 | A provider is set only for gateway methods                                            | CHECK `payment_method_provider_method` (`card`, `telebirr`, `cbe_birr`, `mpesa`); which provider can charge which is the domain's |
 | Webhook replays ignored                                                               | unique `(provider, eventKey)`                                                                                                     |
-| No overlapping table reservations                                                     | exclusion `reservation_no_overlap` (btree_gist)                                                                                   |
+| No overlapping table reservations                                                     | exclusion `reservation_no_overlap` (btree_gist) + domain pre-check naming the clash                                               |
+| A seated or completed reservation has its table, bill and who seated it               | CHECK `reservation_seated_shape`                                                                                                  |
+| An ended reservation says when, and only an ended one                                 | CHECK `reservation_ended_at`                                                                                                      |
+| A reservation lasts 30 minutes to 12 hours; the default length is in that range       | CHECK `reservation_length`, CHECK `venue_settings_reservation_minutes`                                                            |
+| A section is not removed while a booked section reservation has not ended             | domain (`venue.removeSection`)                                                                                                    |
 | Room not double-booked                                                                | exclusion `booking_room_no_overlap`; by-type bookings: `SELECT … FOR UPDATE` on the RoomType row, then count free rooms per night |
 | Nightly charge posted once                                                            | unique `(folioId, nightDate)`                                                                                                     |
 | Folio lines never edited                                                              | trigger `folio_line_append_only`                                                                                                  |
@@ -297,7 +315,7 @@ The database enforces what must never be wrong, even after a bug. The domain enf
 | Guest ID and phone only for front desk/admin                                          | API response schemas per role (contracts)                                                                                         |
 | Five public requests per phone per 24 h                                               | domain count on index `(phone, createdAt)`                                                                                        |
 
-The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`, `bill_part_shape`, `bill_closed_at`, `bill_voided_by`, `business_day_money`, `business_day_closed_shape`, `gateway_charge_amounts`, `gateway_charge_expiry`, `gateway_charge_method`, `gateway_charge_settled`, `gateway_charge_otp_length`, `gateway_charge_phone`, `gateway_charge_form_url`, `payment_entry_method`, `venue_settings_discount_limit`) are in the `bill_payment`, `gateway_charge_otp` and `card_charges` migrations (EPIC-04/D13).
+The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`, `bill_part_shape`, `bill_closed_at`, `bill_voided_by`, `business_day_money`, `business_day_closed_shape`, `gateway_charge_amounts`, `gateway_charge_expiry`, `gateway_charge_method`, `gateway_charge_settled`, `gateway_charge_otp_length`, `gateway_charge_phone`, `gateway_charge_form_url`, `payment_entry_method`, `venue_settings_discount_limit`) are in the `bill_payment`, `gateway_charge_otp` and `card_charges` migrations (EPIC-04/D13); `reservation_guest_name` and the partial index `reservation_live_by_start` are in `lounge_reservations` (EPIC-05/D15).
 
 ## 6. Money definitions (reporting)
 

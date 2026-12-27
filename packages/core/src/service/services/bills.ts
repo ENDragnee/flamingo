@@ -1,5 +1,6 @@
 import type { BillView, MoveTab, OpenBill, OpenTab } from "@waldo/contracts";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
+import type { Tx } from "@waldo/db";
 import type { Ctx, DomainError } from "../../context";
 import { openDayOf } from "../../settings";
 import { withTx } from "../../transaction";
@@ -10,6 +11,7 @@ import {
   findOpenBillOfTable,
   insertTab,
   insertTableBill,
+  insertTableBillUnlessTaken,
   moveTabToTable,
 } from "../repositories/bills";
 import { isUniqueViolationOf } from "../repositories/errors";
@@ -94,6 +96,41 @@ export async function openTableBill(
   return result;
 }
 
+const TABLE_HAS_BILL: DomainError = {
+  code: "conflict",
+  message: "That table already has an open bill. Choose another table.",
+  details: { reason: "table_has_bill" },
+};
+
+/**
+ * Opens a bill on a live table owned by `ownerId`, inside the caller's
+ * transaction: `lounge` seating a reservation (EPIC-05/D8). The caller has
+ * checked its own permission and chosen the owner. Needs the open business
+ * day (`day_not_open`) and refuses a table with an open bill
+ * (`table_has_bill`), also one opened at the same moment, without aborting
+ * `tx`. Signals `bill.changed` on `floor` and `cashier`.
+ */
+export async function openBillForSeating(
+  ctx: Pick<Ctx, "clock" | "events">,
+  tx: Tx,
+  input: { tableId: string; ownerId: string },
+): Promise<Result<{ id: string }, DomainError>> {
+  const table = await findLiveTable(tx, input.tableId);
+  if (!table) return err(TABLE_NOT_FOUND);
+  const day = await openDayOf(tx);
+  if (!day) return err(DAY_NOT_OPEN);
+  if (await findOpenBillOfTable(tx, input.tableId)) return err(TABLE_HAS_BILL);
+  const bill = await insertTableBillUnlessTaken(tx, {
+    tableId: input.tableId,
+    ownerId: input.ownerId,
+    businessDayId: day.id,
+    openedAt: ctx.clock.now(),
+  });
+  if (!bill) return err(TABLE_HAS_BILL);
+  billChanged(ctx, bill.id);
+  return ok(bill);
+}
+
 /**
  * Opens a tab under a guest name, with no table, owned by whoever opens it
  * (waiter or bartender). Needs an open business day (D2).
@@ -169,7 +206,7 @@ export async function getBill(ctx: Ctx, id: string): Promise<Result<BillView, Do
 }
 
 /** `bill.changed` on `floor` and `cashier`, added inside the write's transaction. */
-function billChanged(ctx: Ctx, id: string): void {
+function billChanged(ctx: Pick<Ctx, "events">, id: string): void {
   const event = { type: "bill.changed", id } as const;
   ctx.events.add("floor", event);
   ctx.events.add("cashier", event);

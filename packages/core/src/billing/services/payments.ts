@@ -2,6 +2,7 @@ import type { BillPaymentView, PaymentEntry, PaymentMethod, RecordPayment } from
 import type { Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { endWithBill } from "../../lounge";
 import { billLabel, closeBill } from "../../service";
 import { openDayOf } from "../../settings";
 import { withTx } from "../../transaction";
@@ -76,8 +77,9 @@ export interface PaidPart {
  * row lock, refuses on a closed business day (`day_not_open`), moves the
  * part `due → paid` (zero rows: `record_changed`), inserts the `Payment` on
  * the open day, and, when no due part is left, moves the bill `open → paid`
- * with `closedAt`, which frees its table. Adds `bill.changed` on `floor` and
- * `cashier`.
+ * with `closedAt`, which frees its table, and completes the reservation
+ * seated on it (`lounge.endWithBill`, EPIC-05/D9). Adds `bill.changed` on
+ * `floor` and `cashier`.
  *
  * It checks no permission, row rule or payment lock: `recordPayment` does
  * for what staff type in, and `settleCharge` decides from a verified charge
@@ -129,6 +131,8 @@ export async function payPart(
   let billClosed = false;
   if (left === 0) {
     billClosed = await closeBill(ctx, tx, billId);
+    // A reservation seated on the bill is completed with it (EPIC-05/D9).
+    if (billClosed) await endWithBill(ctx, tx, billId);
   }
   billChanged(ctx, billId);
   return ok({ billId, paymentId, billClosed });
