@@ -75,9 +75,11 @@ export async function openBillOn(tableId: string, ownerId: string) {
 
 /**
  * A reservation on a table, written straight to the database: epic 5 owns
- * booking, so this stands in for it.
+ * booking, so this stands in for it. A seated or completed one gets a bill
+ * on the table (open, or closed when completed) and its seating fields; an
+ * ended one its `endedAt`, as `lounge_reservations` requires (EPIC-05/D15).
  */
-export function reserve(
+export async function reserve(
   tableId: string,
   createdById: string,
   {
@@ -90,6 +92,16 @@ export function reserve(
     status?: "booked" | "seated" | "completed" | "cancelled" | "no_show";
   },
 ) {
+  const now = new Date();
+  let seating = {};
+  if (status === "seated" || status === "completed") {
+    const bill = await openBillOn(tableId, createdById);
+    if (status === "completed") {
+      await db.bill.update({ where: { id: bill.id }, data: { status: "closed", closedAt: now } });
+    }
+    seating = { billId: bill.id, seatedAt: startsAt, seatedById: createdById };
+  }
+  const ended = status === "completed" || status === "cancelled" || status === "no_show";
   return db.reservation.create({
     data: {
       id: newId(),
@@ -101,6 +113,8 @@ export function reserve(
       tableId,
       status,
       createdById,
+      ...seating,
+      ...(ended && { endedAt: now }),
     },
   });
 }
