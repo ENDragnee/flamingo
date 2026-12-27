@@ -292,7 +292,10 @@ export function createSimulatedProvider(options: SimulatedProviderOptions): Simu
       sequence += 1;
       const charge: SimulatedCharge = {
         input,
-        providerReference: `SIM-${sequence.toString().padStart(6, "0")}`,
+        // Built from the caller's reference, not from `sequence`: the counter
+        // restarts with the process, while the caller keeps provider
+        // references unique across restarts (a stored reference is unique).
+        providerReference: `SIM-${input.reference}`,
         action: method.action,
         startedAt: clock(),
         outcome,

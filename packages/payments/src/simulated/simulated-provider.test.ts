@@ -74,6 +74,22 @@ describePaymentProviderContract(
 );
 describePaymentProviderContract("simulated (card form)", harness([TELEBIRR, CARD]));
 
+describe("simulated provider references", () => {
+  it("are built from the charge's reference, so a restarted provider never repeats one", async () => {
+    const first = build();
+    const a = await first.provider.createCharge(
+      contractChargeInput("telebirr", { reference: "FL-RESTART-A" }),
+    );
+    // A new provider is what a restarted process builds: its counter starts again.
+    const restarted = build();
+    const b = await restarted.provider.createCharge(
+      contractChargeInput("telebirr", { reference: "FL-RESTART-B" }),
+    );
+    expect(a.providerReference).toBe("SIM-FL-RESTART-A");
+    expect(b.providerReference).toBe("SIM-FL-RESTART-B");
+  });
+});
+
 describe("simulated provider flows", () => {
   const start = async (phone: string) => {
     const built = build();
