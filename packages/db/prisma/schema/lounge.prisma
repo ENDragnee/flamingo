@@ -27,16 +27,24 @@ model Reservation {
   billId         String?           @unique @db.Uuid
   createdById    String            @db.Uuid
   createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  /// Set when it is seated (EPIC-05/D2, D15), with the bill and the table.
+  seatedAt       DateTime?         @db.Timestamptz(3)
+  seatedById     String?           @db.Uuid
+  /// Set exactly when it is completed, cancelled or a no-show.
+  endedAt        DateTime?         @db.Timestamptz(3)
   version        Int               @default(0)
 
   section   Section?        @relation(fields: [sectionId], references: [id], onDelete: Restrict)
   table     DiningTable?    @relation(fields: [tableId], references: [id], onDelete: Restrict)
   bill      Bill?           @relation(fields: [billId], references: [id])
-  createdBy User            @relation(fields: [createdById], references: [id])
+  createdBy User            @relation("ReservationCreator", fields: [createdById], references: [id])
+  seatedBy  User?           @relation("ReservationSeater", fields: [seatedById], references: [id], onDelete: Restrict)
   request   BookingRequest?
 
   @@index([startsAt])
   @@index([tableId, startsAt])
+  /// The section-full count (EPIC-05/D6).
+  @@index([sectionId, startsAt])
 }
 
 enum RequestKind {

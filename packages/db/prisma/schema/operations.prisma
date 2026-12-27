@@ -170,6 +170,7 @@ enum NotificationKind {
   discount_needs_approval
   overpayment
   low_stock
+  reservation_seated
 }
 
 /// Stays until the recipient dismisses it.

@@ -14,6 +14,7 @@ export const REALTIME_AREA_ACCESS = {
   cashier: { permission: "service.round.approve" },
   bar: { permission: "service.ticket.advance", scope: "bar" },
   kitchen: { permission: "service.ticket.advance", scope: "kitchen" },
+  lounge: { permission: "lounge.reservation.view" },
   frontdesk: { permission: "inn.room.view" },
   housekeeping: { permission: "inn.room.clean" },
 } as const satisfies Record<RealtimeArea, { permission: PermissionKey; scope?: string }>;

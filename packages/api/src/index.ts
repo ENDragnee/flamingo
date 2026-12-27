@@ -8,6 +8,13 @@ export {
 } from "./deps";
 export type { BillingModuleDeps } from "./modules/billing";
 export type { CallsModuleDeps } from "./modules/calls";
+export type {
+  LoungeBookingDeps,
+  LoungeEndingDeps,
+  LoungeListDeps,
+  LoungeModuleDeps,
+  LoungeSeatingDeps,
+} from "./modules/lounge";
 export type { MenuModuleDeps } from "./modules/menu";
 export type { NotificationsModuleDeps } from "./modules/notifications";
 export type { ServiceModuleDeps } from "./modules/service";

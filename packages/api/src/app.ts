@@ -5,6 +5,7 @@ import { defaultDeps, type ApiDeps, type ApiModules } from "./deps";
 import { ApiProblem, problemResponse, validationHook } from "./errors";
 import { billingModule } from "./modules/billing";
 import { callsModule } from "./modules/calls";
+import { loungeModule } from "./modules/lounge";
 import { menuModule } from "./modules/menu";
 import { notificationsModule } from "./modules/notifications";
 import { serviceModule } from "./modules/service";
@@ -31,6 +32,7 @@ const MODULES = {
   billing: billingModule,
   notifications: notificationsModule,
   calls: callsModule,
+  lounge: loungeModule,
 } satisfies Record<keyof ApiModules, (deps: ApiDeps) => OpenAPIHono>;
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */

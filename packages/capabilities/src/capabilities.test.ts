@@ -154,6 +154,37 @@ describe("SYSTEM_ROLES", () => {
     expect(can(as("waiter"), "billing.payment.take-any")).toBe(false);
   });
 
+  it("gives each role the lounge permissions of EPIC-05/D12", () => {
+    const lounge = PERMISSIONS.map(({ key }) => key).filter((key) => key.startsWith("lounge."));
+    const held = (role: SystemRoleKey) => lounge.filter((key) => can(as(role), key));
+    const staff = ["lounge.reservation.view", "lounge.reservation.book", "lounge.reservation.seat"];
+    expect(held("waiter")).toEqual(staff);
+    expect(held("front_desk")).toEqual([...staff, "lounge.reservation.contact"]);
+    for (const role of ["cashier", "kitchen", "bartender", "housekeeping"] as const) {
+      expect(held(role)).toEqual([]);
+    }
+    expect(held("admin")).toEqual(lounge);
+    // Only front desk (and admin) see the guest's phone; only admin sets the default length.
+    const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
+    expect(holders("lounge.reservation.contact")).toEqual(["admin", "front_desk"]);
+    expect(holders("lounge.settings.manage")).toEqual(["admin"]);
+  });
+
+  it("refuses every lounge permission with module-off while the lounge flag is off", () => {
+    const access = createStaffAccess();
+    const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "lounge"));
+    for (const role of ["admin", "waiter", "front_desk"] as const) {
+      for (const { key } of PERMISSIONS.filter((p) => p.key.startsWith("lounge."))) {
+        expect(access.check(as(role, { flags: off }), key)).toMatchObject({
+          allowed: false,
+          reason: "module-off",
+        });
+      }
+    }
+    expect(can(as("front_desk", { flags: off }), "inn.room.view")).toBe(true);
+    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["frontdesk", "user:u1"]);
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];
@@ -227,7 +258,8 @@ describe("a temporary password", () => {
 describe("topicsFor", () => {
   it("lets each role listen only to its own areas and its own topic", () => {
     const topics = Object.fromEntries(SYSTEM_ROLE_KEYS.map((role) => [role, topicsFor(as(role))]));
-    expect(topics.waiter).toEqual(["floor", "user:u1"]);
+    expect(topics.waiter).toEqual(["floor", "lounge", "user:u1"]);
+    expect(topics.front_desk).toEqual(["lounge", "frontdesk", "user:u1"]);
     expect(topics.cashier).toEqual(["cashier", "user:u1"]);
     expect(topics.bartender).toEqual(["bar", "user:u1"]);
     expect(topics.kitchen).toEqual(["kitchen", "user:u1"]);
