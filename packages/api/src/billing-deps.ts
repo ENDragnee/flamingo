@@ -1,5 +1,14 @@
 import type { StaffActor } from "@waldo/capabilities";
-import type { ApplyAdjustment, BillPaymentView, RecordPayment, SplitBill } from "@waldo/contracts";
+import type {
+  ApplyAdjustment,
+  BillPaymentView,
+  ClosedDayView,
+  CloseDay,
+  DayClosePreview,
+  RecordPayment,
+  SplitBill,
+  VoidBill,
+} from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
 import type { UseCaseError } from "./deps";
 
@@ -45,4 +54,21 @@ export interface BillingDeps {
     id: string,
     headers: Headers,
   ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0405: admin voids an open bill with no payments, with a reason. */
+  voidBill(
+    actor: StaffActor,
+    billId: string,
+    input: VoidBill,
+    headers: Headers,
+  ): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0406 (`settings.day.close`): what closing the open day would record. */
+  dayClosePreview(actor: StaffActor): Promise<Result<DayClosePreview, UseCaseError>>;
+  /** FEATURE-0406: close the open day with the cash count. */
+  closeDay(
+    actor: StaffActor,
+    input: CloseDay,
+    headers: Headers,
+  ): Promise<Result<ClosedDayView, UseCaseError>>;
+  /** FEATURE-0406: a closed day's record, read-only. */
+  getClosedDay(actor: StaffActor, id: string): Promise<Result<ClosedDayView, UseCaseError>>;
 }

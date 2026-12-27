@@ -43,16 +43,16 @@ Depends on: FEATURE-0403.
 
 Depends on: FEATURE-0402.
 
-- [ ] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
+- [x] 5.1 [backend] Add void as in design.md D6 (admin, reason, no payments, no pending charge; draft deleted, pending round rejected, tickets cancelled); verify the "Void after a partial payment" scenario, that the table is free after a void, and the `bill.voided` audit entry
 - [ ] 5.2 [frontend] Add void on the bill for admin; verify a void with a reason frees the table on the board
 
 ## 6. FEATURE-0406 · Day close (day-close)
 
 Depends on: FEATURE-0402.
 
-- [ ] 6.1 [backend] Add the day-close preview with open bills and tabs, totals by method and expected cash (design.md D7, ARCH-009 §6); verify the "Tab still open" scenario and the "Start of day" scenario's expected cash
-- [ ] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
-- [ ] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
+- [x] 6.1 [backend] Add the day-close preview with open bills and tabs, totals by method and expected cash (design.md D7, ARCH-009 §6); verify the "Tab still open" scenario and the "Start of day" scenario's expected cash
+- [x] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
+- [x] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
 - [ ] 6.4 [frontend] Add day close on `/cashier` and the closed-day view; verify the "Drawer short" scenario with Playwright at tablet width
 
 ## 7. FEATURE-0407 · `@waldo/payments`: port, settlement and the simulated provider

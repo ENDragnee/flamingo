@@ -663,6 +663,55 @@ export type ApplyAdjustment = {
     reason: string;
 };
 
+export type VoidBill = {
+    reason: string;
+};
+
+export type DayClosePreview = {
+    day: BusinessDay;
+    openBills: Array<OpenBillBlockingClose>;
+    totals: Array<DayMethodTotal>;
+    expectedCash: number;
+};
+
+export type OpenBillBlockingClose = {
+    id: string;
+    number: number;
+    kind: BillKind;
+    label: string;
+    owner: {
+        id: string;
+        name: string;
+    };
+    total: number;
+};
+
+export type DayMethodTotal = {
+    method: PaymentMethod;
+    amount: number;
+    tips: number;
+    count: number;
+};
+
+export type ClosedDay = {
+    day: BusinessDay;
+    closedAt: string;
+    closedBy: {
+        id: string;
+        name: string;
+    };
+    totals: Array<DayMethodTotal>;
+    expectedCash: number;
+    countedCash: number;
+    cashDifference: number;
+    note: string | null;
+};
+
+export type CloseDay = {
+    countedCash: number;
+    note?: string;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -3492,6 +3541,194 @@ export type RemoveAdjustmentResponses = {
 };
 
 export type RemoveAdjustmentResponse = RemoveAdjustmentResponses[keyof RemoveAdjustmentResponses];
+
+export type VoidBillData = {
+    body: VoidBill;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/void';
+};
+
+export type VoidBillErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such bill
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, has a payment (`bill_has_payments`) or a waiting charge (`charge_pending`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type VoidBillError = VoidBillErrors[keyof VoidBillErrors];
+
+export type VoidBillResponses = {
+    /**
+     * The voided bill
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type VoidBillResponse = VoidBillResponses[keyof VoidBillResponses];
+
+export type GetDayClosePreviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/day/close';
+};
+
+export type GetDayClosePreviewErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetDayClosePreviewError = GetDayClosePreviewErrors[keyof GetDayClosePreviewErrors];
+
+export type GetDayClosePreviewResponses = {
+    /**
+     * The close preview
+     */
+    200: {
+        data: DayClosePreview;
+    };
+};
+
+export type GetDayClosePreviewResponse = GetDayClosePreviewResponses[keyof GetDayClosePreviewResponses];
+
+export type CloseDayData = {
+    body: CloseDay;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/day/close';
+};
+
+export type CloseDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CloseDayError = CloseDayErrors[keyof CloseDayErrors];
+
+export type CloseDayResponses = {
+    /**
+     * The closed day's record
+     */
+    201: {
+        data: ClosedDay;
+    };
+};
+
+export type CloseDayResponse = CloseDayResponses[keyof CloseDayResponses];
+
+export type GetClosedDayData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/days/{id}';
+};
+
+export type GetClosedDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetClosedDayError = GetClosedDayErrors[keyof GetClosedDayErrors];
+
+export type GetClosedDayResponses = {
+    /**
+     * The closed day's record
+     */
+    200: {
+        data: ClosedDay;
+    };
+};
+
+export type GetClosedDayResponse = GetClosedDayResponses[keyof GetClosedDayResponses];
 
 export type ListNotificationsData = {
     body?: never;

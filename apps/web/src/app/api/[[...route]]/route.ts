@@ -8,6 +8,7 @@ import {
   recordPayment,
   removeAdjustment,
   splitBill,
+  voidBill,
 } from "@waldo/core/billing";
 import {
   addCategory,
@@ -49,7 +50,15 @@ import {
   tableBoard,
   updateDraftItem,
 } from "@waldo/core/service";
-import { currentDay, listFeatureFlags, openDay, updateFeatureFlag } from "@waldo/core/settings";
+import {
+  closeDay,
+  currentDay,
+  dayClosePreview,
+  getClosedDay,
+  listFeatureFlags,
+  openDay,
+  updateFeatureFlag,
+} from "@waldo/core/settings";
 import {
   addStaff,
   createRole,
@@ -181,6 +190,11 @@ const api = createApiHandler({
     decideAdjustment: (actor, id, decision, headers) =>
       decideAdjustment(contextFor(actor, headers), id, decision),
     removeAdjustment: (actor, id, headers) => removeAdjustment(contextFor(actor, headers), id),
+    voidBill: (actor, billId, input, headers) =>
+      voidBill(contextFor(actor, headers), billId, input),
+    dayClosePreview: (actor) => dayClosePreview(contextFor(actor)),
+    closeDay: (actor, input, headers) => closeDay(contextFor(actor, headers), input),
+    getClosedDay: (actor, id) => getClosedDay(contextFor(actor), id),
   },
   venue: {
     listSections: (actor) => listSections(contextFor(actor)),
