@@ -9,7 +9,8 @@
 
 // FEATURE-0603: bookings, availability, change, cancel and no-show (services/bookings.ts).
 
-// FEATURE-0604: check-in, nights, check-out, departure, moves and the night-audit job (services/stays.ts, services/night-audit.ts).
+export { changeDeparture, checkIn, checkInRooms, checkOut, moveRoom } from "./services/stays";
+export { nightAudit, type NightAuditCtx } from "./services/night-audit";
 
 // FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
 

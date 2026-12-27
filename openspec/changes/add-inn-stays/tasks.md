@@ -48,12 +48,12 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0601.
 
-- [ ] 4.1 [backend] Add `checkIn` with the ID, the room choice, the late-arrival rule, the folio and the first night, in one transaction (design.md D11), and `GET /inn/bookings/{id}/rooms`; verify the "Check in by room type", "Room not ready", "Before the arrival date", "Late arrival" and "Check in without an ID" scenarios, and that a refused check-in writes nothing
-- [ ] 4.2 [backend] Add the `night-audit` job, hourly under its advisory lock (design.md D12), registered in `apps/web/src/server/api/platform.ts`; verify the "Second night", "The job runs twice" and "Rate rises mid-stay" scenarios with a fixed clock, and that a night past the departure date is never posted
-- [ ] 4.3 [backend] Add `checkOut` posting the due nights first (design.md D13); verify the "Balance due", "Settled folio", "Early departure", "Charge still waiting", "Leave before the check-out time" and "After check-out" scenarios
-- [ ] 4.4 [backend] Add the departure change, later and earlier, with the offered move (design.md D14); verify the "Room booked after the stay" and "Extend into a free night" scenarios
-- [ ] 4.5 [backend] Add `moveRoom` with the rate choice (design.md D15); verify the "Guest moves", "Move to another type, keeping the rate" and "After a move" scenarios
-- [ ] 4.6 [backend] Add the routes, the signals, `Idempotency-Key` on check-in and check-out, and the `booking.checked-in`, `booking.checked-out`, `booking.departure-changed` and `booking.moved` audit entries (design.md D23, D24); verify each entry, that the ID number is redacted, and a replayed check-in
+- [x] 4.1 [backend] Add `checkIn` with the ID, the room choice, the late-arrival rule, the folio and the first night, in one transaction (design.md D11), and `GET /inn/bookings/{id}/rooms`; verify the "Check in by room type", "Room not ready", "Before the arrival date", "Late arrival" and "Check in without an ID" scenarios, and that a refused check-in writes nothing
+- [x] 4.2 [backend] Add the `night-audit` job, hourly under its advisory lock (design.md D12), registered in `apps/web/src/server/api/platform.ts`; verify the "Second night", "The job runs twice" and "Rate rises mid-stay" scenarios with a fixed clock, and that a night past the departure date is never posted
+- [x] 4.3 [backend] Add `checkOut` posting the due nights first (design.md D13); verify the "Balance due", "Settled folio", "Early departure", "Charge still waiting", "Leave before the check-out time" and "After check-out" scenarios
+- [x] 4.4 [backend] Add the departure change, later and earlier, with the offered move (design.md D14); verify the "Room booked after the stay" and "Extend into a free night" scenarios
+- [x] 4.5 [backend] Add `moveRoom` with the rate choice (design.md D15); verify the "Guest moves", "Move to another type, keeping the rate" and "After a move" scenarios
+- [x] 4.6 [backend] Add the routes, the signals, `Idempotency-Key` on check-in and check-out, and the `booking.checked-in`, `booking.checked-out`, `booking.departure-changed` and `booking.moved` audit entries (design.md D23, D24); verify each entry, that the ID number is redacted, and a replayed check-in
 
 ## 5. FEATURE-0605 · The folio: view, payments and corrections (guest-folio)
 
