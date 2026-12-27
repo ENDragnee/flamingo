@@ -859,26 +859,8 @@ export type Reservation = {
 
 export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
 
-export type SeatReservation = {
-    tableId: string;
-    ownerId?: string;
-    confirmOverCapacity?: boolean;
-};
-
-export type SeatableTable = {
-    id: string;
-    label: string;
-    seats: number;
-    section: {
-        id: string;
-        name: string;
-    };
-    waiter: {
-        id: string;
-        name: string;
-    } | null;
-    booked: boolean;
-    overCapacity: boolean;
+export type CancelReservation = {
+    note?: string;
 };
 
 export type GetHealthData = {
@@ -4362,8 +4344,8 @@ export type AttendCallResponses = {
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
 
-export type SeatReservationData = {
-    body: SeatReservation;
+export type CancelReservationData = {
+    body: CancelReservation;
     headers?: {
         /**
          * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
@@ -4374,12 +4356,12 @@ export type SeatReservationData = {
         id: string;
     };
     query?: never;
-    url: '/reservations/{id}/seat';
+    url: '/reservations/{id}/cancel';
 };
 
-export type SeatReservationErrors = {
+export type CancelReservationErrors = {
     /**
-     * Not allowed
+     * Not allowed, or the lounge is switched off
      */
     403: ErrorBody;
     /**
@@ -4387,11 +4369,11 @@ export type SeatReservationErrors = {
      */
     404: ErrorBody;
     /**
-     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     * Only a booked reservation can be cancelled (`not_booked`)
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     * Some fields are not valid
      */
     422: ErrorBody;
     /**
@@ -4400,31 +4382,37 @@ export type SeatReservationErrors = {
     500: ErrorBody;
 };
 
-export type SeatReservationError = SeatReservationErrors[keyof SeatReservationErrors];
+export type CancelReservationError = CancelReservationErrors[keyof CancelReservationErrors];
 
-export type SeatReservationResponses = {
+export type CancelReservationResponses = {
     /**
-     * The seated reservation, with its bill's id
+     * The reservation as it ended
      */
     200: {
         data: Reservation;
     };
 };
 
-export type SeatReservationResponse = SeatReservationResponses[keyof SeatReservationResponses];
+export type CancelReservationResponse = CancelReservationResponses[keyof CancelReservationResponses];
 
-export type ListSeatableTablesData = {
+export type MarkReservationNoShowData = {
     body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
     path: {
         id: string;
     };
     query?: never;
-    url: '/reservations/{id}/tables';
+    url: '/reservations/{id}/no-show';
 };
 
-export type ListSeatableTablesErrors = {
+export type MarkReservationNoShowErrors = {
     /**
-     * Not allowed
+     * Not allowed, or the lounge is switched off
      */
     403: ErrorBody;
     /**
@@ -4432,11 +4420,11 @@ export type ListSeatableTablesErrors = {
      */
     404: ErrorBody;
     /**
-     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     * Only a booked reservation can be marked a no-show (`not_booked`), and only after its start (`not_started`)
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     * Some fields are not valid
      */
     422: ErrorBody;
     /**
@@ -4445,15 +4433,66 @@ export type ListSeatableTablesErrors = {
     500: ErrorBody;
 };
 
-export type ListSeatableTablesError = ListSeatableTablesErrors[keyof ListSeatableTablesErrors];
+export type MarkReservationNoShowError = MarkReservationNoShowErrors[keyof MarkReservationNoShowErrors];
 
-export type ListSeatableTablesResponses = {
+export type MarkReservationNoShowResponses = {
     /**
-     * Free tables
+     * The reservation as it ended
      */
     200: {
-        data: Array<SeatableTable>;
+        data: Reservation;
     };
 };
 
-export type ListSeatableTablesResponse = ListSeatableTablesResponses[keyof ListSeatableTablesResponses];
+export type MarkReservationNoShowResponse = MarkReservationNoShowResponses[keyof MarkReservationNoShowResponses];
+
+export type MarkReservationLeftData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/left';
+};
+
+export type MarkReservationLeftErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * The reservation is not seated, or a round was sent on its bill (`bill_has_rounds`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkReservationLeftError = MarkReservationLeftErrors[keyof MarkReservationLeftErrors];
+
+export type MarkReservationLeftResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type MarkReservationLeftResponse = MarkReservationLeftResponses[keyof MarkReservationLeftResponses];

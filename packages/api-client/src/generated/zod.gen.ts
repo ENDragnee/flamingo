@@ -992,26 +992,8 @@ export const zReservation = z.object({
     version: z.int()
 });
 
-export const zSeatReservation = z.object({
-    tableId: z.uuid(),
-    ownerId: z.uuid().optional(),
-    confirmOverCapacity: z.boolean().optional()
-});
-
-export const zSeatableTable = z.object({
-    id: z.uuid(),
-    label: z.string(),
-    seats: z.int(),
-    section: z.object({
-        id: z.uuid(),
-        name: z.string()
-    }),
-    waiter: z.object({
-        id: z.uuid(),
-        name: z.string()
-    }).nullable(),
-    booked: z.boolean(),
-    overCapacity: z.boolean()
+export const zCancelReservation = z.object({
+    note: z.string().max(500).optional()
 });
 
 /**
@@ -1951,30 +1933,49 @@ export const zAttendCallResponse = z.object({
     data: zTableCall
 });
 
-export const zSeatReservationBody = zSeatReservation;
+export const zCancelReservationBody = zCancelReservation;
 
-export const zSeatReservationHeaders = z.object({
+export const zCancelReservationHeaders = z.object({
     'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
 });
 
-export const zSeatReservationPath = z.object({
+export const zCancelReservationPath = z.object({
     id: z.string().min(1)
 });
 
 /**
- * The seated reservation, with its bill's id
+ * The reservation as it ended
  */
-export const zSeatReservationResponse = z.object({
+export const zCancelReservationResponse = z.object({
     data: zReservation
 });
 
-export const zListSeatableTablesPath = z.object({
+export const zMarkReservationNoShowHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkReservationNoShowPath = z.object({
     id: z.string().min(1)
 });
 
 /**
- * Free tables
+ * The reservation as it ended
  */
-export const zListSeatableTablesResponse = z.object({
-    data: z.array(zSeatableTable)
+export const zMarkReservationNoShowResponse = z.object({
+    data: zReservation
+});
+
+export const zMarkReservationLeftHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkReservationLeftPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The reservation as it ended
+ */
+export const zMarkReservationLeftResponse = z.object({
+    data: zReservation
 });

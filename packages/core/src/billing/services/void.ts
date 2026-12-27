@@ -1,6 +1,7 @@
 import type { BillPaymentView, VoidBill } from "@waldo/contracts";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
+import { endWithBill } from "../../lounge";
 import { billLabel, stopBillWork } from "../../service";
 import { notifier } from "../../staff";
 import { withTx } from "../../transaction";
@@ -28,7 +29,8 @@ const HAS_PAYMENTS: DomainError = {
  * voided") and cancels unfinished tickets; the bill's due parts move to
  * `replaced` and waiting adjustments' notifications are dismissed; then a
  * conditional update `open → voided` with `voidedById`, `voidReason` and
- * `closedAt`. The table is free, and the bill drops out of revenue.
+ * `closedAt`. The table is free, the bill drops out of revenue, and a
+ * reservation seated on it is completed (`lounge.endWithBill`, EPIC-05/D9).
  * Audited as `bill.voided`; signals `bill.changed`, `round.changed` and
  * `ticket.changed` for what it stopped.
  */
@@ -66,6 +68,8 @@ export async function voidBill(
       closedAt: ctx.clock.now(),
     });
     if (!voided.ok) return voided;
+    // A reservation seated on the bill is completed with it (EPIC-05/D9).
+    await endWithBill(ctx, tx, billId);
 
     await ctx.audit.inTransaction(tx, {
       action: "bill.voided",

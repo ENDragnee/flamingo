@@ -7,7 +7,7 @@
 
 export { listSeatableTables, seatReservation } from "./services/seating";
 
-// FEATURE-0504: cancel, no-show, left without ordering and endWithBill (services/ending.ts).
+export { cancelReservation, endWithBill, leftWithoutOrdering, markNoShow } from "./services/ending";
 
 export { listReservationsView, upcomingReservations } from "./services/lists";
 export { listViewOf, localDateOf, localDay, upcomingBoard, type LocalDay } from "./domain/lists";

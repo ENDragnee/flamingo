@@ -3720,89 +3720,14 @@
           "no_show"
         ]
       },
-      "SeatReservation": {
+      "CancelReservation": {
         "type": "object",
         "properties": {
-          "tableId": {
+          "note": {
             "type": "string",
-            "format": "uuid"
-          },
-          "ownerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "confirmOverCapacity": {
-            "type": "boolean"
+            "maxLength": 500
           }
-        },
-        "required": [
-          "tableId"
-        ]
-      },
-      "SeatableTable": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "label": {
-            "type": "string"
-          },
-          "seats": {
-            "type": "integer"
-          },
-          "section": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ]
-          },
-          "waiter": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ]
-          },
-          "booked": {
-            "type": "boolean"
-          },
-          "overCapacity": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "seats",
-          "section",
-          "waiter",
-          "booked",
-          "overCapacity"
-        ]
+        }
       }
     },
     "parameters": {}
@@ -10787,13 +10712,13 @@
         }
       }
     },
-    "/reservations/{id}/seat": {
+    "/reservations/{id}/cancel": {
       "post": {
-        "operationId": "seatReservation",
+        "operationId": "cancelReservation",
         "tags": [
           "lounge"
         ],
-        "summary": "Seat a booked reservation at a free table and open its bill",
+        "summary": "Cancel a booked reservation, with a note for the audit log",
         "parameters": [
           {
             "schema": {
@@ -10821,14 +10746,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SeatReservation"
+                "$ref": "#/components/schemas/CancelReservation"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The seated reservation, with its bill's id",
+            "description": "The reservation as it ended",
             "content": {
               "application/json": {
                 "schema": {
@@ -10846,7 +10771,7 @@
             }
           },
           "403": {
-            "description": "Not allowed",
+            "description": "Not allowed, or the lounge is switched off",
             "content": {
               "application/json": {
                 "schema": {
@@ -10866,7 +10791,7 @@
             }
           },
           "409": {
-            "description": "Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)",
+            "description": "Only a booked reservation can be cancelled (`not_booked`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10876,7 +10801,7 @@
             }
           },
           "422": {
-            "description": "Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)",
+            "description": "Some fields are not valid",
             "content": {
               "application/json": {
                 "schema": {
@@ -10898,13 +10823,13 @@
         }
       }
     },
-    "/reservations/{id}/tables": {
-      "get": {
-        "operationId": "listSeatableTables",
+    "/reservations/{id}/no-show": {
+      "post": {
+        "operationId": "markReservationNoShow",
         "tags": [
           "lounge"
         ],
-        "summary": "The free tables a booked reservation can be seated at, the right section's first",
+        "summary": "Mark a booked reservation a no-show once its start has passed",
         "parameters": [
           {
             "schema": {
@@ -10914,21 +10839,29 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
           }
         ],
         "responses": {
           "200": {
-            "description": "Free tables",
+            "description": "The reservation as it ended",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/SeatableTable"
-                      }
+                      "$ref": "#/components/schemas/Reservation"
                     }
                   },
                   "required": [
@@ -10939,7 +10872,7 @@
             }
           },
           "403": {
-            "description": "Not allowed",
+            "description": "Not allowed, or the lounge is switched off",
             "content": {
               "application/json": {
                 "schema": {
@@ -10959,7 +10892,7 @@
             }
           },
           "409": {
-            "description": "Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)",
+            "description": "Only a booked reservation can be marked a no-show (`not_booked`), and only after its start (`not_started`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10969,7 +10902,108 @@
             }
           },
           "422": {
-            "description": "Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)",
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/{id}/left": {
+      "post": {
+        "operationId": "markReservationLeft",
+        "tags": [
+          "lounge"
+        ],
+        "summary": "Left without ordering: close a seated reservation's empty bill and complete it",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,255}$",
+              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
+            },
+            "required": false,
+            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reservation as it ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Reservation"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the lounge is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such reservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The reservation is not seated, or a round was sent on its bill (`bill_has_rounds`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
             "content": {
               "application/json": {
                 "schema": {

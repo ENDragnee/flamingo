@@ -13,6 +13,8 @@ export { counterServe, markReady, stationQueue, ticketView } from "./services/ti
 /** For `billing`'s use cases, inside their transaction (ARCH-003). */
 export { closeRoundIfServed } from "./repositories/tickets";
 export { closeBill, isPaying, stopBillWork, type StoppedWork } from "./services/closing";
+/** For `lounge`'s "Left without ordering", inside its transaction (EPIC-05/D9). */
+export { closeEmptyBill, LEFT_WITHOUT_ORDERING } from "./services/empty-bill";
 export { markServed, openTabs, tableBoard } from "./services/floor";
 export { attendCall, callWaiter, listOpenCalls, ON_THE_WAY, type GuestCtx } from "./services/calls";
 export { boardStatus, type BoardStatus } from "./domain/board";
