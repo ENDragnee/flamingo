@@ -76,9 +76,9 @@ Depends on: FEATURE-0407.
 
 Depends on: FEATURE-0407.
 
-- [ ] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
-- [ ] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
-- [ ] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
+- [x] 9.1 [backend] Create `@waldo/yagoutpay` with the client from design.md D11 (token cached until it expires, checkout session, direct pay, status by request id, live and sandbox base URLs); verify each call against the HTTP layer faked with msw and that a second call reuses the token
+- [x] 9.2 [backend] Add the `X-YagoutPay-Signature` check with the ±300 s window on an injected clock; verify a stale timestamp and a wrong secret are refused
+- [x] 9.3 [backend] Add the adapter onto the port (`TELEBIRR`, `CBE-MB` with its payment code, `DASHEN-SUPERAPP`, `MASTERCARD`; `closeCheckout` unsupported); verify it passes the contract tests
 
 ## 10. FEATURE-0410 · Gateway charges in the app (payment-gateway)
 
