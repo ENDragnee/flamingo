@@ -28,13 +28,13 @@ const SIMULATED_ANSWER_SECONDS = 4;
 
 /**
  * Each provider's own code for a gateway method (EPIC-04/D12). `null`: it
- * does not take the method. YagoutPay's `CBE-MB` may be CBE Mobile Banking
- * rather than CBE Birr (D11), so CBE Birr is not routed to it until
- * YagoutPay confirms.
+ * does not take the method. YagoutPay's `CBE-MB` is CBE Birr (the user
+ * confirmed it, 2026-12-27); it answers with a PRN the guest enters in the
+ * CBE Birr app (`payment_code`).
  */
 const WALLET_CODES: Record<ProviderName, Record<GatewayMethod, string | null>> = {
   chapa: { telebirr: "telebirr", cbe_birr: "cbebirr" },
-  yagoutpay: { telebirr: "TELEBIRR", cbe_birr: null },
+  yagoutpay: { telebirr: "TELEBIRR", cbe_birr: "CBE-MB" },
   simulated: { telebirr: "telebirr", cbe_birr: "cbe_birr" },
 };
 

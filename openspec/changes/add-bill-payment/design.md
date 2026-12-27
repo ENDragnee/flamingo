@@ -171,6 +171,7 @@ The user's choice: three framework-free packages with no Flamingo defaults (DEC-
 - *2026-12-27, DEC-0042, FEATURE-0407 (PR #61):* The port has no refund field at all, no dispute types and no OTP resend. Action kinds are `ussd_push`, `otp`, `payment_code` (YagoutPay's `CBE-MB` PRN) and `redirect`. Failed and cancelled results carry a typed `PaymentFailureReason` (`declined`, `wrong_pin`, `insufficient_balance`, `timed_out`, `unavailable`, `other`) and the provider's message. The settlement subject is the charge's state (`open`, `ended`, `settled`). The registry's error for a switched-off provider is `PaymentProviderNotEnabledError`. The simulated provider takes its timings as parameters (`promptSeconds`, `answerAfterSeconds`), supports `closeCheckout` and optional `otp` and `payment_code` methods, and is exported from the main entry, because development and e2e run it.
 - *2026-12-27, FEATURE-0408 (PR #63):* `@waldo/chapa` ports direct charge only: no hosted checkout and no refunds. Failure reasons are inferred from Chapa's status and reason text, to be checked against real failures once there are keys. Chapa's refunded statuses map to `succeeded`. The app, not the package, maps methods to wallet codes, and the package logs nothing.
 - *2026-12-27, FEATURE-0409 (PR #66):* `@waldo/yagoutpay` sends the amount as a JSON number in ETB, converted exactly from santim. `providerReference` is the `sessionId`; status, fee and paid-at are parsed loosely, as the full status answer is not documented. Failure reasons are inferred from its words (`expired` gives `timed_out`). `methods` is unsupported (it lists methods only on a session). `returnUrls` are required options. A 409 `payment_in_progress` on a retried charge counts as started. `checkoutOpenMinutes` is 10. The token is renewed 60 s early from `expires_in`, and a 401 other than `invalid_credentials` gets one new token.
+- *2026-12-27, the user's confirmation:* YagoutPay's `CBE-MB` is CBE Birr. The open question above is closed: CBE Birr may be routed to YagoutPay, whose `CBE-MB` answers with a PRN the guest enters in the CBE Birr app (`payment_code`).
 
 ### D12. Provider setting and environment
 - **Per method** (DEC-0041): the table `PaymentMethodProvider` has one row per gateway method (`telebirr`, `cbe_birr`, `mpesa`) with its provider, `version`, `updatedAt` and `updatedById`. Admin edits it with `settings.payments.manage` (version check, audited as `settings.payments-changed`), together with `VenueSettings.discountLimit`. A charge keeps its own `provider`, so a change applies to new charges only.
@@ -181,6 +182,7 @@ The user's choice: three framework-free packages with no Flamingo defaults (DEC-
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-27, FEATURE-0410 (PR #68):* The switches are in the app's schema, `apps/web/src/env-schema.ts`, not `@waldo/env` (DEC-0023): `CHAPA_ENABLED` with `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET` and `CHAPA_BASE_URL`; `YAGOUTPAY_ENABLED` with `YAGOUTPAY_CLIENT_ID`, `YAGOUTPAY_CLIENT_SECRET`, `YAGOUTPAY_WEBHOOK_SECRET` and an explicit `YAGOUTPAY_SANDBOX` (its base URLs are `YAGOUTPAY_SANDBOX_BASE_URL` and `YAGOUTPAY_LIVE_BASE_URL`), which also needs an https `BETTER_AUTH_URL`; and `PAYMENTS_SIMULATED_ENABLED`, on by default outside production. CBE Birr is not routed to YagoutPay until YagoutPay confirms that `CBE-MB` is CBE Birr: saving it answers 422. The simulated CBE Birr answers with a one-time code (`123456`), as Chapa does; its Telebirr is a USSD push.
+- *2026-12-27, the user's confirmation (D11):* CBE Birr's YagoutPay wallet code is `CBE-MB`, so admin can now pick YagoutPay for CBE Birr; saving it no longer answers 422.
 
 ### D13. Database rules
 One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks; `bill_payment_permissions` grants D1's permissions (a test compares them with `SYSTEM_ROLES`).
@@ -240,7 +242,7 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 - **[Item adjustments cover a whole line]** → A comp on one of two Tiramisus needs the line split when ordering. Line-level keeps the totals and the split rules simple.
 - **[The limit counts the bill's sum]** → Stricter than comparing each adjustment alone; it stops a large discount being cut into small ones.
 - **[YagoutPay cannot cancel a session]** → A cancelled charge can still be paid until the session expires; D9 handles it.
-- **[`CBE-MB` may not be CBE Birr]** → To confirm with YagoutPay before routing CBE Birr there; until then Chapa or the manual fallback serves CBE Birr.
+- **[CBE Birr through YagoutPay shows a code, not a prompt]** → `CBE-MB` answers with a PRN the guest enters in the CBE Birr app; the sheet shows it (`payment_code`) while the charge waits.
 
 ## Migration Plan
 
@@ -251,5 +253,4 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 ## Open Questions
 
 - Q-02, the POS terminal: card stays a typed approval reference until YagoutPay's POS documents arrive; FEATURE-0411 waits for them.
-- Whether `CBE-MB` is CBE Birr: to confirm with YagoutPay (D11).
 - Whether cash tips go into the drawer: assumed yes, as ARCH-009 §6 says; expected cash counts them.

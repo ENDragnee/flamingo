@@ -56,8 +56,8 @@ describe("buildPayments", () => {
     ]);
     expect(all.walletCode("chapa", "cbe_birr")).toBe("cbebirr");
     expect(all.walletCode("yagoutpay", "telebirr")).toBe("TELEBIRR");
-    // CBE-MB may not be CBE Birr: not routed until YagoutPay confirms (EPIC-04/D11).
-    expect(all.walletCode("yagoutpay", "cbe_birr")).toBeNull();
+    // YagoutPay's CBE-MB is CBE Birr (EPIC-04/D11 amendment).
+    expect(all.walletCode("yagoutpay", "cbe_birr")).toBe("CBE-MB");
     expect(all.callbackUrl("chapa")).toBe(
       "https://flamingo.example.et/api/webhooks/payments/chapa",
     );
