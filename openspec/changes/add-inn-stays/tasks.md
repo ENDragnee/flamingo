@@ -69,10 +69,10 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0601.
 
-- [ ] 6.1 [backend] Add `GET /inn/rooms/chargeable` (design.md D19); verify the "Room not occupied" scenario and that the answer has no guest data
-- [ ] 6.2 [backend] Add `lockStayInRoom` and `postRoomCharge` to `inn`, and `chargeToRoom` in `billing`'s `services/room-charge.ts` through `payPart` (design.md D19); verify the "Wrong surname", "Surname in other letters' case", "Split bill with room charge", "Tip on a room charge" and "Waiter views a room charge" scenarios, and that a refused charge leaves the part due and the folio unchanged
-- [ ] 6.3 [backend] Add the wrong-surname limit (design.md D19); verify the "Too many wrong surnames" scenario with Redis off and on
-- [ ] 6.4 [backend] Add `POST /bill-parts/{id}/room-charge` in the `inn` API module, the signals, `Idempotency-Key` and the `folio.posted` entry (design.md D19, D23, D24); verify the "Inn switched off" scenario's server half and that a replayed charge posts one line
+- [x] 6.1 [backend] Add `GET /inn/rooms/chargeable` (design.md D19); verify the "Room not occupied" scenario and that the answer has no guest data
+- [x] 6.2 [backend] Add `lockStayInRoom` and `postRoomCharge` to `inn`, and `chargeToRoom` in `billing`'s `services/room-charge.ts` through `payPart` (design.md D19); verify the "Wrong surname", "Surname in other letters' case", "Split bill with room charge", "Tip on a room charge" and "Waiter views a room charge" scenarios, and that a refused charge leaves the part due and the folio unchanged
+- [x] 6.3 [backend] Add the wrong-surname limit (design.md D19); verify the "Too many wrong surnames" scenario with Redis off and on
+- [x] 6.4 [backend] Add `POST /bill-parts/{id}/room-charge` in the `inn` API module, the signals, `Idempotency-Key` and the `folio.posted` entry (design.md D19, D23, D24); verify the "Inn switched off" scenario's server half and that a replayed charge posts one line
 
 ## 7. FEATURE-0607 · Housekeeping (housekeeping)
 

@@ -1095,6 +1095,17 @@ export const zReservationList = z.object({
     })
 });
 
+export const zChargeableRoom = z.object({
+    roomId: z.uuid(),
+    number: z.string()
+});
+
+export const zRoomCharge = z.object({
+    roomId: z.uuid(),
+    surname: z.string().min(1).max(60),
+    tip: z.int().gte(0).lte(2147483647).optional()
+});
+
 /**
  * The API is up
  */
@@ -2166,4 +2177,28 @@ export const zMarkReservationLeftResponse = z.object({
  */
 export const zListUpcomingReservationsResponse = z.object({
     data: zUpcomingReservations
+});
+
+/**
+ * The rooms a bill may be charged to
+ */
+export const zListChargeableRoomsResponse = z.object({
+    data: z.array(zChargeableRoom)
+});
+
+export const zChargeToRoomBody = zRoomCharge;
+
+export const zChargeToRoomHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zChargeToRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill after the charge
+ */
+export const zChargeToRoomResponse = z.object({
+    data: zBillPayment
 });

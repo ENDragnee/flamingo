@@ -957,6 +957,17 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
+export type ChargeableRoom = {
+    roomId: string;
+    number: string;
+};
+
+export type RoomCharge = {
+    roomId: string;
+    surname: string;
+    tip?: number;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4915,3 +4926,89 @@ export type ListUpcomingReservationsResponses = {
 };
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type ListChargeableRoomsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms/chargeable';
+};
+
+export type ListChargeableRoomsErrors = {
+    /**
+     * Not allowed: no `inn.folio.charge`, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListChargeableRoomsError = ListChargeableRoomsErrors[keyof ListChargeableRoomsErrors];
+
+export type ListChargeableRoomsResponses = {
+    /**
+     * The rooms a bill may be charged to
+     */
+    200: {
+        data: Array<ChargeableRoom>;
+    };
+};
+
+export type ListChargeableRoomsResponse = ListChargeableRoomsResponses[keyof ListChargeableRoomsResponses];
+
+export type ChargeToRoomData = {
+    body: RoomCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/room-charge';
+};
+
+export type ChargeToRoomErrors = {
+    /**
+     * Not allowed: no `inn.folio.charge` (or the inn is switched off), no permission to take payment, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or room
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`), a charge waits on the part (`charge_pending`), no guest is checked in to the room (`room_not_occupied`), the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: the surname does not match the guest, or the part has nothing to pay
+     */
+    422: ErrorBody;
+    /**
+     * Too many wrong surnames for this room: charges to it are refused for a while (`Retry-After`)
+     */
+    429: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChargeToRoomError = ChargeToRoomErrors[keyof ChargeToRoomErrors];
+
+export type ChargeToRoomResponses = {
+    /**
+     * The bill after the charge
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type ChargeToRoomResponse = ChargeToRoomResponses[keyof ChargeToRoomResponses];

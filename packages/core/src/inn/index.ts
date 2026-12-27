@@ -13,7 +13,13 @@
 
 // FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
 
-// FEATURE-0606: chargeable rooms, lockStayInRoom and postRoomCharge (services/room-charge.ts).
+export {
+  chargeableRooms,
+  lockStayInRoom,
+  postRoomCharge,
+  type RoomChargePosting,
+  type StayInRoom,
+} from "./services/room-charge";
 
 // FEATURE-0607: room status changes and the housekeeping board (services/housekeeping.ts).
 
