@@ -13,7 +13,7 @@ flowchart LR
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
-  EPIC_06["EPIC-06<br/>add-inn-stays<br/>blocked 0/14"]:::blocked
+  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 1/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
@@ -227,7 +227,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active"]:::active
-  FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
   FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
   FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>blocked 0/6<br/>be 0/6 · fe 0/0"]:::blocked

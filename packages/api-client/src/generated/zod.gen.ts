@@ -913,7 +913,8 @@ export const zNotificationKind = z.enum([
     'discount_needs_approval',
     'overpayment',
     'low_stock',
-    'reservation_seated'
+    'reservation_seated',
+    'room_ready_for_arrival'
 ]);
 
 export const zNotification = z.object({

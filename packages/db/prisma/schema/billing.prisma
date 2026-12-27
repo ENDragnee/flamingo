@@ -141,7 +141,7 @@ model Payment {
   takenBy     User           @relation("PaymentTaker", fields: [takenById], references: [id])
   reviewedBy  User?          @relation("PaymentReviewer", fields: [reviewedById], references: [id])
   businessDay BusinessDay    @relation(fields: [businessDayId], references: [id])
-  folioLine   FolioLine?
+  folioLines  FolioLine[]
 
   @@index([businessDayId, method])
   @@index([billPartId])

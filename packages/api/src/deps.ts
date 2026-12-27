@@ -6,6 +6,7 @@ import { systemClock, type Clock, type Result } from "@waldo/shared";
 import type { IdempotencyStore } from "./middleware/idempotency";
 import type { BillingModuleDeps } from "./modules/billing/deps";
 import type { CallsModuleDeps } from "./modules/calls/deps";
+import type { InnModuleDeps } from "./modules/inn/deps";
 import type { LoungeModuleDeps } from "./modules/lounge/deps";
 import type { MenuModuleDeps } from "./modules/menu/deps";
 import type { NotificationsModuleDeps } from "./modules/notifications/deps";
@@ -47,6 +48,8 @@ export interface ApiModules {
   calls?: CallsModuleDeps;
   /** Lounge reservations, one group per feature (`modules/lounge`, EPIC-05/D1). */
   lounge?: LoungeModuleDeps;
+  /** Inn stays, one group per feature (`modules/inn`, EPIC-06/D1). */
+  inn?: InnModuleDeps;
 }
 
 /**

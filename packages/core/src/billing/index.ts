@@ -21,6 +21,11 @@ export { receiveWebhook, type WebhookReceipt } from "./services/webhook";
 export { payPart, recordPayment, type PaidPart, type PartPayment } from "./services/payments";
 export { splitBill } from "./services/splits";
 export { voidBill } from "./services/void";
+
+// FEATURE-0605: folio payments and folio charges (services/folio-payments.ts).
+
+// FEATURE-0606: charge to room through payPart (services/room-charge.ts).
+
 /** For the demo seed, which notifies whoever may approve a discount. */
 export { holdersOf } from "./repositories/users";
 export { lockBill, type LockedBill } from "./repositories/bills";

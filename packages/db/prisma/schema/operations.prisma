@@ -171,6 +171,7 @@ enum NotificationKind {
   overpayment
   low_stock
   reservation_seated
+  room_ready_for_arrival
 }
 
 /// Stays until the recipient dismisses it.

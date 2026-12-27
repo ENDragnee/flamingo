@@ -41,7 +41,21 @@ export const AUDIT_ACTIONS = [
   "reservation.cancelled",
   "reservation.no-show",
   "reservation.left",
-  // Lodging
+  // Inn stays (EPIC-06/D24)
+  "room-type.created",
+  "room-type.changed",
+  "room.created",
+  "room.changed",
+  "room.removed",
+  "booking.created",
+  "booking.changed",
+  "booking.cancelled",
+  "booking.no-show",
+  "booking.checked-in",
+  "booking.checked-out",
+  "booking.departure-changed",
+  "booking.moved",
+  /** A bill part charged to a room (EPIC-06/D19). */
   "folio.posted",
   "folio.reversed",
   // Menu and venue
@@ -79,6 +93,7 @@ export const AUDIT_ACTIONS = [
   "day.closed",
   "settings.payments-changed",
   "settings.lounge-changed",
+  "settings.inn-changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -93,6 +108,9 @@ export const AUDIT_ENTITY_TYPES = [
   "adjustment",
   "charge",
   "reservation",
+  "room-type",
+  "room",
+  "booking",
   "folio",
   "menu-category",
   "menu-item",
