@@ -992,8 +992,43 @@ export const zReservation = z.object({
     version: z.int()
 });
 
-export const zCancelReservation = z.object({
-    note: z.string().max(500).optional()
+export const zCreateReservation = z.object({
+    guestName: z.string().min(1).max(100),
+    phone: z.string(),
+    partySize: z.int().gte(1).lte(100),
+    date: z.iso.date(),
+    time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    tableId: z.uuid().optional(),
+    sectionId: z.uuid().optional(),
+    note: z.string().max(500).optional(),
+    confirmOverCapacity: z.boolean().optional(),
+    confirmSectionFull: z.boolean().optional(),
+    minutes: z.int().gte(30).lte(720).optional()
+});
+
+export const zUpdateReservation = z.object({
+    guestName: z.string().min(1).max(100),
+    phone: z.string(),
+    partySize: z.int().gte(1).lte(100),
+    date: z.iso.date(),
+    time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    tableId: z.uuid().optional(),
+    sectionId: z.uuid().optional(),
+    note: z.string().max(500).optional(),
+    confirmOverCapacity: z.boolean().optional(),
+    confirmSectionFull: z.boolean().optional(),
+    minutes: z.int().gte(30).lte(720),
+    version: z.int().gte(0)
+});
+
+export const zLoungeSettings = z.object({
+    reservationDefaultMinutes: z.int(),
+    version: z.int()
+});
+
+export const zUpdateLoungeSettings = z.object({
+    reservationDefaultMinutes: z.int().gte(30).lte(720),
+    version: z.int().gte(0)
 });
 
 /**
@@ -1933,49 +1968,44 @@ export const zAttendCallResponse = z.object({
     data: zTableCall
 });
 
-export const zCancelReservationBody = zCancelReservation;
+export const zCreateReservationBody = zCreateReservation;
 
-export const zCancelReservationHeaders = z.object({
+export const zCreateReservationHeaders = z.object({
     'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
 });
 
-export const zCancelReservationPath = z.object({
+/**
+ * The reservation as saved
+ */
+export const zCreateReservationResponse = z.object({
+    data: zReservation
+});
+
+export const zUpdateReservationBody = zUpdateReservation;
+
+export const zUpdateReservationPath = z.object({
     id: z.string().min(1)
 });
 
 /**
- * The reservation as it ended
+ * The reservation as saved
  */
-export const zCancelReservationResponse = z.object({
+export const zUpdateReservationResponse = z.object({
     data: zReservation
-});
-
-export const zMarkReservationNoShowHeaders = z.object({
-    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
-});
-
-export const zMarkReservationNoShowPath = z.object({
-    id: z.string().min(1)
 });
 
 /**
- * The reservation as it ended
+ * The lounge settings
  */
-export const zMarkReservationNoShowResponse = z.object({
-    data: zReservation
+export const zGetLoungeSettingsResponse = z.object({
+    data: zLoungeSettings
 });
 
-export const zMarkReservationLeftHeaders = z.object({
-    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
-});
-
-export const zMarkReservationLeftPath = z.object({
-    id: z.string().min(1)
-});
+export const zUpdateLoungeSettingsBody = zUpdateLoungeSettings;
 
 /**
- * The reservation as it ended
+ * The lounge settings
  */
-export const zMarkReservationLeftResponse = z.object({
-    data: zReservation
+export const zUpdateLoungeSettingsResponse = z.object({
+    data: zLoungeSettings
 });

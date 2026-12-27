@@ -3,7 +3,8 @@
  * Its use cases arrive feature by feature, each from its own file in
  * `services/`, with one export line here.
  */
-// FEATURE-0502: booking, changing and the default length (services/booking.ts, services/settings.ts).
+export { changeReservation, createReservation } from "./services/booking";
+export { getLoungeSettings, updateLoungeSettings } from "./services/settings";
 
 export { listSeatableTables, seatReservation } from "./services/seating";
 

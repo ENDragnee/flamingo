@@ -8,8 +8,15 @@ import {
 } from "@waldo/db";
 import { newId, type Result } from "@waldo/shared";
 
-export const SECTION_SELECT = { id: true, name: true, sortOrder: true, version: true } as const;
-export type SectionRow = Prisma.SectionGetPayload<{ select: typeof SECTION_SELECT }>;
+export const SECTION_SELECT = {
+  id: true,
+  name: true,
+  sortOrder: true,
+  version: true,
+} as const;
+export type SectionRow = Prisma.SectionGetPayload<{
+  select: typeof SECTION_SELECT;
+}>;
 
 /** Every live section, in floor order. */
 export function liveSections(db: Db | Tx): Promise<SectionRow[]> {
@@ -35,11 +42,17 @@ export async function insertSection(tx: Tx, name: string): Promise<SectionRow> {
 
 /** A live section, or `null` when there is none with this id. */
 export function liveSection(tx: Tx, id: string): Promise<SectionRow | null> {
-  return tx.section.findFirst({ where: { id, removedAt: null }, select: SECTION_SELECT });
+  return tx.section.findFirst({
+    where: { id, removedAt: null },
+    select: SECTION_SELECT,
+  });
 }
 
 export function getSection(tx: Tx, id: string): Promise<SectionRow> {
-  return tx.section.findUniqueOrThrow({ where: { id }, select: SECTION_SELECT });
+  return tx.section.findUniqueOrThrow({
+    where: { id },
+    select: SECTION_SELECT,
+  });
 }
 
 /** Renames a section while it still has `version`, and bumps the version (DEC-0020). */
@@ -86,4 +99,18 @@ export async function lockLiveSection(tx: Tx, id: string): Promise<boolean> {
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Section" WHERE "id" = ${id}::uuid AND "removedAt" IS NULL FOR SHARE`;
   return rows.length === 1;
+}
+
+/**
+ * Does the section have a booked section reservation ("any table in the
+ * section") whose end is still ahead of the database's `now()`? Such a
+ * booking holds no table yet, so the table check does not see it
+ * (EPIC-05/D15).
+ */
+export async function hasSectionBooking(tx: Tx, id: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Reservation"
+    WHERE "sectionId" = ${id}::uuid AND "status" = 'booked' AND "endsAt" > now()
+    LIMIT 1`;
+  return rows.length > 0;
 }
