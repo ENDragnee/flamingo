@@ -824,6 +824,63 @@ export type TableCall = {
 
 export type TableCallStatus = 'open' | 'attended' | 'cancelled';
 
+export type Reservation = {
+    id: string;
+    guestName: string;
+    phone?: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    minutes: number;
+    place: 'table' | 'section';
+    section: {
+        id: string;
+        name: string;
+    };
+    table: {
+        id: string;
+        label: string;
+        seats: number;
+    } | null;
+    status: ReservationStatus;
+    late: boolean;
+    overCapacityOk: boolean;
+    note: string | null;
+    billId: string | null;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    createdAt: string;
+    seatedAt: string | null;
+    endedAt: string | null;
+    version: number;
+};
+
+export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+export type SeatReservation = {
+    tableId: string;
+    ownerId?: string;
+    confirmOverCapacity?: boolean;
+};
+
+export type SeatableTable = {
+    id: string;
+    label: string;
+    seats: number;
+    section: {
+        id: string;
+        name: string;
+    };
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    booked: boolean;
+    overCapacity: boolean;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -4304,3 +4361,99 @@ export type AttendCallResponses = {
 };
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
+
+export type SeatReservationData = {
+    body: SeatReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/seat';
+};
+
+export type SeatReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SeatReservationError = SeatReservationErrors[keyof SeatReservationErrors];
+
+export type SeatReservationResponses = {
+    /**
+     * The seated reservation, with its bill's id
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type SeatReservationResponse = SeatReservationResponses[keyof SeatReservationResponses];
+
+export type ListSeatableTablesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/tables';
+};
+
+export type ListSeatableTablesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListSeatableTablesError = ListSeatableTablesErrors[keyof ListSeatableTablesErrors];
+
+export type ListSeatableTablesResponses = {
+    /**
+     * Free tables
+     */
+    200: {
+        data: Array<SeatableTable>;
+    };
+};
+
+export type ListSeatableTablesResponse = ListSeatableTablesResponses[keyof ListSeatableTablesResponses];

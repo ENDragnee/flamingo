@@ -951,6 +951,69 @@ export const zTableCall = z.object({
     }).nullable()
 });
 
+export const zReservationStatus = z.enum([
+    'booked',
+    'seated',
+    'completed',
+    'cancelled',
+    'no_show'
+]);
+
+export const zReservation = z.object({
+    id: z.uuid(),
+    guestName: z.string(),
+    phone: z.string().optional(),
+    partySize: z.int(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    minutes: z.int(),
+    place: z.enum(['table', 'section']),
+    section: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    table: z.object({
+        id: z.uuid(),
+        label: z.string(),
+        seats: z.int()
+    }).nullable(),
+    status: zReservationStatus,
+    late: z.boolean(),
+    overCapacityOk: z.boolean(),
+    note: z.string().nullable(),
+    billId: z.uuid().nullable(),
+    createdBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    createdAt: z.iso.datetime(),
+    seatedAt: z.iso.datetime().nullable(),
+    endedAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zSeatReservation = z.object({
+    tableId: z.uuid(),
+    ownerId: z.uuid().optional(),
+    confirmOverCapacity: z.boolean().optional()
+});
+
+export const zSeatableTable = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    seats: z.int(),
+    section: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    waiter: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    booked: z.boolean(),
+    overCapacity: z.boolean()
+});
+
 /**
  * The API is up
  */
@@ -1886,4 +1949,32 @@ export const zAttendCallPath = z.object({
  */
 export const zAttendCallResponse = z.object({
     data: zTableCall
+});
+
+export const zSeatReservationBody = zSeatReservation;
+
+export const zSeatReservationHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSeatReservationPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The seated reservation, with its bill's id
+ */
+export const zSeatReservationResponse = z.object({
+    data: zReservation
+});
+
+export const zListSeatableTablesPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * Free tables
+ */
+export const zListSeatableTablesResponse = z.object({
+    data: z.array(zSeatableTable)
 });

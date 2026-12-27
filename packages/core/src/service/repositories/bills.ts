@@ -73,21 +73,42 @@ export async function findOpenBillOfTable(db: Db | Tx, tableId: string) {
   });
 }
 
-export function insertTableBill(
+export interface NewTableBill {
+  tableId: string;
+  ownerId: string;
+  businessDayId: string;
+  openedAt: Date;
+}
+
+/** The row a new table bill is, for both inserts below. */
+function tableBillData(bill: NewTableBill) {
+  return {
+    id: newId(),
+    kind: "table",
+    tableId: bill.tableId,
+    ownerId: bill.ownerId,
+    businessDayId: bill.businessDayId,
+    openedAt: bill.openedAt,
+  } as const;
+}
+
+export function insertTableBill(tx: Tx, bill: NewTableBill): Promise<{ id: string }> {
+  return tx.bill.create({ data: tableBillData(bill), select: { id: true } });
+}
+
+/**
+ * Inserts the table's bill unless the table has an open one: `ON CONFLICT
+ * DO NOTHING` on `bill_one_open_per_table`, so a bill opened at the same
+ * moment gives `null` instead of an error that would abort the caller's
+ * transaction (EPIC-05/D8).
+ */
+export async function insertTableBillUnlessTaken(
   tx: Tx,
-  bill: { tableId: string; ownerId: string; businessDayId: string; openedAt: Date },
-): Promise<{ id: string }> {
-  return tx.bill.create({
-    data: {
-      id: newId(),
-      kind: "table",
-      tableId: bill.tableId,
-      ownerId: bill.ownerId,
-      businessDayId: bill.businessDayId,
-      openedAt: bill.openedAt,
-    },
-    select: { id: true },
-  });
+  bill: NewTableBill,
+): Promise<{ id: string } | null> {
+  const data = tableBillData(bill);
+  const { count } = await tx.bill.createMany({ data: [data], skipDuplicates: true });
+  return count === 1 ? { id: data.id } : null;
 }
 
 export function insertTab(
