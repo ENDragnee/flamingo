@@ -1,7 +1,9 @@
 // `pnpm db:seed`: loads the demo menu, sections and tables (FEATURE-0209,
 // scripts/demo-data.ts), then the demo staff, an open business day and its
-// bills and tickets (FEATURE-0309, scripts/demo-service.ts). Safe to run
-// again: it adds only what is missing. It checks only DATABASE_URL, the one
+// bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
+// `simulated` payment provider and the demo day's paid, split and discounted
+// bills (FEATURE-0412, scripts/demo-payments.ts). Safe to run again: it adds
+// only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.
 import path from "node:path";
@@ -14,6 +16,7 @@ import { newId } from "@waldo/shared";
 import { z } from "zod";
 // Node strips the types (Node 22.18 or later).
 import { seedDemoData } from "./demo-data.ts";
+import { seedDemoPayments } from "./demo-payments.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,10 +51,15 @@ async function main() {
   const env = readSettings();
   const db = createDb({ url: env.DATABASE_URL, poolMax: 1 });
   try {
-    const added = {
-      ...(await seedDemoData(db)),
-      ...(await seedDemoService(db, { hashPassword, generateId: newId })),
-    };
+    // The steps share kinds (bills, rounds, tickets, notifications): add them up.
+    const added = {};
+    for (const step of [
+      await seedDemoData(db),
+      await seedDemoService(db, { hashPassword, generateId: newId }),
+      await seedDemoPayments(db, { generateId: newId }),
+    ]) {
+      for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
+    }
     const counts = Object.entries(added).map(([kind, count]) => `${count} ${kind}`);
     console.log(
       Object.values(added).some((count) => count > 0)
