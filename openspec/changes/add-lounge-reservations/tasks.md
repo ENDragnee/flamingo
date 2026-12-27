@@ -14,13 +14,13 @@ Built after EPIC-11, in its module layout (DEC-0044). FEATURE-0501 is the base; 
 
 Depends on: FEATURE-0501.
 
-- [ ] 2.1 [backend] Add `createReservation` for a table or a section with the validation and times of design.md D3 and the default length of D4, locking the table or section row `FOR SHARE`; verify the "Book a VIP table", "Book a section", "Missing details", "Start in the past", "Not allowed" and "No length given" scenarios
-- [ ] 2.2 [backend] Add the overlap rule of design.md D5: the pre-check with the clashing booking in `details`, and `23P01` on `reservation_no_overlap` mapped to the same answer; verify the "Overlapping booking", "Back to back", "Two staff at once" and "Ended reservations free the table" scenarios
-- [ ] 2.3 [backend] Add the capacity and section-full warnings with their confirmations (design.md D6); verify the "Too many guests", "Confirmed over capacity" and "Lounge looks full" scenarios
-- [ ] 2.4 [backend] Add `changeReservation` for booked reservations with the version check, running D5 and D6 again (design.md D7); verify the "Move to a clashing time", "Change after seating" and "Changed by someone else" scenarios
-- [ ] 2.5 [backend] Add the default-length setting (`PATCH /api/v1/lounge/settings`, `lounge.settings.manage`, design.md D4); verify the "Admin changes the default" scenario and that the change is audited and version-checked
-- [ ] 2.6 [backend] Refuse removing a section while a booked section reservation has not ended, in the `venue` module (design.md D15); verify with a server test beside FEATURE-0206's table-removal test
-- [ ] 2.7 [backend] Add the booking routes, the `reservation.changed` signals, `Idempotency-Key` on create and the audit entries of design.md D13 and D14 for this feature; verify a repeated create with the same key returns the first answer and saves one reservation, and the `reservation.created` and `reservation.changed` entries
+- [x] 2.1 [backend] Add `createReservation` for a table or a section with the validation and times of design.md D3 and the default length of D4, locking the table or section row `FOR SHARE`; verify the "Book a VIP table", "Book a section", "Missing details", "Start in the past", "Not allowed" and "No length given" scenarios
+- [x] 2.2 [backend] Add the overlap rule of design.md D5: the pre-check with the clashing booking in `details`, and `23P01` on `reservation_no_overlap` mapped to the same answer; verify the "Overlapping booking", "Back to back", "Two staff at once" and "Ended reservations free the table" scenarios
+- [x] 2.3 [backend] Add the capacity and section-full warnings with their confirmations (design.md D6); verify the "Too many guests", "Confirmed over capacity" and "Lounge looks full" scenarios
+- [x] 2.4 [backend] Add `changeReservation` for booked reservations with the version check, running D5 and D6 again (design.md D7); verify the "Move to a clashing time", "Change after seating" and "Changed by someone else" scenarios
+- [x] 2.5 [backend] Add the default-length setting (`PATCH /api/v1/lounge/settings`, `lounge.settings.manage`, design.md D4); verify the "Admin changes the default" scenario and that the change is audited and version-checked
+- [x] 2.6 [backend] Refuse removing a section while a booked section reservation has not ended, in the `venue` module (design.md D15); verify with a server test beside FEATURE-0206's table-removal test
+- [x] 2.7 [backend] Add the booking routes, the `reservation.changed` signals, `Idempotency-Key` on create and the audit entries of design.md D13 and D14 for this feature; verify a repeated create with the same key returns the first answer and saves one reservation, and the `reservation.created` and `reservation.changed` entries
 - [ ] 2.8 [frontend] Add the "New reservation" and "Change" form on `/reservations` (design.md D16) with the overlap message and the capacity and section-full confirmations; verify the "Book a VIP table", "Overlapping booking" and "Too many guests" scenarios with Playwright at phone width
 
 ## 3. FEATURE-0503 · Seating (lounge-reservations)

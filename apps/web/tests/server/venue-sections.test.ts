@@ -4,7 +4,7 @@ import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { realtime } from "@/server/realtime";
 import { auditEntries, get, patch, post, signedInStaff } from "./helpers";
-import { addSection, addTable, data, del, errorOf, put } from "./venue-helpers";
+import { addSection, addTable, data, del, errorOf, hoursFromNow, put } from "./venue-helpers";
 
 /**
  * Sections (FEATURE-0206, task 6.1; venue-layout spec, "Sections"; D8)
@@ -62,7 +62,10 @@ describe("adding and renaming sections", () => {
       admin.cookie,
     );
     expect(renamed.status).toBe(200);
-    expect(await data<SectionView>(renamed)).toMatchObject({ name: "Roof terrace", version: 1 });
+    expect(await data<SectionView>(renamed)).toMatchObject({
+      name: "Roof terrace",
+      version: 1,
+    });
 
     const stale = await patch(
       `/api/v1/venue/sections/${terrace.id}`,
@@ -124,5 +127,52 @@ describe("removing sections", () => {
     const again = await addSection("Patio", admin.cookie);
     expect(again.id).not.toBe(patio.id);
     expect((await del(`/api/v1/venue/sections/${patio.id}`, admin.cookie)).status).toBe(404);
+  });
+
+  it("refuses a section with a booked section reservation that has not ended (EPIC-05/D15)", async () => {
+    const terrace = await addSection("Booked terrace", admin.cookie);
+    const booking = await db.reservation.create({
+      data: {
+        id: crypto.randomUUID(),
+        guestName: "Rahel",
+        phone: "+251911000000",
+        partySize: 4,
+        startsAt: hoursFromNow(24),
+        endsAt: hoursFromNow(26),
+        sectionId: terrace.id,
+        createdById: admin.id,
+      },
+    });
+
+    const response = await del(`/api/v1/venue/sections/${terrace.id}`, admin.cookie);
+    expect(response.status).toBe(409);
+    expect((await errorOf(response)).message).toBe(
+      "This section has a reservation that has not ended",
+    );
+    expect((await sections()).map((section) => section.id)).toContain(terrace.id);
+
+    // Cancelled, it no longer holds the section.
+    await db.reservation.update({
+      where: { id: booking.id },
+      data: { status: "cancelled", endedAt: new Date() },
+    });
+    expect((await del(`/api/v1/venue/sections/${terrace.id}`, admin.cookie)).status).toBe(200);
+  });
+
+  it("removes a section whose section reservations have ended", async () => {
+    const porch = await addSection("Porch", admin.cookie);
+    await db.reservation.create({
+      data: {
+        id: crypto.randomUUID(),
+        guestName: "Nardos",
+        phone: "+251911000000",
+        partySize: 2,
+        startsAt: hoursFromNow(-5),
+        endsAt: hoursFromNow(-3),
+        sectionId: porch.id,
+        createdById: admin.id,
+      },
+    });
+    expect((await del(`/api/v1/venue/sections/${porch.id}`, admin.cookie)).status).toBe(200);
   });
 });

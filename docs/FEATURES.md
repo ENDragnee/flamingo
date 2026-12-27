@@ -194,7 +194,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0501["FEATURE-0501<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
-  FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>blocked 0/8<br/>be 0/7 · fe 0/1"]:::blocked
+  FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
   FEATURE_0503["FEATURE-0503<br/>Seating (lounge-reservations)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
   FEATURE_0504["FEATURE-0504<br/>Ending: completed, left, cancelled and no-show (lounge-reservations)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
   FEATURE_0505["FEATURE-0505<br/>The Reservations list and the table board (lounge-reservations)<br/>blocked 0/6<br/>be 0/4 · fe 0/2"]:::blocked

@@ -5,6 +5,7 @@ import { RECORD_CHANGED, withTx } from "../../transaction";
 import { isUniqueViolationOf } from "../repositories/db-errors";
 import {
   getSection,
+  hasSectionBooking,
   insertSection,
   liveSection,
   liveSections,
@@ -17,7 +18,10 @@ import {
 import { liveTableCount } from "../repositories/tables";
 import { MANAGE, record, signalled } from "./shared";
 
-const NOT_FOUND: DomainError = { code: "not_found", message: "No such section" };
+const NOT_FOUND: DomainError = {
+  code: "not_found",
+  message: "No such section",
+};
 const NAME_TAKEN: DomainError = {
   code: "conflict",
   message: "Section name already exists",
@@ -26,6 +30,10 @@ const NAME_TAKEN: DomainError = {
 const HAS_TABLES: DomainError = {
   code: "conflict",
   message: "This section still has tables. Move or remove its tables first",
+};
+const HAS_BOOKINGS: DomainError = {
+  code: "conflict",
+  message: "This section has a reservation that has not ended",
 };
 const NOT_EVERY_SECTION: DomainError = {
   code: "validation",
@@ -134,9 +142,10 @@ export async function reorderSections(
 
 /**
  * Removes a section by setting `removedAt`; past tables, reservations and
- * booking requests still point at it (D8). Refused while it has live tables.
- * The section row stays locked until commit, so no table is added to it or
- * moved into it meanwhile.
+ * booking requests still point at it (D8). Refused while it has live tables,
+ * or a booked section reservation that has not ended by the database's clock
+ * (EPIC-05/D15). The section row stays locked until commit, so no table is
+ * added to it or moved into it, and nothing is booked in it, meanwhile.
  */
 export async function removeSection(
   ctx: Ctx,
@@ -152,6 +161,7 @@ export async function removeSection(
     if ((await liveTableCount(tx, id)) > 0) {
       return err(HAS_TABLES);
     }
+    if (await hasSectionBooking(tx, id)) return err(HAS_BOOKINGS);
     const removed = await markSectionRemoved(tx, id, ctx.clock.now());
     if (!removed.ok) return removed;
     const after = await getSection(tx, id);
