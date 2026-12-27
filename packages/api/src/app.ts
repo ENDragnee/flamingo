@@ -8,6 +8,7 @@ import { healthRoutes } from "./routes/health";
 import { menuRoutes } from "./routes/menu";
 import { realtimeRoutes } from "./routes/realtime";
 import { roleRoutes } from "./routes/roles";
+import { billingRoutes } from "./routes/billing";
 import { serviceRoutes } from "./routes/service";
 import { staffRoutes } from "./routes/staff";
 import { venueRoutes } from "./routes/venue";
@@ -15,6 +16,7 @@ import { callRoutes } from "./routes/calls";
 import { cronRoutes } from "./routes/cron";
 import { notificationRoutes } from "./routes/notifications";
 import { publicRoutes } from "./routes/public";
+import { webhookRoutes } from "./routes/webhooks";
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
 export type ApiInfo = Parameters<OpenAPIHono["getOpenAPI31Document"]>[0]["info"];
@@ -51,6 +53,7 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   v1.route("/", menuRoutes(deps));
   v1.route("/", venueRoutes(deps));
   v1.route("/", serviceRoutes(deps));
+  v1.route("/", billingRoutes(deps));
   // calls (FEATURE-0307)
   v1.route("/", notificationRoutes(deps));
   v1.route("/", callRoutes(deps));
@@ -62,6 +65,8 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   app.route("/public", publicRoutes(deps));
   // The scheduler, with CRON_SECRET (task 9.2).
   app.route("/cron", cronRoutes(deps));
+  // Payment providers, signed (FEATURE-0410, EPIC-04/D8).
+  app.route("/webhooks", webhookRoutes(deps));
   if (deps.authHandler) {
     const authHandler = deps.authHandler;
     app.on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw));

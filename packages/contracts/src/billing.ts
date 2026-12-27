@@ -259,7 +259,10 @@ export const billPaymentSchema = z
       owner: person,
     }),
     lock: paymentLockSchema.nullable(),
-    /** Σ unit price × quantity of the served lines. */
+    /**
+     * Σ unit price × quantity of the approved and served lines (EPIC-03/D8);
+     * while payment is open, every round is served.
+     */
     subtotal: santim,
     adjustments: z.array(adjustmentSchema),
     /** Σ the applied adjustments' amounts. */

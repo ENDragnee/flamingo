@@ -54,17 +54,17 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
 | [FEATURE-0401](../openspec/changes/add-bill-payment/tasks.md#1-feature-0401--schema-permissions-and-contracts) | Schema, permissions and contracts | EPIC-04 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0402, FEATURE-0407 |
-| [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | todo | be 0/7 · fe 0/1 | blocked | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410 |
-| [FEATURE-0403](../openspec/changes/add-bill-payment/tasks.md#3-feature-0403--split-bills-bill-payment) | Split bills (bill-payment) | EPIC-04 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0404, FEATURE-0412 |
-| [FEATURE-0404](../openspec/changes/add-bill-payment/tasks.md#4-feature-0404--discounts-comps-and-the-approval-limit-bill-payment) | Discounts, comps and the approval limit (bill-payment) | EPIC-04 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0403 | FEATURE-0412 |
-| [FEATURE-0405](../openspec/changes/add-bill-payment/tasks.md#5-feature-0405--void-a-bill-bill-payment) | Void a bill (bill-payment) | EPIC-04 | todo | be 0/1 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0412 |
-| [FEATURE-0406](../openspec/changes/add-bill-payment/tasks.md#6-feature-0406--day-close-day-close) | Day close (day-close) | EPIC-04 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0402 | FEATURE-0412 |
-| [FEATURE-0407](../openspec/changes/add-bill-payment/tasks.md#7-feature-0407--waldopayments-port-settlement-and-the-simulated-provider) | `@waldo/payments`: port, settlement and the simulated provider | EPIC-04 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0401 | FEATURE-0408, FEATURE-0409, FEATURE-0410 |
-| [FEATURE-0408](../openspec/changes/add-bill-payment/tasks.md#8-feature-0408--waldochapa) | `@waldo/chapa` | EPIC-04 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0407 | FEATURE-0412 |
-| [FEATURE-0409](../openspec/changes/add-bill-payment/tasks.md#9-feature-0409--waldoyagoutpay) | `@waldo/yagoutpay` | EPIC-04 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0407 | FEATURE-0412 |
-| [FEATURE-0410](../openspec/changes/add-bill-payment/tasks.md#10-feature-0410--gateway-charges-in-the-app-payment-gateway) | Gateway charges in the app (payment-gateway) | EPIC-04 | todo | be 0/8 · fe 0/2 | blocked | FEATURE-0402, FEATURE-0407 | FEATURE-0411, FEATURE-0412 |
+| [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410 |
+| [FEATURE-0403](../openspec/changes/add-bill-payment/tasks.md#3-feature-0403--split-bills-bill-payment) | Split bills (bill-payment) | EPIC-04 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0402 | FEATURE-0404, FEATURE-0412 |
+| [FEATURE-0404](../openspec/changes/add-bill-payment/tasks.md#4-feature-0404--discounts-comps-and-the-approval-limit-bill-payment) | Discounts, comps and the approval limit (bill-payment) | EPIC-04 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0403 | FEATURE-0412 |
+| [FEATURE-0405](../openspec/changes/add-bill-payment/tasks.md#5-feature-0405--void-a-bill-bill-payment) | Void a bill (bill-payment) | EPIC-04 | 1/2 | be 1/1 · fe 0/1 | active | FEATURE-0402 | FEATURE-0412 |
+| [FEATURE-0406](../openspec/changes/add-bill-payment/tasks.md#6-feature-0406--day-close-day-close) | Day close (day-close) | EPIC-04 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0402 | FEATURE-0412 |
+| [FEATURE-0407](../openspec/changes/add-bill-payment/tasks.md#7-feature-0407--waldopayments-port-settlement-and-the-simulated-provider) | `@waldo/payments`: port, settlement and the simulated provider | EPIC-04 | done | be 4/4 · fe 0/0 | done | FEATURE-0401 | FEATURE-0408, FEATURE-0409, FEATURE-0410 |
+| [FEATURE-0408](../openspec/changes/add-bill-payment/tasks.md#8-feature-0408--waldochapa) | `@waldo/chapa` | EPIC-04 | done | be 3/3 · fe 0/0 | done | FEATURE-0407 | FEATURE-0412 |
+| [FEATURE-0409](../openspec/changes/add-bill-payment/tasks.md#9-feature-0409--waldoyagoutpay) | `@waldo/yagoutpay` | EPIC-04 | done | be 3/3 · fe 0/0 | done | FEATURE-0407 | FEATURE-0412 |
+| [FEATURE-0410](../openspec/changes/add-bill-payment/tasks.md#10-feature-0410--gateway-charges-in-the-app-payment-gateway) | Gateway charges in the app (payment-gateway) | EPIC-04 | 8/10 | be 8/8 · fe 0/2 | active | FEATURE-0402, FEATURE-0407 | FEATURE-0411, FEATURE-0412 |
 | [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--pos-terminal-integration-payment-gateway) | POS terminal integration (payment-gateway) | EPIC-04 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0410 | — |
-| [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | todo | be 0/3 · fe 0/2 | blocked | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
+| [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | 1/3 | be 1/3 · fe 1/2 | active | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -138,10 +138,10 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-26 |
-| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-26 |
+| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-27 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |
-| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-26 |
+| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-27 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-26 |
 
 ## Epic design decisions (EPIC-NN/Dn)

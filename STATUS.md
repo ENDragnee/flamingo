@@ -2,7 +2,7 @@
 
 The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/roadmap.md), and each epic's `tasks.md` has the checkboxes. IDs are explained in [`docs/README.md`](docs/README.md); `pnpm docs <ID>` finds any of them.
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-27
 
 ## Now
 
@@ -20,21 +20,22 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **Redis base** done: Redis is used only with `REDIS_ENABLED=true` (DEC-0037), through one app client, `redis()`; sign-in and password-change limits go through it (`ratelimit:auth:*`), and the guard caches each role and each person's flags for 60 s, cleared after commit through `ctx.cache` (ARCH-006 §4).
 - **EPIC-10** (`add-redis-infrastructure`, DEC-0040) records the Redis work below as an epic, every task ticked.
 - **Redis lanes** done: the orderable menu is cached in Redis and cleared after every menu write; idempotency keys are kept in Redis when it is on, with the `IdempotencyKey` table as fallback (DEC-0038, superseding DEC-0036); signals go through a Postgres outbox with a per-minute `outbox` job, so none is lost between commit and publish, and a person's own topic carries the notification or call itself (DEC-0039); each person's inbox is cached in Redis. The full suite passed at concurrency 1 with Redis off and on.
+- **EPIC-04 backend** done: the base (FEATURE-0401: DEC-0041, DEC-0042, design D1–D15, the `bill_payment` migrations, permissions and contracts), lane A (0402 payments on a bill, 0403 split bills, 0404 discounts, comps and the approval limit, 0405 void, 0406 day close), lane B (0407 `@waldo/payments` with the `simulated` provider, 0408 `@waldo/chapa`, 0409 `@waldo/yagoutpay`) and lane C (0410 gateway charges: start, poll, code and cancel, `settleCharge` after `verify`, the signed webhook, the `charges-sweep` job, late confirmation and overpayment alerts, payment settings and the review list). The full suite passed at concurrency 1 with Redis off and on, and the e2e tests with Redis on. Left: FEATURE-0411 (waits for YagoutPay's POS docs, Q-02), the demo seed (12.1), the screens, and confirming with YagoutPay that `CBE-MB` is CBE Birr.
 - **Next:** EPIC-02 and EPIC-03's backends are done. Left: their screens (EPIC-02 5.3 and FEATURE-0208; EPIC-03 2.5, 4.5, 5.5, 5.6, 6.4, 6.5, 7.5, 8.3), EPIC-02's full check (9.2) and EPIC-03's (9.3). The `cleanup` job does not yet drop expired sessions and verifications (ARCH-006 §6).
 
 ## Epics
 
-| Epic    | Change                    | State                                             |
-| ------- | ------------------------- | ------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive         |
-| EPIC-02 | `add-menu-and-venue`      | In progress: backend done; screens left           |
-| EPIC-03 | `add-table-service`       | In progress: backend done; screens left           |
-| EPIC-04 | `add-bill-payment`        | Specs drafted; needs Q-01 before design           |
-| EPIC-05 | `add-lounge-reservations` | Specs drafted                                     |
-| EPIC-06 | `add-inn-stays`           | Specs drafted                                     |
-| EPIC-07 | `add-reporting`           | Specs drafted                                     |
-| EPIC-08 | `add-public-site`         | Specs drafted                                     |
-| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag |
+| Epic    | Change                    | State                                                               |
+| ------- | ------------------------- | ------------------------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive                           |
+| EPIC-02 | `add-menu-and-venue`      | In progress: backend done; screens left                             |
+| EPIC-03 | `add-table-service`       | In progress: backend done; screens left                             |
+| EPIC-04 | `add-bill-payment`        | Backend built (0401–0410); POS (0411), seed (12.1) and screens left |
+| EPIC-05 | `add-lounge-reservations` | Specs drafted                                                       |
+| EPIC-06 | `add-inn-stays`           | Specs drafted                                                       |
+| EPIC-07 | `add-reporting`           | Specs drafted                                                       |
+| EPIC-08 | `add-public-site`         | Specs drafted                                                       |
+| EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag                   |
 
 ## Blockers
 
