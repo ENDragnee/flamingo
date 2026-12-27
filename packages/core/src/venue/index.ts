@@ -4,8 +4,8 @@ export {
   removeSection,
   renameSection,
   reorderSections,
-} from "./application/sections";
-export { createTable, listTables, removeTable, updateTable } from "./application/tables";
-export { assignWaiter, shareTablesEvenly, unassignWaiter } from "./application/waiters";
+} from "./services/sections";
+export { createTable, listTables, removeTable, updateTable } from "./services/tables";
+export { assignWaiter, shareTablesEvenly, unassignWaiter } from "./services/waiters";
 export { compareLabels } from "./domain/labels";
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

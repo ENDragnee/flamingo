@@ -18,6 +18,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
 | [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
 | [EPIC-10](../openspec/changes/add-redis-infrastructure/README.md) | Optional Redis for limits, caches, idempotency and pub/sub; signals through an outbox | `add-redis-infrastructure` | done | EPIC-01, EPIC-02, EPIC-03 |
+| [EPIC-11](../openspec/changes/add-module-layering/README.md) | Module layering: domain, services and repositories in core, modules in the API | `add-module-layering` | done | EPIC-04 |
 
 ## Features (FEATURE)
 
@@ -89,6 +90,12 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-1005](../openspec/changes/add-redis-infrastructure/tasks.md#5-feature-1005--records-on-a-persons-own-topic) | Records on a person's own topic | EPIC-10 | done | be 1/1 · fe 1/1 | done | FEATURE-1004 | FEATURE-1006 |
 | [FEATURE-1006](../openspec/changes/add-redis-infrastructure/tasks.md#6-feature-1006--each-persons-inbox-in-redis) | Each person's inbox in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1005 | FEATURE-1007 |
 | [FEATURE-1007](../openspec/changes/add-redis-infrastructure/tasks.md#7-feature-1007--integration) | Integration | EPIC-10 | done | be 2/2 · fe 1/1 | done | FEATURE-1002, FEATURE-1003, FEATURE-1006 | — |
+| [FEATURE-1101](../openspec/changes/add-module-layering/tasks.md#1-feature-1101--base-module-layering) | Base (module layering) | EPIC-11 | done | be 5/5 · fe 1/1 | done | — | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 |
+| [FEATURE-1102](../openspec/changes/add-module-layering/tasks.md#2-feature-1102--staff-module) | staff module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1103](../openspec/changes/add-module-layering/tasks.md#3-feature-1103--menu-and-venue-modules) | menu and venue modules | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1104](../openspec/changes/add-module-layering/tasks.md#4-feature-1104--service-module) | service module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1105](../openspec/changes/add-module-layering/tasks.md#5-feature-1105--billing-module) | billing module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
+| [FEATURE-1106](../openspec/changes/add-module-layering/tasks.md#6-feature-1106--docs-and-full-check) | Docs and full check | EPIC-11 | done | be 3/3 · fe 3/3 | done | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 | — |
 
 ## Decisions (DEC)
 
@@ -117,7 +124,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0021](decisions/DEC-0021-money-in-integer-santim.md) | Money is stored as integer santim | accepted | 2026-12-15 | EPIC-02, EPIC-03, EPIC-04, EPIC-06, EPIC-07 |
 | [DEC-0022](decisions/DEC-0022-oxc-toolchain-replaces-biome.md) | oxlint, oxfmt, dependency-cruiser and syncpack replace Biome | accepted | 2026-12-15 | EPIC-01 |
 | [DEC-0023](decisions/DEC-0023-waldo-package-scope.md) | Reusable packages use the @waldo scope and hold no Flamingo defaults | accepted | 2026-12-15 | EPIC-01 |
-| [DEC-0024](decisions/DEC-0024-no-repositories-ports-only-where-needed.md) | Use cases call Prisma directly, and ports exist only where there are two adapters | proposed | 2026-12-15 | EPIC-01 |
+| [DEC-0024](decisions/DEC-0024-no-repositories-ports-only-where-needed.md) | Use cases call Prisma directly, and ports exist only where there are two adapters | superseded | 2026-12-15 | EPIC-01 |
 | [DEC-0025](decisions/DEC-0025-in-process-authorization.md) | Authorization runs in-process from typed policies, with no policy sidecar | superseded | 2026-12-19 | EPIC-01 |
 | [DEC-0026](decisions/DEC-0026-feature-flags-in-the-database-through-openfeature.md) | Feature flags are stored in the database and read through OpenFeature | accepted | 2026-12-19 | EPIC-01, EPIC-09 |
 | [DEC-0027](decisions/DEC-0027-audit-writer-with-transactional-and-buffered-delivery.md) | The audit writer is generic, with transactional and buffered delivery | accepted | 2026-12-19 | EPIC-01 |
@@ -137,15 +144,16 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [DEC-0041](decisions/DEC-0041-chapa-and-yagoutpay-sit-behind-one-payment-port-and-admin-pi.md) | Chapa and YagoutPay sit behind one payment port, and admin picks the provider for each method | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
 | [DEC-0042](decisions/DEC-0042-no-refunds-through-the-payment-provider-in-v1.md) | No refunds through the payment provider in v1 | accepted | 2026-12-26 | EPIC-04, EPIC-06 |
 | [DEC-0043](decisions/DEC-0043-card-is-charged-through-the-providers-direct-pay-from-the-st.md) | Card is charged through the provider's direct pay from the staff phone, with the typed POS reference as fallback | accepted | 2026-12-27 | EPIC-04, EPIC-06 |
+| [DEC-0044](decisions/DEC-0044-core-modules-are-split-into-domain-services-and-repositories.md) | Core modules are split into domain, services and repositories, and the API into modules | accepted | 2026-12-27 | EPIC-11 |
 
 ## Architecture (ARCH)
 
 | ID | Title | Status | Updated |
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
-| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-26 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
+| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-27 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-27 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-26 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-27 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |
@@ -233,6 +241,14 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-09/D9](../openspec/changes/add-stock/design.md#d9-recipes-on-the-serve-form) | Recipes on the serve form | `add-stock` |
 | [EPIC-09/D10](../openspec/changes/add-stock/design.md#d10-capabilities-and-screens) | Capabilities and screens | `add-stock` |
 | [EPIC-10/D1](../openspec/changes/add-redis-infrastructure/design.md#d1-two-lanes-on-one-base) | Two lanes on one base | `add-redis-infrastructure` |
+| [EPIC-11/D1](../openspec/changes/add-module-layering/design.md#d1-three-layers-in-a-core-module) | Three layers in a core module | `add-module-layering` |
+| [EPIC-11/D2](../openspec/changes/add-module-layering/design.md#d2-repositories) | Repositories | `add-module-layering` |
+| [EPIC-11/D3](../openspec/changes/add-module-layering/design.md#d3-transactions-in-services) | Transactions in services | `add-module-layering` |
+| [EPIC-11/D4](../openspec/changes/add-module-layering/design.md#d4-the-apis-modules) | The API's modules | `add-module-layering` |
+| [EPIC-11/D5](../openspec/changes/add-module-layering/design.md#d5-the-apps-wiring-files) | The app's wiring files | `add-module-layering` |
+| [EPIC-11/D6](../openspec/changes/add-module-layering/design.md#d6-how-the-layers-are-enforced) | How the layers are enforced | `add-module-layering` |
+| [EPIC-11/D7](../openspec/changes/add-module-layering/design.md#d7-nothing-changes-in-behaviour) | Nothing changes in behaviour | `add-module-layering` |
+| [EPIC-11/D8](../openspec/changes/add-module-layering/design.md#d8-lanes) | Lanes | `add-module-layering` |
 
 ## Open questions (Q)
 

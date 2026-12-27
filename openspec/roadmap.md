@@ -22,5 +22,6 @@ What each epic and feature depends on is declared in the epic itself (`depends:`
 | EPIC-08 | [`add-public-site`](changes/add-public-site/) | public-site, booking-requests |
 | EPIC-09 | [`add-stock`](changes/add-stock/) | stock-control, stock-usage |
 | EPIC-10 | [`add-redis-infrastructure`](changes/add-redis-infrastructure/) | platform-cache, live-updates (modified) |
+| EPIC-11 | [`add-module-layering`](changes/add-module-layering/) | none (layout only, DEC-0044) |
 
 EPIC-05 can run in parallel with EPIC-04 once EPIC-03 is done. EPIC-09 (stock, from the v2 prototype) is numbered last because it was added later; it can also start once EPIC-03 is done, and ships behind the `stock` flag.

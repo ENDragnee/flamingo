@@ -15,6 +15,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint:depcruise": "node scripts/depcruise.mjs",
+    "lint:layers": "node scripts/layers/cli.mjs",
     "syncpack:lint": "syncpack lint",
     "syncpack:fix": "syncpack fix && syncpack format",
     "docs": "node scripts/docs/cli.mjs find",

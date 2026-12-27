@@ -6,8 +6,8 @@ export {
   resetStaffPassword,
   updateStaff,
   type HashPassword,
-} from "./application/staff-accounts";
-export { createRole, deleteRole, listRoles, updateRole } from "./application/roles";
+} from "./services/staff-accounts";
+export { createRole, deleteRole, listRoles, updateRole } from "./services/roles";
 export {
   dismissNotification,
   listNotifications,
@@ -15,18 +15,17 @@ export {
   type NewNotification,
   type NotificationMatch,
   type Notifier,
-} from "./application/notifications";
-export { deleteDismissedNotifications } from "./application/notification-cleanup";
+} from "./services/notifications";
+export { deleteDismissedNotifications } from "./services/notification-cleanup";
 export {
   createStaffListeners,
-  lockActiveWaiter,
-  lockActiveWaiters,
   onWaiterRoleLost,
-  WAITER_ROLE,
   type StaffListeners,
-  type Waiter,
   type WaiterRoleLostListener,
-} from "./application/waiters";
+} from "./services/waiters";
+export { WAITER_ROLE } from "./domain/waiters";
+/** For other modules' use cases that assign tables to waiters (`venue`). */
+export { lockActiveWaiter, lockActiveWaiters, type Waiter } from "./repositories/waiters";
 export { ROLE_ACCESS_RULES, roleCheck, type RoleChange, type RoleFacts } from "./domain/role-rules";
 export {
   STAFF_ACCESS_RULES,

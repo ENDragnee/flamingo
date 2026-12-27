@@ -1,0 +1,9 @@
+import type { ApiDeps } from "../../deps";
+import { callRoutes } from "./routes/calls";
+
+export type { CallsModuleDeps } from "./deps";
+
+/** The calls module's `/api/v1` routes: guest calls, staff side (EPIC-11/D4). */
+export function callsModule(deps: ApiDeps) {
+  return callRoutes(deps);
+}

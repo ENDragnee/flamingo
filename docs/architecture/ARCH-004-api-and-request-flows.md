@@ -2,12 +2,12 @@
 id: ARCH-004
 title: API and request flows
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ARCH-004 · API and request flows
 
-How writes and reads travel through the system, the API surface and the contract pipeline. The decisions are DEC-0016 and DEC-0020.
+How writes and reads travel through the system, the API surface and the contract pipeline. The decisions are DEC-0016, DEC-0020 and DEC-0044.
 
 ## 1. Writes: one API, one path
 
@@ -67,6 +67,25 @@ sequenceDiagram
 `/api/public` is its own Hono app, outside the staff guard and outside the `/api/v1` OpenAPI document. Table service (EPIC-03) adds to `/api/v1`: `GET`/`POST /day`; `POST /bills` (200 with the table's open bill, 201 with a new one), `GET /bills/{id}`, `POST /tabs`, `POST /tabs/{id}/move`; the draft lines, `POST /rounds/{id}/send` and `/edit`; `GET /approvals`, `POST /rounds/{id}/approve` and `/reject`; `GET /stations/{station}/tickets`, `POST /tickets/{id}/ready`, `/counter-serve` and `/served`; `GET /floor` and `GET /tabs`; `GET /notifications`, `POST /notifications/{id}/dismiss`; `GET /calls`, `POST /calls/{id}/attend`. Send, approve, reject, ready, counter serve, served, attend and the public call accept an `Idempotency-Key` (EPIC-03/D9, DEC-0038). A refused send is a 409 whose `details.reason` is `unavailable` or `prices_changed`.
 
 Next mounts it all with one optional catch-all route, `apps/web/src/app/api/[[...route]]/route.ts`, which exports `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` as the fetch handler from `createApiHandler()` in `@waldo/api`.
+
+### 3.1 Modules and wiring
+
+```text
+packages/api/src/
+├── app.ts         mounts health, then each module in MODULES order, then the platform apps
+├── deps.ts        ApiDeps: the platform's deps, and modules: ApiModules
+├── http.ts        route helpers every module shares: json, problem, body, idParam, unwrapped
+├── errors.ts, middleware/
+├── platform/      health, realtime, public, cron, webhooks
+└── modules/       settings, staff, menu, venue, service, billing, notifications, calls
+    └── <module>/  deps.ts (its entry of ApiModules), index.ts (<module>Module(deps)), routes/
+```
+
+- `ApiDeps` holds the platform's dependencies at the top level (`clock`, `authHandler`, `guard`, `idempotency`, `realtime`, `webhooks`, `rateLimit`, `cron`) and `modules?: ApiModules`, one optional entry per module typed by that module's `deps.ts`. A module the app leaves out answers `unavailable`.
+- `<module>Module(deps)` returns the module's routes as one `OpenAPIHono`, reading `deps.modules?.<module>` and the platform's `guard`, `idempotency` and `clock`. `app.ts` mounts them from `MODULES`, whose order is the OpenAPI document's; a module missing from it is a type error, and a new one goes at the end.
+- `notifications` and `calls` are API modules of their own though their use cases live in core's `staff` and `service`, and `/day` sits in `service` while `/day/close`, `/days/{id}` and `/settings/payments` sit in `billing`, so that the OpenAPI document keeps its order.
+- A module imports `http.ts`, `errors.ts`, `deps.ts` and `middleware/`, never another module; `platform/` imports no module, and `public.ts` reads the guest call from `deps.modules?.calls` (ARCH-002 §2).
+- The app's wiring is one file per module, `apps/web/src/server/api/<module>.ts`, which builds that module's entry from core's use cases and the app's contexts and caches, and `platform.ts` for the rest of `ApiDeps`. `route.ts` only spreads `platform` and lists the modules. `createCore()`'s listeners are created in `staff.ts`, the only module that runs them.
 
 ## 4. Contract pipeline (hey-api)
 
