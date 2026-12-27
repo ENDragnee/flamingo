@@ -1,28 +1,18 @@
-export { getBill, moveTab, openTab, openTableBill, type OpenedBill } from "./application/bills";
-export { approveRound, listApprovals, rejectRound } from "./application/approval";
+export { getBill, moveTab, openTab, openTableBill, type OpenedBill } from "./services/bills";
+export { approveRound, listApprovals, rejectRound } from "./services/approval";
 export {
   addDraftItem,
   editRejectedRound,
   removeDraftItem,
   sendRound,
   updateDraftItem,
-} from "./application/rounds";
-export {
-  closeRoundIfServed,
-  counterServe,
-  markReady,
-  stationQueue,
-  ticketView,
-} from "./application/tickets";
-export { closeBill, isPaying, stopBillWork, type StoppedWork } from "./application/closing";
-export { markServed, openTabs, tableBoard } from "./application/floor";
-export {
-  attendCall,
-  callWaiter,
-  listOpenCalls,
-  ON_THE_WAY,
-  type GuestCtx,
-} from "./application/calls";
+} from "./services/rounds";
+export { counterServe, markReady, stationQueue, ticketView } from "./services/tickets";
+/** For `billing`'s use cases, inside their transaction (ARCH-003). */
+export { closeRoundIfServed } from "./repositories/tickets";
+export { closeBill, isPaying, stopBillWork, type StoppedWork } from "./services/closing";
+export { markServed, openTabs, tableBoard } from "./services/floor";
+export { attendCall, callWaiter, listOpenCalls, ON_THE_WAY, type GuestCtx } from "./services/calls";
 export { boardStatus, type BoardStatus } from "./domain/board";
 export { checkDraft, type DraftLine, type SendCheck } from "./domain/send-check";
 export { REJECT_REASON_TEXT, splitByStation, ticketLabel, type Station } from "./domain/tickets";

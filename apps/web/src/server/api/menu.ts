@@ -19,10 +19,7 @@ import {
 import { contextFor } from "@/server/context";
 import { menuCache } from "@/server/menu-cache";
 
-/**
- * The menu module's use cases for `@waldo/api` (EPIC-11/D5). Its wiring is
- * moved here as it was; FEATURE-1103 moves the module itself.
- */
+/** The menu module's use cases for `@waldo/api` (EPIC-11/D5). */
 export const menu: MenuModuleDeps = {
   listOrderable: (actor) => listOrderable(contextFor(actor), menuCache),
   listCategories: (actor) => listCategories(contextFor(actor)),

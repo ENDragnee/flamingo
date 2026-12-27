@@ -16,10 +16,7 @@ import { contextFor } from "@/server/context";
 /** Wires the listeners between modules once (EPIC-02/D10); `update` and `deactivate` run them. */
 const core = createCore();
 
-/**
- * The staff module's use cases for `@waldo/api` (EPIC-11/D5). Its wiring is
- * moved here as it was; FEATURE-1102 moves the module itself.
- */
+/** The staff module's use cases for `@waldo/api` (EPIC-11/D5): accounts and roles. */
 export const staff: StaffModuleDeps = {
   staff: {
     list: (actor) => listStaff(contextFor(actor)),

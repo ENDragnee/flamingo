@@ -39,9 +39,9 @@ module.exports = {
       name: "only-db-imports-prisma",
       severity: "error",
       comment:
-        "Prisma stays behind @waldo/db: only db, core infrastructure/ and auth (its adapter) import it.",
+        "Prisma stays behind @waldo/db: only db and auth (its adapter) import it; core's repositories reach it through @waldo/db (DEC-0044).",
       from: {
-        pathNot: ["^packages/db/", "^packages/core/src/[^/]+/infrastructure/", "^packages/auth/"],
+        pathNot: ["^packages/db/", "^packages/auth/"],
       },
       to: { path: `${npm("@prisma/[^/]+|prisma|\\.prisma")}|^packages/db/src/generated/` },
     },
@@ -49,12 +49,12 @@ module.exports = {
       name: "core-domain-pure",
       severity: "error",
       comment:
-        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, services, repositories, application or infrastructure code (DEC-0044).",
+        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, services or repositories (DEC-0044).",
       from: { path: "^packages/core/src/[^/]+/domain/" },
       to: {
         path: [
           "^packages/(db|redis|payments|chapa|yagoutpay|realtime|audit|auth|api)/",
-          "^packages/core/src/[^/]+/(services|repositories|application|infrastructure)/",
+          "^packages/core/src/[^/]+/(services|repositories)/",
           npm("@prisma/[^/]+|hono|@hono/[^/]+|ioredis"),
         ],
       },
@@ -115,7 +115,7 @@ module.exports = {
       comment:
         "The platform routes (health, realtime, public, cron, webhooks) read ApiDeps, never a module's routes (EPIC-11/D4).",
       from: { path: "^packages/api/src/platform/" },
-      to: { path: "^packages/api/src/(modules|routes)/" },
+      to: { path: "^packages/api/src/modules/" },
     },
     {
       name: "payments-standalone",

@@ -12,34 +12,34 @@
 
 Depends on: FEATURE-1101.
 
-- [ ] 2.1 [backend] Move core `staff` (accounts, roles, notifications, waiter-role listeners) to `domain/`, `services/` and `repositories/`, and delete `staff` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the staff, roles, sign-in, access, notifications and venue-waiter-role server tests
-- [ ] 2.2 [backend] Move the `staff` and `notifications` API modules' routes and tests into `modules/staff/routes/` and `modules/notifications/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 2.1 [backend] Move core `staff` (accounts, roles, notifications, waiter-role listeners) to `domain/`, `services/` and `repositories/`, and delete `staff` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the staff, roles, sign-in, access, notifications and venue-waiter-role server tests
+- [x] 2.2 [backend] Move the `staff` and `notifications` API modules' routes and tests into `modules/staff/routes/` and `modules/notifications/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 3. FEATURE-1103 · menu and venue modules
 
 Depends on: FEATURE-1101.
 
-- [ ] 3.1 [backend] Move core `menu` and `venue` to `domain/`, `services/` and `repositories/`, and delete both from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the menu and venue server tests
-- [ ] 3.2 [backend] Move the `menu` and `venue` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 3.1 [backend] Move core `menu` and `venue` to `domain/`, `services/` and `repositories/`, and delete both from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the menu and venue server tests
+- [x] 3.2 [backend] Move the `menu` and `venue` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 4. FEATURE-1104 · service module
 
 Depends on: FEATURE-1101.
 
-- [ ] 4.1 [backend] Move core `service` (bills, rounds, approval, tickets, floor, calls, closing) to `domain/`, `services/` and `repositories/`, and delete `service` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the service and calls server tests
-- [ ] 4.2 [backend] Move the `service` and `calls` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 4.1 [backend] Move core `service` (bills, rounds, approval, tickets, floor, calls, closing) to `domain/`, `services/` and `repositories/`, and delete `service` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the service and calls server tests
+- [x] 4.2 [backend] Move the `service` and `calls` API modules' routes and tests into their `modules/<module>/routes/`, and finish their wiring files (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 5. FEATURE-1105 · billing module
 
 Depends on: FEATURE-1101.
 
-- [ ] 5.1 [backend] Move core `billing` (payments, splits, adjustments, void, charges, gateway, webhooks, sweep, review, payment settings) to `domain/`, `services/` and `repositories/`, and delete `billing` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the billing and demo-payments-seed server tests
-- [ ] 5.2 [backend] Move the `billing` API module's routes into `modules/billing/routes/`, and finish its wiring file (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
+- [x] 5.1 [backend] Move core `billing` (payments, splits, adjustments, void, charges, gateway, webhooks, sweep, review, payment settings) to `domain/`, `services/` and `repositories/`, and delete `billing` from `NOT_YET_MOVED` (D1 to D3, D8); verify `pnpm lint:layers`, `pnpm lint:depcruise` and the billing and demo-payments-seed server tests
+- [x] 5.2 [backend] Move the `billing` API module's routes into `modules/billing/routes/`, and finish its wiring file (D4, D5); verify `pnpm api:contract:check` and the `@waldo/api` tests pass
 
 ## 6. FEATURE-1106 · Docs and full check
 
 Depends on: FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105.
 
-- [ ] 6.1 [shared] Correct ARCH-002 §2 (the new depcruise rules and `lint:layers`), ARCH-003 (the module shape, `transaction.ts`, DEC-0044 for DEC-0024) and ARCH-004 (the API's modules and platform routes, the wiring files), and move each `updated` date
-- [ ] 6.2 [shared] Delete the empty `packages/api/src/routes/` and `NOT_YET_MOVED`, and update `STATUS.md`
-- [ ] 6.3 [shared] Run every check, the whole test suite with Redis off and on, the API contract and the end-to-end tests
+- [x] 6.1 [shared] Correct ARCH-002 §2 (the new depcruise rules and `lint:layers`), ARCH-003 (the module shape, `transaction.ts`, DEC-0044 for DEC-0024) and ARCH-004 (the API's modules and platform routes, the wiring files), and move each `updated` date
+- [x] 6.2 [shared] Delete the empty `packages/api/src/routes/` and `NOT_YET_MOVED`, and update `STATUS.md`
+- [x] 6.3 [shared] Run every check, the whole test suite with Redis off and on, the API contract and the end-to-end tests

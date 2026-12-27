@@ -43,3 +43,19 @@ export function isWholeSiblingGroup(ids: readonly string[], siblings: readonly s
   const group = new Set(siblings);
   return ids.every((id) => group.has(id));
 }
+
+/**
+ * Categories in menu order (EPIC-02/D3): each top-level category followed by
+ * its sub-categories, keeping the order `rows` come in inside each group.
+ */
+export function inMenuOrder<T extends { id: string; parentId: string | null }>(rows: T[]): T[] {
+  const children = new Map<string, T[]>();
+  for (const row of rows) {
+    if (row.parentId !== null) {
+      children.set(row.parentId, [...(children.get(row.parentId) ?? []), row]);
+    }
+  }
+  return rows
+    .filter((row) => row.parentId === null)
+    .flatMap((top) => [top, ...(children.get(top.id) ?? [])]);
+}

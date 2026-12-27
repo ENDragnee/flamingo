@@ -96,26 +96,27 @@ describe("check", () => {
       "packages/core/src/a/repositories/x.ts",
       "export const openBills = (db) => db.bill.findMany();\n",
     );
-    write("packages/core/src/b/application/y.ts", "export const y = (db) => db.bill.findMany();\n");
-    assert.deepEqual(check(root, ["b"]), []);
+    assert.deepEqual(check(root), []);
   });
 
   it("refuses a Prisma call in a service, but not in a test", () => {
     write("packages/core/src/a/services/x.ts", "\nexport const x = (db) => db.bill.findMany();\n");
     write("packages/core/src/a/services/x.test.ts", "db.bill.findMany();\n");
-    assert.deepEqual(check(root, []), [
+    assert.deepEqual(check(root), [
       "packages/core/src/a/services/x.ts:2 a Prisma call in a service; move it to repositories/: db.bill.findMany",
     ]);
   });
 
-  it("refuses a moved module that kept application/, and a listed module that has none", () => {
+  it("refuses a module that kept application/ or infrastructure/, or has no services/", () => {
     write("packages/core/src/a/services/x.ts", "");
     write("packages/core/src/a/application/x.ts", "");
     write("packages/core/src/b/services/y.ts", "");
-    const problems = check(root, ["b", "c"]);
+    write("packages/core/src/b/infrastructure/y.ts", "");
+    write("packages/core/src/c/domain/z.ts", "");
+    const problems = check(root);
     assert.equal(problems.length, 3);
-    assert.match(problems[0], /"b" is moved \(no application\/\); delete it from NOT_YET_MOVED/);
-    assert.match(problems[1], /NOT_YET_MOVED names "c", which is no module/);
-    assert.match(problems[2], /^packages\/core\/src\/a\/application: a moved module/);
+    assert.match(problems[0], /^packages\/core\/src\/a\/application: a module has only/);
+    assert.match(problems[1], /^packages\/core\/src\/b\/infrastructure: a module has only/);
+    assert.match(problems[2], /^packages\/core\/src\/c: no services\/ folder/);
   });
 });
