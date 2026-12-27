@@ -7,7 +7,7 @@
 
 // FEATURE-0503: seating (services/seating.ts).
 
-// FEATURE-0504: cancel, no-show, left without ordering and endWithBill (services/ending.ts).
+export { cancelReservation, endWithBill, leftWithoutOrdering, markNoShow } from "./services/ending";
 
 // FEATURE-0505: the Reservations list and the table board (services/lists.ts).
 
