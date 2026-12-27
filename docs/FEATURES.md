@@ -12,7 +12,7 @@ flowchart LR
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 6/9"]:::active
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
-  EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked"]:::blocked
+  EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>blocked 0/8"]:::blocked
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>blocked"]:::blocked
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
@@ -25,6 +25,7 @@ flowchart LR
   EPIC_03 --> EPIC_04
   EPIC_02 --> EPIC_05
   EPIC_03 --> EPIC_05
+  EPIC_11 --> EPIC_05
   EPIC_01 --> EPIC_06
   EPIC_04 --> EPIC_06
   EPIC_01 --> EPIC_07
@@ -181,6 +182,38 @@ flowchart LR
   FEATURE_0408 --> FEATURE_0412
   FEATURE_0409 --> FEATURE_0412
   FEATURE_0410 --> FEATURE_0412
+  classDef done fill:#d3f9d8,stroke:#2b8a3e
+  classDef active fill:#fff3bf,stroke:#e67700
+  classDef ready fill:#d0ebff,stroke:#1971c2
+  classDef blocked fill:#f1f3f5,stroke:#868e96,color:#868e96
+  classDef planned fill:#fff,stroke:#adb5bd,stroke-dasharray:4
+```
+
+## EPIC-05 · add-lounge-reservations
+
+```mermaid
+flowchart LR
+  FEATURE_0501["FEATURE-0501<br/>Schema, permissions, contracts and the module<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>blocked 0/8<br/>be 0/7 · fe 0/1"]:::blocked
+  FEATURE_0503["FEATURE-0503<br/>Seating (lounge-reservations)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
+  FEATURE_0504["FEATURE-0504<br/>Ending: completed, left, cancelled and no-show (lounge-reservations)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
+  FEATURE_0505["FEATURE-0505<br/>The Reservations list and the table board (lounge-reservations)<br/>blocked 0/6<br/>be 0/4 · fe 0/2"]:::blocked
+  FEATURE_0506["FEATURE-0506<br/>Seat from the table board (lounge-reservations)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0507["FEATURE-0507<br/>Seed data<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0508["FEATURE-0508<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
+  FEATURE_0501 --> FEATURE_0502
+  FEATURE_0501 --> FEATURE_0503
+  FEATURE_0501 --> FEATURE_0504
+  FEATURE_0501 --> FEATURE_0505
+  FEATURE_0503 --> FEATURE_0506
+  FEATURE_0505 --> FEATURE_0506
+  FEATURE_0501 --> FEATURE_0507
+  FEATURE_0502 --> FEATURE_0508
+  FEATURE_0503 --> FEATURE_0508
+  FEATURE_0504 --> FEATURE_0508
+  FEATURE_0505 --> FEATURE_0508
+  FEATURE_0506 --> FEATURE_0508
+  FEATURE_0507 --> FEATURE_0508
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2
