@@ -712,6 +712,81 @@ export type CloseDay = {
     note?: string;
 };
 
+export type Charge = {
+    id: string;
+    billPartId: string | null;
+    method: PaymentMethod;
+    provider: PaymentProvider;
+    amount: number;
+    tip: number;
+    phoneMasked: string;
+    status: ChargeStatus;
+    failure: ChargeFailure;
+    action: ChargeAction;
+    providerRef: string | null;
+    createdAt: string;
+    expiresAt: string;
+    settledAt: string | null;
+};
+
+export type PaymentProvider = 'chapa' | 'yagoutpay' | 'simulated';
+
+export type ChargeStatus = 'pending' | 'succeeded' | 'declined' | 'failed' | 'expired' | 'cancelled';
+
+export type ChargeFailure = 'declined_by_guest' | 'wrong_pin' | 'insufficient_balance' | 'timed_out' | 'provider_unavailable' | 'other' | null;
+
+export type ChargeAction = {
+    kind: 'ussd_push';
+} | {
+    kind: 'otp';
+    length: number;
+} | {
+    kind: 'payment_code';
+    code: string;
+} | null;
+
+export type StartCharge = {
+    method: GatewayMethod;
+    phone: string;
+    tip?: number;
+};
+
+export type GatewayMethod = 'telebirr' | 'cbe_birr';
+
+export type AuthorizeCharge = {
+    code: string;
+};
+
+export type PaymentReviewEntry = {
+    payment: Payment;
+    bill: {
+        id: string;
+        number: number;
+        label: string;
+    };
+    flag: 'manual' | 'overpayment';
+};
+
+export type PaymentSettings = {
+    discountLimit: number;
+    methods: Array<{
+        method: GatewayMethod;
+        provider: PaymentProvider & (string | null);
+        resolved: PaymentProvider & (string | null);
+    }>;
+    available: Array<PaymentProvider>;
+    version: number;
+};
+
+export type UpdatePaymentSettings = {
+    discountLimit: number;
+    methods: Array<{
+        method: GatewayMethod;
+        provider: PaymentProvider & (string | null);
+    }>;
+    version: number;
+};
+
 export type Notification = {
     id: string;
     kind: NotificationKind;
@@ -3729,6 +3804,356 @@ export type GetClosedDayResponses = {
 };
 
 export type GetClosedDayResponse = GetClosedDayResponses[keyof GetClosedDayResponses];
+
+export type StartChargeData = {
+    body: StartCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/charges';
+};
+
+export type StartChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`), a charge already waits on the part (`charge_pending`), the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand
+     */
+    503: ErrorBody;
+};
+
+export type StartChargeError = StartChargeErrors[keyof StartChargeErrors];
+
+export type StartChargeResponses = {
+    /**
+     * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+     */
+    201: {
+        data: Charge;
+    };
+};
+
+export type StartChargeResponse = StartChargeResponses[keyof StartChargeResponses];
+
+export type GetChargeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}';
+};
+
+export type GetChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetChargeError = GetChargeErrors[keyof GetChargeErrors];
+
+export type GetChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type GetChargeResponse = GetChargeResponses[keyof GetChargeResponses];
+
+export type AuthorizeChargeData = {
+    body: AuthorizeCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}/otp';
+};
+
+export type AuthorizeChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * The charge is no longer waiting, or takes no code (`details.reason`: no_otp)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The provider could not be reached
+     */
+    503: ErrorBody;
+};
+
+export type AuthorizeChargeError = AuthorizeChargeErrors[keyof AuthorizeChargeErrors];
+
+export type AuthorizeChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type AuthorizeChargeResponse = AuthorizeChargeResponses[keyof AuthorizeChargeResponses];
+
+export type CancelChargeData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}/cancel';
+};
+
+export type CancelChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * The charge is no longer waiting
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CancelChargeError = CancelChargeErrors[keyof CancelChargeErrors];
+
+export type CancelChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type CancelChargeResponse = CancelChargeResponses[keyof CancelChargeResponses];
+
+export type ListPaymentReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/payments/review';
+};
+
+export type ListPaymentReviewErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListPaymentReviewError = ListPaymentReviewErrors[keyof ListPaymentReviewErrors];
+
+export type ListPaymentReviewResponses = {
+    /**
+     * The review list
+     */
+    200: {
+        data: Array<PaymentReviewEntry>;
+    };
+};
+
+export type ListPaymentReviewResponse = ListPaymentReviewResponses[keyof ListPaymentReviewResponses];
+
+export type MarkPaymentReviewedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payments/{id}/review';
+};
+
+export type MarkPaymentReviewedErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such payment on the review list
+     */
+    404: ErrorBody;
+    /**
+     * The payment was already reviewed
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkPaymentReviewedError = MarkPaymentReviewedErrors[keyof MarkPaymentReviewedErrors];
+
+export type MarkPaymentReviewedResponses = {
+    /**
+     * The reviewed payment
+     */
+    200: {
+        data: PaymentReviewEntry;
+    };
+};
+
+export type MarkPaymentReviewedResponse = MarkPaymentReviewedResponses[keyof MarkPaymentReviewedResponses];
+
+export type GetPaymentSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/payments';
+};
+
+export type GetPaymentSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetPaymentSettingsError = GetPaymentSettingsErrors[keyof GetPaymentSettingsErrors];
+
+export type GetPaymentSettingsResponses = {
+    /**
+     * The payment settings
+     */
+    200: {
+        data: PaymentSettings;
+    };
+};
+
+export type GetPaymentSettingsResponse = GetPaymentSettingsResponses[keyof GetPaymentSettingsResponses];
+
+export type UpdatePaymentSettingsData = {
+    body: UpdatePaymentSettings;
+    path?: never;
+    query?: never;
+    url: '/settings/payments';
+};
+
+export type UpdatePaymentSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * The settings changed since they were read
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or a provider is switched off
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdatePaymentSettingsError = UpdatePaymentSettingsErrors[keyof UpdatePaymentSettingsErrors];
+
+export type UpdatePaymentSettingsResponses = {
+    /**
+     * The payment settings
+     */
+    200: {
+        data: PaymentSettings;
+    };
+};
+
+export type UpdatePaymentSettingsResponse = UpdatePaymentSettingsResponses[keyof UpdatePaymentSettingsResponses];
 
 export type ListNotificationsData = {
     body?: never;

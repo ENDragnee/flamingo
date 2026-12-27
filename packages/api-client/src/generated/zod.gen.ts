@@ -798,6 +798,103 @@ export const zCloseDay = z.object({
     note: z.string().max(500).optional()
 });
 
+export const zPaymentProvider = z.enum([
+    'chapa',
+    'yagoutpay',
+    'simulated'
+]);
+
+export const zChargeStatus = z.enum([
+    'pending',
+    'succeeded',
+    'declined',
+    'failed',
+    'expired',
+    'cancelled'
+]);
+
+export const zChargeFailure = z.enum([
+    'declined_by_guest',
+    'wrong_pin',
+    'insufficient_balance',
+    'timed_out',
+    'provider_unavailable',
+    'other'
+]).nullable();
+
+export const zChargeAction = z.union([
+    z.object({
+        kind: z.enum(['ussd_push'])
+    }),
+    z.object({
+        kind: z.enum(['otp']),
+        length: z.int()
+    }),
+    z.object({
+        kind: z.enum(['payment_code']),
+        code: z.string()
+    })
+]).nullable();
+
+export const zCharge = z.object({
+    id: z.uuid(),
+    billPartId: z.uuid().nullable(),
+    method: zPaymentMethod,
+    provider: zPaymentProvider,
+    amount: z.int(),
+    tip: z.int(),
+    phoneMasked: z.string(),
+    status: zChargeStatus,
+    failure: zChargeFailure,
+    action: zChargeAction,
+    providerRef: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullable()
+});
+
+export const zGatewayMethod = z.enum(['telebirr', 'cbe_birr']);
+
+export const zStartCharge = z.object({
+    method: zGatewayMethod,
+    phone: z.string(),
+    tip: z.int().gte(0).lte(2147483647).optional()
+});
+
+export const zAuthorizeCharge = z.object({
+    code: z.string().regex(/^\d{4,8}$/)
+});
+
+export const zPaymentReviewEntry = z.object({
+    payment: zPayment,
+    bill: z.object({
+        id: z.uuid(),
+        number: z.int(),
+        label: z.string()
+    }),
+    flag: z.enum(['manual', 'overpayment'])
+});
+
+export const zPaymentSettings = z.object({
+    discountLimit: z.int(),
+    methods: z.array(z.object({
+        method: zGatewayMethod,
+        provider: zPaymentProvider.and(z.string()).nullable(),
+        resolved: zPaymentProvider.and(z.string()).nullable()
+    })),
+    available: z.array(zPaymentProvider),
+    version: z.int()
+});
+
+export const zUpdatePaymentSettings = z.object({
+    discountLimit: z.int().gte(0).lte(2147483647),
+    methods: z.array(z.object({
+        method: zGatewayMethod,
+        provider: zPaymentProvider.and(z.string()).nullable()
+    })),
+    version: z.int()
+});
+
 export const zNotificationKind = z.enum([
     'round_rejected',
     'ticket_ready',
@@ -1641,6 +1738,104 @@ export const zGetClosedDayPath = z.object({
  */
 export const zGetClosedDayResponse = z.object({
     data: zClosedDay
+});
+
+export const zStartChargeBody = zStartCharge;
+
+export const zStartChargeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zStartChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+ */
+export const zStartChargeResponse = z.object({
+    data: zCharge
+});
+
+export const zGetChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge
+ */
+export const zGetChargeResponse = z.object({
+    data: zCharge
+});
+
+export const zAuthorizeChargeBody = zAuthorizeCharge;
+
+export const zAuthorizeChargeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zAuthorizeChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge
+ */
+export const zAuthorizeChargeResponse = z.object({
+    data: zCharge
+});
+
+export const zCancelChargeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCancelChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge
+ */
+export const zCancelChargeResponse = z.object({
+    data: zCharge
+});
+
+/**
+ * The review list
+ */
+export const zListPaymentReviewResponse = z.object({
+    data: z.array(zPaymentReviewEntry)
+});
+
+export const zMarkPaymentReviewedHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkPaymentReviewedPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The reviewed payment
+ */
+export const zMarkPaymentReviewedResponse = z.object({
+    data: zPaymentReviewEntry
+});
+
+/**
+ * The payment settings
+ */
+export const zGetPaymentSettingsResponse = z.object({
+    data: zPaymentSettings
+});
+
+export const zUpdatePaymentSettingsBody = zUpdatePaymentSettings;
+
+/**
+ * The payment settings
+ */
+export const zUpdatePaymentSettingsResponse = z.object({
+    data: zPaymentSettings
 });
 
 /**

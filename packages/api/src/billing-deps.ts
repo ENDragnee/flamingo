@@ -1,12 +1,18 @@
 import type { StaffActor } from "@waldo/capabilities";
 import type {
   ApplyAdjustment,
+  AuthorizeCharge,
   BillPaymentView,
+  ChargeView,
   ClosedDayView,
   CloseDay,
   DayClosePreview,
+  PaymentReviewEntry,
+  PaymentSettingsView,
   RecordPayment,
   SplitBill,
+  StartCharge,
+  UpdatePaymentSettings,
   VoidBill,
 } from "@waldo/contracts";
 import type { Result } from "@waldo/shared";
@@ -71,4 +77,40 @@ export interface BillingDeps {
   ): Promise<Result<ClosedDayView, UseCaseError>>;
   /** FEATURE-0406: a closed day's record, read-only. */
   getClosedDay(actor: StaffActor, id: string): Promise<Result<ClosedDayView, UseCaseError>>;
+  /** FEATURE-0410: start a push charge on one due part; the provider is asked after the commit. */
+  startCharge(
+    actor: StaffActor,
+    partId: string,
+    input: StartCharge,
+    headers: Headers,
+  ): Promise<Result<ChargeView, UseCaseError>>;
+  /** FEATURE-0410: the charge, verified with its provider when last checked over 3 s ago. */
+  getCharge(actor: StaffActor, id: string): Promise<Result<ChargeView, UseCaseError>>;
+  /** FEATURE-0410: the one-time code the guest received. */
+  authorizeCharge(
+    actor: StaffActor,
+    id: string,
+    input: AuthorizeCharge,
+    headers: Headers,
+  ): Promise<Result<ChargeView, UseCaseError>>;
+  /** FEATURE-0410: cancel a waiting charge; the part takes another method at once. */
+  cancelCharge(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<ChargeView, UseCaseError>>;
+  /** FEATURE-0410 (`settings.payments.manage`): the discount limit and the provider per method. */
+  getPaymentSettings(actor: StaffActor): Promise<Result<PaymentSettingsView, UseCaseError>>;
+  updatePaymentSettings(
+    actor: StaffActor,
+    input: UpdatePaymentSettings,
+    headers: Headers,
+  ): Promise<Result<PaymentSettingsView, UseCaseError>>;
+  /** FEATURE-0410 (`billing.payment.review`): manual payments and overpayments not yet reviewed. */
+  listPaymentReview(actor: StaffActor): Promise<Result<PaymentReviewEntry[], UseCaseError>>;
+  markPaymentReviewed(
+    actor: StaffActor,
+    id: string,
+    headers: Headers,
+  ): Promise<Result<PaymentReviewEntry, UseCaseError>>;
 }

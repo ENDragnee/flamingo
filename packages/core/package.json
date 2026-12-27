@@ -50,6 +50,7 @@
     "@waldo/capabilities": "workspace:*",
     "@waldo/contracts": "workspace:*",
     "@waldo/db": "workspace:*",
+    "@waldo/payments": "workspace:*",
     "@waldo/realtime": "workspace:*",
     "@waldo/shared": "workspace:*"
   },
