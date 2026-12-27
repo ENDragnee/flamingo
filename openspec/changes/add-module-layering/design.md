@@ -63,6 +63,10 @@ packages/api/src/
 - A module imports `http.ts`, `errors.ts`, `deps.ts` and `middleware/`, never another module. `platform/` imports no module. `public.ts` reads the guest call from `deps.modules?.calls`.
 - `@waldo/api` exports `ApiModules` and every module's deps types, so the app's wiring files are typed without importing the package's internals.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-1106:* every module is moved, so `packages/api/src/routes/` is gone and `platform/`'s rule names only `modules/`.
+
 ### D5. The app's wiring files
 
 `apps/web/src/server/api/<module>.ts` builds one module's entry of `ApiModules` (`export const settings: SettingsModuleDeps = …`) from core's use cases and the app's contexts and caches; `platform.ts` builds the rest of `ApiDeps`. `apps/web/src/app/api/[[...route]]/route.ts` only spreads `platform` and lists the modules. `createCore()`'s listeners are created in `staff.ts`, the only module that runs them. A lane edits only its own wiring file.
@@ -73,11 +77,19 @@ packages/api/src/
 - `pnpm lint:layers` (`scripts/layers/`, tested with `node:test`) refuses, in a moved module's `services/`, a Prisma model call (`tx.<model>.<method>(…)`), a model delegate passed on (`conditionalUpdate(tx.<model>, …)`), `$queryRaw`, `$executeRaw`, their `Unsafe` forms and `$transaction`, and a value import from `@waldo/db`. The model names come from the Prisma schema. It also refuses a moved module that still has `application/` or `infrastructure/`.
 - `NOT_YET_MOVED` in `scripts/layers/lint.mjs` lists the modules still in the old layout (`billing`, `menu`, `service`, `staff`, `venue`), which the checker skips; it fails when a listed module has no `application/` left, so a lane deletes its module from the list in the same change. It runs in CI next to `lint:depcruise` and before every commit (`AGENTS.md`).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-1106:* with every module moved, `NOT_YET_MOVED` is deleted: `pnpm lint:layers` checks every core module, and refuses one with `application/` or `infrastructure/` or without `services/`. `only-db-imports-prisma` and `core-domain-pure` no longer name `infrastructure/` or `application/`.
+
 ### D7. Nothing changes in behaviour
 
 - `packages/api/openapi.json` stays byte for byte the same, so the generated client does not change; `pnpm api:contract:check` passes. Route groups keep their order (D4).
 - Every use case keeps its signature, permission checks, queries, transaction, audit entries, signals, cache clearing and errors. Server tests pass unchanged; API route tests change only their imports and the shape of the fake deps they pass (`{ modules: { menu } }` for `{ menu }`).
 - No migration, no new dependency and no new environment variable.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-27, FEATURE-1104 and FEATURE-1105 (PRs #78, #79):* two orders inside a use case moved with their queries, and neither is visible outside it: in `approveRound` a ticket's id is made after the counter upsert, and `receiveWebhook` hashes the body for the event key while building the insert. The OpenAPI document, the server tests and the e2e tests are unchanged.
 
 ### D8. Lanes
 

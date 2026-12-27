@@ -2,12 +2,12 @@
 id: ARCH-003
 title: Domain modules
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # ARCH-003 · Domain modules
 
-The business modules in `packages/core`, what each owns and how they call each other. The layering is DEC-0024 (proposed).
+The business modules in `packages/core`, what each owns and how they call each other. The layering is DEC-0044, which supersedes DEC-0024; how it is built is EPIC-11's design.
 
 | Module      | OpenSpec epic             | Owns (Prisma models)                                                       |
 | ----------- | ------------------------- | -------------------------------------------------------------------------- |
@@ -29,20 +29,30 @@ Built so far: the feature-flag use cases in `settings`, and the staff-account us
 In `staff`, the notification service (EPIC-03/D7): `notifier(ctx)` writes and dismisses `Notification` rows inside another module's transaction and adds their `user:{recipient}` signals there, carrying the notification (DEC-0039); the caller awaits `cleared()` after the commit, which clears each recipient's cached inbox. `listNotifications` and `dismissNotification` are the caller's own inbox; the first reads through the inbox cache, the second clears it. `GuestCtx` has `cache` too, because the guest call notifies a waiter.
 In `venue`: sections and tables (add, rename, reorder, move, soft removal; FEATURE-0206), and waiter assignment and "Share evenly" (FEATURE-0207).
 In `service` (EPIC-03): bills and tabs, rounds, approval, station tickets, serving, the table board and open tabs, and guest calls, all served as `@waldo/core/service`. `settings` exports `openDayOf` for it, and the business day use cases (`openDay`, `currentDay`).
+In `billing` (EPIC-04): payments, split bills, adjustments, void, the day close, gateway charges, webhooks, the charges sweep, the review list and payment settings, served as `@waldo/core/billing`.
 `createCore()` (`packages/core/src/core.ts`, exported as `@waldo/core`) wires listeners between modules once at start-up, so no two modules import each other: `staff` runs the `waiterRoleLost` listeners inside its deactivate and role-change transactions, and `venue.unassignWaiter` is registered there (EPIC-02/D10). The use cases that run listeners (`core.staff.update`, `core.staff.deactivate`) are called through it.
 Each module has the same shape:
 
 ```text
-packages/core/src/service/
-├── domain/            pure TypeScript: state machines, money math, rules. Unit-tested without a DB.
-│   ├── round.ts         canSend(), canApprove(), splitByStation()
-│   └── ticket.ts        transitions + "late after N minutes"
-├── application/       use cases: (ctx, input) → Result<output, DomainError>
-│   ├── approve-round.ts
-│   └── queries.ts       read models for boards and lists
-├── infrastructure/    Prisma queries for this module only
-└── index.ts           public surface: use cases, queries, types
+packages/core/src/settings/
+├── domain/          pure rules: a business day's date, expected cash, target checks. Unit-tested without a DB.
+│   ├── business-day.ts
+│   └── feature-flags.ts
+├── services/        use cases: (ctx, input) → Result<output, DomainError>
+│   ├── business-day.ts
+│   ├── day-close.ts
+│   └── feature-flags.ts
+├── repositories/    this module's Prisma queries: (db: Db | Tx, …) → rows
+│   ├── business-days.ts
+│   └── feature-flags.ts
+└── index.ts         public surface: use cases, queries, types
 ```
+
+- `domain/` imports `@waldo/contracts` and `@waldo/shared` and nothing from `@waldo/db`, `services/` or `repositories/`. A module may have no `domain/` file for a rule that has no name worth giving.
+- `services/` check access, validate, call the domain for the rules and the repositories for the data, own the transaction, write the audit entry, add the signals and clear caches. They make no Prisma call and import `@waldo/db` for its types only; `withTx` and `RECORD_CHANGED` come from `packages/core/src/transaction.ts`. Mapping a row to its contract view is a service's job.
+- `repositories/` hold plain exported functions, one file per aggregate or table group, with the client or transaction as first argument. There is no interface and no class. They hold no business rule, only what the database knows: the `select` and its row type, a conditional write, a lock, recognising a Prisma error. They are private: another module reaches one only when the owner's `index.ts` re-exports it (`settings` exports `openDayOf`; `service` exports `closeRoundIfServed`).
+
+`pnpm lint:depcruise` and `pnpm lint:layers` enforce this (ARCH-002 §2).
 
 `ctx` carries everything a use case may touch. Nothing reads globals or env:
 

@@ -18,7 +18,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
 | [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
 | [EPIC-10](../openspec/changes/add-redis-infrastructure/README.md) | Optional Redis for limits, caches, idempotency and pub/sub; signals through an outbox | `add-redis-infrastructure` | done | EPIC-01, EPIC-02, EPIC-03 |
-| [EPIC-11](../openspec/changes/add-module-layering/README.md) | Module layering: domain, services and repositories in core, modules in the API | `add-module-layering` | active | EPIC-04 |
+| [EPIC-11](../openspec/changes/add-module-layering/README.md) | Module layering: domain, services and repositories in core, modules in the API | `add-module-layering` | done | EPIC-04 |
 
 ## Features (FEATURE)
 
@@ -87,7 +87,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-1103](../openspec/changes/add-module-layering/tasks.md#3-feature-1103--menu-and-venue-modules) | menu and venue modules | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1104](../openspec/changes/add-module-layering/tasks.md#4-feature-1104--service-module) | service module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
 | [FEATURE-1105](../openspec/changes/add-module-layering/tasks.md#5-feature-1105--billing-module) | billing module | EPIC-11 | done | be 2/2 · fe 0/0 | done | FEATURE-1101 | FEATURE-1106 |
-| [FEATURE-1106](../openspec/changes/add-module-layering/tasks.md#6-feature-1106--docs-and-full-check) | Docs and full check | EPIC-11 | todo | be 0/3 · fe 0/3 | blocked | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 | — |
+| [FEATURE-1106](../openspec/changes/add-module-layering/tasks.md#6-feature-1106--docs-and-full-check) | Docs and full check | EPIC-11 | done | be 3/3 · fe 3/3 | done | FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105 | — |
 
 ## Decisions (DEC)
 
@@ -143,9 +143,9 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | ID | Title | Status | Updated |
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
-| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-26 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-26 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-26 |
+| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-27 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-27 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-26 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-27 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |

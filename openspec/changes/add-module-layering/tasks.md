@@ -40,6 +40,6 @@ Depends on: FEATURE-1101.
 
 Depends on: FEATURE-1102, FEATURE-1103, FEATURE-1104, FEATURE-1105.
 
-- [ ] 6.1 [shared] Correct ARCH-002 §2 (the new depcruise rules and `lint:layers`), ARCH-003 (the module shape, `transaction.ts`, DEC-0044 for DEC-0024) and ARCH-004 (the API's modules and platform routes, the wiring files), and move each `updated` date
-- [ ] 6.2 [shared] Delete the empty `packages/api/src/routes/` and `NOT_YET_MOVED`, and update `STATUS.md`
-- [ ] 6.3 [shared] Run every check, the whole test suite with Redis off and on, the API contract and the end-to-end tests
+- [x] 6.1 [shared] Correct ARCH-002 §2 (the new depcruise rules and `lint:layers`), ARCH-003 (the module shape, `transaction.ts`, DEC-0044 for DEC-0024) and ARCH-004 (the API's modules and platform routes, the wiring files), and move each `updated` date
+- [x] 6.2 [shared] Delete the empty `packages/api/src/routes/` and `NOT_YET_MOVED`, and update `STATUS.md`
+- [x] 6.3 [shared] Run every check, the whole test suite with Redis off and on, the API contract and the end-to-end tests

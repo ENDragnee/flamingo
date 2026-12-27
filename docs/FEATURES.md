@@ -18,7 +18,7 @@ flowchart LR
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
-  EPIC_11["EPIC-11<br/>add-module-layering<br/>active 5/6"]:::active
+  EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
   EPIC_01 --> EPIC_02
   EPIC_01 --> EPIC_03
   EPIC_02 --> EPIC_03
@@ -252,7 +252,7 @@ flowchart LR
   FEATURE_1103["FEATURE-1103<br/>menu and venue modules<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
   FEATURE_1104["FEATURE-1104<br/>service module<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
   FEATURE_1105["FEATURE-1105<br/>billing module<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
-  FEATURE_1106["FEATURE-1106<br/>Docs and full check<br/>blocked 0/3<br/>be 0/3 · fe 0/3"]:::blocked
+  FEATURE_1106["FEATURE-1106<br/>Docs and full check<br/>done 3/3<br/>be 3/3 · fe 3/3"]:::done
   FEATURE_1101 --> FEATURE_1102
   FEATURE_1101 --> FEATURE_1103
   FEATURE_1101 --> FEATURE_1104

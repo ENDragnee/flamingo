@@ -1,21 +1,14 @@
 /**
  * The module layering checks dependency-cruiser cannot make (DEC-0044,
  * EPIC-11/D6): a core module's `services/` make no Prisma calls, and each
- * module is either moved to `domain/`, `services/` and `repositories/` or
- * listed in `NOT_YET_MOVED` with its old `application/` folder.
+ * module has only `domain/`, `services/` and `repositories/`, with no old
+ * `application/` or `infrastructure/` folder left.
  *
  *   pnpm lint:layers
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-/**
- * Core modules still in the old layout (`application/`), which the layer
- * rules skip. A lane that moves a module deletes its name here, in the same
- * change (EPIC-11/D8).
- */
-export const NOT_YET_MOVED = [];
 
 /** Prisma model delegate methods: `tx.<model>.<method>(…)`. */
 const MODEL_METHODS = new Set([
@@ -135,7 +128,7 @@ function sourceFiles(dir) {
  * Every problem in the repository at `root`, as `path:line message` (paths
  * relative to `root`). Empty when the layers hold.
  */
-export function check(root, notYetMoved = NOT_YET_MOVED) {
+export function check(root) {
   const problems = [];
   const coreDir = path.join(root, "packages/core/src");
   const schemaDir = path.join(root, "packages/db/prisma/schema");
@@ -147,23 +140,12 @@ export function check(root, notYetMoved = NOT_YET_MOVED) {
   const rel = (file) => path.relative(root, file);
 
   const modules = readdirSync(coreDir).filter((name) => isDir(path.join(coreDir, name)));
-  for (const name of notYetMoved) {
-    if (!modules.includes(name)) {
-      problems.push(`scripts/layers/lint.mjs: NOT_YET_MOVED names "${name}", which is no module`);
-    } else if (!isDir(path.join(coreDir, name, "application"))) {
-      problems.push(
-        `scripts/layers/lint.mjs: "${name}" is moved (no application/); delete it from NOT_YET_MOVED`,
-      );
-    }
-  }
-
   for (const name of modules.toSorted()) {
-    if (notYetMoved.includes(name)) continue;
     const dir = path.join(coreDir, name);
     for (const old of ["application", "infrastructure"]) {
       if (isDir(path.join(dir, old))) {
         problems.push(
-          `${rel(path.join(dir, old))}: a moved module has only domain/, services/ and repositories/ (move it, or list "${name}" in NOT_YET_MOVED)`,
+          `${rel(path.join(dir, old))}: a module has only domain/, services/ and repositories/; move what is here`,
         );
       }
     }
