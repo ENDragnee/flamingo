@@ -8,7 +8,7 @@
  */
 // FEATURE-0702: the dashboard (`services/dashboard.ts`)
 
-// FEATURE-0703: the revenue report and its export (`services/revenue.ts`)
+export { exportRevenueCsv, revenueLineShares, revenueReport } from "./services/revenue";
 
 // FEATURE-0704: the tips report and its export (`services/tips.ts`)
 

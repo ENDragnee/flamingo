@@ -35,11 +35,11 @@ Depends on: FEATURE-0701.
 
 Depends on: FEATURE-0701.
 
-- [ ] 3.1 [backend] Add food-and-drink revenue with the station allocation in SQL (design.md D4, D5); verify the "Station split", "Station split with a bill discount", "Santim left over", "Tip is not revenue", "Voided bill" and "Overpayment" scenarios, and that the SQL allocation equals `allocate` on 200 generated bills
-- [ ] 3.2 [backend] Add by owner, by section with "Tabs", by day, the previous period and the best sellers (design.md D5, D8); verify the "Section and owner" and "Tab with no table" scenarios, that `byDay` has every date of the range, and the previous period's dates
-- [ ] 3.3 [backend] Add room-night revenue, nights and average rate (design.md D4, D8); verify the "Room nights", "Room night dates", "Reversed night", "Room charge then folio payment", "Room charge reversed" and "Room charge moved" scenarios
-- [ ] 3.4 [backend] Add money received by method with charged to rooms and overpayments apart (design.md D9); verify the "Money received by method" scenario, and that for a closed day received plus its `room` payments equals its `DayMethodTotal` rows
-- [ ] 3.5 [backend] Add `GET /reports/revenue` and `GET /reports/revenue/export` (design.md D8, D14); verify the "Payment after midnight", "Range too long", "Dates the wrong way round", "Open day in the range", "Export revenue" and "Export is recorded" scenarios, and the CSV's header and decimal format
+- [x] 3.1 [backend] Add food-and-drink revenue with the station allocation in SQL (design.md D4, D5); verify the "Station split", "Station split with a bill discount", "Santim left over", "Tip is not revenue", "Voided bill" and "Overpayment" scenarios, and that the SQL allocation equals `allocate` on 200 generated bills
+- [x] 3.2 [backend] Add by owner, by section with "Tabs", by day, the previous period and the best sellers (design.md D5, D8); verify the "Section and owner" and "Tab with no table" scenarios, that `byDay` has every date of the range, and the previous period's dates
+- [x] 3.3 [backend] Add room-night revenue, nights and average rate (design.md D4, D8); verify the "Room nights", "Room night dates", "Reversed night", "Room charge then folio payment", "Room charge reversed" and "Room charge moved" scenarios
+- [x] 3.4 [backend] Add money received by method with charged to rooms and overpayments apart (design.md D9); verify the "Money received by method" scenario, and that for a closed day received plus its `room` payments equals its `DayMethodTotal` rows
+- [x] 3.5 [backend] Add `GET /reports/revenue` and `GET /reports/revenue/export` (design.md D8, D14); verify the "Payment after midnight", "Range too long", "Dates the wrong way round", "Open day in the range", "Export revenue" and "Export is recorded" scenarios, and the CSV's header and decimal format
 
 ## 4. FEATURE-0704 · The tips report (reporting)
 
