@@ -38,4 +38,4 @@ Guests need to see what Flamingo offers before they come and the menu when they 
 
 ## Open Questions
 
-- Should guests be told by SMS when their request is confirmed or declined? (Specs assume front desk phones them.)
+- Should guests be told by SMS when their request is confirmed or declined (Q-06)? The design assumes front desk phones them; its Open Questions list the rest.
