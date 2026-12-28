@@ -6026,6 +6026,1391 @@
           "balance",
           "endedAt"
         ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "integer"
+              },
+              "businessDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed"
+                ]
+              },
+              "openedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "businessDate",
+              "status",
+              "openedAt",
+              "closedAt"
+            ]
+          },
+          "money": {
+            "type": "object",
+            "properties": {
+              "revenue": {
+                "type": "integer"
+              },
+              "foodAndDrink": {
+                "type": "integer"
+              },
+              "bar": {
+                "type": "integer"
+              },
+              "kitchen": {
+                "type": "integer"
+              },
+              "rooms": {
+                "type": "integer"
+              },
+              "tips": {
+                "type": "integer"
+              },
+              "expectedCash": {
+                "type": "integer"
+              },
+              "received": {
+                "$ref": "#/components/schemas/MoneyReceived"
+              }
+            },
+            "required": [
+              "revenue",
+              "foodAndDrink",
+              "bar",
+              "kitchen",
+              "rooms",
+              "tips",
+              "expectedCash",
+              "received"
+            ]
+          },
+          "floor": {
+            "type": "object",
+            "properties": {
+              "openBills": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "openTabs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tablesOccupied": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tablesTotal": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "roundsAwaiting": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "openCalls": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "openBills",
+              "openTabs",
+              "tablesOccupied",
+              "tablesTotal",
+              "roundsAwaiting",
+              "openCalls"
+            ]
+          },
+          "stations": {
+            "type": "object",
+            "properties": {
+              "bar": {
+                "type": "object",
+                "properties": {
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "late": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ready": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "waiting",
+                  "late",
+                  "ready"
+                ]
+              },
+              "kitchen": {
+                "type": "object",
+                "properties": {
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "late": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ready": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "waiting",
+                  "late",
+                  "ready"
+                ]
+              }
+            },
+            "required": [
+              "bar",
+              "kitchen"
+            ]
+          },
+          "inn": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "roomsOccupied": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "roomsTotal": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outOfOrder": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "arrivals": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "departures": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "overdue": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "roomsOccupied",
+              "roomsTotal",
+              "outOfOrder",
+              "arrivals",
+              "departures",
+              "overdue"
+            ]
+          },
+          "lounge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "booked": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "late": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seated": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "booked",
+              "late",
+              "seated",
+              "completed"
+            ]
+          },
+          "needsYou": {
+            "type": "object",
+            "properties": {
+              "approvals": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reviews": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "approvals",
+              "reviews"
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "day",
+          "money",
+          "floor",
+          "stations",
+          "inn",
+          "lounge",
+          "needsYou",
+          "asOf"
+        ]
+      },
+      "MoneyReceived": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "$ref": "#/components/schemas/PaymentMethod"
+                },
+                "amount": {
+                  "type": "integer"
+                },
+                "tips": {
+                  "type": "integer"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "method",
+                "amount",
+                "tips",
+                "count"
+              ]
+            }
+          },
+          "overpayments": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer"
+              },
+              "tips": {
+                "type": "integer"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "amount",
+              "tips",
+              "count"
+            ]
+          },
+          "chargedToRooms": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "amount",
+              "count"
+            ]
+          }
+        },
+        "required": [
+          "methods",
+          "overpayments",
+          "chargedToRooms"
+        ]
+      },
+      "RevenueReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "includesOpenDay": {
+            "type": "boolean"
+          },
+          "revenue": {
+            "type": "integer"
+          },
+          "foodAndDrink": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "bar": {
+                "type": "integer"
+              },
+              "kitchen": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "bar",
+              "kitchen"
+            ]
+          },
+          "rooms": {
+            "type": "object",
+            "properties": {
+              "revenue": {
+                "type": "integer"
+              },
+              "nights": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "averageRate": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "revenue",
+              "nights",
+              "averageRate"
+            ]
+          },
+          "byOwner": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "owner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ]
+                    },
+                    "deactivated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "role",
+                    "deactivated"
+                  ]
+                },
+                "amount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "owner",
+                "amount"
+              ]
+            }
+          },
+          "bySection": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "removed": {
+                  "type": "boolean"
+                },
+                "amount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "removed",
+                "amount"
+              ]
+            }
+          },
+          "byDay": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "bar": {
+                  "type": "integer"
+                },
+                "kitchen": {
+                  "type": "integer"
+                },
+                "rooms": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "date",
+                "bar",
+                "kitchen",
+                "rooms"
+              ]
+            }
+          },
+          "previous": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              },
+              "revenue": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "revenue"
+            ]
+          },
+          "bestSellers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "menuItemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "units": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "amount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "menuItemId",
+                "name",
+                "units",
+                "amount"
+              ]
+            }
+          },
+          "received": {
+            "$ref": "#/components/schemas/MoneyReceived"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "includesOpenDay",
+          "revenue",
+          "foodAndDrink",
+          "rooms",
+          "byOwner",
+          "bySection",
+          "byDay",
+          "previous",
+          "bestSellers",
+          "received"
+        ]
+      },
+      "TipsReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "includesOpenDay": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "owner": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ]
+                    },
+                    "deactivated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "role",
+                    "deactivated"
+                  ]
+                },
+                "tips": {
+                  "type": "integer"
+                },
+                "cashTips": {
+                  "type": "integer"
+                },
+                "paidBills": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "owner",
+                "tips",
+                "cashTips",
+                "paidBills"
+              ]
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "includesOpenDay",
+          "total",
+          "owners"
+        ]
+      },
+      "ExceptionsReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "includesOpenDay": {
+            "type": "boolean"
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Exception"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "$ref": "#/components/schemas/ExceptionKind"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "amount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "count",
+                "amount"
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "includesOpenDay",
+          "exceptions",
+          "totals",
+          "nextCursor"
+        ]
+      },
+      "Exception": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExceptionKind"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staff": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "folioId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "owner": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "roundNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "expectedCash": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "countedCash": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reversedKind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "night",
+              "room_charge",
+              null
+            ]
+          },
+          "movedTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "at",
+          "staff",
+          "amount",
+          "reason",
+          "label",
+          "billId",
+          "folioId",
+          "item",
+          "approvedBy",
+          "owner",
+          "roundNumber",
+          "note",
+          "method",
+          "reference",
+          "reviewedBy",
+          "reviewedAt",
+          "expectedCash",
+          "countedCash",
+          "reversedKind",
+          "movedTo"
+        ]
+      },
+      "ExceptionKind": {
+        "type": "string",
+        "enum": [
+          "discount",
+          "comp",
+          "void",
+          "rejected_round",
+          "manual_payment",
+          "overpayment",
+          "cash_difference",
+          "folio_reversal"
+        ]
+      },
+      "AuditList": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor"
+        ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "actorLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/AuditAction"
+          },
+          "entityType": {
+            "$ref": "#/components/schemas/AuditEntityType"
+          },
+          "entityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/AuditCategory"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AuditOutcome"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AuditSeverity"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "actorLabel",
+          "action",
+          "entityType",
+          "entityId",
+          "reason",
+          "category",
+          "outcome",
+          "severity"
+        ]
+      },
+      "AuditAction": {
+        "type": "string",
+        "enum": [
+          "auth.sign-in-failed",
+          "auth.denied",
+          "staff.created",
+          "staff.updated",
+          "staff.role-changed",
+          "staff.deactivated",
+          "staff.reactivated",
+          "staff.password-reset",
+          "role.created",
+          "role.updated",
+          "role.deleted",
+          "round.rejected",
+          "bill.voided",
+          "adjustment.requested",
+          "adjustment.applied",
+          "adjustment.approved",
+          "adjustment.declined",
+          "adjustment.removed",
+          "payment.recorded",
+          "payment.manual",
+          "payment.reviewed",
+          "payment.refunded",
+          "reservation.created",
+          "reservation.changed",
+          "reservation.seated",
+          "reservation.cancelled",
+          "reservation.no-show",
+          "reservation.left",
+          "room-type.created",
+          "room-type.changed",
+          "room.created",
+          "room.changed",
+          "room.removed",
+          "booking.created",
+          "booking.changed",
+          "booking.cancelled",
+          "booking.no-show",
+          "booking.checked-in",
+          "booking.checked-out",
+          "booking.departure-changed",
+          "booking.moved",
+          "folio.posted",
+          "folio.reversed",
+          "menu.category-created",
+          "menu.category-updated",
+          "menu.categories-reordered",
+          "menu.item-created",
+          "menu.item-updated",
+          "menu.item-hidden",
+          "menu.item-shown",
+          "menu.item-deleted",
+          "menu.serve-added",
+          "menu.serve-renamed",
+          "menu.serves-reordered",
+          "menu.serve-retired",
+          "menu.price-changed",
+          "menu.sold-out",
+          "menu.available",
+          "menu.recipe-changed",
+          "venue.section-created",
+          "venue.section-renamed",
+          "venue.sections-reordered",
+          "venue.section-removed",
+          "venue.table-created",
+          "venue.table-updated",
+          "venue.table-removed",
+          "venue.waiter-assigned",
+          "venue.waiter-unassigned",
+          "venue.tables-shared",
+          "stock.wasted",
+          "feature-flag.changed",
+          "day.opened",
+          "day.closed",
+          "settings.payments-changed",
+          "settings.lounge-changed",
+          "settings.inn-changed",
+          "report.exported"
+        ]
+      },
+      "AuditEntityType": {
+        "type": "string",
+        "enum": [
+          "staff",
+          "role",
+          "session",
+          "bill",
+          "round",
+          "payment",
+          "adjustment",
+          "charge",
+          "reservation",
+          "room-type",
+          "room",
+          "booking",
+          "folio",
+          "menu-category",
+          "menu-item",
+          "venue",
+          "section",
+          "table",
+          "stock-item",
+          "feature-flag",
+          "business-day",
+          "settings",
+          "report",
+          "request"
+        ]
+      },
+      "AuditCategory": {
+        "type": "string",
+        "enum": [
+          "mutation",
+          "security",
+          "system"
+        ]
+      },
+      "AuditOutcome": {
+        "type": "string",
+        "enum": [
+          "success",
+          "denied",
+          "failure"
+        ]
+      },
+      "AuditSeverity": {
+        "type": "string",
+        "enum": [
+          "info",
+          "warning",
+          "error",
+          "critical"
+        ]
+      },
+      "AuditActionGroup": {
+        "type": "string",
+        "enum": [
+          "money",
+          "service",
+          "staff",
+          "security",
+          "menu",
+          "lounge",
+          "inn",
+          "stock"
+        ]
+      },
+      "AuditActors": {
+        "type": "object",
+        "properties": {
+          "actors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "deactivated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "deactivated"
+              ]
+            }
+          }
+        },
+        "required": [
+          "actors"
+        ]
+      },
+      "AuditEntryDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "actorLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/AuditAction"
+          },
+          "entityType": {
+            "$ref": "#/components/schemas/AuditEntityType"
+          },
+          "entityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/AuditCategory"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AuditOutcome"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AuditSeverity"
+          },
+          "before": {},
+          "after": {},
+          "changes": {
+            "type": "object",
+            "properties": {
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "before": {},
+                    "after": {},
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "added",
+                        "removed",
+                        "changed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "kind"
+                  ]
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "changes",
+              "truncated"
+            ]
+          },
+          "metadata": {},
+          "requestId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ipAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "actorLabel",
+          "action",
+          "entityType",
+          "entityId",
+          "reason",
+          "category",
+          "outcome",
+          "severity",
+          "changes",
+          "requestId",
+          "ipAddress",
+          "userAgent"
+        ]
       }
     },
     "parameters": {}
@@ -16643,6 +18028,1108 @@
           },
           "500": {
             "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/dashboard": {
+      "get": {
+        "operationId": "getDashboard",
+        "tags": [
+          "reports"
+        ],
+        "summary": "The business day's money, the floor, the stations, the inn and the lounge now",
+        "responses": {
+          "200": {
+            "description": "The dashboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Dashboard"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The dashboard is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/revenue": {
+      "get": {
+        "operationId": "getRevenueReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Revenue with bar, kitchen and rooms, by owner, section and day, the period before, best sellers and money received",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The revenue report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RevenueReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/revenue/export": {
+      "get": {
+        "operationId": "exportRevenueReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "The revenue report as CSV, recorded as `report.exported` (D14)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The revenue report as a CSV file",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string",
+                  "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+                },
+                "required": true,
+                "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/tips": {
+      "get": {
+        "operationId": "getTipsReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Each owner of a paid bill with their tips, of which cash, and their paid bills",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tips report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TipsReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/tips/export": {
+      "get": {
+        "operationId": "exportTipsReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "The tips report as CSV, recorded as `report.exported` (D14)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tips report as a CSV file",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string",
+                  "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+                },
+                "required": true,
+                "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/exceptions": {
+      "get": {
+        "operationId": "getExceptionsReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Discounts, comps, voids, rejected rounds, manual payments, overpayments, cash differences and folio reversals, 50 a page, with each kind's totals",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "required": false,
+            "name": "kinds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "staffId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exceptions report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExceptionsReport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/exceptions/export": {
+      "get": {
+        "operationId": "exportExceptionsReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "The exceptions report as CSV, at most 10,000 rows, recorded as `report.exported` (D14)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "required": false,
+            "name": "kinds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "staffId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The exceptions report as a CSV file",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string",
+                  "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+                },
+                "required": true,
+                "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or reports are switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The report is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "operationId": "listAuditEntries",
+        "tags": [
+          "audit"
+        ],
+        "summary": "Audit entries, newest first, 50 a page, by date, staff member, group, action, record, outcome and category",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "actorId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditActionGroup"
+            },
+            "required": false,
+            "name": "group",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "required": false,
+            "name": "actions",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditEntityType"
+            },
+            "required": false,
+            "name": "entityType",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "entityId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditOutcome"
+            },
+            "required": false,
+            "name": "outcome",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditCategory"
+            },
+            "required": false,
+            "name": "category",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the audit log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditList"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audit log is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/actors": {
+      "get": {
+        "operationId": "listAuditActors",
+        "tags": [
+          "audit"
+        ],
+        "summary": "Every staff account, deactivated ones marked, for the staff filter",
+        "responses": {
+          "200": {
+            "description": "The accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditActors"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audit log is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/export": {
+      "get": {
+        "operationId": "exportAuditEntries",
+        "tags": [
+          "audit"
+        ],
+        "summary": "The audit log as CSV, at most 10,000 rows, recorded as `report.exported` (D14)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "actorId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditActionGroup"
+            },
+            "required": false,
+            "name": "group",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "required": false,
+            "name": "actions",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditEntityType"
+            },
+            "required": false,
+            "name": "entityType",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "entityId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditOutcome"
+            },
+            "required": false,
+            "name": "outcome",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AuditCategory"
+            },
+            "required": false,
+            "name": "category",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audit log as a CSV file",
+            "headers": {
+              "content-disposition": {
+                "schema": {
+                  "type": "string",
+                  "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+                },
+                "required": true,
+                "description": "attachment; filename=\"flamingo-<report>-<from>-to-<to>.csv\""
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audit log is not configured, or it took too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/{id}": {
+      "get": {
+        "operationId": "getAuditEntry",
+        "tags": [
+          "audit"
+        ],
+        "summary": "One audit entry with its values, changes and request",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,19}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditEntryDetail"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The id is not an entry's (`id`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audit log is not configured, or it took too long",
             "content": {
               "application/json": {
                 "schema": {

@@ -9,6 +9,7 @@ import { innModule } from "./modules/inn";
 import { loungeModule } from "./modules/lounge";
 import { menuModule } from "./modules/menu";
 import { notificationsModule } from "./modules/notifications";
+import { reportingModule } from "./modules/reporting";
 import { serviceModule } from "./modules/service";
 import { settingsModule } from "./modules/settings";
 import { staffModule } from "./modules/staff";
@@ -35,6 +36,7 @@ const MODULES = {
   calls: callsModule,
   lounge: loungeModule,
   inn: innModule,
+  reporting: reportingModule,
 } satisfies Record<keyof ApiModules, (deps: ApiDeps) => OpenAPIHono>;
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */

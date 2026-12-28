@@ -7,6 +7,7 @@ import { lounge } from "@/server/api/lounge";
 import { menu } from "@/server/api/menu";
 import { notifications } from "@/server/api/notifications";
 import { platform } from "@/server/api/platform";
+import { reporting } from "@/server/api/reporting";
 import { service } from "@/server/api/service";
 import { settings } from "@/server/api/settings";
 import { staff } from "@/server/api/staff";
@@ -21,7 +22,19 @@ import { audit } from "@/server/audit";
  */
 const api = createApiHandler({
   ...platform,
-  modules: { settings, staff, menu, venue, service, billing, notifications, calls, lounge, inn },
+  modules: {
+    settings,
+    staff,
+    menu,
+    venue,
+    service,
+    billing,
+    notifications,
+    calls,
+    lounge,
+    inn,
+    reporting,
+  },
 });
 
 /**

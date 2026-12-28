@@ -226,6 +226,32 @@ describe("SYSTEM_ROLES", () => {
     expect(topicsFor(as("housekeeping", { flags: off }))).toEqual(["user:u1"]);
   });
 
+  it("gives the reporting permissions to admin alone (EPIC-07/D2)", () => {
+    const reporting = PERMISSIONS.map(({ key }) => key).filter((key) =>
+      key.startsWith("reporting."),
+    );
+    expect(reporting).toEqual(["reporting.dashboard.view", "reporting.report.view"]);
+    const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
+    for (const key of reporting) expect(holders(key)).toEqual(["admin"]);
+    // No grant: admin holds them through `*`.
+    const granted = Object.values<SystemRole>(SYSTEM_ROLES)
+      .flatMap(({ grants }) => (grants === "*" ? [] : grants))
+      .filter(({ permission }) => permission.startsWith("reporting."));
+    expect(granted).toEqual([]);
+  });
+
+  it("refuses the reporting permissions with module-off while the flag is off, not the audit log", () => {
+    const access = createStaffAccess();
+    const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "reporting"));
+    const admin = as("admin", { flags: off });
+    for (const key of ["reporting.dashboard.view", "reporting.report.view"] as const) {
+      expect(access.check(admin, key)).toMatchObject({ allowed: false, reason: "module-off" });
+      expect(access.check(as("admin"), key)).toMatchObject({ allowed: true });
+    }
+    // The audit log is `staff`'s, a required module (EPIC-07/D2, spec "Reports switched off").
+    expect(access.check(admin, "staff.audit.view")).toMatchObject({ allowed: true });
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];
