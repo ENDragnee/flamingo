@@ -14,7 +14,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | active | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | active | EPIC-02, EPIC-03, EPIC-11 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | active | EPIC-01, EPIC-04, EPIC-11 |
-| [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06 |
+| [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | blocked | EPIC-01, EPIC-04, EPIC-05, EPIC-06, EPIC-11 |
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | blocked | EPIC-02, EPIC-03, EPIC-05, EPIC-06 |
 | [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
 | [EPIC-10](../openspec/changes/add-redis-infrastructure/README.md) | Optional Redis for limits, caches, idempotency and pub/sub; signals through an outbox | `add-redis-infrastructure` | done | EPIC-01, EPIC-02, EPIC-03 |
@@ -88,6 +88,17 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0612](../openspec/changes/add-inn-stays/tasks.md#12-feature-0612--charge-to-room-in-the-payment-sheet-guest-folio) | Charge to room in the payment sheet (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0606, FEATURE-0402 | FEATURE-0614 |
 | [FEATURE-0613](../openspec/changes/add-inn-stays/tasks.md#13-feature-0613--seed-data) | Seed data | EPIC-06 | done | be 1/1 · fe 0/0 | done | FEATURE-0601 | FEATURE-0614 |
 | [FEATURE-0614](../openspec/changes/add-inn-stays/tasks.md#14-feature-0614--finish-and-full-check) | Finish and full check | EPIC-06 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613 | — |
+| [FEATURE-0701](../openspec/changes/add-reporting/tasks.md#1-feature-0701--permissions-contracts-and-the-module) | Permissions, contracts and the module | EPIC-07 | todo | be 0/5 · fe 0/1 | blocked | — | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0710 |
+| [FEATURE-0702](../openspec/changes/add-reporting/tasks.md#2-feature-0702--the-dashboard-reporting) | The dashboard (reporting) | EPIC-07 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0707, FEATURE-0711 |
+| [FEATURE-0703](../openspec/changes/add-reporting/tasks.md#3-feature-0703--the-revenue-report-and-money-received-reporting) | The revenue report and money received (reporting) | EPIC-07 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0708, FEATURE-0711 |
+| [FEATURE-0704](../openspec/changes/add-reporting/tasks.md#4-feature-0704--the-tips-report-reporting) | The tips report (reporting) | EPIC-07 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0708, FEATURE-0711 |
+| [FEATURE-0705](../openspec/changes/add-reporting/tasks.md#5-feature-0705--the-exceptions-report-reporting) | The exceptions report (reporting) | EPIC-07 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0708, FEATURE-0711 |
+| [FEATURE-0706](../openspec/changes/add-reporting/tasks.md#6-feature-0706--the-audit-log-viewer-reporting) | The audit log viewer (reporting) | EPIC-07 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0709, FEATURE-0711 |
+| [FEATURE-0707](../openspec/changes/add-reporting/tasks.md#7-feature-0707--the-overview-screen-reporting) | The Overview screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0702 | FEATURE-0711 |
+| [FEATURE-0708](../openspec/changes/add-reporting/tasks.md#8-feature-0708--the-reports-screen-reporting) | The Reports screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0703, FEATURE-0704, FEATURE-0705 | FEATURE-0711 |
+| [FEATURE-0709](../openspec/changes/add-reporting/tasks.md#9-feature-0709--the-activity-log-screen-reporting) | The Activity log screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0706 | FEATURE-0711 |
+| [FEATURE-0710](../openspec/changes/add-reporting/tasks.md#10-feature-0710--demo-history) | Demo history | EPIC-07 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0701 | FEATURE-0711 |
+| [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | todo | be 0/3 · fe 0/3 | blocked | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -271,6 +282,24 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-06/D25](../openspec/changes/add-inn-stays/design.md#d25-database-rules) | Database rules | `add-inn-stays` |
 | [EPIC-06/D26](../openspec/changes/add-inn-stays/design.md#d26-screens) | Screens | `add-inn-stays` |
 | [EPIC-06/D27](../openspec/changes/add-inn-stays/design.md#d27-demo-seed) | Demo seed | `add-inn-stays` |
+| [EPIC-07/D1](../openspec/changes/add-reporting/design.md#d1-the-reporting-module-and-its-layout) | The `reporting` module and its layout | `add-reporting` |
+| [EPIC-07/D2](../openspec/changes/add-reporting/design.md#d2-permissions-the-reporting-flag-and-the-audit-log) | Permissions, the `reporting` flag and the audit log | `add-reporting` |
+| [EPIC-07/D3](../openspec/changes/add-reporting/design.md#d3-dates-the-business-date-ranges-and-today) | Dates: the business date, ranges and "today" | `add-reporting` |
+| [EPIC-07/D4](../openspec/changes/add-reporting/design.md#d4-what-money-counts) | What money counts | `add-reporting` |
+| [EPIC-07/D5](../openspec/changes/add-reporting/design.md#d5-allocation-station-section-and-owner) | Allocation: station, section and owner | `add-reporting` |
+| [EPIC-07/D6](../openspec/changes/add-reporting/design.md#d6-the-dashboard) | The dashboard | `add-reporting` |
+| [EPIC-07/D7](../openspec/changes/add-reporting/design.md#d7-live-updates) | Live updates | `add-reporting` |
+| [EPIC-07/D8](../openspec/changes/add-reporting/design.md#d8-the-revenue-report) | The revenue report | `add-reporting` |
+| [EPIC-07/D9](../openspec/changes/add-reporting/design.md#d9-money-received-by-method) | Money received by method | `add-reporting` |
+| [EPIC-07/D10](../openspec/changes/add-reporting/design.md#d10-the-tips-report) | The tips report | `add-reporting` |
+| [EPIC-07/D11](../openspec/changes/add-reporting/design.md#d11-the-exceptions-report) | The exceptions report | `add-reporting` |
+| [EPIC-07/D12](../openspec/changes/add-reporting/design.md#d12-paging-and-cursors) | Paging and cursors | `add-reporting` |
+| [EPIC-07/D13](../openspec/changes/add-reporting/design.md#d13-the-audit-log-viewer) | The audit log viewer | `add-reporting` |
+| [EPIC-07/D14](../openspec/changes/add-reporting/design.md#d14-exports) | Exports | `add-reporting` |
+| [EPIC-07/D15](../openspec/changes/add-reporting/design.md#d15-speed-plain-queries-no-summary-table-no-new-index-no-cache) | Speed: plain queries, no summary table, no new index, no cache | `add-reporting` |
+| [EPIC-07/D16](../openspec/changes/add-reporting/design.md#d16-contracts-validation-and-refusals) | Contracts, validation and refusals | `add-reporting` |
+| [EPIC-07/D17](../openspec/changes/add-reporting/design.md#d17-screens) | Screens | `add-reporting` |
+| [EPIC-07/D18](../openspec/changes/add-reporting/design.md#d18-demo-history) | Demo history | `add-reporting` |
 | [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-one-stock-module-that-owns-the-ledger) | One `stock` module that owns the ledger | `add-stock` |
 | [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-use-stock-inside-the-tickets-transaction) | Use stock inside the ticket's transaction | `add-stock` |
 | [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers) | Amount used, in integers | `add-stock` |

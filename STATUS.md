@@ -2,7 +2,7 @@
 
 The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/roadmap.md), and each epic's `tasks.md` has the checkboxes. IDs are explained in [`docs/README.md`](docs/README.md); `pnpm docs <ID>` finds any of them.
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 ## Now
 
@@ -24,6 +24,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **EPIC-11** (`add-module-layering`, DEC-0044) done: every core module has `domain/`, `services/` (no Prisma calls; `@waldo/db` for types only) and private `repositories/`; the API is split into `modules/<module>/` and `platform/`, and the app's wiring into `apps/web/src/server/api/<module>.ts` and `platform.ts`. `pnpm lint:depcruise` and `pnpm lint:layers` enforce it (ARCH-002 §2, ARCH-003, ARCH-004 §3.1). The OpenAPI document is unchanged; the full suite passed at concurrency 1 with Redis off and on, and the e2e tests.
 - **EPIC-05 backend** done: the base (FEATURE-0501: the `lounge_reservations` and `lounge_permissions` migrations, the five `lounge.*` permissions, the contracts, the `lounge` realtime area and the `lounge` module in DEC-0044's layout), and the lanes 0502 (booking and changing with the overlap rule, the capacity and section-full warnings, the default-length setting, and venue's section-removal guard), 0503 (seating, with `service.openBillForSeating` and the `reservation_seated` notice), 0504 (cancel, no-show, "Left without ordering" with `service.closeEmptyBill`, and `billing` completing the reservation through `lounge.endWithBill`), 0505 (the Reservations list, the late flag, the board's upcoming bookings and the `lounge` flag on every route) and 0507 (the demo reservations in `pnpm db:seed`). The full suite passed at concurrency 1 with Redis off and on, and the e2e tests. Left: the screens (2.8, 3.6, 4.6, 5.5, 5.6, FEATURE-0506) and the full check (8.2). Where the lanes differ from the design is recorded as amendments in its `design.md`.
 - **EPIC-06 backend** done: the base (FEATURE-0601: the `inn_stays` and `inn_permissions` migrations, five new `inn.*` permissions, the contracts and signals, and the `inn` module in DEC-0044's layout), and the lanes 0602 (room types, rooms and the inn times), 0603 (bookings with availability by type and room, cancel and no-show), 0604 (check-in, check-out, departure changes, room moves and the hourly `night-audit` job), 0605 (the folio, its payments and gateway charges through `billing`, and corrections), 0606 (charge to room with the wrong-surname limit), 0607 (room status changes, the housekeeping board and the room-ready notice), 0608 (the room board, the booking lists and the `inn` flag on every route) and 0613 (the demo inn in `pnpm db:seed`). The full suite passed at concurrency 1 with Redis off and on; in the e2e tests only the known change-password race failed. Left: the screens (2.6, 7.5, 8.4, FEATURE-0609 to FEATURE-0612) and the full check (14.2). Where the lanes differ from the design is recorded as amendments in its `design.md` (and EPIC-04's, for folio charges).
+- **EPIC-07 plan:** design D1–D18 and tasks FEATURE-0701 to FEATURE-0711 written for `add-reporting`, with scenarios for every requirement. FEATURE-0701 is the base (the two `reporting.*` permissions, the contracts, the empty module and the shared money rules; no migration); then five backend lanes (0702 dashboard, 0703 revenue and money received, 0704 tips, 0705 exceptions, 0706 audit log viewer) and the demo history (0710) run in parallel, the three screens (0707 to 0709) follow their lanes, and 0711 finishes. Money counts on its business day's date and nights on their night (D3); the open questions, each with the default the design uses, are in its `design.md`.
 - **Next:** EPIC-02 and EPIC-03's backends are done. Left: their screens (EPIC-02 5.3 and FEATURE-0208; EPIC-03 2.5, 4.5, 5.5, 5.6, 6.4, 6.5, 7.5, 8.3), EPIC-02's full check (9.2) and EPIC-03's (9.3). The `cleanup` job does not yet drop expired sessions and verifications (ARCH-006 §6).
 
 ## Epics
@@ -36,7 +37,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 | EPIC-04 | `add-bill-payment`        | In progress: backend and demo seed done; screens left |
 | EPIC-05 | `add-lounge-reservations` | In progress: backend and demo seed done; screens left |
 | EPIC-06 | `add-inn-stays`           | In progress: backend and demo seed done; screens left |
-| EPIC-07 | `add-reporting`           | Specs drafted                                         |
+| EPIC-07 | `add-reporting`           | Design and tasks written                              |
 | EPIC-08 | `add-public-site`         | Specs drafted                                         |
 | EPIC-09 | `add-stock`               | Design and tasks written; behind the `stock` flag     |
 | EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive             |
