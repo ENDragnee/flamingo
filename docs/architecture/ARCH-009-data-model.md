@@ -329,15 +329,21 @@ The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`,
 
 ## 6. Money definitions (reporting)
 
+The rules every report, the dashboard and the exports share (EPIC-07/D4, D5, D9). `packages/core/src/reporting/repositories/money.ts` holds them as SQL the reports compose, so they always agree. Sums are `bigint`: a year of santim passes `int4`.
+
 - **Bill total** = Σ line (`unitPrice × quantity`) − Σ applied item adjustments − applied bill adjustments.
-- **Revenue** (spec "Revenue rules"):
-  - Σ `Payment.amount` on bill parts, for every method including `room`, excluding `isOverpayment`. Room charges therefore count once, when charged.
-  - plus Σ folio `night` lines, minus their reversals (room-night revenue).
-  - Folio `payment` lines are **not** revenue: they settle a balance whose charges were already counted.
-  - Tips (`Payment.tip`) are never revenue. They are reported per `Bill.ownerId`.
+- **Every figure has one date** in the venue's time zone: a bill's money and its payments by their business day's `businessDate` (a payment at 01:00 belongs to the day that was open), a night by its `nightDate`, an audit entry by the local date of `at` (EPIC-07/D3).
+- **A counted bill payment** is a `Payment` on a bill part of a `paid` bill, not an overpayment, and, for method `room`, only while one of its `room_charge` folio lines is not reversed. A room charge moved to the right room counts once; one reversed with no new room is written off, amount and tip, and listed as an exception.
+- **Revenue** = food and drink + room nights:
+  - **Food and drink** = Σ `amount` of counted bill payments. Room charges count once, on the day charged; the folio payment that later settles them is not revenue.
+  - **Room nights** = Σ `amount` of folio `night` lines with no reversal, by `nightDate`. A reversed night counts on no date; the reversal lines are not summed.
+  - Tips (`Payment.tip`) are never revenue. **Tips** = Σ `tip` of counted bill payments, credited to `Bill.ownerId`. Folio payments carry no tip.
   - Voided bills have no payments, so they drop out on their own.
-- **Expected cash** at day close = `openingFloat` + Σ cash `Payment.amount` + Σ cash `Payment.tip` (tips are in the drawer) for the day, on bills and folios alike. Whether cash tips go into the drawer is an assumption to confirm.
-- **By station / section / owner**: each bill's paid amount is allocated to lines in proportion to their net amount. Each line's `station` and the bill's table `section` then attribute it.
+- **Money received** is a separate figure, for the drawer and the providers' statements: per method, Σ `amount`, Σ `tip` and the count of the days' payments on bills and folios, method `room` left out, overpayments apart; beside it, **charged to rooms** = Σ `amount` of counted `room` payments. For a closed day, money received plus its `room` payments equals its `DayMethodTotal` rows.
+- **Expected cash** at day close = `openingFloat` + Σ cash `Payment.amount` + Σ cash `Payment.tip` (tips are in the drawer) for the day, on bills and folios alike, overpayments left out. The dashboard shows the same figure for an open day and the stored one for a closed day.
+- **By owner and by section** take a bill's whole counted amount: its `ownerId`, and its table's section as it is now (removed ones under their names); a bill with no table is under "Tabs".
+- **By station** shares each bill's counted amount among the lines of its `served` rounds by net (`unitPrice × quantity` less the line's applied item adjustment, at least 0): each line gets `floor(amount × net / Σ net)`, every line alike when Σ net is 0, and the santim left over go one each to the largest remainders, ties by line id. Bar plus kitchen is food and drink exactly. `domain/allocation.ts` (`allocate`) is the reference; the revenue report does it in SQL, and a test compares the two.
+- **A late ticket** is one whose age since `approvedAt` is greater than `VenueSettings.lateTicketMinutes`.
 
 ## 7. Privacy
 

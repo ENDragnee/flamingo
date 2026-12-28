@@ -90,6 +90,8 @@ For the lounge it adds five reservations booked by the front desk (`apps/web/scr
 
 For the inn it adds v4's four room types and fourteen rooms, and twelve bookings, all made by Ruth Assefa (front desk) (`apps/web/scripts/demo-inn.ts`): five guests in house (Daniel Mekonnen in 102 is due out today), Feven Mamo checked out of 103 today, two arriving today and four later, one of them by type. Kebede Tadesse (housekeeping) sees 105 dirty with an arrival, 106 being cleaned and 205 out of order. The in-house folios carry their due nights and some cash deposits, and Ahmed Ali's folio in 301 carries a bar tab Hana Girma charged to the room. The payments, Feven's stay and the tab are added only while the demo day is open; a later run adds them once one is. It all shows while the `inn` flag is on, which is its default.
 
+On a database that has never had a business day, it first adds 28 closed days before the demo day (`apps/web/scripts/demo-history.ts`), so the reports and the activity log have history. Dawit Bekele opens and closes each day. Each has table bills and two tabs paid by cash, card, Telebirr and CBE Birr, some with tips. Across the days there are discounts, comps, a void, rejected rounds, manual and typed card payments, an overpayment and two cash differences, each with its audit entries. Run `pnpm seed:admin` first: the first admin approves the large discounts and reviews the older manual payments, and without one those are left out or left waiting. A database seeded before has no history; reset it to see the history.
+
 To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) in `.env` and call:
 
 ```bash

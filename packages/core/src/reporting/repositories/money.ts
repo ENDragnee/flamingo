@@ -120,11 +120,13 @@ export async function countedBillTotals(
   db: Db | Tx,
   filter: DayFilter,
 ): Promise<{ amount: number; tips: number; count: number }> {
-  const [row] = await db.$queryRaw<{ amount: number; tips: number; count: number }[]>`
-    SELECT COALESCE(SUM("amount"), 0)::int AS "amount", COALESCE(SUM("tip"), 0)::int AS "tips",
+  const [row] = await db.$queryRaw<{ amount: bigint; tips: bigint; count: number }[]>`
+    SELECT COALESCE(SUM("amount"), 0)::bigint AS "amount", COALESCE(SUM("tip"), 0)::bigint AS "tips",
            COUNT(*)::int AS "count"
     FROM (${countedBillPaymentsSql(filter)}) counted`;
-  return row ?? { amount: 0, tips: 0, count: 0 };
+  return row
+    ? { amount: Number(row.amount), tips: Number(row.tips), count: row.count }
+    : { amount: 0, tips: 0, count: 0 };
 }
 
 /** Room-night revenue and the nights sold in the range (D4). */
@@ -132,10 +134,10 @@ export async function roomNightTotals(
   db: Db | Tx,
   range: DateRange,
 ): Promise<{ amount: number; nights: number }> {
-  const [row] = await db.$queryRaw<{ amount: number; nights: number }[]>`
-    SELECT COALESCE(SUM("amount"), 0)::int AS "amount", COUNT(*)::int AS "nights"
+  const [row] = await db.$queryRaw<{ amount: bigint; nights: number }[]>`
+    SELECT COALESCE(SUM("amount"), 0)::bigint AS "amount", COUNT(*)::int AS "nights"
     FROM (${roomNightsSql(range)}) nights`;
-  return row ?? { amount: 0, nights: 0 };
+  return row ? { amount: Number(row.amount), nights: row.nights } : { amount: 0, nights: 0 };
 }
 
 /**
@@ -145,15 +147,21 @@ export async function roomNightTotals(
  */
 export async function moneyReceived(db: Db | Tx, filter: DayFilter): Promise<MoneyReceived> {
   // One after the other: a snapshot's transaction runs one statement at a time.
-  const byMethod = await db.$queryRaw<
-    { method: string; isOverpayment: boolean; amount: number; tips: number; count: number }[]
+  const sums = await db.$queryRaw<
+    { method: string; isOverpayment: boolean; amount: bigint; tips: bigint; count: number }[]
   >`
-    SELECT "method", "isOverpayment", COALESCE(SUM("amount"), 0)::int AS "amount",
-           COALESCE(SUM("tip"), 0)::int AS "tips", COUNT(*)::int AS "count"
+    SELECT "method", "isOverpayment", COALESCE(SUM("amount"), 0)::bigint AS "amount",
+           COALESCE(SUM("tip"), 0)::bigint AS "tips", COUNT(*)::int AS "count"
     FROM (${receivedPaymentsSql(filter)}) received
     GROUP BY "method", "isOverpayment"`;
-  const [rooms] = await db.$queryRaw<{ amount: number; count: number }[]>`
-    SELECT COALESCE(SUM("amount"), 0)::int AS "amount", COUNT(*)::int AS "count"
+  // Sums are bigint in SQL: a year of money passes the int range (about 21.47M ETB).
+  const byMethod = sums.map((row) => ({
+    ...row,
+    amount: Number(row.amount),
+    tips: Number(row.tips),
+  }));
+  const [rooms] = await db.$queryRaw<{ amount: bigint; count: number }[]>`
+    SELECT COALESCE(SUM("amount"), 0)::bigint AS "amount", COUNT(*)::int AS "count"
     FROM (${countedBillPaymentsSql(filter)}) counted
     WHERE "method" = 'room'`;
   const regular = byMethod.filter((row) => !row.isOverpayment);
@@ -168,6 +176,6 @@ export async function moneyReceived(db: Db | Tx, filter: DayFilter): Promise<Mon
       tips: over.reduce((sum, row) => sum + row.tips, 0),
       count: over.reduce((sum, row) => sum + row.count, 0),
     },
-    chargedToRooms: { amount: rooms?.amount ?? 0, count: rooms?.count ?? 0 },
+    chargedToRooms: { amount: Number(rooms?.amount ?? 0), count: rooms?.count ?? 0 },
   };
 }

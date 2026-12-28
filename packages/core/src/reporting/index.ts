@@ -6,15 +6,21 @@
  * by feature, each from its own file in `services/`, with one export line
  * here. No module imports `reporting`.
  */
-// FEATURE-0702: the dashboard (`services/dashboard.ts`)
+export { getDashboard } from "./services/dashboard";
 
-// FEATURE-0703: the revenue report and its export (`services/revenue.ts`)
+export { exportRevenueCsv, revenueLineShares, revenueReport } from "./services/revenue";
 
-// FEATURE-0704: the tips report and its export (`services/tips.ts`)
+export { exportTipsReport, tipsReport } from "./services/tips";
 
-// FEATURE-0705: the exceptions report and its export (`services/exceptions.ts`)
+export { exceptionsReport, exportExceptions } from "./services/exceptions";
 
-// FEATURE-0706: the audit log viewer and its export (`services/audit-log.ts`)
+export {
+  auditActors,
+  auditEntry,
+  changesText,
+  exportAuditEntries,
+  listAuditEntries,
+} from "./services/audit-log";
 
 /** Read-only figures of D4 and D9, for checks that compare a report with them. */
 export {

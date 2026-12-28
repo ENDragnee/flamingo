@@ -379,3 +379,17 @@ describe("readReport (D1)", () => {
     });
   });
 });
+
+describe("sums past the int range", () => {
+  it("adds up more than 2^31 santim (about 21.47M ETB) without an overflow", async () => {
+    // Runs last: it adds two 15M ETB payments to the open day C.
+    for (const _ of [1, 2]) {
+      const { part } = await tab(ids.dayC, 1_500_000_000);
+      await cash(part.id, ids.dayC, 1_500_000_000, 0, at("2026-12-14", "13:00"));
+    }
+    const totals = await countedBillTotals(db, { dayIds: [ids.dayC] });
+    expect(totals.amount).toBe(3_000_008_000);
+    const received = await moneyReceived(db, { dayIds: [ids.dayC] });
+    expect(received.methods.find((row) => row.method === "cash")?.amount).toBe(3_000_008_000);
+  });
+});
