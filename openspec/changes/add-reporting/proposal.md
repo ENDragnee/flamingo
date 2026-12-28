@@ -10,6 +10,7 @@ Admin needs one place to see how the night is going and how the business is doin
 - Revenue reports by payment method, waiter, station, section and rooms, for any date range.
 - Tips report, and an exceptions report: discounts, comps, voids, manual payments, overpayments and cash differences.
 - An audit log viewer.
+- CSV downloads of each report and of the filtered audit log.
 
 ## Capabilities
 
@@ -27,4 +28,5 @@ Admin needs one place to see how the night is going and how the business is doin
 ## Impact
 
 - Read-only queries over bills, payments, folios, reservations and audit entries.
-- Admin Dashboard and Reports screens.
+- Admin Overview, Reports and Activity log screens.
+- No new table or migration; one audit action, `report.exported`.

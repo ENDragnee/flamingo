@@ -14,7 +14,7 @@ flowchart LR
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
-  EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
+  EPIC_07["EPIC-07<br/>add-reporting<br/>blocked 0/11"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
@@ -33,6 +33,7 @@ flowchart LR
   EPIC_04 --> EPIC_07
   EPIC_05 --> EPIC_07
   EPIC_06 --> EPIC_07
+  EPIC_11 --> EPIC_07
   EPIC_02 --> EPIC_08
   EPIC_03 --> EPIC_08
   EPIC_05 --> EPIC_08
@@ -270,6 +271,48 @@ flowchart LR
   FEATURE_0611 --> FEATURE_0614
   FEATURE_0612 --> FEATURE_0614
   FEATURE_0613 --> FEATURE_0614
+  classDef done fill:#d3f9d8,stroke:#2b8a3e
+  classDef active fill:#fff3bf,stroke:#e67700
+  classDef ready fill:#d0ebff,stroke:#1971c2
+  classDef blocked fill:#f1f3f5,stroke:#868e96,color:#868e96
+  classDef planned fill:#fff,stroke:#adb5bd,stroke-dasharray:4
+```
+
+## EPIC-07 · add-reporting
+
+```mermaid
+flowchart LR
+  FEATURE_0701["FEATURE-0701<br/>Permissions, contracts and the module<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
+  FEATURE_0702["FEATURE-0702<br/>The dashboard (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0703["FEATURE-0703<br/>The revenue report and money received (reporting)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0704["FEATURE-0704<br/>The tips report (reporting)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
+  FEATURE_0705["FEATURE-0705<br/>The exceptions report (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0707["FEATURE-0707<br/>The Overview screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0708["FEATURE-0708<br/>The Reports screen (reporting)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0709["FEATURE-0709<br/>The Activity log screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0710["FEATURE-0710<br/>Demo history<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0711["FEATURE-0711<br/>Finish and full check<br/>blocked 0/3<br/>be 0/3 · fe 0/3"]:::blocked
+  FEATURE_0701 --> FEATURE_0702
+  FEATURE_0701 --> FEATURE_0703
+  FEATURE_0701 --> FEATURE_0704
+  FEATURE_0701 --> FEATURE_0705
+  FEATURE_0701 --> FEATURE_0706
+  FEATURE_0702 --> FEATURE_0707
+  FEATURE_0703 --> FEATURE_0708
+  FEATURE_0704 --> FEATURE_0708
+  FEATURE_0705 --> FEATURE_0708
+  FEATURE_0706 --> FEATURE_0709
+  FEATURE_0701 --> FEATURE_0710
+  FEATURE_0702 --> FEATURE_0711
+  FEATURE_0703 --> FEATURE_0711
+  FEATURE_0704 --> FEATURE_0711
+  FEATURE_0705 --> FEATURE_0711
+  FEATURE_0706 --> FEATURE_0711
+  FEATURE_0707 --> FEATURE_0711
+  FEATURE_0708 --> FEATURE_0711
+  FEATURE_0709 --> FEATURE_0711
+  FEATURE_0710 --> FEATURE_0711
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2
