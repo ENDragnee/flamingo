@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { VenueSection, VenueTable } from "@/shared/pending-api/venue";
-import { readTable, sectionGroups, shift, tableStatus } from "./tables-admin";
+import {
+  readTable,
+  sectionGroups,
+  shareSize,
+  shift,
+  tableStatus,
+  waiterChoices,
+} from "./tables-admin";
 
 const section = (id: string, sortOrder: number): VenueSection => ({
   id,
@@ -73,5 +80,26 @@ describe("readTable", () => {
     expect(
       Object.keys(readTable({ label: " ", sectionId: "", seats: "4" }).problems ?? {}),
     ).toEqual(["label", "sectionId"]);
+  });
+});
+
+describe("shareSize", () => {
+  it.each([
+    [6, 2, "3 tables each"],
+    [7, 2, "3 or 4 tables each"],
+    [2, 2, "1 table each"],
+    [1, 3, "0 or 1 table each"],
+  ])("%i tables between %i", (tables, waiters, words) => {
+    expect(shareSize(tables, waiters)).toBe(words);
+  });
+});
+
+describe("waiterChoices", () => {
+  const abel = { id: "a", name: "Abel" };
+  const hana = { id: "h", name: "Hana" };
+
+  it("keeps the table's own waiter even when no longer active", () => {
+    expect(waiterChoices([abel], table("V1", "Veranda", { waiter: hana }))).toEqual([abel, hana]);
+    expect(waiterChoices([abel], table("V1", "Veranda", { waiter: abel }))).toEqual([abel]);
   });
 });

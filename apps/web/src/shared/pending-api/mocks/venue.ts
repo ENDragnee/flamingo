@@ -1,11 +1,37 @@
+import type { StaffMember } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
 import type { VenueSection, VenueTable, VenueTableDetails } from "../venue";
 import { changed, refuse, refuseFields, sameName, type Fields } from "./refusals";
 
-const WAITERS = [
-  { id: "waiter-1", name: "Abel Tadesse" },
-  { id: "waiter-2", name: "Hana Bekele" },
+const person = (
+  id: string,
+  name: string,
+  role = "waiter",
+  status: StaffMember["status"] = "active",
+): StaffMember => ({
+  id,
+  name,
+  email: `${id}@example.com`,
+  role: { key: role, name: role === "waiter" ? "Waiter" : "Cashier" },
+  status,
+  mustChangePassword: false,
+  version: 0,
+});
+
+/** Only the first three can be given tables. */
+const STAFF = [
+  person("waiter-1", "Abel Tadesse"),
+  person("waiter-2", "Hana Bekele"),
+  person("waiter-3", "Yonas Girma"),
+  person("waiter-4", "Meron Alemu", "waiter", "deactivated"),
+  person("cashier-1", "Dawit Haile", "cashier"),
 ];
+
+const activeWaiters = (staff: readonly StaffMember[]) =>
+  staff
+    .filter(({ role, status }) => role.key === "waiter" && status === "active")
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ id, name }) => ({ id, name }));
 
 /** Each section's table prefix, seats by table, and the tables in use. */
 const SAMPLES = [
@@ -30,7 +56,7 @@ const sampleTables: VenueTable[] = SAMPLES.flatMap(({ prefix, seats, open, reser
       label,
       sectionId: `section-${index + 1}`,
       seats: count,
-      waiter: WAITERS[index] ?? null,
+      waiter: index < 2 ? (activeWaiters(STAFF)[index] ?? null) : null,
       inUse: open.some((name) => name === label)
         ? "open_bill"
         : reserved.some((name) => name === label)
@@ -45,7 +71,7 @@ const invalidFields = (fields: Fields) =>
   refuseFields(422, "validation", "Some fields are not valid", fields);
 
 /** The venue routes over their own copy of the samples, which writes change until the page reloads. */
-export function createVenueHandlers() {
+export function createVenueHandlers(staff: readonly StaffMember[] = STAFF) {
   let sections = structuredClone(sampleSections);
   let tables = structuredClone(sampleTables);
   let nextId = 1;
@@ -72,6 +98,8 @@ export function createVenueHandlers() {
   return [
     http.get("*/api/v1/venue/sections", () => HttpResponse.json({ data: sections })),
     http.get("*/api/v1/venue/tables", () => HttpResponse.json({ data: tables })),
+
+    http.get("*/api/v1/staff", () => HttpResponse.json({ data: staff })),
 
     http.post("*/api/v1/venue/sections", async ({ request }) => {
       const { name } = (await request.json()) as { name: string };
@@ -142,6 +170,48 @@ export function createVenueHandlers() {
       const saved = { ...table, ...details, version: version + 1 };
       tables = tables.map((other) => (other.id === saved.id ? saved : other));
       return HttpResponse.json({ data: saved });
+    }),
+
+    http.put("*/api/v1/venue/tables/:id/waiter", async ({ params, request }) => {
+      const { waiterId, version } = (await request.json()) as {
+        waiterId: string | null;
+        version: number;
+      };
+      const table = tables.find(({ id }) => id === params["id"]);
+      if (!table) return refuse(404, "not_found", "No such table");
+      const waiter = activeWaiters(staff).find(({ id }) => id === waiterId) ?? null;
+      if (waiterId && !waiter) {
+        return refuse(409, "conflict", "Choose an active waiter", { rule: "active-waiter" });
+      }
+      if (version !== table.version) return changed();
+      const saved = { ...table, waiter, version: version + 1 };
+      tables = tables.map((other) => (other.id === saved.id ? saved : other));
+      return HttpResponse.json({ data: saved });
+    }),
+
+    http.post("*/api/v1/venue/tables/share-evenly", () => {
+      const waiters = activeWaiters(staff);
+      if (waiters.length === 0) {
+        return refuse(409, "conflict", "There are no active waiters", { rule: "active-waiter" });
+      }
+      const place = new Map(sections.map(({ id, sortOrder }) => [id, sortOrder]));
+      const floor = [...tables].sort(
+        (a, b) =>
+          (place.get(a.sectionId) ?? 0) - (place.get(b.sectionId) ?? 0) ||
+          a.label.localeCompare(b.label, "en", { numeric: true }),
+      );
+      const size = Math.floor(floor.length / waiters.length);
+      const extra = floor.length % waiters.length;
+      // One block each; the first `extra` waiters get one table more.
+      const owners = waiters.flatMap((waiter, index) =>
+        Array.from({ length: size + (index < extra ? 1 : 0) }, () => waiter),
+      );
+      tables = floor.map((table, index) => ({
+        ...table,
+        waiter: owners[index] ?? null,
+        version: table.version + 1,
+      }));
+      return HttpResponse.json({ data: tables });
     }),
 
     http.delete("*/api/v1/venue/tables/:id", ({ params }) => {

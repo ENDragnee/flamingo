@@ -2,20 +2,23 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  assignVenueTableMutation,
   createVenueSectionMutation,
   createVenueTableMutation,
   deleteVenueSectionMutation,
   deleteVenueTableMutation,
   listVenueSectionsOptions,
+  listVenueStaffOptions,
   listVenueTablesOptions,
   reorderVenueSectionsMutation,
+  shareVenueTablesMutation,
   updateVenueSectionMutation,
   updateVenueTableMutation,
   type VenueSection,
   type VenueTable,
   type VenueTableDetails,
 } from "@/shared/pending-api/venue";
-import { sectionRefusalOf, tableRefusalOf } from "../view-models/tables-admin";
+import { activeWaiters, sectionRefusalOf, tableRefusalOf } from "../view-models/tables-admin";
 
 /** The live sections and tables. `venue` is undefined until both are loaded. */
 export function useVenue() {
@@ -28,6 +31,12 @@ export function useVenue() {
         : undefined,
     error: sections.error ?? tables.error,
   };
+}
+
+/** The active waiters. Without them the floor still shows, so they have their own error. */
+export function useWaiters() {
+  const staff = useQuery(listVenueStaffOptions());
+  return { waiters: staff.data && activeWaiters(staff.data.data), error: staff.error };
 }
 
 /** After any write both lists are read again. */
@@ -71,6 +80,40 @@ export function useTableActions({ id, version }: VenueTable) {
       pending: remove.isPending,
       refusal: remove.error ? tableRefusalOf(remove.error) : null,
     },
+  };
+}
+
+/**
+ * Who serves one table. Quick changes wait for each other (`scope`), and each
+ * sends the version the one before it left, so they don't refuse one another.
+ */
+export function useAssignWaiter({ id, waiter }: VenueTable) {
+  const queryClient = useQueryClient();
+  const { mutationFn } = assignVenueTableMutation();
+  const assign = useMutation({
+    scope: { id: `table-waiter-${id}` },
+    mutationFn: (waiterId: string | null) => {
+      const tables = queryClient.getQueryData(listVenueTablesOptions().queryKey)?.data;
+      const version = tables?.find((table) => table.id === id)?.version ?? 0;
+      return mutationFn({ path: { id }, body: { waiterId, version } });
+    },
+    onSuccess: useRefetchVenue(),
+  });
+  return {
+    assign: assign.mutate,
+    /** The choice being saved, else the one that is saved. */
+    waiterId: assign.isPending ? assign.variables : (waiter?.id ?? null),
+    refusal: assign.error ? tableRefusalOf(assign.error) : null,
+  };
+}
+
+export function useShareTables() {
+  const share = useMutation({ ...shareVenueTablesMutation(), onSuccess: useRefetchVenue() });
+  return {
+    share: () => share.mutate(),
+    pending: share.isPending,
+    done: share.isSuccess,
+    refusal: share.error ? tableRefusalOf(share.error) : null,
   };
 }
 

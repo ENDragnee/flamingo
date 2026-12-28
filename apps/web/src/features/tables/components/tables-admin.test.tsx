@@ -12,6 +12,7 @@ beforeEach(() => server.use(...createVenueHandlers()));
 const row = (label: string) => screen.getByText(label, { selector: "th b" }).closest("tr")!;
 /** The section a table is listed under. */
 const sectionOf = (label: string) => row(label).closest("tbody")!.querySelector("th")!.textContent;
+const waiterOf = (label: string) => screen.getByLabelText(`Waiter for ${label}`);
 const sectionNames = () =>
   screen.getAllByText(/./, { selector: 'th[scope="rowgroup"]' }).map((th) => th.textContent);
 
@@ -36,8 +37,8 @@ describe("TablesAdmin", () => {
       "Bar No tables yet",
     ]);
     expect(row("V2")).toHaveTextContent("Open bill");
-    expect(row("V1")).toHaveTextContent("Abel Tadesse");
-    expect(row("T1")).toHaveTextContent("Unassigned");
+    expect(await screen.findByLabelText("Waiter for V1")).toHaveDisplayValue("Abel Tadesse");
+    expect(waiterOf("T1")).toHaveDisplayValue("Unassigned");
     expect(screen.getByText("14 tables, 60 seats")).toBeVisible();
   });
 
@@ -128,5 +129,87 @@ describe("sections", () => {
     await user.click(panel.getByLabelText("Move Lounge up"));
     expect(await panel.findByText("Lounge is now 1 of 4")).toBeVisible();
     await waitFor(() => expect(sectionNames()[0]).toBe("Lounge 4 tables"));
+  });
+});
+
+describe("waiters", () => {
+  const start = async () => {
+    renderWithProviders(<TablesAdmin />);
+    await screen.findByLabelText("Waiter for T1");
+    return userEvent.setup();
+  };
+
+  it("offers only active waiters, and saves the one chosen", async () => {
+    const user = await start();
+    expect([...waiterOf("T1").querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "Unassigned",
+      "Abel Tadesse",
+      "Hana Bekele",
+      "Yonas Girma",
+    ]);
+    await user.selectOptions(waiterOf("T1"), "Yonas Girma");
+    await user.selectOptions(waiterOf("V1"), "Unassigned");
+    await user.click(screen.getByText("Share evenly"));
+    // The panel reads the saved tables, not the choice on screen.
+    const loads = within(screen.getByLabelText("Tables by waiter"));
+    expect(await loads.findByText("T1")).toBeVisible();
+    expect(await loads.findByText("V1, T2, T3, T4, T5")).toBeVisible();
+  });
+
+  it("keeps the last of two quick changes to one table", async () => {
+    const user = await start();
+    await user.selectOptions(waiterOf("T1"), "Yonas Girma");
+    await user.selectOptions(waiterOf("T1"), "Hana Bekele");
+    await user.click(screen.getByText("Share evenly"));
+    const loads = within(screen.getByLabelText("Tables by waiter"));
+    expect(await loads.findByText("L1, L2, L3, L4, T1")).toBeVisible();
+    expect(waiterOf("T1")).toHaveDisplayValue("Hana Bekele");
+    expect(screen.queryByText(/Someone else changed/)).not.toBeInTheDocument();
+  });
+
+  it("puts the old waiter back and says why when the choice is refused", async () => {
+    server.use(
+      http.put("*/api/v1/venue/tables/:id/waiter", () =>
+        HttpResponse.json(
+          { error: { code: "conflict", message: "Choose an active waiter" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = await start();
+    await user.selectOptions(waiterOf("V1"), "Hana Bekele");
+    expect(await screen.findByText("Choose an active waiter")).toBeVisible();
+    expect(waiterOf("V1")).toHaveDisplayValue("Abel Tadesse");
+  });
+
+  it("shares every table in blocks of neighbours", async () => {
+    const user = await start();
+    await user.click(screen.getByText("Share evenly"));
+    expect(
+      screen.getByText(/14 tables between 3 active waiters: 4 or 5 tables each/),
+    ).toBeVisible();
+    await user.click(screen.getByText("Share tables"));
+    expect(await screen.findByText("Tables shared")).toBeVisible();
+    const loads = within(screen.getByLabelText("Tables by waiter"));
+    expect(loads.getByText("V1, V2, V3, V4, V5")).toBeVisible();
+    expect(loads.getByText("L1, L2, L3, L4, T1")).toBeVisible();
+    expect(loads.getByText("T2, T3, T4, T5")).toBeVisible();
+    expect(loads.queryByText("Unassigned")).not.toBeInTheDocument();
+  });
+
+  it("can't share with no active waiters", async () => {
+    server.use(...createVenueHandlers([]));
+    const user = await start();
+    await user.click(screen.getByText("Share evenly"));
+    expect(screen.getByText(/There are no active waiters/)).toBeVisible();
+    expect(screen.getByText("Share tables")).toBeDisabled();
+  });
+
+  it("still shows the floor when the waiters cannot be loaded", async () => {
+    server.use(http.get("*/api/v1/staff", () => HttpResponse.json(null, { status: 403 })));
+    renderWithProviders(<TablesAdmin />);
+    expect(await screen.findByText(/Couldn't load the waiters/)).toBeVisible();
+    expect(row("V1")).toHaveTextContent("Abel Tadesse");
+    expect(screen.queryByText("Share evenly")).not.toBeInTheDocument();
   });
 });

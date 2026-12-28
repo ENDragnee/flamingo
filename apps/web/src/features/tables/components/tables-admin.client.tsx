@@ -4,21 +4,29 @@ import { Badge } from "@waldo/ui/components/badge";
 import { Button } from "@waldo/ui/components/button";
 import { cn } from "@waldo/ui/lib/utils";
 import { useState } from "react";
-import { SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
+import { SELECT_CLASSES, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
 import type { VenueTable } from "@/shared/pending-api/venue";
-import { useVenue } from "../hooks/use-tables-admin";
-import { plural, sectionGroups, tableStatus, type SectionGroup } from "../view-models/tables-admin";
+import { useAssignWaiter, useVenue, useWaiters } from "../hooks/use-tables-admin";
+import {
+  plural,
+  sectionGroups,
+  tableStatus,
+  waiterChoices,
+  type SectionGroup,
+  type Waiter,
+} from "../view-models/tables-admin";
 import { SectionPanel } from "./section-panel.client";
+import { SharePanel } from "./share-panel.client";
 import { AddTablePanel, EditTablePanel } from "./table-panel.client";
 
 /**
  * Admin's tables screen (FEATURE-0208, task 8.2), after v4's: every table
- * under its section, with the forms beside the list. Choosing waiters and
- * "Share evenly" come next.
+ * under its section with who serves it, and the forms beside the list.
  */
 export function TablesAdmin() {
   const { venue, error } = useVenue();
-  /** What is open beside the list: a table by id, `new` or `sections`. */
+  const { waiters, error: waitersError } = useWaiters();
+  /** What is open beside the list: a table by id, `new`, `sections` or `share`. */
   const [open, setOpen] = useState<string | null>(null);
 
   if (error) {
@@ -37,14 +45,26 @@ export function TablesAdmin() {
   const editing = venue.tables.find(({ id }) => id === open);
   const seats = venue.tables.reduce((total, table) => total + table.seats, 0);
   const close = () => setOpen(null);
+  const panelOpen =
+    editing !== undefined || open === "new" || open === "sections" || open === "share";
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="text-muted-foreground">
-          {plural(venue.tables.length, "table")}, {plural(seats, "seat")}
-        </p>
-        <div className="flex gap-2 min-[640px]:ml-auto">
+        <div className="text-muted-foreground">
+          <p>
+            {plural(venue.tables.length, "table")}, {plural(seats, "seat")}
+          </p>
+          <p className="text-sm">
+            Waiters can take orders only at their own tables or unassigned ones.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 min-[640px]:ml-auto">
+          {waiters && (
+            <Button type="button" variant="outline" onClick={() => setOpen("share")}>
+              Share evenly
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={() => setOpen("sections")}>
             Sections
           </Button>
@@ -53,21 +73,29 @@ export function TablesAdmin() {
           </Button>
         </div>
       </div>
+      {waitersError && (
+        <p role="alert" className="font-medium text-destructive">
+          Couldn&apos;t load the waiters, so they can&apos;t be changed now. Reload the page to try
+          again.
+        </p>
+      )}
       <div
         className={cn(
           "grid items-start gap-4",
-          (editing || open === "new" || open === "sections") &&
-            "min-[1100px]:grid-cols-[minmax(0,1fr)_23rem]",
+          panelOpen && "min-[1100px]:grid-cols-[minmax(0,1fr)_23rem]",
         )}
       >
         {groups.length > 0 ? (
-          <TableList groups={groups} openId={open} onEdit={setOpen} />
+          <TableList groups={groups} waiters={waiters} openId={open} onEdit={setOpen} />
         ) : (
           <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
             No sections yet. Add one, then its tables.
           </p>
         )}
         {open === "new" && <AddTablePanel sections={sections} onClose={close} />}
+        {open === "share" && waiters && (
+          <SharePanel groups={groups} waiters={waiters} onClose={close} />
+        )}
         {open === "sections" && <SectionPanel groups={groups} onClose={close} />}
         {editing && (
           <EditTablePanel key={editing.id} table={editing} sections={sections} onClose={close} />
@@ -79,12 +107,14 @@ export function TablesAdmin() {
 
 interface TableListProps {
   groups: readonly SectionGroup[];
+  /** Undefined until loaded: then who serves a table can only be read. */
+  waiters: readonly Waiter[] | undefined;
   openId: string | null;
   onEdit: (id: string) => void;
 }
 
 /** Its columns follow the list's own width, which the open form narrows. */
-function TableList({ groups, openId, onEdit }: TableListProps) {
+function TableList({ groups, waiters, openId, onEdit }: TableListProps) {
   return (
     <div className="@container overflow-x-auto rounded-lg border bg-card">
       <table aria-label="Tables" className="w-full border-collapse text-[0.95rem]">
@@ -96,10 +126,10 @@ function TableList({ groups, openId, onEdit }: TableListProps) {
             <th scope="col" className="hidden px-4 py-3 font-semibold @min-[480px]:table-cell">
               Seats
             </th>
-            <th scope="col" className="px-2 py-3 font-semibold @min-[480px]:px-4">
+            <th scope="col" className="hidden px-4 py-3 font-semibold @min-[480px]:table-cell">
               Now
             </th>
-            <th scope="col" className="hidden px-4 py-3 font-semibold @min-[480px]:table-cell">
+            <th scope="col" className="px-2 py-3 font-semibold @min-[480px]:px-4">
               Waiter
             </th>
             <th scope="col" className="py-3 pr-3">
@@ -121,6 +151,7 @@ function TableList({ groups, openId, onEdit }: TableListProps) {
               <TableRow
                 key={table.id}
                 table={table}
+                waiters={waiters}
                 open={table.id === openId}
                 onEdit={() => onEdit(table.id)}
               />
@@ -134,27 +165,33 @@ function TableList({ groups, openId, onEdit }: TableListProps) {
 
 interface TableRowProps {
   table: VenueTable;
+  waiters: readonly Waiter[] | undefined;
   open: boolean;
   onEdit: () => void;
 }
 
-function TableRow({ table, open, onEdit }: TableRowProps) {
+function TableRow({ table, waiters, open, onEdit }: TableRowProps) {
   const status = tableStatus(table);
-  const waiter = table.waiter?.name ?? <span className="text-muted-foreground">Unassigned</span>;
+  const badge = <Badge tone={status.tone}>{status.label}</Badge>;
   return (
     <tr className={cn("border-t", open && "bg-role-stock-soft")}>
       <th scope="row" className="px-4 py-2.5 text-left font-normal">
         <b>{table.label}</b>
         {/* A narrow list has no room for these columns. */}
-        <span className="block text-sm text-muted-foreground @min-[480px]:hidden">
-          {plural(table.seats, "seat")} · {waiter}
+        <span className="flex flex-col items-start gap-1 text-sm text-muted-foreground @min-[480px]:hidden">
+          {plural(table.seats, "seat")}
+          {badge}
         </span>
       </th>
       <td className="hidden px-4 py-2.5 tabular-nums @min-[480px]:table-cell">{table.seats}</td>
+      <td className="hidden px-4 py-2.5 @min-[480px]:table-cell">{badge}</td>
       <td className="px-2 py-2.5 @min-[480px]:px-4">
-        <Badge tone={status.tone}>{status.label}</Badge>
+        {waiters ? (
+          <WaiterSelect table={table} waiters={waiters} />
+        ) : (
+          (table.waiter?.name ?? <span className="text-muted-foreground">Unassigned</span>)
+        )}
       </td>
-      <td className="hidden px-4 py-2.5 @min-[480px]:table-cell">{waiter}</td>
       <td className="py-2.5 pr-3 text-right">
         <Button
           type="button"
@@ -168,5 +205,36 @@ function TableRow({ table, open, onEdit }: TableRowProps) {
         </Button>
       </td>
     </tr>
+  );
+}
+
+/** Saves as soon as a waiter is chosen, as v4 does. */
+function WaiterSelect({ table, waiters }: { table: VenueTable; waiters: readonly Waiter[] }) {
+  const { assign, waiterId, refusal } = useAssignWaiter(table);
+  return (
+    <>
+      <select
+        aria-label={`Waiter for ${table.label}`}
+        className={cn(
+          SELECT_CLASSES,
+          "w-36 @min-[480px]:w-44",
+          !waiterId && "text-muted-foreground",
+        )}
+        value={waiterId ?? ""}
+        onChange={(event) => assign(event.target.value || null)}
+      >
+        <option value="">Unassigned</option>
+        {waiterChoices(waiters, table).map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      {refusal && (
+        <p role="alert" className="mt-1 max-w-44 text-sm font-medium text-destructive">
+          {refusal.message}
+        </p>
+      )}
+    </>
   );
 }

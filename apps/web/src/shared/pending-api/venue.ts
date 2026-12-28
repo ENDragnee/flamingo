@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { StaffMember } from "@waldo/api-client";
 import { pendingRequest, write, type IdPath } from "./request";
 
 /**
@@ -45,6 +46,16 @@ export const listVenueTablesOptions = () =>
     queryFn: ({ signal }) => pendingRequest<{ data: VenueTable[] }>("/venue/tables", { signal }),
   });
 
+/**
+ * The staff list. Its route is built, but sample tables need sample waiters:
+ * use the generated `listStaffOptions` once the tables are real.
+ */
+export const listVenueStaffOptions = () =>
+  queryOptions({
+    queryKey: ["listVenueStaff"],
+    queryFn: ({ signal }) => pendingRequest<{ data: StaffMember[] }>("/staff", { signal }),
+  });
+
 type SectionResponse = { data: VenueSection };
 type TableResponse = { data: VenueTable };
 
@@ -83,4 +94,15 @@ export const updateVenueTableMutation = () => ({
 /** Refused (`conflict`) with an open bill or a reservation still to come. */
 export const deleteVenueTableMutation = () => ({
   mutationFn: ({ path }: IdPath) => write<unknown>("DELETE", `/venue/tables/${path.id}`),
+});
+
+/** `null` leaves the table unassigned; anyone but an active waiter is refused (EPIC-02/D9). */
+export const assignVenueTableMutation = () => ({
+  mutationFn: ({ path, body }: IdPath & { body: { waiterId: string | null; version: number } }) =>
+    write<TableResponse>("PUT", `/venue/tables/${path.id}/waiter`, body),
+});
+
+/** Gives every table to an active waiter, in blocks of neighbours (EPIC-02/D9). */
+export const shareVenueTablesMutation = () => ({
+  mutationFn: () => write<{ data: VenueTable[] }>("POST", "/venue/tables/share-evenly"),
 });

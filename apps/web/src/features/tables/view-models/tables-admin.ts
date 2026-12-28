@@ -1,3 +1,4 @@
+import type { StaffMember } from "@waldo/api-client";
 import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
 import type { VenueSection, VenueTable, VenueTableDetails } from "@/shared/pending-api/venue";
 
@@ -65,6 +66,38 @@ export function tableStatus({ inUse }: VenueTable) {
     } as const;
   }
   return { label: "Free", tone: "ready", why: null } as const;
+}
+
+export type Waiter = NonNullable<VenueTable["waiter"]>;
+
+/** Who can be given tables, by name (EPIC-02/D9). */
+export const activeWaiters = (staff: readonly StaffMember[]): Waiter[] =>
+  staff
+    .filter(({ role, status }) => role.key === "waiter" && status === "active")
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+/** The choices for a table. Its own waiter is always one, even if deactivated a moment ago. */
+export const waiterChoices = (waiters: readonly Waiter[], { waiter }: VenueTable): Waiter[] =>
+  waiter && !waiters.some(({ id }) => id === waiter.id) ? [...waiters, waiter] : [...waiters];
+
+/** Each waiter's tables in floor order, and those that have no waiter. */
+export function tablesByWaiter(groups: readonly SectionGroup[], waiters: readonly Waiter[]) {
+  const tables = groups.flatMap((group) => group.tables);
+  const labels = (id: string | undefined) =>
+    tables.filter(({ waiter }) => waiter?.id === id).map(({ label }) => label);
+  return {
+    waiters: waiters.map(({ id, name }) => ({ id, name, labels: labels(id) })),
+    unassigned: labels(undefined),
+  };
+}
+
+/** What sharing will do, before it is done: "4 or 5 tables each". */
+export function shareSize(tables: number, waiters: number) {
+  const least = Math.floor(tables / waiters);
+  return tables % waiters === 0
+    ? `${plural(least, "table")} each`
+    : `${least} or ${plural(least + 1, "table")} each`;
 }
 
 /** A table as typed. */
