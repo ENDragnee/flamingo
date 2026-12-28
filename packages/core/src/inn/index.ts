@@ -46,7 +46,7 @@ export {
   type StayInRoom,
 } from "./services/room-charge";
 
-// FEATURE-0607: room status changes and the housekeeping board (services/housekeeping.ts).
+export { changeRoomStatus, housekeepingBoard } from "./services/housekeeping";
 
 // FEATURE-0608: the room board and the booking lists (services/board.ts).
 

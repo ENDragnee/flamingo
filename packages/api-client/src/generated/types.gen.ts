@@ -957,15 +957,58 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
-export type ChargeableRoom = {
-    roomId: string;
+export type Room = {
+    id: string;
     number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    version: number;
 };
 
-export type RoomCharge = {
-    roomId: string;
-    surname: string;
-    tip?: number;
+export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
+
+export type ChangeRoomStatus = {
+    to: 'cleaning' | 'ready' | 'out_of_order' | 'dirty';
+    note?: string;
+    version: number;
+};
+
+export type HousekeepingBoard = {
+    today: string;
+    groups: Array<{
+        status: RoomStatus;
+        rooms: Array<HousekeepingRoom>;
+    }>;
+    waiting: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        count: number;
+    }>;
+};
+
+export type HousekeepingRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    arrivalToday: boolean;
+    lastChange: {
+        at: string;
+        by: string;
+    } | null;
+    version: number;
 };
 
 export type GetHealthData = {
@@ -4927,88 +4970,78 @@ export type ListUpcomingReservationsResponses = {
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
 
-export type ListChargeableRoomsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/inn/rooms/chargeable';
-};
-
-export type ListChargeableRoomsErrors = {
-    /**
-     * Not allowed: no `inn.folio.charge`, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type ListChargeableRoomsError = ListChargeableRoomsErrors[keyof ListChargeableRoomsErrors];
-
-export type ListChargeableRoomsResponses = {
-    /**
-     * The rooms a bill may be charged to
-     */
-    200: {
-        data: Array<ChargeableRoom>;
-    };
-};
-
-export type ListChargeableRoomsResponse = ListChargeableRoomsResponses[keyof ListChargeableRoomsResponses];
-
-export type ChargeToRoomData = {
-    body: RoomCharge;
-    headers?: {
-        /**
-         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
-         */
-        'idempotency-key'?: string;
-    };
+export type ChangeRoomStatusData = {
+    body: ChangeRoomStatus;
     path: {
         id: string;
     };
     query?: never;
-    url: '/bill-parts/{id}/room-charge';
+    url: '/inn/rooms/{id}/status';
 };
 
-export type ChargeToRoomErrors = {
+export type ChangeRoomStatusErrors = {
     /**
-     * Not allowed: no `inn.folio.charge` (or the inn is switched off), no permission to take payment, or not the bill's owner (`details.reason`)
+     * Not allowed, or the inn module is switched off
      */
     403: ErrorBody;
     /**
-     * No such part or room
+     * No such room
      */
     404: ErrorBody;
     /**
-     * Payment is locked (`details.reason`), a charge waits on the part (`charge_pending`), no guest is checked in to the room (`room_not_occupied`), the day is not open, or the part was already paid
+     * Not the room's next step (`details.reason`: not_allowed_now, room_occupied, with `details.status`), or the room changed (`record_changed`)
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid: the surname does not match the guest, or the part has nothing to pay
+     * Some fields are not valid: out of order needs a note
      */
     422: ErrorBody;
-    /**
-     * Too many wrong surnames for this room: charges to it are refused for a while (`Retry-After`)
-     */
-    429: ErrorBody;
     /**
      * Unexpected server error
      */
     500: ErrorBody;
 };
 
-export type ChargeToRoomError = ChargeToRoomErrors[keyof ChargeToRoomErrors];
+export type ChangeRoomStatusError = ChangeRoomStatusErrors[keyof ChangeRoomStatusErrors];
 
-export type ChargeToRoomResponses = {
+export type ChangeRoomStatusResponses = {
     /**
-     * The bill after the charge
+     * The room with its new status
      */
-    201: {
-        data: BillPayment;
+    200: {
+        data: Room;
     };
 };
 
-export type ChargeToRoomResponse = ChargeToRoomResponses[keyof ChargeToRoomResponses];
+export type ChangeRoomStatusResponse = ChangeRoomStatusResponses[keyof ChangeRoomStatusResponses];
+
+export type GetHousekeepingBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/housekeeping';
+};
+
+export type GetHousekeepingBoardErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetHousekeepingBoardError = GetHousekeepingBoardErrors[keyof GetHousekeepingBoardErrors];
+
+export type GetHousekeepingBoardResponses = {
+    /**
+     * The housekeeping board
+     */
+    200: {
+        data: HousekeepingBoard;
+    };
+};
+
+export type GetHousekeepingBoardResponse = GetHousekeepingBoardResponses[keyof GetHousekeepingBoardResponses];

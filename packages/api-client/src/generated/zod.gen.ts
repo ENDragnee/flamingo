@@ -1095,15 +1095,69 @@ export const zReservationList = z.object({
     })
 });
 
-export const zChargeableRoom = z.object({
-    roomId: z.uuid(),
-    number: z.string()
+export const zRoomStatus = z.enum([
+    'ready',
+    'occupied',
+    'dirty',
+    'cleaning',
+    'out_of_order'
+]);
+
+export const zRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    version: z.int()
 });
 
-export const zRoomCharge = z.object({
-    roomId: z.uuid(),
-    surname: z.string().min(1).max(60),
-    tip: z.int().gte(0).lte(2147483647).optional()
+export const zChangeRoomStatus = z.object({
+    to: z.enum([
+        'cleaning',
+        'ready',
+        'out_of_order',
+        'dirty'
+    ]),
+    note: z.string().min(1).max(200).optional(),
+    version: z.int().gte(0)
+});
+
+export const zHousekeepingRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    arrivalToday: z.boolean(),
+    lastChange: z.object({
+        at: z.iso.datetime(),
+        by: z.string()
+    }).nullable(),
+    version: z.int()
+});
+
+export const zHousekeepingBoard = z.object({
+    today: z.iso.date(),
+    groups: z.array(z.object({
+        status: zRoomStatus,
+        rooms: z.array(zHousekeepingRoom)
+    })),
+    waiting: z.array(z.object({
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }),
+        count: z.int()
+    }))
 });
 
 /**
@@ -2179,26 +2233,22 @@ export const zListUpcomingReservationsResponse = z.object({
     data: zUpcomingReservations
 });
 
-/**
- * The rooms a bill may be charged to
- */
-export const zListChargeableRoomsResponse = z.object({
-    data: z.array(zChargeableRoom)
-});
+export const zChangeRoomStatusBody = zChangeRoomStatus;
 
-export const zChargeToRoomBody = zRoomCharge;
-
-export const zChargeToRoomHeaders = z.object({
-    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
-});
-
-export const zChargeToRoomPath = z.object({
+export const zChangeRoomStatusPath = z.object({
     id: z.string().min(1)
 });
 
 /**
- * The bill after the charge
+ * The room with its new status
  */
-export const zChargeToRoomResponse = z.object({
-    data: zBillPayment
+export const zChangeRoomStatusResponse = z.object({
+    data: zRoom
+});
+
+/**
+ * The housekeeping board
+ */
+export const zGetHousekeepingBoardResponse = z.object({
+    data: zHousekeepingBoard
 });
