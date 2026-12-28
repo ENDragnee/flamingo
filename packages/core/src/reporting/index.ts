@@ -10,7 +10,7 @@ export { getDashboard } from "./services/dashboard";
 
 export { exportRevenueCsv, revenueLineShares, revenueReport } from "./services/revenue";
 
-// FEATURE-0704: the tips report and its export (`services/tips.ts`)
+export { exportTipsReport, tipsReport } from "./services/tips";
 
 // FEATURE-0705: the exceptions report and its export (`services/exceptions.ts`)
 
