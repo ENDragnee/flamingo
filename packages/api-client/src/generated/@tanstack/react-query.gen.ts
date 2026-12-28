@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addDraftItem, addMenuServe, applyAdjustment, approveAdjustment, approveRound, assignWaiter, attendCall, authorizeCharge, cancelCharge, cancelReservation, closeDay, counterServeTicket, createMenuCategory, createMenuItem, createReservation, createRole, createSection, createStaff, createTable, deactivateStaff, declineAdjustment, deleteMenuItem, deleteRole, dismissNotification, editRejectedRound, getBill, getBillPayment, getCharge, getClosedDay, getCurrentDay, getDayClosePreview, getEffectiveFeatureFlags, getHealth, getLoungeSettings, getOrderableMenu, getPaymentSettings, getRoomBoard, getStationQueue, getTableBoard, listApprovals, listBookings, listCalls, listFeatureFlags, listMenuCategories, listMenuItems, listNotifications, listOpenTabs, listPaymentReview, listReservations, listRoles, listSeatableTables, listSections, listStaff, listTables, listUpcomingReservations, markPaymentReviewed, markReservationLeft, markReservationNoShow, markTicketReady, markTicketServed, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, recordPayment, rejectRound, removeAdjustment, removeDraftItem, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, seatReservation, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, splitBill, startCharge, updateDraftItem, updateFeatureFlag, updateLoungeSettings, updateMenuCategory, updateMenuItem, updateMenuServe, updatePaymentSettings, updateReservation, updateRole, updateSection, updateStaff, updateTable, voidBill } from '../sdk.gen';
-import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApplyAdjustmentData, ApplyAdjustmentError, ApplyAdjustmentResponse, ApproveAdjustmentData, ApproveAdjustmentError, ApproveAdjustmentResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, AttendCallData, AttendCallError, AttendCallResponse, AuthorizeChargeData, AuthorizeChargeError, AuthorizeChargeResponse, CancelChargeData, CancelChargeError, CancelChargeResponse, CancelReservationData, CancelReservationError, CancelReservationResponse, CloseDayData, CloseDayError, CloseDayResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateReservationData, CreateReservationError, CreateReservationResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeclineAdjustmentData, DeclineAdjustmentError, DeclineAdjustmentResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, DismissNotificationData, DismissNotificationError, DismissNotificationResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillPaymentData, GetBillPaymentError, GetBillPaymentResponse, GetBillResponse, GetChargeData, GetChargeError, GetChargeResponse, GetClosedDayData, GetClosedDayError, GetClosedDayResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetDayClosePreviewData, GetDayClosePreviewError, GetDayClosePreviewResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetHealthData, GetHealthError, GetHealthResponse, GetLoungeSettingsData, GetLoungeSettingsError, GetLoungeSettingsResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetPaymentSettingsData, GetPaymentSettingsError, GetPaymentSettingsResponse, GetRoomBoardData, GetRoomBoardError, GetRoomBoardResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListBookingsData, ListBookingsError, ListBookingsResponse, ListCallsData, ListCallsError, ListCallsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListPaymentReviewData, ListPaymentReviewError, ListPaymentReviewResponse, ListReservationsData, ListReservationsError, ListReservationsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListSeatableTablesData, ListSeatableTablesError, ListSeatableTablesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ListUpcomingReservationsData, ListUpcomingReservationsError, ListUpcomingReservationsResponse, MarkPaymentReviewedData, MarkPaymentReviewedError, MarkPaymentReviewedResponse, MarkReservationLeftData, MarkReservationLeftError, MarkReservationLeftResponse, MarkReservationNoShowData, MarkReservationNoShowError, MarkReservationNoShowResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RecordPaymentData, RecordPaymentError, RecordPaymentResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveAdjustmentData, RemoveAdjustmentError, RemoveAdjustmentResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, SeatReservationData, SeatReservationError, SeatReservationResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, SplitBillData, SplitBillError, SplitBillResponse, StartChargeData, StartChargeError, StartChargeResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateLoungeSettingsData, UpdateLoungeSettingsError, UpdateLoungeSettingsResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdatePaymentSettingsData, UpdatePaymentSettingsError, UpdatePaymentSettingsResponse, UpdateReservationData, UpdateReservationError, UpdateReservationResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse, VoidBillData, VoidBillError, VoidBillResponse } from '../types.gen';
+import { addDraftItem, addMenuServe, applyAdjustment, approveAdjustment, approveRound, assignWaiter, attendCall, authorizeCharge, cancelBooking, cancelCharge, cancelReservation, changeBookingDeparture, changeRoomStatus, chargeToRoom, checkInBooking, checkOutBooking, closeDay, counterServeTicket, createBooking, createMenuCategory, createMenuItem, createReservation, createRole, createRoom, createRoomType, createSection, createStaff, createTable, deactivateStaff, declineAdjustment, deleteMenuItem, deleteRole, dismissNotification, editRejectedRound, getBill, getBillPayment, getBooking, getCharge, getClosedDay, getCurrentDay, getDayClosePreview, getEffectiveFeatureFlags, getFolio, getHealth, getHousekeepingBoard, getInnAvailability, getInnSettings, getLoungeSettings, getOrderableMenu, getPaymentSettings, getRoomBoard, getStationQueue, getTableBoard, listApprovals, listBookings, listCalls, listChargeableRooms, listCheckInRooms, listFeatureFlags, listMenuCategories, listMenuItems, listNotifications, listOpenTabs, listPaymentReview, listReservations, listRoles, listRooms, listRoomTypes, listSeatableTables, listSections, listStaff, listTables, listUpcomingReservations, markBookingNoShow, markPaymentReviewed, markReservationLeft, markReservationNoShow, markTicketReady, markTicketServed, moveBookingRoom, moveTab, openBill, openDay, openTab, type Options, reactivateStaff, recordFolioPayment, recordPayment, rejectRound, removeAdjustment, removeDraftItem, removeRoom, removeSection, removeTable, reorderMenuCategories, reorderMenuServes, reorderSections, resetStaffPassword, retireMenuServe, reverseFolioLine, seatReservation, sendRound, setMenuItemHidden, setMenuItemSoldOut, shareTablesEvenly, splitBill, startCharge, startFolioCharge, updateBooking, updateDraftItem, updateFeatureFlag, updateInnSettings, updateLoungeSettings, updateMenuCategory, updateMenuItem, updateMenuServe, updatePaymentSettings, updateReservation, updateRole, updateRoom, updateRoomType, updateSection, updateStaff, updateTable, voidBill } from '../sdk.gen';
+import type { AddDraftItemData, AddDraftItemError, AddDraftItemResponse, AddMenuServeData, AddMenuServeError, AddMenuServeResponse, ApplyAdjustmentData, ApplyAdjustmentError, ApplyAdjustmentResponse, ApproveAdjustmentData, ApproveAdjustmentError, ApproveAdjustmentResponse, ApproveRoundData, ApproveRoundError, ApproveRoundResponse, AssignWaiterData, AssignWaiterError, AssignWaiterResponse, AttendCallData, AttendCallError, AttendCallResponse, AuthorizeChargeData, AuthorizeChargeError, AuthorizeChargeResponse, CancelBookingData, CancelBookingError, CancelBookingResponse, CancelChargeData, CancelChargeError, CancelChargeResponse, CancelReservationData, CancelReservationError, CancelReservationResponse, ChangeBookingDepartureData, ChangeBookingDepartureError, ChangeBookingDepartureResponse, ChangeRoomStatusData, ChangeRoomStatusError, ChangeRoomStatusResponse, ChargeToRoomData, ChargeToRoomError, ChargeToRoomResponse, CheckInBookingData, CheckInBookingError, CheckInBookingResponse, CheckOutBookingData, CheckOutBookingError, CheckOutBookingResponse, CloseDayData, CloseDayError, CloseDayResponse, CounterServeTicketData, CounterServeTicketError, CounterServeTicketResponse, CreateBookingData, CreateBookingError, CreateBookingResponse, CreateMenuCategoryData, CreateMenuCategoryError, CreateMenuCategoryResponse, CreateMenuItemData, CreateMenuItemError, CreateMenuItemResponse, CreateReservationData, CreateReservationError, CreateReservationResponse, CreateRoleData, CreateRoleError, CreateRoleResponse, CreateRoomData, CreateRoomError, CreateRoomResponse, CreateRoomTypeData, CreateRoomTypeError, CreateRoomTypeResponse, CreateSectionData, CreateSectionError, CreateSectionResponse, CreateStaffData, CreateStaffError, CreateStaffResponse, CreateTableData, CreateTableError, CreateTableResponse, DeactivateStaffData, DeactivateStaffError, DeactivateStaffResponse, DeclineAdjustmentData, DeclineAdjustmentError, DeclineAdjustmentResponse, DeleteMenuItemData, DeleteMenuItemError, DeleteMenuItemResponse, DeleteRoleData, DeleteRoleError, DeleteRoleResponse, DismissNotificationData, DismissNotificationError, DismissNotificationResponse, EditRejectedRoundData, EditRejectedRoundError, EditRejectedRoundResponse, GetBillData, GetBillError, GetBillPaymentData, GetBillPaymentError, GetBillPaymentResponse, GetBillResponse, GetBookingData, GetBookingError, GetBookingResponse, GetChargeData, GetChargeError, GetChargeResponse, GetClosedDayData, GetClosedDayError, GetClosedDayResponse, GetCurrentDayData, GetCurrentDayError, GetCurrentDayResponse, GetDayClosePreviewData, GetDayClosePreviewError, GetDayClosePreviewResponse, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsError, GetEffectiveFeatureFlagsResponse, GetFolioData, GetFolioError, GetFolioResponse, GetHealthData, GetHealthError, GetHealthResponse, GetHousekeepingBoardData, GetHousekeepingBoardError, GetHousekeepingBoardResponse, GetInnAvailabilityData, GetInnAvailabilityError, GetInnAvailabilityResponse, GetInnSettingsData, GetInnSettingsError, GetInnSettingsResponse, GetLoungeSettingsData, GetLoungeSettingsError, GetLoungeSettingsResponse, GetOrderableMenuData, GetOrderableMenuError, GetOrderableMenuResponse, GetPaymentSettingsData, GetPaymentSettingsError, GetPaymentSettingsResponse, GetRoomBoardData, GetRoomBoardError, GetRoomBoardResponse, GetStationQueueData, GetStationQueueError, GetStationQueueResponse, GetTableBoardData, GetTableBoardError, GetTableBoardResponse, ListApprovalsData, ListApprovalsError, ListApprovalsResponse, ListBookingsData, ListBookingsError, ListBookingsResponse, ListCallsData, ListCallsError, ListCallsResponse, ListChargeableRoomsData, ListChargeableRoomsError, ListChargeableRoomsResponse, ListCheckInRoomsData, ListCheckInRoomsError, ListCheckInRoomsResponse, ListFeatureFlagsData, ListFeatureFlagsError, ListFeatureFlagsResponse, ListMenuCategoriesData, ListMenuCategoriesError, ListMenuCategoriesResponse, ListMenuItemsData, ListMenuItemsError, ListMenuItemsResponse, ListNotificationsData, ListNotificationsError, ListNotificationsResponse, ListOpenTabsData, ListOpenTabsError, ListOpenTabsResponse, ListPaymentReviewData, ListPaymentReviewError, ListPaymentReviewResponse, ListReservationsData, ListReservationsError, ListReservationsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListRoomsData, ListRoomsError, ListRoomsResponse, ListRoomTypesData, ListRoomTypesError, ListRoomTypesResponse, ListSeatableTablesData, ListSeatableTablesError, ListSeatableTablesResponse, ListSectionsData, ListSectionsError, ListSectionsResponse, ListStaffData, ListStaffError, ListStaffResponse, ListTablesData, ListTablesError, ListTablesResponse, ListUpcomingReservationsData, ListUpcomingReservationsError, ListUpcomingReservationsResponse, MarkBookingNoShowData, MarkBookingNoShowError, MarkBookingNoShowResponse, MarkPaymentReviewedData, MarkPaymentReviewedError, MarkPaymentReviewedResponse, MarkReservationLeftData, MarkReservationLeftError, MarkReservationLeftResponse, MarkReservationNoShowData, MarkReservationNoShowError, MarkReservationNoShowResponse, MarkTicketReadyData, MarkTicketReadyError, MarkTicketReadyResponse, MarkTicketServedData, MarkTicketServedError, MarkTicketServedResponse, MoveBookingRoomData, MoveBookingRoomError, MoveBookingRoomResponse, MoveTabData, MoveTabError, MoveTabResponse, OpenBillData, OpenBillError, OpenBillResponse, OpenDayData, OpenDayError, OpenDayResponse, OpenTabData, OpenTabError, OpenTabResponse, ReactivateStaffData, ReactivateStaffError, ReactivateStaffResponse, RecordFolioPaymentData, RecordFolioPaymentError, RecordFolioPaymentResponse, RecordPaymentData, RecordPaymentError, RecordPaymentResponse, RejectRoundData, RejectRoundError, RejectRoundResponse, RemoveAdjustmentData, RemoveAdjustmentError, RemoveAdjustmentResponse, RemoveDraftItemData, RemoveDraftItemError, RemoveDraftItemResponse, RemoveRoomData, RemoveRoomError, RemoveRoomResponse, RemoveSectionData, RemoveSectionError, RemoveSectionResponse, RemoveTableData, RemoveTableError, RemoveTableResponse, ReorderMenuCategoriesData, ReorderMenuCategoriesError, ReorderMenuCategoriesResponse, ReorderMenuServesData, ReorderMenuServesError, ReorderMenuServesResponse, ReorderSectionsData, ReorderSectionsError, ReorderSectionsResponse, ResetStaffPasswordData, ResetStaffPasswordError, ResetStaffPasswordResponse, RetireMenuServeData, RetireMenuServeError, RetireMenuServeResponse, ReverseFolioLineData, ReverseFolioLineError, ReverseFolioLineResponse, SeatReservationData, SeatReservationError, SeatReservationResponse, SendRoundData, SendRoundError, SendRoundResponse, SetMenuItemHiddenData, SetMenuItemHiddenError, SetMenuItemHiddenResponse, SetMenuItemSoldOutData, SetMenuItemSoldOutError, SetMenuItemSoldOutResponse, ShareTablesEvenlyData, ShareTablesEvenlyError, ShareTablesEvenlyResponse, SplitBillData, SplitBillError, SplitBillResponse, StartChargeData, StartChargeError, StartChargeResponse, StartFolioChargeData, StartFolioChargeError, StartFolioChargeResponse, UpdateBookingData, UpdateBookingError, UpdateBookingResponse, UpdateDraftItemData, UpdateDraftItemError, UpdateDraftItemResponse, UpdateFeatureFlagData, UpdateFeatureFlagError, UpdateFeatureFlagResponse, UpdateInnSettingsData, UpdateInnSettingsError, UpdateInnSettingsResponse, UpdateLoungeSettingsData, UpdateLoungeSettingsError, UpdateLoungeSettingsResponse, UpdateMenuCategoryData, UpdateMenuCategoryError, UpdateMenuCategoryResponse, UpdateMenuItemData, UpdateMenuItemError, UpdateMenuItemResponse, UpdateMenuServeData, UpdateMenuServeError, UpdateMenuServeResponse, UpdatePaymentSettingsData, UpdatePaymentSettingsError, UpdatePaymentSettingsResponse, UpdateReservationData, UpdateReservationError, UpdateReservationResponse, UpdateRoleData, UpdateRoleError, UpdateRoleResponse, UpdateRoomData, UpdateRoomError, UpdateRoomResponse, UpdateRoomTypeData, UpdateRoomTypeError, UpdateRoomTypeResponse, UpdateSectionData, UpdateSectionError, UpdateSectionResponse, UpdateStaffData, UpdateStaffError, UpdateStaffResponse, UpdateTableData, UpdateTableError, UpdateTableResponse, VoidBillData, VoidBillError, VoidBillResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -1669,14 +1669,14 @@ export const listUpcomingReservationsOptions = (options?: Options<ListUpcomingRe
     queryKey: listUpcomingReservationsQueryKey(options)
 });
 
-export const getRoomBoardQueryKey = (options?: Options<GetRoomBoardData>) => createQueryKey('getRoomBoard', options);
+export const listChargeableRoomsQueryKey = (options?: Options<ListChargeableRoomsData>) => createQueryKey('listChargeableRooms', options);
 
 /**
- * Every live room with its stay and arrival, the chips' counts, today's arrivals and departures, and the overbooked nights
+ * Rooms with a checked-in guest and an open folio, by number; nothing about the guest
  */
-export const getRoomBoardOptions = (options?: Options<GetRoomBoardData>) => queryOptions<GetRoomBoardResponse, GetRoomBoardError, GetRoomBoardResponse, ReturnType<typeof getRoomBoardQueryKey>>({
+export const listChargeableRoomsOptions = (options?: Options<ListChargeableRoomsData>) => queryOptions<ListChargeableRoomsResponse, ListChargeableRoomsError, ListChargeableRoomsResponse, ReturnType<typeof listChargeableRoomsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getRoomBoard({
+        const { data } = await listChargeableRooms({
             ...options,
             ...queryKey[0],
             signal,
@@ -1684,8 +1684,181 @@ export const getRoomBoardOptions = (options?: Options<GetRoomBoardData>) => quer
         });
         return data;
     },
-    queryKey: getRoomBoardQueryKey(options)
+    queryKey: listChargeableRoomsQueryKey(options)
 });
+
+/**
+ * Pay one part onto a checked-in guest's folio, checked with the guest's surname
+ */
+export const chargeToRoomMutation = (options?: Partial<Options<ChargeToRoomData>>): UseMutationOptions<ChargeToRoomResponse, ChargeToRoomError, Options<ChargeToRoomData>> => {
+    const mutationOptions: UseMutationOptions<ChargeToRoomResponse, ChargeToRoomError, Options<ChargeToRoomData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await chargeToRoom({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listRoomTypesQueryKey = (options?: Options<ListRoomTypesData>) => createQueryKey('listRoomTypes', options);
+
+/**
+ * Every room type, with its live rooms counted
+ */
+export const listRoomTypesOptions = (options?: Options<ListRoomTypesData>) => queryOptions<ListRoomTypesResponse, ListRoomTypesError, ListRoomTypesResponse, ReturnType<typeof listRoomTypesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listRoomTypes({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listRoomTypesQueryKey(options)
+});
+
+/**
+ * Add a room type
+ */
+export const createRoomTypeMutation = (options?: Partial<Options<CreateRoomTypeData>>): UseMutationOptions<CreateRoomTypeResponse, CreateRoomTypeError, Options<CreateRoomTypeData>> => {
+    const mutationOptions: UseMutationOptions<CreateRoomTypeResponse, CreateRoomTypeError, Options<CreateRoomTypeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createRoomType({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a room type or its rate
+ */
+export const updateRoomTypeMutation = (options?: Partial<Options<UpdateRoomTypeData>>): UseMutationOptions<UpdateRoomTypeResponse, UpdateRoomTypeError, Options<UpdateRoomTypeData>> => {
+    const mutationOptions: UseMutationOptions<UpdateRoomTypeResponse, UpdateRoomTypeError, Options<UpdateRoomTypeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateRoomType({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listRoomsQueryKey = (options?: Options<ListRoomsData>) => createQueryKey('listRooms', options);
+
+/**
+ * The live rooms by number
+ */
+export const listRoomsOptions = (options?: Options<ListRoomsData>) => queryOptions<ListRoomsResponse, ListRoomsError, ListRoomsResponse, ReturnType<typeof listRoomsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listRooms({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listRoomsQueryKey(options)
+});
+
+/**
+ * Add a room; it starts ready
+ */
+export const createRoomMutation = (options?: Partial<Options<CreateRoomData>>): UseMutationOptions<CreateRoomResponse, CreateRoomError, Options<CreateRoomData>> => {
+    const mutationOptions: UseMutationOptions<CreateRoomResponse, CreateRoomError, Options<CreateRoomData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createRoom({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a room with no current or future booking
+ */
+export const removeRoomMutation = (options?: Partial<Options<RemoveRoomData>>): UseMutationOptions<RemoveRoomResponse, RemoveRoomError, Options<RemoveRoomData>> => {
+    const mutationOptions: UseMutationOptions<RemoveRoomResponse, RemoveRoomError, Options<RemoveRoomData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removeRoom({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a room's number, floor or type
+ */
+export const updateRoomMutation = (options?: Partial<Options<UpdateRoomData>>): UseMutationOptions<UpdateRoomResponse, UpdateRoomError, Options<UpdateRoomData>> => {
+    const mutationOptions: UseMutationOptions<UpdateRoomResponse, UpdateRoomError, Options<UpdateRoomData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateRoom({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getInnSettingsQueryKey = (options?: Options<GetInnSettingsData>) => createQueryKey('getInnSettings', options);
+
+/**
+ * The check-in and check-out times
+ */
+export const getInnSettingsOptions = (options?: Options<GetInnSettingsData>) => queryOptions<GetInnSettingsResponse, GetInnSettingsError, GetInnSettingsResponse, ReturnType<typeof getInnSettingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getInnSettings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getInnSettingsQueryKey(options)
+});
+
+/**
+ * Change the check-in and check-out times
+ */
+export const updateInnSettingsMutation = (options?: Partial<Options<UpdateInnSettingsData>>): UseMutationOptions<UpdateInnSettingsResponse, UpdateInnSettingsError, Options<UpdateInnSettingsData>> => {
+    const mutationOptions: UseMutationOptions<UpdateInnSettingsResponse, UpdateInnSettingsError, Options<UpdateInnSettingsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateInnSettings({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listBookingsQueryKey = (options?: Options<ListBookingsData>) => createQueryKey('listBookings', options);
 
@@ -1763,3 +1936,315 @@ export const listBookingsInfiniteOptions = (options?: Options<ListBookingsData>)
     });
     return opts as Omit<typeof opts, 'initialData'>;
 };
+
+/**
+ * Book a room type or a specific room for a guest
+ */
+export const createBookingMutation = (options?: Partial<Options<CreateBookingData>>): UseMutationOptions<CreateBookingResponse, CreateBookingError, Options<CreateBookingData>> => {
+    const mutationOptions: UseMutationOptions<CreateBookingResponse, CreateBookingError, Options<CreateBookingData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createBooking({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getInnAvailabilityQueryKey = (options: Options<GetInnAvailabilityData>) => createQueryKey('getInnAvailability', options);
+
+/**
+ * Per room type and night, the rooms free; and the rooms free for the whole range
+ */
+export const getInnAvailabilityOptions = (options: Options<GetInnAvailabilityData>) => queryOptions<GetInnAvailabilityResponse, GetInnAvailabilityError, GetInnAvailabilityResponse, ReturnType<typeof getInnAvailabilityQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getInnAvailability({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getInnAvailabilityQueryKey(options)
+});
+
+export const getBookingQueryKey = (options: Options<GetBookingData>) => createQueryKey('getBooking', options);
+
+/**
+ * One booking, with the guest's phone and ID
+ */
+export const getBookingOptions = (options: Options<GetBookingData>) => queryOptions<GetBookingResponse, GetBookingError, GetBookingResponse, ReturnType<typeof getBookingQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getBooking({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getBookingQueryKey(options)
+});
+
+/**
+ * Change a booking: everything before check-in, the guest's details after
+ */
+export const updateBookingMutation = (options?: Partial<Options<UpdateBookingData>>): UseMutationOptions<UpdateBookingResponse, UpdateBookingError, Options<UpdateBookingData>> => {
+    const mutationOptions: UseMutationOptions<UpdateBookingResponse, UpdateBookingError, Options<UpdateBookingData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateBooking({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Cancel a booking before check-in, with a note for the audit log
+ */
+export const cancelBookingMutation = (options?: Partial<Options<CancelBookingData>>): UseMutationOptions<CancelBookingResponse, CancelBookingError, Options<CancelBookingData>> => {
+    const mutationOptions: UseMutationOptions<CancelBookingResponse, CancelBookingError, Options<CancelBookingData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await cancelBooking({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Mark a booking no-show once its check-in date has passed
+ */
+export const markBookingNoShowMutation = (options?: Partial<Options<MarkBookingNoShowData>>): UseMutationOptions<MarkBookingNoShowResponse, MarkBookingNoShowError, Options<MarkBookingNoShowData>> => {
+    const mutationOptions: UseMutationOptions<MarkBookingNoShowResponse, MarkBookingNoShowError, Options<MarkBookingNoShowData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await markBookingNoShow({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Check a booked guest into a ready room: their ID, the folio and the first night
+ */
+export const checkInBookingMutation = (options?: Partial<Options<CheckInBookingData>>): UseMutationOptions<CheckInBookingResponse, CheckInBookingError, Options<CheckInBookingData>> => {
+    const mutationOptions: UseMutationOptions<CheckInBookingResponse, CheckInBookingError, Options<CheckInBookingData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await checkInBooking({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listCheckInRoomsQueryKey = (options: Options<ListCheckInRoomsData>) => createQueryKey('listCheckInRooms', options);
+
+/**
+ * The rooms of the booking's type free for its stay, ready ones first
+ */
+export const listCheckInRoomsOptions = (options: Options<ListCheckInRoomsData>) => queryOptions<ListCheckInRoomsResponse, ListCheckInRoomsError, ListCheckInRoomsResponse, ReturnType<typeof listCheckInRoomsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listCheckInRooms({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listCheckInRoomsQueryKey(options)
+});
+
+/**
+ * Post the due nights, then check a settled stay out: the folio closes, the room is dirty
+ */
+export const checkOutBookingMutation = (options?: Partial<Options<CheckOutBookingData>>): UseMutationOptions<CheckOutBookingResponse, CheckOutBookingError, Options<CheckOutBookingData>> => {
+    const mutationOptions: UseMutationOptions<CheckOutBookingResponse, CheckOutBookingError, Options<CheckOutBookingData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await checkOutBooking({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Extend or shorten a checked-in stay
+ */
+export const changeBookingDepartureMutation = (options?: Partial<Options<ChangeBookingDepartureData>>): UseMutationOptions<ChangeBookingDepartureResponse, ChangeBookingDepartureError, Options<ChangeBookingDepartureData>> => {
+    const mutationOptions: UseMutationOptions<ChangeBookingDepartureResponse, ChangeBookingDepartureError, Options<ChangeBookingDepartureData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await changeBookingDeparture({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Move a checked-in guest to another ready room, keeping or taking its rate
+ */
+export const moveBookingRoomMutation = (options?: Partial<Options<MoveBookingRoomData>>): UseMutationOptions<MoveBookingRoomResponse, MoveBookingRoomError, Options<MoveBookingRoomData>> => {
+    const mutationOptions: UseMutationOptions<MoveBookingRoomResponse, MoveBookingRoomError, Options<MoveBookingRoomData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await moveBookingRoom({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getFolioQueryKey = (options: Options<GetFolioData>) => createQueryKey('getFolio', options);
+
+/**
+ * A booking's folio: its lines in the order posted, the balance and any waiting charge
+ */
+export const getFolioOptions = (options: Options<GetFolioData>) => queryOptions<GetFolioResponse, GetFolioError, GetFolioResponse, ReturnType<typeof getFolioQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getFolio({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getFolioQueryKey(options)
+});
+
+/**
+ * Take a payment on the folio: cash, card with its POS reference, or a manual entry
+ */
+export const recordFolioPaymentMutation = (options?: Partial<Options<RecordFolioPaymentData>>): UseMutationOptions<RecordFolioPaymentResponse, RecordFolioPaymentError, Options<RecordFolioPaymentData>> => {
+    const mutationOptions: UseMutationOptions<RecordFolioPaymentResponse, RecordFolioPaymentError, Options<RecordFolioPaymentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await recordFolioPayment({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Charge the folio through the provider: a push to the guest's phone, or for a card the provider's form
+ */
+export const startFolioChargeMutation = (options?: Partial<Options<StartFolioChargeData>>): UseMutationOptions<StartFolioChargeResponse, StartFolioChargeError, Options<StartFolioChargeData>> => {
+    const mutationOptions: UseMutationOptions<StartFolioChargeResponse, StartFolioChargeError, Options<StartFolioChargeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await startFolioCharge({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Reverse a night or room charge with a reason, optionally posting a room charge to the right room
+ */
+export const reverseFolioLineMutation = (options?: Partial<Options<ReverseFolioLineData>>): UseMutationOptions<ReverseFolioLineResponse, ReverseFolioLineError, Options<ReverseFolioLineData>> => {
+    const mutationOptions: UseMutationOptions<ReverseFolioLineResponse, ReverseFolioLineError, Options<ReverseFolioLineData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await reverseFolioLine({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Start or finish cleaning a room, take it out of order with a note, or put it back in service
+ */
+export const changeRoomStatusMutation = (options?: Partial<Options<ChangeRoomStatusData>>): UseMutationOptions<ChangeRoomStatusResponse, ChangeRoomStatusError, Options<ChangeRoomStatusData>> => {
+    const mutationOptions: UseMutationOptions<ChangeRoomStatusResponse, ChangeRoomStatusError, Options<ChangeRoomStatusData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await changeRoomStatus({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getHousekeepingBoardQueryKey = (options?: Options<GetHousekeepingBoardData>) => createQueryKey('getHousekeepingBoard', options);
+
+/**
+ * Every live room grouped by status, arrivals today first, and the arrivals still waiting for a room
+ */
+export const getHousekeepingBoardOptions = (options?: Options<GetHousekeepingBoardData>) => queryOptions<GetHousekeepingBoardResponse, GetHousekeepingBoardError, GetHousekeepingBoardResponse, ReturnType<typeof getHousekeepingBoardQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getHousekeepingBoard({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getHousekeepingBoardQueryKey(options)
+});
+
+export const getRoomBoardQueryKey = (options?: Options<GetRoomBoardData>) => createQueryKey('getRoomBoard', options);
+
+/**
+ * Every live room with its stay and arrival, the chips' counts, today's arrivals and departures, and the overbooked nights
+ */
+export const getRoomBoardOptions = (options?: Options<GetRoomBoardData>) => queryOptions<GetRoomBoardResponse, GetRoomBoardError, GetRoomBoardResponse, ReturnType<typeof getRoomBoardQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getRoomBoard({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getRoomBoardQueryKey(options)
+});

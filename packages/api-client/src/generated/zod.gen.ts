@@ -844,6 +844,7 @@ export const zChargeAction = z.union([
 export const zCharge = z.object({
     id: z.uuid(),
     billPartId: z.uuid().nullable(),
+    folioId: z.uuid().nullish(),
     method: zPaymentMethod,
     provider: zPaymentProvider,
     amount: z.int(),
@@ -880,7 +881,12 @@ export const zPaymentReviewEntry = z.object({
         id: z.uuid(),
         number: z.int(),
         label: z.string()
-    }),
+    }).nullable(),
+    folio: z.object({
+        id: z.uuid(),
+        bookingId: z.uuid(),
+        label: z.string()
+    }).optional(),
     flag: z.enum(['manual', 'overpayment'])
 });
 
@@ -1095,6 +1101,42 @@ export const zReservationList = z.object({
     })
 });
 
+export const zChargeableRoom = z.object({
+    roomId: z.uuid(),
+    number: z.string()
+});
+
+export const zRoomCharge = z.object({
+    roomId: z.uuid(),
+    surname: z.string().min(1).max(60),
+    tip: z.int().gte(0).lte(2147483647).optional()
+});
+
+export const zRoomType = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    maxGuests: z.int(),
+    nightlyRate: z.int(),
+    description: z.string().nullable(),
+    rooms: z.int(),
+    version: z.int()
+});
+
+export const zCreateRoomType = z.object({
+    name: z.string().min(1).max(60),
+    maxGuests: z.int().gte(1).lte(20),
+    nightlyRate: z.int().gte(100).lte(2147483647),
+    description: z.string().max(500).optional()
+});
+
+export const zUpdateRoomType = z.object({
+    name: z.string().min(1).max(60),
+    maxGuests: z.int().gte(1).lte(20),
+    nightlyRate: z.int().gte(100).lte(2147483647),
+    description: z.string().max(500).optional(),
+    version: z.int().gte(0)
+});
+
 export const zRoomStatus = z.enum([
     'ready',
     'occupied',
@@ -1102,6 +1144,331 @@ export const zRoomStatus = z.enum([
     'cleaning',
     'out_of_order'
 ]);
+
+export const zRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    version: z.int()
+});
+
+export const zCreateRoom = z.object({
+    number: z.string().min(1).max(10),
+    floor: z.int().gte(0).lte(99),
+    roomTypeId: z.uuid()
+});
+
+export const zUpdateRoom = z.object({
+    number: z.string().min(1).max(10),
+    floor: z.int().gte(0).lte(99),
+    roomTypeId: z.uuid(),
+    version: z.int().gte(0)
+});
+
+export const zRemoveRoom = z.object({
+    version: z.int().gte(0)
+});
+
+export const zInnSettings = z.object({
+    checkInTime: z.string(),
+    checkOutTime: z.string(),
+    timezone: z.string(),
+    version: z.int()
+});
+
+export const zUpdateInnSettings = z.object({
+    checkInTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    checkOutTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+    version: z.int().gte(0)
+});
+
+export const zIdDocumentType = z.enum([
+    'national_id',
+    'passport',
+    'driving_licence',
+    'other'
+]).nullable();
+
+export const zBookingStatus = z.enum([
+    'booked',
+    'checked_in',
+    'checked_out',
+    'cancelled',
+    'no_show'
+]);
+
+export const zBookingWithContact = z.object({
+    id: z.uuid(),
+    guest: z.object({
+        id: z.uuid(),
+        fullName: z.string(),
+        surname: z.string(),
+        phone: z.string(),
+        idDocumentType: zIdDocumentType,
+        idNumber: z.string().nullable()
+    }),
+    guests: z.int(),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    nights: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    room: z.object({
+        id: z.uuid(),
+        number: z.string()
+    }).nullable(),
+    status: zBookingStatus,
+    note: z.string().nullable(),
+    folioId: z.uuid().nullable(),
+    createdBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    createdAt: z.iso.datetime(),
+    checkedInAt: z.iso.datetime().nullable(),
+    checkedOutAt: z.iso.datetime().nullable(),
+    endedAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zCreateBooking = z.object({
+    fullName: z.string().min(1).max(100),
+    surname: z.string().min(1).max(60),
+    phone: z.string(),
+    guests: z.int().gte(1).lte(20),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    roomTypeId: z.uuid().optional(),
+    roomId: z.uuid().optional(),
+    note: z.string().max(500).optional()
+});
+
+export const zAvailability = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    types: z.array(z.object({
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }),
+        maxGuests: z.int(),
+        nightlyRate: z.int(),
+        capacity: z.int(),
+        nights: z.array(z.object({
+            date: z.iso.date(),
+            free: z.int()
+        })),
+        freeRooms: z.array(z.object({
+            id: z.uuid(),
+            number: z.string(),
+            status: zRoomStatus
+        }))
+    }))
+});
+
+export const zUpdateBooking = z.object({
+    fullName: z.string().min(1).max(100),
+    surname: z.string().min(1).max(60),
+    phone: z.string(),
+    guests: z.int().gte(1).lte(20),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    roomTypeId: z.uuid().optional(),
+    roomId: z.uuid().optional(),
+    note: z.string().max(500).optional(),
+    idDocumentType: zIdDocumentType.optional(),
+    idNumber: z.string().min(1).max(50).optional(),
+    version: z.int().gte(0)
+});
+
+export const zCancelBooking = z.object({
+    note: z.string().max(500).optional()
+});
+
+export const zFolioStatus = z.enum(['open', 'closed']);
+
+export const zFolioLineKind = z.enum([
+    'night',
+    'room_charge',
+    'payment',
+    'reversal'
+]);
+
+export const zFolioLine = z.object({
+    id: z.uuid(),
+    kind: zFolioLineKind,
+    description: z.string(),
+    amount: z.int(),
+    nightDate: z.iso.date().nullable(),
+    paymentId: z.uuid().nullable(),
+    reversesId: z.uuid().nullable(),
+    reason: z.string().nullable(),
+    postedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    postedAt: z.iso.datetime(),
+    reversed: z.boolean()
+});
+
+export const zFolio = z.object({
+    id: z.uuid(),
+    status: zFolioStatus,
+    openedAt: z.iso.datetime(),
+    closedAt: z.iso.datetime().nullable(),
+    booking: z.object({
+        id: z.uuid(),
+        guest: z.object({
+            id: z.uuid(),
+            fullName: z.string(),
+            surname: z.string()
+        }),
+        room: z.object({
+            id: z.uuid(),
+            number: z.string()
+        }).nullable(),
+        checkInDate: z.iso.date(),
+        checkOutDate: z.iso.date(),
+        status: zBookingStatus
+    }),
+    lines: z.array(zFolioLine),
+    balance: z.int(),
+    pendingCharge: z.object({
+        id: z.uuid(),
+        method: zPaymentMethod,
+        amount: z.int(),
+        expiresAt: z.iso.datetime()
+    }).nullable()
+});
+
+export const zStay = z.object({
+    booking: zBookingWithContact,
+    folio: zFolio
+});
+
+export const zCheckIn = z.object({
+    roomId: z.uuid(),
+    idDocumentType: zIdDocumentType,
+    idNumber: z.string().min(1).max(50),
+    version: z.int().gte(0)
+});
+
+export const zCheckInRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    status: zRoomStatus,
+    booked: z.boolean()
+});
+
+export const zCheckOut = z.object({
+    version: z.int().gte(0)
+});
+
+export const zChangeDeparture = z.object({
+    checkOutDate: z.iso.date(),
+    version: z.int().gte(0)
+});
+
+export const zMoveRoom = z.object({
+    roomId: z.uuid(),
+    rate: z.enum(['keep', 'new']).optional().default('keep'),
+    reason: z.string().max(200).optional(),
+    checkOutDate: z.iso.date().optional(),
+    version: z.int().gte(0)
+});
+
+export const zFolioPayment = z.union([
+    z.object({
+        entry: z.enum(['counter']),
+        method: z.enum(['cash']),
+        amount: z.int().gt(0).lte(2147483647)
+    }),
+    z.object({
+        entry: z.enum(['pos']),
+        method: z.enum(['card']),
+        reference: z.string().min(1).max(100),
+        reason: z.string().min(1).max(200).optional(),
+        amount: z.int().gt(0).lte(2147483647)
+    }),
+    z.object({
+        entry: z.enum(['manual']),
+        method: z.enum([
+            'card',
+            'telebirr',
+            'cbe_birr'
+        ]),
+        reference: z.string().min(1).max(100),
+        reason: z.string().min(1).max(200),
+        amount: z.int().gt(0).lte(2147483647)
+    })
+]);
+
+export const zStartFolioCharge = z.object({
+    method: zGatewayMethod,
+    phone: z.string().optional(),
+    amount: z.int().gt(0).lte(2147483647)
+});
+
+export const zReverseFolioLine = z.object({
+    reason: z.string().min(1).max(200),
+    moveTo: z.object({
+        roomId: z.uuid(),
+        surname: z.string().min(1).max(60)
+    }).optional()
+});
+
+export const zChangeRoomStatus = z.object({
+    to: z.enum([
+        'cleaning',
+        'ready',
+        'out_of_order',
+        'dirty'
+    ]),
+    note: z.string().min(1).max(200).optional(),
+    version: z.int().gte(0)
+});
+
+export const zHousekeepingRoom = z.object({
+    id: z.uuid(),
+    number: z.string(),
+    floor: z.int(),
+    roomType: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    status: zRoomStatus,
+    outOfOrderNote: z.string().nullable(),
+    arrivalToday: z.boolean(),
+    lastChange: z.object({
+        at: z.iso.datetime(),
+        by: z.string()
+    }).nullable(),
+    version: z.int()
+});
+
+export const zHousekeepingBoard = z.object({
+    today: z.iso.date(),
+    groups: z.array(z.object({
+        status: zRoomStatus,
+        rooms: z.array(zHousekeepingRoom)
+    })),
+    waiting: z.array(z.object({
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }),
+        count: z.int()
+    }))
+});
 
 export const zBoardRoom = z.object({
     id: z.uuid(),
@@ -1128,14 +1495,6 @@ export const zBoardRoom = z.object({
     }).nullable(),
     version: z.int()
 });
-
-export const zBookingStatus = z.enum([
-    'booked',
-    'checked_in',
-    'checked_out',
-    'cancelled',
-    'no_show'
-]);
 
 export const zBoardBooking = z.object({
     id: z.uuid(),
@@ -2298,10 +2657,114 @@ export const zListUpcomingReservationsResponse = z.object({
 });
 
 /**
- * The room board
+ * The rooms a bill may be charged to
  */
-export const zGetRoomBoardResponse = z.object({
-    data: zRoomBoard
+export const zListChargeableRoomsResponse = z.object({
+    data: z.array(zChargeableRoom)
+});
+
+export const zChargeToRoomBody = zRoomCharge;
+
+export const zChargeToRoomHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zChargeToRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The bill after the charge
+ */
+export const zChargeToRoomResponse = z.object({
+    data: zBillPayment
+});
+
+/**
+ * The room types by name
+ */
+export const zListRoomTypesResponse = z.object({
+    data: z.array(zRoomType)
+});
+
+export const zCreateRoomTypeBody = zCreateRoomType;
+
+/**
+ * The room type as saved
+ */
+export const zCreateRoomTypeResponse = z.object({
+    data: zRoomType
+});
+
+export const zUpdateRoomTypeBody = zUpdateRoomType;
+
+export const zUpdateRoomTypePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room type as saved
+ */
+export const zUpdateRoomTypeResponse = z.object({
+    data: zRoomType
+});
+
+/**
+ * The rooms by number
+ */
+export const zListRoomsResponse = z.object({
+    data: z.array(zRoom)
+});
+
+export const zCreateRoomBody = zCreateRoom;
+
+/**
+ * The room as saved
+ */
+export const zCreateRoomResponse = z.object({
+    data: zRoom
+});
+
+export const zRemoveRoomBody = zRemoveRoom;
+
+export const zRemoveRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room as removed
+ */
+export const zRemoveRoomResponse = z.object({
+    data: zRoom
+});
+
+export const zUpdateRoomBody = zUpdateRoom;
+
+export const zUpdateRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room as saved
+ */
+export const zUpdateRoomResponse = z.object({
+    data: zRoom
+});
+
+/**
+ * The inn's times
+ */
+export const zGetInnSettingsResponse = z.object({
+    data: zInnSettings
+});
+
+export const zUpdateInnSettingsBody = zUpdateInnSettings;
+
+/**
+ * The inn's times
+ */
+export const zUpdateInnSettingsResponse = z.object({
+    data: zInnSettings
 });
 
 export const zListBookingsQuery = z.object({
@@ -2315,4 +2778,247 @@ export const zListBookingsQuery = z.object({
  */
 export const zListBookingsResponse = z.object({
     data: zBookingList
+});
+
+export const zCreateBookingBody = zCreateBooking;
+
+export const zCreateBookingHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+/**
+ * The booking, with the guest's phone and ID
+ */
+export const zCreateBookingResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zGetInnAvailabilityQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    roomTypeId: z.uuid().optional()
+});
+
+/**
+ * Availability for the nights [from, to)
+ */
+export const zGetInnAvailabilityResponse = z.object({
+    data: zAvailability
+});
+
+export const zGetBookingPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's phone and ID
+ */
+export const zGetBookingResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zUpdateBookingBody = zUpdateBooking;
+
+export const zUpdateBookingPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's phone and ID
+ */
+export const zUpdateBookingResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zCancelBookingBody = zCancelBooking;
+
+export const zCancelBookingHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCancelBookingPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's phone and ID
+ */
+export const zCancelBookingResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zMarkBookingNoShowHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zMarkBookingNoShowPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's phone and ID
+ */
+export const zMarkBookingNoShowResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zCheckInBookingBody = zCheckIn;
+
+export const zCheckInBookingHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCheckInBookingPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's contact, and its folio
+ */
+export const zCheckInBookingResponse = z.object({
+    data: zStay
+});
+
+export const zListCheckInRoomsPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * Rooms to check in to
+ */
+export const zListCheckInRoomsResponse = z.object({
+    data: z.array(zCheckInRoom)
+});
+
+export const zCheckOutBookingBody = zCheckOut;
+
+export const zCheckOutBookingHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCheckOutBookingPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's contact, and its folio
+ */
+export const zCheckOutBookingResponse = z.object({
+    data: zStay
+});
+
+export const zChangeBookingDepartureBody = zChangeDeparture;
+
+export const zChangeBookingDeparturePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's contact
+ */
+export const zChangeBookingDepartureResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zMoveBookingRoomBody = zMoveRoom;
+
+export const zMoveBookingRoomPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The booking, with the guest's contact
+ */
+export const zMoveBookingRoomResponse = z.object({
+    data: zBookingWithContact
+});
+
+export const zGetFolioPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The folio, its lines and balance
+ */
+export const zGetFolioResponse = z.object({
+    data: zFolio
+});
+
+export const zRecordFolioPaymentBody = zFolioPayment;
+
+export const zRecordFolioPaymentHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRecordFolioPaymentPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The folio after the payment
+ */
+export const zRecordFolioPaymentResponse = z.object({
+    data: zFolio
+});
+
+export const zStartFolioChargeBody = zStartFolioCharge;
+
+export const zStartFolioChargeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zStartFolioChargePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+ */
+export const zStartFolioChargeResponse = z.object({
+    data: zCharge
+});
+
+export const zReverseFolioLineBody = zReverseFolioLine;
+
+export const zReverseFolioLineHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zReverseFolioLinePath = z.object({
+    id: z.string().min(1),
+    lineId: z.string().min(1)
+});
+
+/**
+ * The folio with the reversal
+ */
+export const zReverseFolioLineResponse = z.object({
+    data: zFolio
+});
+
+export const zChangeRoomStatusBody = zChangeRoomStatus;
+
+export const zChangeRoomStatusPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The room with its new status
+ */
+export const zChangeRoomStatusResponse = z.object({
+    data: zRoom
+});
+
+/**
+ * The housekeeping board
+ */
+export const zGetHousekeepingBoardResponse = z.object({
+    data: zHousekeepingBoard
+});
+
+/**
+ * The room board
+ */
+export const zGetRoomBoardResponse = z.object({
+    data: zRoomBoard
 });
