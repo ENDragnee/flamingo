@@ -8,7 +8,7 @@
 // with Node's type stripping.
 import { billLabel, REJECT_REASON_TEXT, ticketLabel } from "@waldo/core/service";
 import { REGULAR_SERVE } from "@waldo/core/menu";
-import { withTx, type Db, type RejectReason, type Station } from "@waldo/db";
+import { withTx, type Db, type RejectReason, type Station, type Tx } from "@waldo/db";
 
 /**
  * The password of every demo account. It opens only a development database:
@@ -261,6 +261,17 @@ export interface SeedDemoServiceOptions {
   generateId: () => string;
   /** "Now" for the demo's times. */
   now?: Date;
+  /**
+   * Runs in the transaction just before the demo day is created, only on a
+   * database that has never had a business day, with the demo staff's ids
+   * by key and the demo day about to open (EPIC-07/D18: `pnpm db:seed`
+   * passes the demo history here). Its counts are added to the result.
+   */
+  beforeDay?: (
+    tx: Tx,
+    staff: ReadonlyMap<StaffKey, string>,
+    demoDay: { businessDate: Date; openedAt: Date },
+  ) => Promise<Readonly<Record<string, number>>>;
 }
 
 /**
@@ -274,9 +285,9 @@ export interface SeedDemoServiceOptions {
  */
 export async function seedDemoService(
   db: Db,
-  { hashPassword, generateId, now = new Date() }: SeedDemoServiceOptions,
-): Promise<DemoServiceResult> {
-  const added: DemoServiceResult = {
+  { hashPassword, generateId, now = new Date(), beforeDay }: SeedDemoServiceOptions,
+): Promise<DemoServiceResult & Readonly<Record<string, number>>> {
+  const added: DemoServiceResult & Record<string, number> = {
     staff: 0,
     days: 0,
     bills: 0,
@@ -346,11 +357,19 @@ export async function seedDemoService(
       }
 
       const cashier = staff.get("C1")!;
+      const businessDate = new Date(now.toISOString().slice(0, 10));
+      const openedAt = ago(DEMO_DAY.openedHoursAgo * 60);
+      if (beforeDay) {
+        const counts = await beforeDay(tx, staff, { businessDate, openedAt });
+        for (const [kind, count] of Object.entries(counts)) {
+          added[kind] = (added[kind] ?? 0) + count;
+        }
+      }
       const day = await tx.businessDay.create({
         data: {
-          businessDate: new Date(now.toISOString().slice(0, 10)),
+          businessDate,
           openingFloat: DEMO_DAY.openingFloat,
-          openedAt: ago(DEMO_DAY.openedHoursAgo * 60),
+          openedAt,
           openedById: cashier,
         },
       });

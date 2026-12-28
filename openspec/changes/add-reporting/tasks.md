@@ -89,7 +89,7 @@ Depends on: FEATURE-0706.
 
 Depends on: FEATURE-0701.
 
-- [ ] 10.1 [backend] Add the `beforeDay` option to `seedDemoService` and the 28 closed history days of design.md D18 in `apps/web/scripts/demo-history.ts`, with their audit entries; verify on a fresh database that every CHECK and trigger holds, each history day is closed with its `DayMethodTotal` rows matching its payments, the demo day and the other seeds' rows are what they were without it (the demo day's bills, the lounge's reservations, the inn's rooms and folios), a second run changes nothing, a database that already had a day gets no history, and it refuses to run in production
+- [x] 10.1 [backend] Add the `beforeDay` option to `seedDemoService` and the 28 closed history days of design.md D18 in `apps/web/scripts/demo-history.ts`, with their audit entries; verify on a fresh database that every CHECK and trigger holds, each history day is closed with its `DayMethodTotal` rows matching its payments, the demo day and the other seeds' rows are what they were without it (the demo day's bills, the lounge's reservations, the inn's rooms and folios), a second run changes nothing, a database that already had a day gets no history, and it refuses to run in production
 
 ## 11. FEATURE-0711 · Finish and full check
 

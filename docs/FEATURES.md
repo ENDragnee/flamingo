@@ -14,7 +14,7 @@ flowchart LR
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
-  EPIC_07["EPIC-07<br/>add-reporting<br/>active 5/11"]:::active
+  EPIC_07["EPIC-07<br/>add-reporting<br/>active 1/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
@@ -283,15 +283,15 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0701["FEATURE-0701<br/>Permissions, contracts and the module<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
-  FEATURE_0702["FEATURE-0702<br/>The dashboard (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0703["FEATURE-0703<br/>The revenue report and money received (reporting)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
-  FEATURE_0704["FEATURE-0704<br/>The tips report (reporting)<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
-  FEATURE_0705["FEATURE-0705<br/>The exceptions report (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0702["FEATURE-0702<br/>The dashboard (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0703["FEATURE-0703<br/>The revenue report and money received (reporting)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0704["FEATURE-0704<br/>The tips report (reporting)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
+  FEATURE_0705["FEATURE-0705<br/>The exceptions report (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0707["FEATURE-0707<br/>The Overview screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0708["FEATURE-0708<br/>The Reports screen (reporting)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0709["FEATURE-0709<br/>The Activity log screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
-  FEATURE_0710["FEATURE-0710<br/>Demo history<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0710["FEATURE-0710<br/>Demo history<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0711["FEATURE-0711<br/>Finish and full check<br/>blocked 0/3<br/>be 0/3 · fe 0/3"]:::blocked
   FEATURE_0701 --> FEATURE_0702
   FEATURE_0701 --> FEATURE_0703
