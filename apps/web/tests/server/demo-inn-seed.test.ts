@@ -446,7 +446,7 @@ describe("seedDemoInn", () => {
         folioId: ahmed.folio!.id,
         kind: "room_charge",
         amount: due + DEMO_ROOM_CHARGE.tip,
-        description: "Ahmed Ali (room 301) · tip 50.00 ETB",
+        description: "Ahmed Ali (room 301) · tip 50 ETB",
         postedById: hana.id,
       },
     ]);

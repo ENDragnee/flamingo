@@ -645,7 +645,7 @@ export async function seedDemoInn(
           data: {
             folioId,
             kind: "payment",
-            description: "Cash payment",
+            description: "Cash",
             amount: -amount,
             paymentId: payment.id,
             postedById: frontDesk,
@@ -821,7 +821,10 @@ export async function seedDemoInn(
           data: {
             folioId: folio.id,
             kind: "room_charge",
-            description: charge.tip > 0 ? `${label} · tip ${etb(santim(charge.tip))}` : label,
+            description:
+              charge.tip > 0
+                ? `${label} · tip ${etb(santim(charge.tip)).replace(/\.00 ETB$/, " ETB")}`
+                : label,
             amount: total + charge.tip,
             paymentId: payment.id,
             postedById: waiter,
