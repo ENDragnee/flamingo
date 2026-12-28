@@ -15,7 +15,7 @@ flowchart LR
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked 0/11"]:::blocked
-  EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
+  EPIC_08["EPIC-08<br/>add-public-site<br/>blocked 0/13"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
@@ -38,6 +38,7 @@ flowchart LR
   EPIC_03 --> EPIC_08
   EPIC_05 --> EPIC_08
   EPIC_06 --> EPIC_08
+  EPIC_11 --> EPIC_08
   EPIC_01 --> EPIC_09
   EPIC_02 --> EPIC_09
   EPIC_03 --> EPIC_09
@@ -313,6 +314,62 @@ flowchart LR
   FEATURE_0708 --> FEATURE_0711
   FEATURE_0709 --> FEATURE_0711
   FEATURE_0710 --> FEATURE_0711
+  classDef done fill:#d3f9d8,stroke:#2b8a3e
+  classDef active fill:#fff3bf,stroke:#e67700
+  classDef ready fill:#d0ebff,stroke:#1971c2
+  classDef blocked fill:#f1f3f5,stroke:#868e96,color:#868e96
+  classDef planned fill:#fff,stroke:#adb5bd,stroke-dasharray:4
+```
+
+## EPIC-08 · add-public-site
+
+```mermaid
+flowchart LR
+  FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked"]:::blocked
+  FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active"]:::active
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
+  FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>blocked 0/7<br/>be 0/6 · fe 0/1"]:::blocked
+  FEATURE_0802["FEATURE-0802<br/>Request forms (booking-requests)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0804["FEATURE-0804<br/>Confirm and link (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0805["FEATURE-0805<br/>Public reads and site settings (public-site)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0806["FEATURE-0806<br/>Table QR codes (public-site)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
+  FEATURE_0807["FEATURE-0807<br/>The public layout and home page (public-site)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0808["FEATURE-0808<br/>The public menu and the table page (public-site)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0809["FEATURE-0809<br/>The request forms (booking-requests)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0810["FEATURE-0810<br/>The requests screen (booking-requests)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0811["FEATURE-0811<br/>Guest page settings and QR codes (public-site)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0812["FEATURE-0812<br/>Demo seed<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0813["FEATURE-0813<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
+  FEATURE_0801 --> FEATURE_0802
+  FEATURE_0801 --> FEATURE_0803
+  FEATURE_0801 --> FEATURE_0804
+  FEATURE_0801 --> FEATURE_0805
+  FEATURE_0801 --> FEATURE_0806
+  FEATURE_0805 --> FEATURE_0807
+  FEATURE_0805 --> FEATURE_0808
+  FEATURE_0806 --> FEATURE_0808
+  FEATURE_0802 --> FEATURE_0809
+  FEATURE_0805 --> FEATURE_0809
+  FEATURE_0803 --> FEATURE_0810
+  FEATURE_0804 --> FEATURE_0810
+  FEATURE_0609 --> FEATURE_0810
+  FEATURE_0502 -->|2.8| FEATURE_0810
+  FEATURE_0805 --> FEATURE_0811
+  FEATURE_0806 --> FEATURE_0811
+  FEATURE_0208 -->|8.2| FEATURE_0811
+  FEATURE_0801 --> FEATURE_0812
+  FEATURE_0802 --> FEATURE_0813
+  FEATURE_0803 --> FEATURE_0813
+  FEATURE_0804 --> FEATURE_0813
+  FEATURE_0805 --> FEATURE_0813
+  FEATURE_0806 --> FEATURE_0813
+  FEATURE_0807 --> FEATURE_0813
+  FEATURE_0808 --> FEATURE_0813
+  FEATURE_0809 --> FEATURE_0813
+  FEATURE_0810 --> FEATURE_0813
+  FEATURE_0811 --> FEATURE_0813
+  FEATURE_0812 --> FEATURE_0813
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2
