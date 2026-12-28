@@ -33,8 +33,9 @@ const menuCodec = jsonCodec<OrderableMenu>({ version: 1 });
  * generation, where no later read looks, so it never serves the old menu
  * again. With Redis off, every read goes to Postgres, as before.
  *
- * Next's `use cache` with the `menu` tag (`MENU_CACHE_TAG`) stays in front
- * for the public page; this is the shared copy behind it, and the only one
+ * Next's `use cache` with the `menu` tag (`MENU_CACHE_TAG` in `./cache`)
+ * stays in front for the public page, expired after the generation is
+ * bumped (EPIC-08/D18); this is the shared copy behind it, and the only one
  * for the API, which Next does not cache.
  */
 export function createMenuCache(

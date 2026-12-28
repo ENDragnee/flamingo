@@ -81,6 +81,8 @@ export const SYSTEM_ROLES = {
       { permission: "lounge.reservation.book" },
       { permission: "lounge.reservation.seat" },
       { permission: "lounge.reservation.contact" },
+      { permission: "requests.request.view" },
+      { permission: "requests.request.handle" },
     ],
   },
   housekeeping: {

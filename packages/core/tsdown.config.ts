@@ -7,6 +7,7 @@ export default defineConfig({
     "lounge/index": "./src/lounge/index.ts",
     "menu/index": "./src/menu/index.ts",
     "reporting/index": "./src/reporting/index.ts",
+    "requests/index": "./src/requests/index.ts",
     index: "./src/core.ts",
     "service/index": "./src/service/index.ts",
     "settings/index": "./src/settings/index.ts",

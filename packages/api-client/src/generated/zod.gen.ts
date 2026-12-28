@@ -68,6 +68,26 @@ export const zUpdateFeatureFlag = z.object({
     version: z.int().gte(0).nullable()
 });
 
+export const zSiteSettings = z.object({
+    headline: z.string().nullable(),
+    address: z.string().nullable(),
+    hours: z.string().nullable(),
+    phone: z.string().nullable(),
+    mapUrl: z.string().nullable(),
+    requestsPerPhoneDay: z.int(),
+    version: z.int()
+});
+
+export const zUpdateSiteSettings = z.object({
+    headline: z.string().max(120).nullish(),
+    address: z.string().max(300).nullish(),
+    hours: z.string().max(300).nullish(),
+    phone: z.string().max(40).nullish(),
+    mapUrl: z.string().max(500).nullish(),
+    requestsPerPhoneDay: z.int().gte(1).lte(50).optional(),
+    version: z.int().gte(0)
+});
+
 export const zStaffMember = z.object({
     id: z.string(),
     name: z.string(),
@@ -252,6 +272,22 @@ export const zSetMenuItemSoldOut = z.object({
 
 export const zSetMenuItemHidden = z.object({
     hidden: z.boolean()
+});
+
+export const zTableQrCode = z.object({
+    id: z.uuid(),
+    label: z.string(),
+    section: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    link: z.url(),
+    qrIssuedAt: z.iso.datetime(),
+    version: z.int()
+});
+
+export const zReplaceTableQrCode = z.object({
+    version: z.int().gte(0)
 });
 
 export const zSection = z.object({
@@ -920,7 +956,8 @@ export const zNotificationKind = z.enum([
     'overpayment',
     'low_stock',
     'reservation_seated',
-    'room_ready_for_arrival'
+    'room_ready_for_arrival',
+    'booking_request'
 ]);
 
 export const zNotification = z.object({
@@ -1867,6 +1904,9 @@ export const zAuditAction = z.enum([
     'venue.waiter-assigned',
     'venue.waiter-unassigned',
     'venue.tables-shared',
+    'venue.table-qr-replaced',
+    'booking-request.confirmed',
+    'booking-request.declined',
     'stock.wasted',
     'feature-flag.changed',
     'day.opened',
@@ -1874,6 +1914,7 @@ export const zAuditAction = z.enum([
     'settings.payments-changed',
     'settings.lounge-changed',
     'settings.inn-changed',
+    'settings.site-changed',
     'report.exported'
 ]);
 
@@ -1900,6 +1941,7 @@ export const zAuditEntityType = z.enum([
     'feature-flag',
     'business-day',
     'settings',
+    'booking-request',
     'report',
     'request'
 ]);
@@ -1953,7 +1995,8 @@ export const zAuditActionGroup = z.enum([
     'menu',
     'lounge',
     'inn',
-    'stock'
+    'stock',
+    'requests'
 ]);
 
 export const zAuditActors = z.object({
@@ -2000,6 +2043,178 @@ export const zAuditEntryDetail = z.object({
     userAgent: z.string().nullable()
 });
 
+export const zRequestKind = z.enum(['room', 'lounge']);
+
+export const zRequestStatus = z.enum([
+    'open',
+    'confirmed',
+    'declined'
+]);
+
+export const zRequestAvailability = z.object({
+    verdict: z.enum([
+        'free',
+        'not_available',
+        'date_passed'
+    ]),
+    freeCount: z.int().nullable(),
+    fullNights: z.array(z.iso.date())
+}).nullable();
+
+export const zBookingRequest = z.object({
+    id: z.uuid(),
+    kind: zRequestKind,
+    status: zRequestStatus,
+    guestName: z.string(),
+    phone: z.string(),
+    partySize: z.int(),
+    note: z.string().nullable(),
+    room: z.object({
+        checkInDate: z.iso.date(),
+        checkOutDate: z.iso.date(),
+        nights: z.int(),
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }).nullable()
+    }).nullable(),
+    lounge: z.object({
+        date: z.iso.date(),
+        time: z.string(),
+        startsAt: z.iso.datetime(),
+        section: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }).nullable()
+    }).nullable(),
+    createdAt: z.iso.datetime(),
+    datePassed: z.boolean(),
+    availability: zRequestAvailability,
+    decidedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    decidedAt: z.iso.datetime().nullable(),
+    declineReason: z.string().nullable(),
+    booking: z.object({
+        id: z.uuid(),
+        status: zBookingStatus,
+        label: z.string()
+    }).nullable(),
+    reservation: z.object({
+        id: z.uuid(),
+        status: zReservationStatus,
+        label: z.string()
+    }).nullable(),
+    version: z.int()
+});
+
+export const zBookingRequestList = z.object({
+    requests: z.array(zBookingRequest),
+    nextCursor: z.string().nullable(),
+    counts: z.object({
+        room: z.int(),
+        lounge: z.int()
+    })
+});
+
+export const zRoomPrefill = z.object({
+    fullName: z.string(),
+    surname: z.string(),
+    phone: z.string(),
+    guests: z.int(),
+    checkInDate: z.iso.date(),
+    checkOutDate: z.iso.date(),
+    roomTypeId: z.uuid().optional(),
+    note: z.string().optional()
+});
+
+export const zReservationPrefill = z.object({
+    guestName: z.string(),
+    phone: z.string(),
+    partySize: z.int(),
+    date: z.iso.date(),
+    time: z.string(),
+    minutes: z.int(),
+    sectionId: z.uuid().optional(),
+    note: z.string().optional()
+});
+
+export const zBookingRequestDetail = z.object({
+    id: z.uuid(),
+    kind: zRequestKind,
+    status: zRequestStatus,
+    guestName: z.string(),
+    phone: z.string(),
+    partySize: z.int(),
+    note: z.string().nullable(),
+    room: z.object({
+        checkInDate: z.iso.date(),
+        checkOutDate: z.iso.date(),
+        nights: z.int(),
+        roomType: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }).nullable()
+    }).nullable(),
+    lounge: z.object({
+        date: z.iso.date(),
+        time: z.string(),
+        startsAt: z.iso.datetime(),
+        section: z.object({
+            id: z.uuid(),
+            name: z.string()
+        }).nullable()
+    }).nullable(),
+    createdAt: z.iso.datetime(),
+    datePassed: z.boolean(),
+    availability: zRequestAvailability,
+    decidedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    decidedAt: z.iso.datetime().nullable(),
+    declineReason: z.string().nullable(),
+    booking: z.object({
+        id: z.uuid(),
+        status: zBookingStatus,
+        label: z.string()
+    }).nullable(),
+    reservation: z.object({
+        id: z.uuid(),
+        status: zReservationStatus,
+        label: z.string()
+    }).nullable(),
+    version: z.int(),
+    prefill: z.union([
+        z.object({
+            kind: z.enum(['room']),
+            booking: zRoomPrefill
+        }),
+        z.object({
+            kind: z.enum(['lounge']),
+            reservation: zReservationPrefill
+        })
+    ]).nullable()
+});
+
+export const zDeclineRequest = z.object({
+    version: z.int().gte(0),
+    reason: z.string().min(1).max(200)
+});
+
+export const zConfirmRoomRequest = z.object({
+    version: z.int().gte(0),
+    booking: zCreateBooking.optional(),
+    bookingId: z.uuid().optional()
+});
+
+export const zConfirmLoungeRequest = z.object({
+    version: z.int().gte(0),
+    reservation: zCreateReservation.optional(),
+    reservationId: z.uuid().optional()
+});
+
 /**
  * The API is up
  */
@@ -2032,6 +2247,22 @@ export const zUpdateFeatureFlagPath = z.object({
  */
 export const zUpdateFeatureFlagResponse = z.object({
     data: zFeatureFlag
+});
+
+/**
+ * The site settings
+ */
+export const zGetSiteSettingsResponse = z.object({
+    data: zSiteSettings
+});
+
+export const zUpdateSiteSettingsBody = zUpdateSiteSettings;
+
+/**
+ * The site settings
+ */
+export const zUpdateSiteSettingsResponse = z.object({
+    data: zSiteSettings
 });
 
 /**
@@ -2299,6 +2530,26 @@ export const zSetMenuItemHiddenPath = z.object({
  */
 export const zSetMenuItemHiddenResponse = z.object({
     data: zMenuItem
+});
+
+/**
+ * Live tables' links, as the tables list orders them
+ */
+export const zListTableQrCodesResponse = z.object({
+    data: z.array(zTableQrCode)
+});
+
+export const zReplaceTableQrCodeBody = zReplaceTableQrCode;
+
+export const zReplaceTableQrCodePath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The table's new link
+ */
+export const zReplaceTableQrCodeResponse = z.object({
+    data: zTableQrCode
 });
 
 /**
@@ -3571,4 +3822,83 @@ export const zGetAuditEntryPath = z.object({
  */
 export const zGetAuditEntryResponse = z.object({
     data: zAuditEntryDetail
+});
+
+export const zListRequestsQuery = z.object({
+    view: z.enum([
+        'open',
+        'confirmed',
+        'declined'
+    ]).optional().default('open'),
+    kind: zRequestKind.optional(),
+    cursor: z.string().min(1).max(500).optional()
+});
+
+/**
+ * A page of requests, and the open counts
+ */
+export const zListRequestsResponse = z.object({
+    data: zBookingRequestList
+});
+
+export const zGetRequestPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The request
+ */
+export const zGetRequestResponse = z.object({
+    data: zBookingRequestDetail
+});
+
+export const zDeclineRequestBody = zDeclineRequest;
+
+export const zDeclineRequestHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zDeclineRequestPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The request as declined
+ */
+export const zDeclineRequestResponse = z.object({
+    data: zBookingRequest
+});
+
+export const zConfirmRoomRequestBody = zConfirmRoomRequest;
+
+export const zConfirmRoomRequestHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zConfirmRoomRequestPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The request as confirmed, with its link
+ */
+export const zConfirmRoomRequestResponse = z.object({
+    data: zBookingRequest
+});
+
+export const zConfirmLoungeRequestBody = zConfirmLoungeRequest;
+
+export const zConfirmLoungeRequestHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zConfirmLoungeRequestPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The request as confirmed, with its link
+ */
+export const zConfirmLoungeRequestResponse = z.object({
+    data: zBookingRequest
 });

@@ -5,8 +5,10 @@ import type {
   CreateSection,
   DiningTableView,
   ReorderSections,
+  ReplaceTableQrCode,
   SectionView,
   ShareEvenlyResult,
+  TableQrCode,
   UpdateDiningTable,
   UpdateSection,
 } from "@waldo/contracts";
@@ -69,4 +71,27 @@ export interface VenueModuleDeps {
     actor: StaffActor,
     headers: Headers,
   ): Promise<Result<ShareEvenlyResult, UseCaseError>>;
+  /** FEATURE-0806: the tables' QR codes. Its routes answer `unavailable` without it. */
+  qrCodes?: VenueQrCodeDeps;
+}
+
+/**
+ * The tables' QR codes (FEATURE-0806; EPIC-08/D19), both on
+ * `venue.table.manage`. Only its holders ever see a code. Changing a
+ * signature here is a shared edit: tell the coordinator.
+ */
+export interface VenueQrCodeDeps {
+  /** Every live table's link, ordered as the tables list. */
+  list(actor: StaffActor, headers: Headers): Promise<Result<TableQrCode[], UseCaseError>>;
+  /**
+   * A new code for a live table, version-checked (a removed one is
+   * `not_found`); writes `venue.table-qr-replaced` without the code and
+   * signals `venue.changed`.
+   */
+  replace(
+    actor: StaffActor,
+    id: string,
+    input: ReplaceTableQrCode,
+    headers: Headers,
+  ): Promise<Result<TableQrCode, UseCaseError>>;
 }

@@ -59,7 +59,9 @@ export type CachedData =
   /** One person's inbox: their undismissed notifications. */
   | { kind: "inbox"; userId: string }
   /** The orderable menu: any category, item or serve. */
-  | { kind: "menu" };
+  | { kind: "menu" }
+  /** The public site's facts (EPIC-08/D18): cleared after `PATCH /settings/site` commits. */
+  | { kind: "site" };
 
 /**
  * The port use cases clear caches through, so `@waldo/core` never imports

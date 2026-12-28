@@ -55,6 +55,26 @@ export type UpdateFeatureFlag = {
     version: number | null;
 };
 
+export type SiteSettings = {
+    headline: string | null;
+    address: string | null;
+    hours: string | null;
+    phone: string | null;
+    mapUrl: string | null;
+    requestsPerPhoneDay: number;
+    version: number;
+};
+
+export type UpdateSiteSettings = {
+    headline?: string | null;
+    address?: string | null;
+    hours?: string | null;
+    phone?: string | null;
+    mapUrl?: string | null;
+    requestsPerPhoneDay?: number;
+    version: number;
+};
+
 export type StaffMember = {
     id: string;
     name: string;
@@ -239,6 +259,22 @@ export type SetMenuItemSoldOut = {
 
 export type SetMenuItemHidden = {
     hidden: boolean;
+};
+
+export type TableQrCode = {
+    id: string;
+    label: string;
+    section: {
+        id: string;
+        name: string;
+    };
+    link: string;
+    qrIssuedAt: string;
+    version: number;
+};
+
+export type ReplaceTableQrCode = {
+    version: number;
 };
 
 export type Section = {
@@ -806,7 +842,7 @@ export type Notification = {
     createdAt: string;
 };
 
-export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock' | 'reservation_seated' | 'room_ready_for_arrival';
+export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock' | 'reservation_seated' | 'room_ready_for_arrival' | 'booking_request';
 
 export type TableCall = {
     id: string;
@@ -1634,9 +1670,9 @@ export type AuditEntry = {
     severity: AuditSeverity;
 };
 
-export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'stock.wasted' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'report.exported';
+export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'venue.table-qr-replaced' | 'booking-request.confirmed' | 'booking-request.declined' | 'stock.wasted' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'settings.site-changed' | 'report.exported';
 
-export type AuditEntityType = 'staff' | 'role' | 'session' | 'bill' | 'round' | 'payment' | 'adjustment' | 'charge' | 'reservation' | 'room-type' | 'room' | 'booking' | 'folio' | 'menu-category' | 'menu-item' | 'venue' | 'section' | 'table' | 'stock-item' | 'feature-flag' | 'business-day' | 'settings' | 'report' | 'request';
+export type AuditEntityType = 'staff' | 'role' | 'session' | 'bill' | 'round' | 'payment' | 'adjustment' | 'charge' | 'reservation' | 'room-type' | 'room' | 'booking' | 'folio' | 'menu-category' | 'menu-item' | 'venue' | 'section' | 'table' | 'stock-item' | 'feature-flag' | 'business-day' | 'settings' | 'booking-request' | 'report' | 'request';
 
 export type AuditCategory = 'mutation' | 'security' | 'system';
 
@@ -1644,7 +1680,7 @@ export type AuditOutcome = 'success' | 'denied' | 'failure';
 
 export type AuditSeverity = 'info' | 'warning' | 'error' | 'critical';
 
-export type AuditActionGroup = 'money' | 'service' | 'staff' | 'security' | 'menu' | 'lounge' | 'inn' | 'stock';
+export type AuditActionGroup = 'money' | 'service' | 'staff' | 'security' | 'menu' | 'lounge' | 'inn' | 'stock' | 'requests';
 
 export type AuditActors = {
     actors: Array<{
@@ -1684,6 +1720,167 @@ export type AuditEntryDetail = {
     requestId: string | null;
     ipAddress: string | null;
     userAgent: string | null;
+};
+
+export type BookingRequestList = {
+    requests: Array<BookingRequest>;
+    nextCursor: string | null;
+    counts: {
+        room: number;
+        lounge: number;
+    };
+};
+
+export type BookingRequest = {
+    id: string;
+    kind: RequestKind;
+    status: RequestStatus;
+    guestName: string;
+    phone: string;
+    partySize: number;
+    note: string | null;
+    room: {
+        checkInDate: string;
+        checkOutDate: string;
+        nights: number;
+        roomType: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    lounge: {
+        date: string;
+        time: string;
+        startsAt: string;
+        section: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    createdAt: string;
+    datePassed: boolean;
+    availability: RequestAvailability;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+    declineReason: string | null;
+    booking: {
+        id: string;
+        status: BookingStatus;
+        label: string;
+    } | null;
+    reservation: {
+        id: string;
+        status: ReservationStatus;
+        label: string;
+    } | null;
+    version: number;
+};
+
+export type RequestKind = 'room' | 'lounge';
+
+export type RequestStatus = 'open' | 'confirmed' | 'declined';
+
+export type RequestAvailability = {
+    verdict: 'free' | 'not_available' | 'date_passed';
+    freeCount: number | null;
+    fullNights: Array<string>;
+} | null;
+
+export type BookingRequestDetail = {
+    id: string;
+    kind: RequestKind;
+    status: RequestStatus;
+    guestName: string;
+    phone: string;
+    partySize: number;
+    note: string | null;
+    room: {
+        checkInDate: string;
+        checkOutDate: string;
+        nights: number;
+        roomType: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    lounge: {
+        date: string;
+        time: string;
+        startsAt: string;
+        section: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    createdAt: string;
+    datePassed: boolean;
+    availability: RequestAvailability;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+    declineReason: string | null;
+    booking: {
+        id: string;
+        status: BookingStatus;
+        label: string;
+    } | null;
+    reservation: {
+        id: string;
+        status: ReservationStatus;
+        label: string;
+    } | null;
+    version: number;
+    prefill: {
+        kind: 'room';
+        booking: RoomPrefill;
+    } | {
+        kind: 'lounge';
+        reservation: ReservationPrefill;
+    } | null;
+};
+
+export type RoomPrefill = {
+    fullName: string;
+    surname: string;
+    phone: string;
+    guests: number;
+    checkInDate: string;
+    checkOutDate: string;
+    roomTypeId?: string;
+    note?: string;
+};
+
+export type ReservationPrefill = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    minutes: number;
+    sectionId?: string;
+    note?: string;
+};
+
+export type DeclineRequest = {
+    version: number;
+    reason: string;
+};
+
+export type ConfirmRoomRequest = {
+    version: number;
+    booking?: CreateBooking;
+    bookingId?: string;
+};
+
+export type ConfirmLoungeRequest = {
+    version: number;
+    reservation?: CreateReservation;
+    reservationId?: string;
 };
 
 export type GetHealthData = {
@@ -1795,6 +1992,76 @@ export type UpdateFeatureFlagResponses = {
 };
 
 export type UpdateFeatureFlagResponse = UpdateFeatureFlagResponses[keyof UpdateFeatureFlagResponses];
+
+export type GetSiteSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/site';
+};
+
+export type GetSiteSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetSiteSettingsError = GetSiteSettingsErrors[keyof GetSiteSettingsErrors];
+
+export type GetSiteSettingsResponses = {
+    /**
+     * The site settings
+     */
+    200: {
+        data: SiteSettings;
+    };
+};
+
+export type GetSiteSettingsResponse = GetSiteSettingsResponses[keyof GetSiteSettingsResponses];
+
+export type UpdateSiteSettingsData = {
+    body: UpdateSiteSettings;
+    path?: never;
+    query?: never;
+    url: '/settings/site';
+};
+
+export type UpdateSiteSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateSiteSettingsError = UpdateSiteSettingsErrors[keyof UpdateSiteSettingsErrors];
+
+export type UpdateSiteSettingsResponses = {
+    /**
+     * The site settings
+     */
+    200: {
+        data: SiteSettings;
+    };
+};
+
+export type UpdateSiteSettingsResponse = UpdateSiteSettingsResponses[keyof UpdateSiteSettingsResponses];
 
 export type ListStaffData = {
     body?: never;
@@ -2826,6 +3093,82 @@ export type SetMenuItemHiddenResponses = {
 };
 
 export type SetMenuItemHiddenResponse = SetMenuItemHiddenResponses[keyof SetMenuItemHiddenResponses];
+
+export type ListTableQrCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables/qr-codes';
+};
+
+export type ListTableQrCodesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListTableQrCodesError = ListTableQrCodesErrors[keyof ListTableQrCodesErrors];
+
+export type ListTableQrCodesResponses = {
+    /**
+     * Live tables' links, as the tables list orders them
+     */
+    200: {
+        data: Array<TableQrCode>;
+    };
+};
+
+export type ListTableQrCodesResponse = ListTableQrCodesResponses[keyof ListTableQrCodesResponses];
+
+export type ReplaceTableQrCodeData = {
+    body: ReplaceTableQrCode;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}/qr-code';
+};
+
+export type ReplaceTableQrCodeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReplaceTableQrCodeError = ReplaceTableQrCodeErrors[keyof ReplaceTableQrCodeErrors];
+
+export type ReplaceTableQrCodeResponses = {
+    /**
+     * The table's new link
+     */
+    200: {
+        data: TableQrCode;
+    };
+};
+
+export type ReplaceTableQrCodeResponse = ReplaceTableQrCodeResponses[keyof ReplaceTableQrCodeResponses];
 
 export type ListSectionsData = {
     body?: never;
@@ -7404,3 +7747,240 @@ export type GetAuditEntryResponses = {
 };
 
 export type GetAuditEntryResponse = GetAuditEntryResponses[keyof GetAuditEntryResponses];
+
+export type ListRequestsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: 'open' | 'confirmed' | 'declined';
+        kind?: RequestKind;
+        cursor?: string;
+    };
+    url: '/requests';
+};
+
+export type ListRequestsErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRequestsError = ListRequestsErrors[keyof ListRequestsErrors];
+
+export type ListRequestsResponses = {
+    /**
+     * A page of requests, and the open counts
+     */
+    200: {
+        data: BookingRequestList;
+    };
+};
+
+export type ListRequestsResponse = ListRequestsResponses[keyof ListRequestsResponses];
+
+export type GetRequestData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}';
+};
+
+export type GetRequestErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetRequestError = GetRequestErrors[keyof GetRequestErrors];
+
+export type GetRequestResponses = {
+    /**
+     * The request
+     */
+    200: {
+        data: BookingRequestDetail;
+    };
+};
+
+export type GetRequestResponse = GetRequestResponses[keyof GetRequestResponses];
+
+export type DeclineRequestData = {
+    body: DeclineRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/decline';
+};
+
+export type DeclineRequestErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (`details.reason`: not_open), or changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeclineRequestError = DeclineRequestErrors[keyof DeclineRequestErrors];
+
+export type DeclineRequestResponses = {
+    /**
+     * The request as declined
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type DeclineRequestResponse = DeclineRequestResponses[keyof DeclineRequestResponses];
+
+export type ConfirmRoomRequestData = {
+    body: ConfirmRoomRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/booking';
+};
+
+export type ConfirmRoomRequestErrors = {
+    /**
+     * Not allowed, or requests, the inn or the lounge are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (not_open), changed since it was loaded, the other kind (wrong_kind), a link that has ended (not_live) or is on another request (already_linked), or the inn's or lounge's own refusal
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or no such booking or reservation to link
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ConfirmRoomRequestError = ConfirmRoomRequestErrors[keyof ConfirmRoomRequestErrors];
+
+export type ConfirmRoomRequestResponses = {
+    /**
+     * The request as confirmed, with its link
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type ConfirmRoomRequestResponse = ConfirmRoomRequestResponses[keyof ConfirmRoomRequestResponses];
+
+export type ConfirmLoungeRequestData = {
+    body: ConfirmLoungeRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/reservation';
+};
+
+export type ConfirmLoungeRequestErrors = {
+    /**
+     * Not allowed, or requests, the inn or the lounge are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (not_open), changed since it was loaded, the other kind (wrong_kind), a link that has ended (not_live) or is on another request (already_linked), or the inn's or lounge's own refusal
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or no such booking or reservation to link
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ConfirmLoungeRequestError = ConfirmLoungeRequestErrors[keyof ConfirmLoungeRequestErrors];
+
+export type ConfirmLoungeRequestResponses = {
+    /**
+     * The request as confirmed, with its link
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type ConfirmLoungeRequestResponse = ConfirmLoungeRequestResponses[keyof ConfirmLoungeRequestResponses];

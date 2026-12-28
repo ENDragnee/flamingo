@@ -1,6 +1,6 @@
 import type { Guard } from "@waldo/authz";
 import type { PermissionKey, StaffActor } from "@waldo/capabilities";
-import type { ErrorCode, FieldError, RealtimeTopic } from "@waldo/contracts";
+import type { ErrorCode, FeatureFlagKey, FieldError, RealtimeTopic } from "@waldo/contracts";
 import type { TokenIssuer } from "@waldo/realtime";
 import { systemClock, type Clock, type Result } from "@waldo/shared";
 import type { IdempotencyStore } from "./middleware/idempotency";
@@ -11,6 +11,7 @@ import type { LoungeModuleDeps } from "./modules/lounge/deps";
 import type { MenuModuleDeps } from "./modules/menu/deps";
 import type { NotificationsModuleDeps } from "./modules/notifications/deps";
 import type { ReportingModuleDeps } from "./modules/reporting/deps";
+import type { RequestsModuleDeps } from "./modules/requests/deps";
 import type { ServiceModuleDeps } from "./modules/service/deps";
 import type { SettingsModuleDeps } from "./modules/settings/deps";
 import type { StaffModuleDeps } from "./modules/staff/deps";
@@ -53,6 +54,8 @@ export interface ApiModules {
   inn?: InnModuleDeps;
   /** Reports and the audit log viewer, one group per feature (`modules/reporting`, EPIC-07/D1). */
   reporting?: ReportingModuleDeps;
+  /** Website requests, one group per feature (`modules/requests`, EPIC-08/D1). */
+  requests?: RequestsModuleDeps;
 }
 
 /**
@@ -107,6 +110,13 @@ export interface ApiDeps {
    * window and limit. Routes that need it answer `unavailable` without it.
    */
   rateLimit?: (bucket: string, subject: string) => Promise<RateLimitVerdict>;
+  /**
+   * A feature flag for a guest, who has no user and no role (EPIC-08/D7):
+   * the flag's own on/off and default, as no target matches. The public
+   * request routes check `requests`, `inn` and `lounge` with it before the
+   * body is read. Routes that need it answer `unavailable` without it.
+   */
+  guestFlag?: (key: FeatureFlagKey) => Promise<boolean>;
   /**
    * Scheduled jobs (ARCH-006 §6), run by `/api/cron/{job}` for a caller with
    * `Authorization: Bearer <secret>`. Each job is idempotent and returns what

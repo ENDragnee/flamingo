@@ -82,6 +82,9 @@ export function createAccessCache(client: () => Redis) {
                 return cache.delByTag(FLAGS_TAG);
               case "menu":
                 return menu.clear();
+              case "site":
+                // Only Next caches the site's facts: `appCache` expires its tag.
+                return undefined;
             }
           }),
         ).catch((error: unknown) => console.error("cache: invalidation failed", error));

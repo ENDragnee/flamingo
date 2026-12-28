@@ -6,14 +6,15 @@ import { cleanup } from "@/server/cleanup";
 import { clock } from "@/server/clock";
 import { nightAudit } from "@/server/api/inn/night-audit";
 import { gatewayContext } from "@/server/context";
+import { guestFlag } from "@/server/feature-flags";
 import { idempotency } from "@/server/idempotency";
 import { rateLimit } from "@/server/rate-limit";
 import { outbox, realtime } from "@/server/realtime";
 
 /**
  * The platform's dependencies for `@waldo/api` (EPIC-11/D5): sign-in, the
- * guard, idempotency, live updates, provider webhooks, rate limits and the
- * scheduler's jobs. The modules' use cases are wired in their own files.
+ * guard, idempotency, live updates, provider webhooks, rate limits, flags
+ * for guests and the scheduler's jobs. The modules' use cases are wired in their own files.
  */
 export const platform: Omit<ApiDeps, "modules"> = {
   clock,
@@ -29,6 +30,8 @@ export const platform: Omit<ApiDeps, "modules"> = {
     },
   },
   rateLimit,
+  // Flags for guests, who have no user and no role (EPIC-08/D7).
+  guestFlag,
   // The scheduler's jobs (task 9.2).
   cron: {
     secret: env.CRON_SECRET,

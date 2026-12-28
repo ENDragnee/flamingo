@@ -2,6 +2,8 @@ import type { OrderableMenu, RealtimeEvent, RealtimeTopic } from "@waldo/contrac
 import { revalidateTag } from "next/cache";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
+import { accessCache } from "@/server/auth";
+import { appCache } from "@/server/cache";
 import { db } from "@/server/db";
 import { realtime } from "@/server/realtime";
 import { get, patch, post, signedInStaff } from "./helpers";
@@ -10,8 +12,8 @@ import { addCategory, addItem, dataOf, del, put } from "./menu-helpers";
 /**
  * Live menu updates (FEATURE-0205, 5.2) through the mounted `/api` route,
  * with `REALTIME_DRIVER=memory`: every menu write signals `menu.changed` on
- * the floor, cashier, bar and kitchen topics after it commits, and marks
- * the public menu's cache stale. The two-browser check (a sold-out item
+ * the floor, cashier, bar and kitchen topics after it commits, and expires
+ * the public menu's cache tag once the Redis menu is cleared (EPIC-08/D18). The two-browser check (a sold-out item
  * shows on another screen within 3 seconds) is Playwright's, with the
  * screens of FEATURE-0205 5.3 and FEATURE-0208.
  */
@@ -129,12 +131,44 @@ describe("every menu write signals menu.changed after commit", () => {
     }
   });
 
-  it("marks the public menu's cache stale once per write", async () => {
+  it("expires the public menu's cache tag at once, once per write", async () => {
     const item = await kitchenItem("Live firfir");
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["menu", "max"]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["menu", { expire: 0 }]]);
     vi.mocked(revalidateTag).mockClear();
     await put(`/api/v1/menu/items/${item.id}/sold-out`, { soldOut: true }, admin.cookie);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["menu", "max"]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["menu", { expire: 0 }]]);
+  });
+
+  it("bumps the Redis menu's generation before it expires the tag", async () => {
+    const order: string[] = [];
+    const clear = accessCache.invalidation.invalidate.bind(accessCache.invalidation);
+    const spy = vi
+      .spyOn(accessCache.invalidation, "invalidate")
+      .mockImplementation(async (...data) => {
+        await clear(...data);
+        if (data.some((item) => item.kind === "menu")) order.push("generation");
+      });
+    vi.mocked(revalidateTag).mockImplementation((tag) => void order.push(`tag:${tag}`));
+    try {
+      const item = await kitchenItem("Live shiro");
+      order.length = 0;
+      await put(`/api/v1/menu/items/${item.id}/sold-out`, { soldOut: true }, admin.cookie);
+      expect(order).toEqual(["generation", "tag:menu"]);
+    } finally {
+      spy.mockRestore();
+      vi.mocked(revalidateTag).mockReset();
+    }
+  });
+
+  it("expires the site's tag, which only Next caches, for a site write", async () => {
+    const spy = vi.spyOn(accessCache.invalidation, "invalidate");
+    try {
+      await appCache.invalidate({ kind: "site" });
+      expect(vi.mocked(revalidateTag).mock.calls).toEqual([["site", { expire: 0 }]]);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("sends nothing for a refused or conflicting write, which changed nothing", async () => {

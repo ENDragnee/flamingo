@@ -12,7 +12,17 @@ model VenueSettings {
   /// Local times, "HH:MM".
   checkInTime               String   @default("14:00")
   checkOutTime              String   @default("11:00")
+  /// Requests one phone may send in 24 hours (1 to 50, EPIC-08/D5).
   publicRequestsPerPhoneDay Int      @default(5)
+  /// The public site's facts, edited at /admin/site (EPIC-08/D17); each
+  /// optional, and left out of the site while unset.
+  siteHeadline              String?
+  siteAddress               String?
+  siteHours                 String?
+  /// Shown as typed and dialled with its digits.
+  sitePhone                 String?
+  /// An `https://` link to the map.
+  siteMapUrl                String?
   version                   Int      @default(0)
   updatedAt                 DateTime @updatedAt @db.Timestamptz(3)
 }
@@ -172,6 +182,7 @@ enum NotificationKind {
   low_stock
   reservation_seated
   room_ready_for_arrival
+  booking_request
 }
 
 /// Stays until the recipient dismisses it.
