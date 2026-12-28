@@ -14,7 +14,7 @@ import { moneyReceived } from "../repositories/money";
 import {
   amountsByOwner,
   amountsBySection,
-  bestSellers,
+  allocatedTotals,
   countedByDate,
   lineShares,
   receivedByDate,
@@ -53,11 +53,11 @@ async function readRevenue(tx: Tx, range: DateRange): Promise<RevenueReport> {
   const filter = { range };
   const includesOpenDay = await rangeIncludesOpenDay(tx, range);
   const counted = await countedByDate(tx, filter);
-  const stations = await stationsByDate(tx, filter);
+  // The station split once, for `byDay` and the best sellers (D15).
+  const { stations, sellers } = await allocatedTotals(tx, filter, BEST_SELLERS);
   const nights = await roomNightsByDate(tx, range);
   const owners = await amountsByOwner(tx, filter);
   const sections = await amountsBySection(tx, filter);
-  const sellers = await bestSellers(tx, filter, BEST_SELLERS);
   const received = await moneyReceived(tx, filter);
   const before = previousRange(range);
   const previousRevenue = await revenueTotal(tx, before);

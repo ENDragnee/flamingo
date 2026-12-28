@@ -7,14 +7,18 @@ import type { Tx } from "@waldo/db";
  */
 
 /**
- * Makes the transaction read-only and gives each of its statements at most
- * `timeoutMs`. Run it first, before any query: the snapshot is taken at the
+ * Makes the transaction read-only, gives each of its statements at most
+ * `timeoutMs`, and turns JIT compilation off. Run it first, before any query: the snapshot is taken at the
  * first query, so every part of the answer reads the same one.
  */
 export async function startSnapshot(tx: Tx, timeoutMs: number): Promise<void> {
   await tx.$executeRawUnsafe("SET TRANSACTION READ ONLY");
   // A number we format, not user input: SET takes no bind parameter.
   await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${Math.max(1, Math.floor(timeoutMs))}`);
+  // A report's queries are costed high enough to be JIT-compiled, which
+  // costs about 0.7 s each over a year and saves less than it costs at this
+  // scale (EPIC-07/D15; measured by `reporting-year.test.ts`).
+  await tx.$executeRawUnsafe("SET LOCAL jit = off");
 }
 
 /** Whether `error` is a statement cut off by `statement_timeout` (SQLSTATE 57014). */

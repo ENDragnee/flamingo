@@ -39,6 +39,15 @@ export function allocatedLinesSql(filter: DayFilter): Prisma.Sql {
       SELECT "billId", "businessDate", SUM("amount")::bigint AS "amount"
       FROM counted GROUP BY "billId", "businessDate"
     ),
+    -- The applied item adjustments of the counted bills, once, through
+    -- "Adjustment"("billId"): a lookup per line costs a year's report a second.
+    adjusted AS (
+      SELECT a."roundItemId", SUM(a."amount")::bigint AS "amount"
+      FROM "Adjustment" a
+      WHERE a."billId" IN (SELECT "billId" FROM bills)
+        AND a."status" = 'applied' AND a."roundItemId" IS NOT NULL
+      GROUP BY a."roundItemId"
+    ),
     lines AS (
       SELECT b."billId", b."businessDate", b."amount", ri."id" AS "lineId", ri."menuItemId",
              ri."itemName", ri."station"::text AS "station", ri."quantity",
@@ -46,10 +55,7 @@ export function allocatedLinesSql(filter: DayFilter): Prisma.Sql {
       FROM bills b
       JOIN "Round" r ON r."billId" = b."billId" AND r."status" = 'served'
       JOIN "RoundItem" ri ON ri."roundId" = r."id"
-      LEFT JOIN LATERAL (
-        SELECT SUM(a."amount")::bigint AS "amount" FROM "Adjustment" a
-        WHERE a."roundItemId" = ri."id" AND a."status" = 'applied'
-      ) adj ON TRUE
+      LEFT JOIN adjusted adj ON adj."roundItemId" = ri."id"
     ),
     weighted AS (
       SELECT *,
@@ -114,30 +120,76 @@ export async function stationsByDate(
 }
 
 /**
- * The best sellers (D5): the `limit` items with the most units on counted
- * bills, with their allocated amount, named by the newest line's
- * `itemName` (line ids are UUIDv7, so the greatest is the newest). Ties by
- * amount, then name.
+ * The station split's two figures from one pass over the lines (D5, D8):
+ * bar and kitchen of each business date, and the `limit` items with the most
+ * units on counted bills, with their allocated amount, named by the newest
+ * line's `itemName` (line ids are UUIDv7, so the greatest is the newest),
+ * ties by amount, then name. `allocatedLinesSql` is the costliest read of
+ * the report, so the report runs it once (EPIC-07/D15).
  */
-export async function bestSellers(
+export async function allocatedTotals(
   db: Db | Tx,
   filter: DayFilter,
   limit: number,
-): Promise<{ menuItemId: string; name: string; units: number; amount: number }[]> {
+): Promise<{
+  stations: { date: LocalDate; bar: number; kitchen: number }[];
+  sellers: { menuItemId: string; name: string; units: number; amount: number }[];
+}> {
   const rows = await db.$queryRaw<
-    { menuItemId: string; name: string; units: bigint; amount: bigint }[]
+    {
+      byDate: boolean;
+      date: LocalDate | null;
+      bar: bigint | null;
+      kitchen: bigint | null;
+      menuItemId: string | null;
+      name: string | null;
+      units: bigint | null;
+      amount: bigint | null;
+    }[]
   >`
-    SELECT "menuItemId", (array_agg("itemName" ORDER BY "lineId" DESC))[1] AS "name",
-           SUM("quantity")::bigint AS "units", SUM("amount")::bigint AS "amount"
-    FROM (${allocatedLinesSql(filter)}) shares
-    GROUP BY "menuItemId"
-    ORDER BY "units" DESC, "amount" DESC, "name", "menuItemId"
-    LIMIT ${limit}`;
-  return rows.map((row) => ({
-    ...row,
-    units: toNumber(row.units),
-    amount: toNumber(row.amount),
-  }));
+    WITH shares AS MATERIALIZED (${allocatedLinesSql(filter)}),
+    stations AS (
+      SELECT "businessDate" AS "date",
+             COALESCE(SUM("amount") FILTER (WHERE "station" = 'bar'), 0)::bigint AS "bar",
+             COALESCE(SUM("amount") FILTER (WHERE "station" = 'kitchen'), 0)::bigint AS "kitchen"
+      FROM shares GROUP BY "businessDate"
+    ),
+    -- The newest line of each item by its id (no max(uuid); lowercase hex
+    -- text sorts as the uuid does), its name read by primary key.
+    items AS (
+      SELECT "menuItemId", MAX("lineId"::text)::uuid AS "newestId",
+             SUM("quantity")::bigint AS "units", SUM("amount")::bigint AS "amount"
+      FROM shares GROUP BY "menuItemId"
+    ),
+    sellers AS (
+      SELECT i."menuItemId", ri."itemName" AS "name", i."units", i."amount"
+      FROM items i JOIN "RoundItem" ri ON ri."id" = i."newestId"
+      ORDER BY "units" DESC, "amount" DESC, "name", "menuItemId"
+      LIMIT ${limit}
+    )
+    SELECT * FROM (
+      SELECT true AS "byDate", "date", "bar", "kitchen", NULL::uuid AS "menuItemId", NULL::text AS "name",
+             NULL::bigint AS "units", NULL::bigint AS "amount", 0 AS "position"
+      FROM stations
+      UNION ALL
+      SELECT false, NULL, NULL, NULL, "menuItemId", "name", "units", "amount",
+             ROW_NUMBER() OVER (ORDER BY "units" DESC, "amount" DESC, "name", "menuItemId")::int
+      FROM sellers
+    ) totals
+    ORDER BY "byDate" DESC, "date", "position"`;
+  return {
+    stations: rows
+      .filter((row) => row.byDate)
+      .map((row) => ({ date: row.date!, bar: toNumber(row.bar), kitchen: toNumber(row.kitchen) })),
+    sellers: rows
+      .filter((row) => !row.byDate)
+      .map((row) => ({
+        menuItemId: row.menuItemId!,
+        name: row.name!,
+        units: toNumber(row.units),
+        amount: toNumber(row.amount),
+      })),
+  };
 }
 
 /** Food and drink and tips of each business date (D4); dates with none are left out. */
