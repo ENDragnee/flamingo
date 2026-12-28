@@ -12,7 +12,7 @@ export { exportRevenueCsv, revenueLineShares, revenueReport } from "./services/r
 
 export { exportTipsReport, tipsReport } from "./services/tips";
 
-// FEATURE-0705: the exceptions report and its export (`services/exceptions.ts`)
+export { exceptionsReport, exportExceptions } from "./services/exceptions";
 
 // FEATURE-0706: the audit log viewer and its export (`services/audit-log.ts`)
 

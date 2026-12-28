@@ -52,10 +52,10 @@ Depends on: FEATURE-0701.
 
 Depends on: FEATURE-0701.
 
-- [ ] 5.1 [backend] Add discounts, comps and voids (design.md D11); verify the "Discounts this week", "Void" and "Left without ordering" scenarios, that `approvedBy` is set only for an adjustment that waited, and that adjustments on open bills are left out
-- [ ] 5.2 [backend] Add rejected rounds from `round.rejected`, manual payments, overpayments, cash differences and folio reversals (design.md D11); verify the "Rejected round", "Manual payments to review", "Cash difference" and "Folio reversal" scenarios, a typed card with a reason, and the folio's label
-- [ ] 5.3 [backend] Add the `kinds` and `staffId` filters, the totals per kind and the paging of design.md D12; verify the "Long list" scenario (120 exceptions, three pages, none twice, none missed when several share one `at`), that totals ignore paging, and that a foreign cursor is 422 on `cursor`
-- [ ] 5.4 [backend] Add `GET /reports/exceptions` and `GET /reports/exceptions/export` with the 10,000-row limit (design.md D14); verify the "Text that looks like a formula" scenario with a tab named `=HYPERLINK("x")`, and that 10,001 rows are refused
+- [x] 5.1 [backend] Add discounts, comps and voids (design.md D11); verify the "Discounts this week", "Void" and "Left without ordering" scenarios, that `approvedBy` is set only for an adjustment that waited, and that adjustments on open bills are left out
+- [x] 5.2 [backend] Add rejected rounds from `round.rejected`, manual payments, overpayments, cash differences and folio reversals (design.md D11); verify the "Rejected round", "Manual payments to review", "Cash difference" and "Folio reversal" scenarios, a typed card with a reason, and the folio's label
+- [x] 5.3 [backend] Add the `kinds` and `staffId` filters, the totals per kind and the paging of design.md D12; verify the "Long list" scenario (120 exceptions, three pages, none twice, none missed when several share one `at`), that totals ignore paging, and that a foreign cursor is 422 on `cursor`
+- [x] 5.4 [backend] Add `GET /reports/exceptions` and `GET /reports/exceptions/export` with the 10,000-row limit (design.md D14); verify the "Text that looks like a formula" scenario with a tab named `=HYPERLINK("x")`, and that 10,001 rows are refused
 
 ## 6. FEATURE-0706 · The audit log viewer (reporting)
 
