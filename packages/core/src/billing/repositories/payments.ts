@@ -89,6 +89,47 @@ export async function insertOverpayment(
   });
 }
 
+/**
+ * A folio payment (EPIC-06/D17): typed, or a gateway charge's success. No
+ * tip, and no bill part (`payment_one_target`). With `isOverpayment` it is a
+ * late success the folio no longer takes, and gets no folio line.
+ */
+export async function insertFolioPayment(
+  tx: Tx,
+  payment: {
+    id: string;
+    folioId: string;
+    method: PaymentMethod;
+    entry: PaymentEntry;
+    amount: number;
+    reference: string | null;
+    manualReason: string | null;
+    chargeId: string | null;
+    isOverpayment: boolean;
+    takenById: string;
+    businessDayId: string;
+    at: Date;
+  },
+): Promise<void> {
+  await tx.payment.create({
+    data: {
+      id: payment.id,
+      folioId: payment.folioId,
+      method: payment.method,
+      entry: payment.entry,
+      amount: payment.amount,
+      tip: 0,
+      reference: payment.reference,
+      manualReason: payment.manualReason,
+      isOverpayment: payment.isOverpayment,
+      chargeId: payment.chargeId,
+      takenById: payment.takenById,
+      businessDayId: payment.businessDayId,
+      at: payment.at,
+    },
+  });
+}
+
 /** How many payments the bill's parts have. */
 export function countBillPayments(tx: Tx, billId: string): Promise<number> {
   return tx.payment.count({ where: { billPart: { billId } } });
@@ -97,10 +138,9 @@ export function countBillPayments(tx: Tx, billId: string): Promise<number> {
 /**
  * Manual payments and overpayments (EPIC-04/D10), and cards typed in with a
  * reason while a provider is set for Card (DEC-0043): the rows
- * `payment_needs_review` indexes.
+ * `payment_needs_review` indexes, on a bill part or a folio (EPIC-06/D17).
  */
 const LISTED = {
-  billPartId: { not: null },
   OR: [{ entry: "manual" }, { isOverpayment: true }, { entry: "pos", manualReason: { not: null } }],
 } as const satisfies Prisma.PaymentWhereInput;
 
@@ -110,6 +150,18 @@ const ENTRY_SELECT = {
     select: {
       bill: {
         select: { id: true, number: true, tabName: true, table: { select: { label: true } } },
+      },
+    },
+  },
+  folio: {
+    select: {
+      id: true,
+      bookingId: true,
+      booking: {
+        select: {
+          guest: { select: { fullName: true } },
+          room: { select: { number: true } },
+        },
       },
     },
   },

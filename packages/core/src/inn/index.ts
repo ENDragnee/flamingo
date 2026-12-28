@@ -28,7 +28,15 @@ export {
 export { changeDeparture, checkIn, checkInRooms, checkOut, moveRoom } from "./services/stays";
 export { nightAudit, type NightAuditCtx } from "./services/night-audit";
 
-// FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
+export {
+  folioLabel,
+  folioViewOf,
+  getFolio,
+  lockFolioToSettle,
+  postFolioPayment,
+  reverseFolioLine,
+  type FolioLabelFacts,
+} from "./services/folio";
 
 // FEATURE-0606: chargeable rooms, lockStayInRoom and postRoomCharge (services/room-charge.ts).
 

@@ -24,7 +24,7 @@ import {
 } from "../repositories/charges";
 import { billOfPart } from "../repositories/parts";
 import { billState } from "./payment-view";
-import { refreshCharge, settleCharge } from "./settle";
+import { announceCharge, MANAGE_FOLIOS, refreshCharge, settleCharge, viewOfCharge } from "./settle";
 import {
   assertTaker,
   billChanged,
@@ -195,9 +195,10 @@ export async function startCharge(
 /**
  * Records what the provider answered at the start: its reference and what
  * the guest must do, or the failure. The reference is kept even when the
- * charge was cancelled meanwhile, so it can still be verified.
+ * charge was cancelled meanwhile, so it can still be verified. A folio
+ * charge's start ends here too (EPIC-06/D17).
  */
-async function endCharge(
+export async function endCharge(
   ctx: ChargeCtx,
   row: ChargeRow,
   failure: { status: "declined" | "failed"; reason: ChargeFailure } | null,
@@ -220,7 +221,7 @@ async function endCharge(
       });
     }
     const updated = await readChargeRow(tx, row.id);
-    chargeChanged(ctx, updated);
+    announceCharge(ctx, updated);
     if (failure && row.billPartId) {
       const part = await billOfPart(tx, row.billPartId);
       if (part) billChanged(ctx, part.billId);
@@ -229,14 +230,22 @@ async function endCharge(
   });
 }
 
-/** The charge if the actor may take payment on its bill, or started it (D1). */
+/**
+ * The charge if the actor may take payment on its bill, or started it (D1).
+ * A folio charge is for holders of `inn.folio.manage` (EPIC-06/D17), whose
+ * check the `inn` flag decides; it has no bill (`billId` is `null`).
+ */
 async function chargeForTaker(
   ctx: ChargeCtx,
   chargeId: string,
-): Promise<Result<ChargeRow & { billId: string }, DomainError>> {
+): Promise<Result<ChargeRow & { billId: string | null }, DomainError>> {
+  const row = isUuid(chargeId) ? await findChargeWithBill(ctx.db, chargeId) : null;
+  if (row && row.folioId !== null) {
+    ctx.access.assert(ctx.actor, MANAGE_FOLIOS);
+    const { billPart: _part, ...charge } = row;
+    return ok({ ...charge, billId: null });
+  }
   const taker = assertTaker(ctx);
-  if (!isUuid(chargeId)) return err(CHARGE_NOT_FOUND);
-  const row = await findChargeWithBill(ctx.db, chargeId);
   const bill = row?.billPart?.bill;
   if (!row || !bill) return err(CHARGE_NOT_FOUND);
   if (!mayTake(ctx, taker, bill) && row.requestedById !== ctx.actor.id) return err(NOT_OWNER);
@@ -245,7 +254,7 @@ async function chargeForTaker(
 }
 
 async function readCharge(ctx: ChargeCtx, id: string): Promise<ChargeView> {
-  return chargeView(await readChargeRow(ctx.db, id));
+  return viewOfCharge(await readChargeRow(ctx.db, id));
 }
 
 /**
@@ -310,7 +319,7 @@ export async function authorizeCharge(
     // Nothing settled yet: still tell the sheets that a code was entered (D14).
     await withTx(ctx.db, async (tx) => {
       const row = await markChecked(tx, chargeId, ctx.clock.now());
-      chargeChanged(ctx, row);
+      announceCharge(ctx, row);
     });
   }
   return ok(await readCharge(ctx, chargeId));
@@ -334,8 +343,8 @@ export async function cancelCharge(
   const cancelled = await withTx(ctx.db, async (tx): Promise<Result<ChargeRow, DomainError>> => {
     const moved = await cancelPendingCharge(tx, chargeId, ctx.actor.id, ctx.clock.now());
     if (!moved.ok) return err(NOT_WAITING);
-    chargeChanged(ctx, moved.value);
-    billChanged(ctx, billId);
+    announceCharge(ctx, moved.value);
+    if (billId !== null) billChanged(ctx, billId);
     return ok(moved.value);
   });
   if (!cancelled.ok) return cancelled;

@@ -59,11 +59,11 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0601.
 
-- [ ] 5.1 [backend] Add `GET /inn/bookings/{id}/folio` and `folioLabel` (design.md D16); verify the "Two nights and a bar bill" scenario
-- [ ] 5.2 [backend] Add `postFolioPayment` to `inn` and the typed folio payments in `billing`'s `services/folio-payments.ts` (design.md D17); verify the "Deposit on arrival", "More than is due" and "Day not open" scenarios, that a manual one is listed for review with the folio's label and audited, and that cash folio payments count in the day close's expected cash
-- [ ] 5.3 [backend] Add gateway charges on a folio: start, poll, code, cancel, and `settleCharge`'s folio target with the overpayment rule (design.md D17); verify the "Telebirr on the folio" scenario with the simulated provider, and that a confirmation after check-out records an overpayment with no line and notifies front desk
-- [ ] 5.4 [backend] Add reversals and moving a room charge to another room (design.md D18); verify the "Wrong charge", "Move a charge to the right room", "Reverse a payment" and "Reversal leaves the guest owed money" scenarios
-- [ ] 5.5 [backend] Add the routes, the `folio.changed` and `charge.changed` signals, `Idempotency-Key` on payments, charge starts and reversals, and the `folio.reversed` entry (design.md D23, D24); verify a replayed payment records one `Payment`
+- [x] 5.1 [backend] Add `GET /inn/bookings/{id}/folio` and `folioLabel` (design.md D16); verify the "Two nights and a bar bill" scenario
+- [x] 5.2 [backend] Add `postFolioPayment` to `inn` and the typed folio payments in `billing`'s `services/folio-payments.ts` (design.md D17); verify the "Deposit on arrival", "More than is due" and "Day not open" scenarios, that a manual one is listed for review with the folio's label and audited, and that cash folio payments count in the day close's expected cash
+- [x] 5.3 [backend] Add gateway charges on a folio: start, poll, code, cancel, and `settleCharge`'s folio target with the overpayment rule (design.md D17); verify the "Telebirr on the folio" scenario with the simulated provider, and that a confirmation after check-out records an overpayment with no line and notifies front desk
+- [x] 5.4 [backend] Add reversals and moving a room charge to another room (design.md D18); verify the "Wrong charge", "Move a charge to the right room", "Reverse a payment" and "Reversal leaves the guest owed money" scenarios
+- [x] 5.5 [backend] Add the routes, the `folio.changed` and `charge.changed` signals, `Idempotency-Key` on payments, charge starts and reversals, and the `folio.reversed` entry (design.md D23, D24); verify a replayed payment records one `Payment`
 
 ## 6. FEATURE-0606 · Charge to room (guest-folio)
 

@@ -716,6 +716,7 @@ export type CloseDay = {
 export type Charge = {
     id: string;
     billPartId: string | null;
+    folioId?: string | null;
     method: PaymentMethod;
     provider: PaymentProvider;
     amount: number;
@@ -766,6 +767,11 @@ export type PaymentReviewEntry = {
     bill: {
         id: string;
         number: number;
+        label: string;
+    } | null;
+    folio?: {
+        id: string;
+        bookingId: string;
         label: string;
     };
     flag: 'manual' | 'overpayment';
@@ -957,51 +963,6 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
-export type Stay = {
-    booking: BookingWithContact;
-    folio: Folio;
-};
-
-export type BookingWithContact = {
-    id: string;
-    guest: {
-        id: string;
-        fullName: string;
-        surname: string;
-        phone: string;
-        idDocumentType: IdDocumentType;
-        idNumber: string | null;
-    };
-    guests: number;
-    checkInDate: string;
-    checkOutDate: string;
-    nights: number;
-    roomType: {
-        id: string;
-        name: string;
-    };
-    room: {
-        id: string;
-        number: string;
-    } | null;
-    status: BookingStatus;
-    note: string | null;
-    folioId: string | null;
-    createdBy: {
-        id: string;
-        name: string;
-    };
-    createdAt: string;
-    checkedInAt: string | null;
-    checkedOutAt: string | null;
-    endedAt: string | null;
-    version: number;
-};
-
-export type IdDocumentType = 'national_id' | 'passport' | 'driving_licence' | 'other' | null;
-
-export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
-
 export type Folio = {
     id: string;
     status: FolioStatus;
@@ -1034,6 +995,8 @@ export type Folio = {
 
 export type FolioStatus = 'open' | 'closed';
 
+export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
 export type FolioLine = {
     id: string;
     kind: FolioLineKind;
@@ -1053,38 +1016,39 @@ export type FolioLine = {
 
 export type FolioLineKind = 'night' | 'room_charge' | 'payment' | 'reversal';
 
-export type CheckIn = {
-    roomId: string;
-    idDocumentType: IdDocumentType;
-    idNumber: string;
-    version: number;
-};
-
-export type CheckInRoom = {
-    id: string;
-    number: string;
-    floor: number;
-    status: RoomStatus;
-    booked: boolean;
-};
-
-export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
-
-export type CheckOut = {
-    version: number;
-};
-
-export type ChangeDeparture = {
-    checkOutDate: string;
-    version: number;
-};
-
-export type MoveRoom = {
-    roomId: string;
-    rate?: 'keep' | 'new';
+export type FolioPayment = {
+    entry: 'counter';
+    method: 'cash';
+    amount: number;
+} | {
+    entry: 'pos';
+    method: 'card';
+    /**
+     * The POS approval reference
+     */
+    reference: string;
     reason?: string;
-    checkOutDate?: string;
-    version: number;
+    amount: number;
+} | {
+    entry: 'manual';
+    method: 'card' | 'telebirr' | 'cbe_birr';
+    reference: string;
+    reason: string;
+    amount: number;
+};
+
+export type StartFolioCharge = {
+    method: GatewayMethod;
+    phone?: string;
+    amount: number;
+};
+
+export type ReverseFolioLine = {
+    reason: string;
+    moveTo?: {
+        roomId: string;
+        surname: string;
+    };
 };
 
 export type GetHealthData = {
@@ -5046,79 +5010,24 @@ export type ListUpcomingReservationsResponses = {
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
 
-export type CheckInBookingData = {
-    body: CheckIn;
-    headers?: {
-        /**
-         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
-         */
-        'idempotency-key'?: string;
-    };
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/inn/bookings/{id}/check-in';
-};
-
-export type CheckInBookingErrors = {
-    /**
-     * Not allowed, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * No such booking
-     */
-    404: ErrorBody;
-    /**
-     * Not today (`not_arrived`, `stay_over`), not booked (`checked_in`, `not_live`), the room is not ready (`room_not_ready`) or booked (`room_booked`), or the booking changed (`record_changed`)
-     */
-    409: ErrorBody;
-    /**
-     * Some fields are not valid
-     */
-    422: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type CheckInBookingError = CheckInBookingErrors[keyof CheckInBookingErrors];
-
-export type CheckInBookingResponses = {
-    /**
-     * The booking, with the guest's contact, and its folio
-     */
-    200: {
-        data: Stay;
-    };
-};
-
-export type CheckInBookingResponse = CheckInBookingResponses[keyof CheckInBookingResponses];
-
-export type ListCheckInRoomsData = {
+export type GetFolioData = {
     body?: never;
     path: {
         id: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/rooms';
+    url: '/inn/bookings/{id}/folio';
 };
 
-export type ListCheckInRoomsErrors = {
+export type GetFolioErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
     403: ErrorBody;
     /**
-     * No such booking
+     * No such booking, folio or line, or the booking has no folio yet
      */
     404: ErrorBody;
-    /**
-     * The booking is checked in (`checked_in`) or has ended (`not_live`)
-     */
-    409: ErrorBody;
     /**
      * Some fields are not valid
      */
@@ -5129,21 +5038,21 @@ export type ListCheckInRoomsErrors = {
     500: ErrorBody;
 };
 
-export type ListCheckInRoomsError = ListCheckInRoomsErrors[keyof ListCheckInRoomsErrors];
+export type GetFolioError = GetFolioErrors[keyof GetFolioErrors];
 
-export type ListCheckInRoomsResponses = {
+export type GetFolioResponses = {
     /**
-     * Rooms to check in to
+     * The folio, its lines and balance
      */
     200: {
-        data: Array<CheckInRoom>;
+        data: Folio;
     };
 };
 
-export type ListCheckInRoomsResponse = ListCheckInRoomsResponses[keyof ListCheckInRoomsResponses];
+export type GetFolioResponse = GetFolioResponses[keyof GetFolioResponses];
 
-export type CheckOutBookingData = {
-    body: CheckOut;
+export type RecordFolioPaymentData = {
+    body: FolioPayment;
     headers?: {
         /**
          * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
@@ -5154,24 +5063,24 @@ export type CheckOutBookingData = {
         id: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/check-out';
+    url: '/inn/folios/{id}/payments';
 };
 
-export type CheckOutBookingErrors = {
+export type RecordFolioPaymentErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
     403: ErrorBody;
     /**
-     * No such booking
+     * No such booking, folio or line, or the booking has no folio yet
      */
     404: ErrorBody;
     /**
-     * The folio has a balance (`balance_due`) or a charge waiting (`charge_pending`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     * The folio is closed (`details.reason`: folio_closed), a charge waits on it (`charge_pending`), or the day is not open (`day_not_open`)
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid
+     * Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`
      */
     422: ErrorBody;
     /**
@@ -5180,88 +5089,105 @@ export type CheckOutBookingErrors = {
     500: ErrorBody;
 };
 
-export type CheckOutBookingError = CheckOutBookingErrors[keyof CheckOutBookingErrors];
+export type RecordFolioPaymentError = RecordFolioPaymentErrors[keyof RecordFolioPaymentErrors];
 
-export type CheckOutBookingResponses = {
+export type RecordFolioPaymentResponses = {
     /**
-     * The booking, with the guest's contact, and its folio
+     * The folio after the payment
      */
-    200: {
-        data: Stay;
+    201: {
+        data: Folio;
     };
 };
 
-export type CheckOutBookingResponse = CheckOutBookingResponses[keyof CheckOutBookingResponses];
+export type RecordFolioPaymentResponse = RecordFolioPaymentResponses[keyof RecordFolioPaymentResponses];
 
-export type ChangeBookingDepartureData = {
-    body: ChangeDeparture;
+export type StartFolioChargeData = {
+    body: StartFolioCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
     path: {
         id: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/departure';
+    url: '/inn/folios/{id}/charges';
 };
 
-export type ChangeBookingDepartureErrors = {
+export type StartFolioChargeErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
     403: ErrorBody;
     /**
-     * No such booking
+     * No such booking, folio or line, or the booking has no folio yet
      */
     404: ErrorBody;
     /**
-     * The room is booked on an extra night (`room_booked`, with `moveTo`), the type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     * The folio is closed (`folio_closed`), a charge already waits on it (`charge_pending`), or the day is not open (`day_not_open`)
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid
+     * Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`
      */
     422: ErrorBody;
     /**
      * Unexpected server error
      */
     500: ErrorBody;
+    /**
+     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand
+     */
+    503: ErrorBody;
 };
 
-export type ChangeBookingDepartureError = ChangeBookingDepartureErrors[keyof ChangeBookingDepartureErrors];
+export type StartFolioChargeError = StartFolioChargeErrors[keyof StartFolioChargeErrors];
 
-export type ChangeBookingDepartureResponses = {
+export type StartFolioChargeResponses = {
     /**
-     * The booking, with the guest's contact
+     * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
      */
-    200: {
-        data: BookingWithContact;
+    201: {
+        data: Charge;
     };
 };
 
-export type ChangeBookingDepartureResponse = ChangeBookingDepartureResponses[keyof ChangeBookingDepartureResponses];
+export type StartFolioChargeResponse = StartFolioChargeResponses[keyof StartFolioChargeResponses];
 
-export type MoveBookingRoomData = {
-    body: MoveRoom;
+export type ReverseFolioLineData = {
+    body: ReverseFolioLine;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
     path: {
         id: string;
+        lineId: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/move';
+    url: '/inn/folios/{id}/lines/{lineId}/reverse';
 };
 
-export type MoveBookingRoomErrors = {
+export type ReverseFolioLineErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
     403: ErrorBody;
     /**
-     * No such booking
+     * No such booking, folio or line, or the booking has no folio yet
      */
     404: ErrorBody;
     /**
-     * The room is not ready (`room_not_ready`) or booked (`room_booked`), its type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     * Not allowed (`details.reason`): folio_closed, not_reversible (a payment), already_reversed, would_owe_guest (with `details.balance`), or room_not_occupied for `moveTo`
      */
     409: ErrorBody;
     /**
-     * Some fields are not valid
+     * Some fields are not valid; a surname that does not match the guest of `moveTo.roomId` is refused on `moveTo.surname`
      */
     422: ErrorBody;
     /**
@@ -5270,15 +5196,15 @@ export type MoveBookingRoomErrors = {
     500: ErrorBody;
 };
 
-export type MoveBookingRoomError = MoveBookingRoomErrors[keyof MoveBookingRoomErrors];
+export type ReverseFolioLineError = ReverseFolioLineErrors[keyof ReverseFolioLineErrors];
 
-export type MoveBookingRoomResponses = {
+export type ReverseFolioLineResponses = {
     /**
-     * The booking, with the guest's contact
+     * The folio with the reversal
      */
-    200: {
-        data: BookingWithContact;
+    201: {
+        data: Folio;
     };
 };
 
-export type MoveBookingRoomResponse = MoveBookingRoomResponses[keyof MoveBookingRoomResponses];
+export type ReverseFolioLineResponse = ReverseFolioLineResponses[keyof ReverseFolioLineResponses];
