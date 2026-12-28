@@ -283,8 +283,8 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0701["FEATURE-0701<br/>Permissions, contracts and the module<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
-  FEATURE_0702["FEATURE-0702<br/>The dashboard (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0703["FEATURE-0703<br/>The revenue report and money received (reporting)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0702["FEATURE-0702<br/>The dashboard (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0703["FEATURE-0703<br/>The revenue report and money received (reporting)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0704["FEATURE-0704<br/>The tips report (reporting)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
   FEATURE_0705["FEATURE-0705<br/>The exceptions report (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
