@@ -957,7 +957,35 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
-export type Room = {
+export type RoomBoard = {
+    today: string;
+    currentNight: string;
+    checkInTime: string;
+    checkOutTime: string;
+    counts: {
+        inHouse: number;
+        arrivals: number;
+        dueOut: number;
+        needsCleaning: number;
+        outOfOrder: number;
+        vacantReady: number;
+    };
+    rooms: Array<BoardRoom>;
+    arrivals: Array<BoardBooking>;
+    departures: Array<BoardBooking>;
+    overbooked: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        nights: Array<{
+            date: string;
+            over: number;
+        }>;
+    }>;
+};
+
+export type BoardRoom = {
     id: string;
     number: string;
     floor: number;
@@ -967,48 +995,77 @@ export type Room = {
     };
     status: RoomStatus;
     outOfOrderNote: string | null;
+    stay: {
+        bookingId: string;
+        guestName: string;
+        checkOutDate: string;
+        dueOut: boolean;
+        overdue: boolean;
+        balance?: number;
+    } | null;
+    arrival: {
+        bookingId: string;
+        guestName: string;
+        late: boolean;
+    } | null;
     version: number;
 };
 
 export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
 
-export type ChangeRoomStatus = {
-    to: 'cleaning' | 'ready' | 'out_of_order' | 'dirty';
-    note?: string;
-    version: number;
-};
-
-export type HousekeepingBoard = {
-    today: string;
-    groups: Array<{
-        status: RoomStatus;
-        rooms: Array<HousekeepingRoom>;
-    }>;
-    waiting: Array<{
-        roomType: {
-            id: string;
-            name: string;
-        };
-        count: number;
-    }>;
-};
-
-export type HousekeepingRoom = {
+export type BoardBooking = {
     id: string;
-    number: string;
-    floor: number;
+    guestName: string;
+    guests: number;
     roomType: {
         id: string;
         name: string;
     };
-    status: RoomStatus;
-    outOfOrderNote: string | null;
-    arrivalToday: boolean;
-    lastChange: {
-        at: string;
-        by: string;
+    room: {
+        id: string;
+        number: string;
     } | null;
-    version: number;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+};
+
+export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
+export type BookingList = {
+    view: BookingListView;
+    bookings: Array<BookingListEntry>;
+    nextCursor: string | null;
+};
+
+export type BookingListView = 'arrivals' | 'in_house' | 'departures' | 'upcoming' | 'past';
+
+export type BookingListEntry = {
+    id: string;
+    guestName: string;
+    guests: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+    phone: string;
+    balance: number | null;
+    endedAt: string | null;
 };
 
 export type GetHealthData = {
@@ -4970,30 +5027,55 @@ export type ListUpcomingReservationsResponses = {
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
 
-export type ChangeRoomStatusData = {
-    body: ChangeRoomStatus;
-    path: {
-        id: string;
-    };
+export type GetRoomBoardData = {
+    body?: never;
+    path?: never;
     query?: never;
-    url: '/inn/rooms/{id}/status';
+    url: '/inn/board';
 };
 
-export type ChangeRoomStatusErrors = {
+export type GetRoomBoardErrors = {
     /**
      * Not allowed, or the inn module is switched off
      */
     403: ErrorBody;
     /**
-     * No such room
+     * Unexpected server error
      */
-    404: ErrorBody;
+    500: ErrorBody;
+};
+
+export type GetRoomBoardError = GetRoomBoardErrors[keyof GetRoomBoardErrors];
+
+export type GetRoomBoardResponses = {
     /**
-     * Not the room's next step (`details.reason`: not_allowed_now, room_occupied, with `details.status`), or the room changed (`record_changed`)
+     * The room board
      */
-    409: ErrorBody;
+    200: {
+        data: RoomBoard;
+    };
+};
+
+export type GetRoomBoardResponse = GetRoomBoardResponses[keyof GetRoomBoardResponses];
+
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: BookingListView;
+        q?: string;
+        cursor?: string;
+    };
+    url: '/inn/bookings';
+};
+
+export type ListBookingsErrors = {
     /**
-     * Some fields are not valid: out of order needs a note
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * The cursor is not one this list gave (`cursor`)
      */
     422: ErrorBody;
     /**
@@ -5002,46 +5084,15 @@ export type ChangeRoomStatusErrors = {
     500: ErrorBody;
 };
 
-export type ChangeRoomStatusError = ChangeRoomStatusErrors[keyof ChangeRoomStatusErrors];
+export type ListBookingsError = ListBookingsErrors[keyof ListBookingsErrors];
 
-export type ChangeRoomStatusResponses = {
+export type ListBookingsResponses = {
     /**
-     * The room with its new status
+     * One view of the Bookings screen
      */
     200: {
-        data: Room;
+        data: BookingList;
     };
 };
 
-export type ChangeRoomStatusResponse = ChangeRoomStatusResponses[keyof ChangeRoomStatusResponses];
-
-export type GetHousekeepingBoardData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/inn/housekeeping';
-};
-
-export type GetHousekeepingBoardErrors = {
-    /**
-     * Not allowed, or the inn module is switched off
-     */
-    403: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type GetHousekeepingBoardError = GetHousekeepingBoardErrors[keyof GetHousekeepingBoardErrors];
-
-export type GetHousekeepingBoardResponses = {
-    /**
-     * The housekeeping board
-     */
-    200: {
-        data: HousekeepingBoard;
-    };
-};
-
-export type GetHousekeepingBoardResponse = GetHousekeepingBoardResponses[keyof GetHousekeepingBoardResponses];
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];

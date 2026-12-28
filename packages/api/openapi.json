@@ -4097,124 +4097,73 @@
           "past"
         ]
       },
-      "Room": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "number": {
-            "type": "string"
-          },
-          "floor": {
-            "type": "integer"
-          },
-          "roomType": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ]
-          },
-          "status": {
-            "$ref": "#/components/schemas/RoomStatus"
-          },
-          "outOfOrderNote": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "version": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "number",
-          "floor",
-          "roomType",
-          "status",
-          "outOfOrderNote",
-          "version"
-        ]
-      },
-      "RoomStatus": {
-        "type": "string",
-        "enum": [
-          "ready",
-          "occupied",
-          "dirty",
-          "cleaning",
-          "out_of_order"
-        ]
-      },
-      "ChangeRoomStatus": {
-        "type": "object",
-        "properties": {
-          "to": {
-            "type": "string",
-            "enum": [
-              "cleaning",
-              "ready",
-              "out_of_order",
-              "dirty"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "to",
-          "version"
-        ]
-      },
-      "HousekeepingBoard": {
+      "RoomBoard": {
         "type": "object",
         "properties": {
           "today": {
             "type": "string",
             "format": "date"
           },
-          "groups": {
+          "currentNight": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkInTime": {
+            "type": "string"
+          },
+          "checkOutTime": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "inHouse": {
+                "type": "integer"
+              },
+              "arrivals": {
+                "type": "integer"
+              },
+              "dueOut": {
+                "type": "integer"
+              },
+              "needsCleaning": {
+                "type": "integer"
+              },
+              "outOfOrder": {
+                "type": "integer"
+              },
+              "vacantReady": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "inHouse",
+              "arrivals",
+              "dueOut",
+              "needsCleaning",
+              "outOfOrder",
+              "vacantReady"
+            ]
+          },
+          "rooms": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "status": {
-                  "$ref": "#/components/schemas/RoomStatus"
-                },
-                "rooms": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/HousekeepingRoom"
-                  }
-                }
-              },
-              "required": [
-                "status",
-                "rooms"
-              ]
+              "$ref": "#/components/schemas/BoardRoom"
             }
           },
-          "waiting": {
+          "arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardBooking"
+            }
+          },
+          "departures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardBooking"
+            }
+          },
+          "overbooked": {
             "type": "array",
             "items": {
               "type": "object",
@@ -4235,24 +4184,46 @@
                     "name"
                   ]
                 },
-                "count": {
-                  "type": "integer"
+                "nights": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "over": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "over"
+                    ]
+                  }
                 }
               },
               "required": [
                 "roomType",
-                "count"
+                "nights"
               ]
             }
           }
         },
         "required": [
           "today",
-          "groups",
-          "waiting"
+          "currentNight",
+          "checkInTime",
+          "checkOutTime",
+          "counts",
+          "rooms",
+          "arrivals",
+          "departures",
+          "overbooked"
         ]
       },
-      "HousekeepingRoom": {
+      "BoardRoom": {
         "type": "object",
         "properties": {
           "id": {
@@ -4290,26 +4261,62 @@
               "null"
             ]
           },
-          "arrivalToday": {
-            "type": "boolean"
-          },
-          "lastChange": {
+          "stay": {
             "type": [
               "object",
               "null"
             ],
             "properties": {
-              "at": {
+              "bookingId": {
                 "type": "string",
-                "format": "date-time"
+                "format": "uuid"
               },
-              "by": {
+              "guestName": {
                 "type": "string"
+              },
+              "checkOutDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "dueOut": {
+                "type": "boolean"
+              },
+              "overdue": {
+                "type": "boolean"
+              },
+              "balance": {
+                "type": "integer"
               }
             },
             "required": [
-              "at",
-              "by"
+              "bookingId",
+              "guestName",
+              "checkOutDate",
+              "dueOut",
+              "overdue"
+            ]
+          },
+          "arrival": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "bookingId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "guestName": {
+                "type": "string"
+              },
+              "late": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "bookingId",
+              "guestName",
+              "late"
             ]
           },
           "version": {
@@ -4323,9 +4330,257 @@
           "roomType",
           "status",
           "outOfOrderNote",
-          "arrivalToday",
-          "lastChange",
+          "stay",
+          "arrival",
           "version"
+        ]
+      },
+      "RoomStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "occupied",
+          "dirty",
+          "cleaning",
+          "out_of_order"
+        ]
+      },
+      "BoardBooking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "guests": {
+            "type": "integer"
+          },
+          "roomType": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "room": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "number"
+            ]
+          },
+          "checkInDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "notClosed": {
+            "type": "boolean"
+          },
+          "dueOut": {
+            "type": "boolean"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "guestName",
+          "guests",
+          "roomType",
+          "room",
+          "checkInDate",
+          "checkOutDate",
+          "status",
+          "late",
+          "notClosed",
+          "dueOut",
+          "overdue"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "checked_in",
+          "checked_out",
+          "cancelled",
+          "no_show"
+        ]
+      },
+      "BookingList": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "$ref": "#/components/schemas/BookingListView"
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingListEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "bookings",
+          "nextCursor"
+        ]
+      },
+      "BookingListView": {
+        "type": "string",
+        "enum": [
+          "arrivals",
+          "in_house",
+          "departures",
+          "upcoming",
+          "past"
+        ]
+      },
+      "BookingListEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "guestName": {
+            "type": "string"
+          },
+          "guests": {
+            "type": "integer"
+          },
+          "roomType": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "room": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "number"
+            ]
+          },
+          "checkInDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "checkOutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "notClosed": {
+            "type": "boolean"
+          },
+          "dueOut": {
+            "type": "boolean"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "balance": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "guestName",
+          "guests",
+          "roomType",
+          "room",
+          "checkInDate",
+          "checkOutDate",
+          "status",
+          "late",
+          "notClosed",
+          "dueOut",
+          "overdue",
+          "phone",
+          "balance",
+          "endedAt"
         ]
       }
     },
@@ -12271,44 +12526,23 @@
         }
       }
     },
-    "/inn/rooms/{id}/status": {
-      "post": {
-        "operationId": "changeRoomStatus",
+    "/inn/board": {
+      "get": {
+        "operationId": "getRoomBoard",
         "tags": [
           "inn"
         ],
-        "summary": "Start or finish cleaning a room, take it out of order with a note, or put it back in service",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeRoomStatus"
-              }
-            }
-          }
-        },
+        "summary": "Every live room with its stay and arrival, the chips' counts, today's arrivals and departures, and the overbooked nights",
         "responses": {
           "200": {
-            "description": "The room with its new status",
+            "description": "The room board",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/Room"
+                      "$ref": "#/components/schemas/RoomBoard"
                     }
                   },
                   "required": [
@@ -12320,36 +12554,6 @@
           },
           "403": {
             "description": "Not allowed, or the inn module is switched off",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such room",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Not the room's next step (`details.reason`: not_allowed_now, room_occupied, with `details.status`), or the room changed (`record_changed`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Some fields are not valid: out of order needs a note",
             "content": {
               "application/json": {
                 "schema": {
@@ -12371,23 +12575,50 @@
         }
       }
     },
-    "/inn/housekeeping": {
+    "/inn/bookings": {
       "get": {
-        "operationId": "getHousekeepingBoard",
+        "operationId": "listBookings",
         "tags": [
           "inn"
         ],
-        "summary": "Every live room grouped by status, arrivals today first, and the arrivals still waiting for a room",
+        "summary": "Arrivals, in house, departures, coming up or past bookings, with the guest's phone; `q` searches",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/BookingListView"
+            },
+            "required": false,
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The housekeeping board",
+            "description": "One view of the Bookings screen",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/HousekeepingBoard"
+                      "$ref": "#/components/schemas/BookingList"
                     }
                   },
                   "required": [
@@ -12399,6 +12630,16 @@
           },
           "403": {
             "description": "Not allowed, or the inn module is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The cursor is not one this list gave (`cursor`)",
             "content": {
               "application/json": {
                 "schema": {

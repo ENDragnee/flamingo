@@ -48,7 +48,7 @@ export {
 
 export { changeRoomStatus, housekeepingBoard } from "./services/housekeeping";
 
-// FEATURE-0608: the room board and the booking lists (services/board.ts).
+export { listBookings, roomBoard } from "./services/board";
 
 /** Tx-scoped, for `billing`'s folio payments and corrections (D1, D17, D18). */
 export { lockOpenFolio, type FolioRow } from "./repositories/records";

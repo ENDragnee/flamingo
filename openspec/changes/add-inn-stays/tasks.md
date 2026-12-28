@@ -88,9 +88,9 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0601.
 
-- [ ] 8.1 [backend] Add `GET /inn/board` with the stays, arrivals, chips and overbooked nights of design.md D21; verify the "Morning view" and "Overdue departure" scenarios with a fixed clock, and that the balance is there only for `inn.folio.manage`
-- [ ] 8.2 [backend] Add `GET /inn/bookings` with the views, search and paging of design.md D21; verify each view's rows with a fixed clock (a late arrival, a booking not closed, a stay due out), and that the phone is there
-- [ ] 8.3 [backend] Check the `inn` flag end to end (design.md D22): every inn route and the room charge refuse with `module-off`, and the `frontdesk` and `housekeeping` topics are not granted, while it is off; verify the "Inn switched off" scenario's server half
+- [x] 8.1 [backend] Add `GET /inn/board` with the stays, arrivals, chips and overbooked nights of design.md D21; verify the "Morning view" and "Overdue departure" scenarios with a fixed clock, and that the balance is there only for `inn.folio.manage`
+- [x] 8.2 [backend] Add `GET /inn/bookings` with the views, search and paging of design.md D21; verify each view's rows with a fixed clock (a late arrival, a booking not closed, a stay due out), and that the phone is there
+- [x] 8.3 [backend] Check the `inn` flag end to end (design.md D22): every inn route and the room charge refuse with `module-off`, and the `frontdesk` and `housekeeping` topics are not granted, while it is off; verify the "Inn switched off" scenario's server half
 - [ ] 8.4 [frontend] Add `/rooms` and `/bookings` with `/bookings/[id]` (design.md D26): the chips, tiles, arrivals and departures, the lists and search, live refresh on the `frontdesk` topic, and admin's Oversight entries; verify the "Morning view" and "Inn switched off" scenarios with Playwright at tablet width
 
 ## 9. FEATURE-0609 · The booking form, cancel and no-show (room-bookings)
