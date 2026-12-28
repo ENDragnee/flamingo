@@ -1,6 +1,7 @@
 // `pnpm db:seed`: loads the demo menu, sections and tables (FEATURE-0209,
-// scripts/demo-data.ts), then the demo staff, an open business day and its
-// bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
+// scripts/demo-data.ts), then the demo staff, on a fresh database 28 closed
+// days of history (FEATURE-0710, scripts/demo-history.ts), an open business
+// day and its bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
 // `simulated` payment provider and the demo day's paid, split and discounted
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
 // reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn

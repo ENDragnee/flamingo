@@ -98,7 +98,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0708](../openspec/changes/add-reporting/tasks.md#8-feature-0708--the-reports-screen-reporting) | The Reports screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0703, FEATURE-0704, FEATURE-0705 | FEATURE-0711 |
 | [FEATURE-0709](../openspec/changes/add-reporting/tasks.md#9-feature-0709--the-activity-log-screen-reporting) | The Activity log screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0706 | FEATURE-0711 |
 | [FEATURE-0710](../openspec/changes/add-reporting/tasks.md#10-feature-0710--demo-history) | Demo history | EPIC-07 | done | be 1/1 · fe 0/0 | done | FEATURE-0701 | FEATURE-0711 |
-| [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | todo | be 0/3 · fe 0/3 | blocked | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
+| [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | 1/3 | be 1/3 · fe 1/3 | active | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -338,3 +338,4 @@ Waiting on a decision. They live in [STATUS.md](../STATUS.md); once answered, th
 | [Q-11](../STATUS.md) | Do website room requests take a deposit (v2 prototype)? It conflicts with DEC-0006 |
 | [Q-13](../STATUS.md) | Are reused packages copied into `@waldo/*`, or shared from one registry? |
 | [Q-14](../STATUS.md) | Which v4 behaviours that differ from the specs should replace them (list in DEC-0031)? |
+| [Q-15](../STATUS.md) | A year's revenue report takes about 2.3 s on generated data (EPIC-07/D15 amendment). Add a summary row per closed day for the bill side if real data passes 2 s? |

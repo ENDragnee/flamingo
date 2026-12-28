@@ -30,6 +30,12 @@
 - `domain/` holds: the range rules and presets (D3), `allocate(amount, lines)` (D5), the exception kinds and their labels (D11), the cursor codec (D12), the audit action groups' lookup (D13) and `toCsv` (D14).
 - **One snapshot per answer.** Every use case runs its queries in one `REPEATABLE READ READ ONLY` transaction with `SET LOCAL statement_timeout = '10s'` (`readReport(ctx, fn)` in `services/shared.ts`), so the parts of an answer add up even while payments arrive. A query cut off by the timeout (SQLSTATE `57014`) answers `unavailable` with "This report took too long. Choose a shorter range."
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0701 (PR #100):* a third shared repository, `repositories/snapshot.ts`, holds `SET TRANSACTION READ ONLY`, `SET LOCAL statement_timeout` and the `57014` check, since services run no SQL. Prisma's transaction timeout is set above the statement timeout, so the statement timeout is what cuts a slow read. `@waldo/core/reporting` also exports its read-only figures (`countedBillPayments`, `countedBillTotals`, `roomNightTotals`, `moneyReceived`, `dashboardDay`, `daysInRange`, `rangeIncludesOpenDay`), so tests and the lanes can cross-check against them.
+- *2026-12-28, FEATURE-0702 (PR #106):* the dashboard repeats in SQL billing's condition for a payment waiting for review (`reviewedAt` null and `entry = 'manual'`, `isOverpayment`, or `entry = 'pos'` with a `manualReason`, EPIC-04/D10), because billing exports no pure rule for it. It also reads `timezone` and `checkOutTime` from `VenueSettings` directly, because inn's settings repository is private. The module flags are read from `ctx.actor.flags`.
+- *2026-12-28, FEATURE-0705 (PR #105):* besides `billLabel`, the exceptions report imports `service`'s `REJECT_REASON_TEXT` (the cashier's text of a rejection reason) and `inn`'s `folioLabel`.
+- *2026-12-28, FEATURE-0711 (PR #108):* the snapshot also sets `SET LOCAL jit = off`: report queries cost enough to be JIT-compiled, which takes about 0.7 s each over a year in psql.
+
 ### D2. Permissions, the `reporting` flag and the audit log
 Permissions in DEC-0028's form. No system role but admin holds them (admin through `*`), so there is no grant and no migration; a test checks that no other system role holds them:
 
@@ -42,6 +48,9 @@ Permissions in DEC-0028's form. No system role but admin holds them (admin throu
 - Admin can give the two new permissions to a custom role in the role editor (ARCH-005 §2); the spec's "admin only" is about the system roles.
 - **The flag:** while `reporting` is off for an actor, both `reporting.*` permissions are refused with `module-off` and their screens are hidden. The audit log is `staff`'s, a required module, so it stays (spec "Reports switched off"; Open Questions).
 - **Checked before the query is read.** Every route lists `requirePermission` in its `middleware`, which runs before zod reads the query, so a cashier or a switched-off module gets 403 even for a bad query (spec "Bad query from someone not allowed"; the gap EPIC-06/D19's second amendment closed late). The use case checks the same permission again (DEC-0017).
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0701 (PR #100):* the base declares every lane's routes, each with its permission in `middleware`, and a route answers 503 `unavailable` until its lane wires the use case. With empty routers the route test could not have covered the lanes' routes, since they would answer 404.
 
 ### D3. Dates: the business date, ranges and "today"
 - **Every figure has one date**, a local date in `VenueSettings.timezone`, and nothing else is used:
@@ -74,6 +83,11 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 - The SQL does the same with window functions; `domain/allocation.ts` is the reference, and a test compares the two on generated bills.
 - **Best sellers** (v4's): the 10 items with the most units on counted bills in the range, each with its units and its allocated amount, grouped by `menuItemId` and named by the newest `itemName`.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0703 (PR #104):* the SQL split groups by bill and business date. That is the same as by bill, since a day cannot close while a bill is open (EPIC-04/D7). A line's net is floored at 0. The best sellers are ordered by units, then amount, then name, then id; owners and sections by amount, then name. A tab moved to a table counts under that table's section.
+- *2026-12-28, FEATURE-0702 (PR #106):* the dashboard runs `allocate` in TypeScript over the day's lines instead of the SQL. Its day has about 1,200 lines, and `allocate` is the reference.
+- *2026-12-28, FEATURE-0711 (PR #108):* for speed (D15), the revenue report runs the split once for both `byDay` and the best sellers (`allocatedTotals`). It sums item adjustments once through `Adjustment(billId)` instead of once per line, and names each best seller by its newest line (the greatest `RoundItem.id`, read by its primary key) instead of a sorted `array_agg`.
+
 ### D6. The dashboard
 `GET /reports/dashboard` (`reporting.dashboard.view`). Its **day** is the open business day, or, when none is open, the most recently closed one, marked closed with its close time until the next opens (spec "Day closed"); before any day exists it is `null`, and every figure is 0. Money is the day's; the floor counts are now; the inn and the lounge use their own "today":
 
@@ -94,6 +108,11 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 
 - The inn and lounge parts are `null` while that module's flag is off for the actor, and the screen leaves them out (spec "Inn switched off"). Their rows are still counted in revenue, since money is money.
 - At 01:00 on 14 December with 13 December's day open, money is 13 December's, the inn's arrivals are 14 December's, and the night in progress is 13 December's, exactly as the room board shows them (EPIC-06/D3).
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0702 (PR #106):* "before any day exists, every figure is 0" applies to the money only. `day` is `null` and the money is 0 with `received` zero-filled, while the floor, station, inn and lounge counts are read as they are, so `tablesTotal` and `roomsTotal` show the real totals.
+- *2026-12-28, FEATURE-0702 (PR #106):* an open day's expected cash leaves out overpayments, as the close does. A ticket is late once its age since `approvedAt` is greater than `lateTicketMinutes`; equal is not late.
+- *2026-12-28, FEATURE-0702 (PR #106):* rooms occupied counts distinct live rooms with a `checked_in` booking, not bookings. Arrivals is the room board's arrivals chip and departures its due-out chip. Overdue is a subset of departures.
 
 ### D7. Live updates
 - The dashboard listens on `floor`, `cashier`, `bar`, `kitchen`, `lounge` and `frontdesk`, as far as `topicsFor(actor)` grants them (ARCH-006 §3). Every figure of D6 changes only through writes that already signal one of them: payments, closing and voiding (`bill.changed`), rounds (`round.changed`), tickets (`ticket.changed`), calls (`call.changed`), the day (`day.changed`), reservations (`reservation.changed`), and rooms, stays and nights (`room.changed`, `booking.changed`, `folio.changed`).
@@ -117,6 +136,9 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 ### D10. The tips report
 `GET /reports/tips?from=&to=` (`reporting.report.view`): every staff member who owned a paid bill in the range, with their role, their tips (D4), of which cash, and their paid bills, sorted by tips, largest first, then by name; owners with no tip show 0 (spec "Waiter tips"). A tip on a room charge counts like any other, and a written-off one does not (spec "Tip on a room charge").
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0704 (PR #102):* paid bills counts bills with status `paid` on the range's days. So a bill whose room charge was written off still counts, with no tip. The export's columns are Staff member, Role, Tips (ETB), Cash tips (ETB) and Paid bills.
+
 ### D11. The exceptions report
 `GET /reports/exceptions?from=&to=&kinds=&staffId=&cursor=` (`reporting.report.view`). One row per exception, each with its date (D3), its instant `at`, its kind, the staff member, the amount (none for a rejected round), the reason, the bill or folio label (`billLabel`, `folioLabel`) and the kind's own fields:
 
@@ -135,6 +157,11 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 - The answer also has, for the whole range and filter, each kind's count and total, unpaged.
 - Discounts and comps on open bills are left out until the bill is paid: they can still be removed (EPIC-04/D5). Waiting adjustments are the dashboard's (D6).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0705 (PR #105):* a rejected round whose round row was deleted is still listed (sent back to draft, then its bill voided, which deletes the draft). It is dated by the local date of the entry's `at`, and its label, owner and round number are `null`.
+- *2026-12-28, FEATURE-0705 (PR #105):* `movedTo` is the room number. It is found as the first `room_charge` line of the same payment on another folio, posted at or after the reversal. A reversed room charge's amount is the reversed line's, which includes the tip.
+- *2026-12-28, FEATURE-0705 (PR #105):* manual payments and overpayments are listed whatever the bill's status, and on folios too. Totals count a missing amount as 0, so rejected rounds total 0. Ties within a kind are by id as text (`COLLATE "C"`), which for rejected rounds, whose ids are audit entry numbers, is not numeric order but is the same on every page.
+
 ### D12. Paging and cursors
 - The exceptions list and the audit log are paged, newest first, **50 a page**, with no other page size. The order is total: exceptions by `at` descending, then kind, then id descending; audit entries by `at` descending, then id descending.
 - `nextCursor` is opaque (base64url of the last row's sort key) or `null` on the last page. A cursor that does not decode to this list's key is refused with `validation` on `cursor` (422), "This link to a page is no longer valid" (as EPIC-06/D21's amendment did). The cursor does not carry the filters: the screen sends the same filters with it and drops it when they change.
@@ -149,6 +176,10 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 - **The staff filter** lists every account from `User`, deactivated ones marked, through `GET /audit/actors` (`staff.audit.view`), so a role holding only `staff.audit.view` can filter without `staff.account.manage`.
 - **Read only:** the module serves no write on `AuditEntry`, and the screen offers none (spec "No editing"); the trigger and grants refuse it anyway (DEC-0018). Reading the log is not audited; exporting it is (D14).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0701 and FEATURE-0706 (PRs #100, #103):* `outcome` takes `success`, `denied` or `failure`. Refusals (`auth.denied`) and failed sign-ins are stored with outcome `denied`, so `outcome=denied` lists them, not `failure`. `actions` is a comma-separated list. An `/audit/{id}` that is not digits is `validation` on `id`; one made of digits that names no entry, even past the `bigint` range, is `not_found`.
+- *2026-12-28, FEATURE-0706 (PR #103):* a missing `from` or `to` defaults to the venue's current calendar date, not the business date, as D3 dates audit entries. Each missing end defaults on its own, so `?to=` alone set before today is refused on `to`. An entry's `changes` list fields in the order `jsonb` keeps its keys (shorter first).
+
 ### D14. Exports
 - `GET /reports/revenue/export`, `/reports/tips/export`, `/reports/exceptions/export` (`reporting.report.view`) and `/audit/export` (`staff.audit.view`) take the same filters as their lists, without `cursor`, and answer `text/csv; charset=utf-8` with a byte-order mark (so Excel opens it as UTF-8) and `Content-Disposition: attachment; filename="flamingo-revenue-2026-12-01-to-2026-12-07.csv"` (v4's "Copy for Excel"; spec "Export revenue").
 - Contents: revenue, one row per date of `byDay` with bar, kitchen, food and drink, room nights, revenue, tips, the received methods and charged to rooms; tips, one row per owner; exceptions and the audit log, one row per entry (the audit log without `before` and `after`, with `changes` as text). Money is ETB with a dot and two decimals and no thousands separator (`1234.50`); instants are ISO 8601 in the venue's time zone.
@@ -156,12 +187,19 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 - **At most 10,000 rows**: more is refused with `validation` on `to`, "Over 10,000 rows: choose a shorter range or a filter" (spec "Too many rows").
 - **Audited:** each export writes `report.exported` (entity type `report`, `entityId` the report's key `revenue`, `tips`, `exceptions` or `audit`; `after` the filters and the row count; category `security`) through `ctx.audit.record` at once, not buffered; if it cannot be written the export fails (spec "Export is recorded").
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0701 (PR #100):* `report.exported` is written through `ctx.audit.inTransaction` in a transaction of its own, after the read-only snapshot, because the snapshot cannot write and `Ctx` exposes no `record`. The effect is as above: written at once, and the export fails if it cannot be written.
+- *2026-12-28, FEATURE-0703 to FEATURE-0706 (PRs #102 to #105):* the columns. Revenue: Date, Bar, Kitchen, Food and drink, Room nights, Revenue, Tips, Cash, Card, Telebirr, CBE Birr, M-Pesa, Charged to rooms, with no totals row and no overpayments column. Tips: as D10's amendment. Exceptions: Date, Time, Kind, Staff member, Amount (ETB), Reason, Bill or folio, Item, Approved by, Owner, Round, Note, Method, Reference, Reviewed by, Reviewed at, Expected cash (ETB), Counted cash (ETB), Line reversed, Moved to room. Audit log: Entry, At, Staff member, Staff id, Actor label, Action, Group, Record type, Record id, Reason, Category, Outcome, Severity, Changes (`path: before → after`, joined by `; `), Details (`metadata` as JSON), Request id, IP address, User agent. `after` holds the filters as filled in and `rows`.
+
 ### D15. Speed: plain queries, no summary table, no new index, no cache
 - **Scale.** One venue: about 150 bills, 1,200 lines and 200 payments a day, 14 rooms, and a few thousand audit entries a day; a year is about 55,000 bills, 440,000 lines and 73,000 payments.
 - **Plain queries** over the existing indexes: business days by `businessDate`, bills by `businessDayId`, rounds by `(billId, seq)`, lines by `roundId`, adjustments by `billId`, payments by `(businessDayId, method)` and `billPartId`, folio lines by folio, the audit log as D12. At this scale a year's revenue report is a few hundred milliseconds; the 366-day cap (D3) and the statement timeout (D1) bound the worst case. So the base adds **no migration**.
 - **No summary table per closed day.** A closed day's payments never change (`business_day_closed_final`, `payment_on_open_day`), but its nights and room charges can still be reversed while the stay is in house (D4), so a summary would need correcting after the close. If a year's report ever passes 2 seconds on real data, add one for the bill side only (Open Questions).
 - **No cache, in Redis or in Next.** Few people read these answers, and a cache would have to be cleared by every module's writes. No `CachedData` kind is added, nothing changes with `REDIS_ENABLED` (DEC-0037), and the Postgres path is the only path (ARCH-006 §4).
 - FEATURE-0711 runs the reports over a generated year at the scale above and records the times in its pull request.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0711 (PR #108):* measured over a generated year at this scale (`reporting-year.test.ts`, run with `REPORTING_YEAR=1`; 365 days, 54,750 bills, 438,000 lines, 73,000 payments, 1.1 million audit entries), as medians of three: revenue 2.3 s, its export 1.7 s, tips 0.1 s, exceptions 0.07 s, their exports under 0.2 s, an audit log page 0.01 s and the dashboard 0.03 s. Before D5's FEATURE-0711 amendment, the revenue report ran the station split twice and hit the 10-second timeout. A year's revenue report is therefore about 2 seconds on generated data, not a few hundred milliseconds. The summary table stays an open question for real data (STATUS.md). The sums in `money.ts` are `bigint`, since a year passes `int4`'s 21.47 million ETB.
 
 ### D16. Contracts, validation and refusals
 - `@waldo/contracts` gains `reporting.ts`: the range query (`from`, `to` as `YYYY-MM-DD`), the dashboard view, the revenue, tips and exceptions answers, the exceptions query (`kinds`, `staffId`, `cursor`), the exception kinds, the audit list query, entry, detail and actors, and the export queries; `audit.ts` gains `report.exported`, the entity type `report` and `AUDIT_ACTION_GROUPS`. There is no signal and no notification kind.
@@ -196,6 +234,10 @@ v4's, without its expenses, targets, staff on duty and team hours (Non-Goals). A
 - **Exceptions to show:** across the 28 days, discounts under and over the limit (the latter approved by the demo admin when one exists, else left out), comps, one void with a sent round, rejected rounds that were sent again, a manual CBE Birr payment and a typed card with a reason (both reviewed on older days, waiting on the last two), and one overpayment.
 - **Audit entries** for those exceptions, as the use cases write them (`adjustment.*`, `bill.voided`, `round.rejected`, `payment.manual`, `payment.reviewed`, `day.opened`, `day.closed`), dated at their moments, so the audit log and the exceptions report have history. This differs from the other demo seeds, which write none, because these entries are what the audit log shows.
 - **No collision with the other seeds:** history bills are paid and closed, so `bill_one_open_per_table` and the demo day's tables are untouched; ticket numbers are per history day; no notification, reservation, room, booking or folio is added (room nights come from the demo inn's in-house stays, EPIC-06/D27); references are prefixed `hist-` and `SIM-HIST-`, apart from `demo-payments`' `SIM-DEMO-`. It writes rows as the use cases would, so every CHECK and trigger holds, and refuses to run in production, as the other demo seeds do.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-28, FEATURE-0710 (PR #107):* `beforeDay(tx, staff, demoDay)` takes a third argument, the demo day about to open (`{ businessDate, openedAt }`), so the last history day closes before it. The history's counts are merged into `seedDemoService`'s result. "8 to 20 bills and two tabs" is 8 to 20 table bills plus two tabs a day.
+- *2026-12-28, FEATURE-0710 (PR #107):* a comp above the limit waits for admin, as `applyAdjustment` decides, so one comp is approved that way. With no admin, the over-limit discounts and that comp are left out, and nothing is reviewed, so the older manual payments and the overpayment also stay on the review list. The void approves round 1, cancels its tickets and rejects the sent round 2 as `voidBill` does. The overpayment is a timed-out Telebirr charge whose late success comes four minutes after the cash payment, with no audit entry, as `settleCharge` writes it.
 
 ## Risks / Trade-offs
 

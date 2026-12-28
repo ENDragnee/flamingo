@@ -61,7 +61,7 @@ Depends on: FEATURE-0701.
 
 Depends on: FEATURE-0701.
 
-- [x] 6.1 [backend] Add the audit list with the filters of design.md D13 and the paging of D12; verify the "Filter by staff member", "Money changes" and "History of one record" scenarios with fixed `at` values around midnight in the venue's time zone, an `outcome` of `failure` listing a refused request and a failed sign-in with its `actorLabel`, and the refusals of D16
+- [x] 6.1 [backend] Add the audit list with the filters of design.md D13 and the paging of D12; verify the "Filter by staff member", "Money changes" and "History of one record" scenarios with fixed `at` values around midnight in the venue's time zone, an `outcome` of `denied` listing a refused request and a failed sign-in with its `actorLabel`, and the refusals of D16
 - [x] 6.2 [backend] Add `GET /audit/{id}` with `before`, `after`, `changes` and the request facts, and `GET /audit/actors` (design.md D13); verify that a redacted ID number stays redacted, a deactivated account is in the actors marked, and an unknown id is `not_found`
 - [x] 6.3 [backend] Add `GET /audit/export` (design.md D14); verify the "Too many rows" scenario and that the export writes `report.exported` with `entityId` `audit`
 - [x] 6.4 [backend] Add the routes under `staff.audit.view` and nothing that writes (design.md D13); verify the "Waiter opens the audit log" and "No editing" scenarios' server half (no `POST`, `PATCH`, `PUT` or `DELETE` under `/audit` in the OpenAPI document), and that the routes answer while `reporting` is off
@@ -96,7 +96,7 @@ Depends on: FEATURE-0701.
 Depends on: FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710.
 
 - [ ] 11.1 [shared] Correct ARCH-009 §6 (counted payments and the room-charge write-off, room nights by night, allocation only by station, money received apart from revenue; design.md D4, D5, D9), ARCH-003 (the `reporting` module and what it reads), ARCH-004 §3 (the `/reports` and `/audit` routes), ARCH-005 §2 (the two permissions and the audit log's flag), ARCH-006 §3 and §7 (what the dashboard listens to; `report.exported` and the action groups) and ARCH-007 (the admin areas and `/admin/today`) for what this epic built, describe the demo history and the fresh database it needs in `docs/local-development.md`'s seed section (design.md D18), and update `STATUS.md`
-- [ ] 11.2 [shared] Run the reports over a generated year at design.md D15's scale and record the times in the pull request; verify the revenue, tips and exceptions reports over the demo history add up with each other and with the closed days' `DayMethodTotal` rows
+- [x] 11.2 [shared] Run the reports over a generated year at design.md D15's scale and record the times in the pull request; verify the revenue, tips and exceptions reports over the demo history add up with each other and with the closed days' `DayMethodTotal` rows
 - [ ] 11.3 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm typecheck`, `pnpm test` (at concurrency 1, with Redis off and on) and `pnpm test:e2e` all green, and confirm every scenario in this change's spec has a matching test
 
 ## Workflow follow-up
