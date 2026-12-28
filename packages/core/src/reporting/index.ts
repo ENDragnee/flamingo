@@ -12,7 +12,7 @@
 
 // FEATURE-0704: the tips report and its export (`services/tips.ts`)
 
-// FEATURE-0705: the exceptions report and its export (`services/exceptions.ts`)
+export { exceptionsReport, exportExceptions } from "./services/exceptions";
 
 // FEATURE-0706: the audit log viewer and its export (`services/audit-log.ts`)
 
