@@ -85,6 +85,11 @@ export const AUDIT_ACTIONS = [
   "venue.waiter-assigned",
   "venue.waiter-unassigned",
   "venue.tables-shared",
+  /** A table's QR code replaced; never records the code (EPIC-08/D16). */
+  "venue.table-qr-replaced",
+  // Website requests (EPIC-08/D16). A received request is not audited.
+  "booking-request.confirmed",
+  "booking-request.declined",
   // Stock
   "stock.wasted",
   // Settings
@@ -94,6 +99,8 @@ export const AUDIT_ACTIONS = [
   "settings.payments-changed",
   "settings.lounge-changed",
   "settings.inn-changed",
+  /** The public site's facts or the per-phone limit (EPIC-08/D17). */
+  "settings.site-changed",
   // Reports (EPIC-07/D14): a CSV export, written at once, never buffered.
   "report.exported",
 ] as const;
@@ -123,6 +130,8 @@ export const AUDIT_ENTITY_TYPES = [
   "feature-flag",
   "business-day",
   "settings",
+  /** A website request (EPIC-08/D16). */
+  "booking-request",
   /** A report exported as CSV; `entityId` is its key (EPIC-07/D14). */
   "report",
   /** A refused request: the entity is the resource kind the caller asked for. */
@@ -193,6 +202,9 @@ export const AUDIT_ACTION_GROUPS = {
     "venue.waiter-assigned",
     "venue.waiter-unassigned",
     "venue.tables-shared",
+    "venue.table-qr-replaced",
+    // Beside the venue's setup (EPIC-08/D16).
+    "settings.site-changed",
   ],
   lounge: [
     "reservation.created",
@@ -220,6 +232,8 @@ export const AUDIT_ACTION_GROUPS = {
     "settings.inn-changed",
   ],
   stock: ["stock.wasted"],
+  // Website requests (EPIC-08/D16).
+  requests: ["booking-request.confirmed", "booking-request.declined"],
 } as const satisfies Record<string, readonly AuditAction[]>;
 export type AuditActionGroup = keyof typeof AUDIT_ACTION_GROUPS;
 /** The groups in the viewer's chip order (EPIC-07/D13, D17). */

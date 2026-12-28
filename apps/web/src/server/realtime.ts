@@ -7,10 +7,8 @@ import {
   type RealtimePublisher,
   type TokenIssuer,
 } from "@waldo/realtime";
-import { currentTx } from "@waldo/db";
 import { createAblyServer } from "@waldo/realtime/ably-server";
 import { createSseRealtime, type SignalBus, type SseRealtime } from "@waldo/realtime/sse-server";
-import { revalidateTag } from "next/cache";
 import { env } from "@/env";
 import { createOutbox } from "./outbox";
 import { redis } from "./redis";
@@ -108,36 +106,10 @@ export const outbox = createOutbox((topic, event) => built.publisher.publish(top
 /**
  * The collector a use case is given. It adds each signal inside its write's
  * transaction, and the outbox sends it once that has committed, after the
- * response (ARCH-004 §1); the `outbox` job sends any that were lost.
+ * response (ARCH-004 §1); the `outbox` job sends any that were lost. The
+ * public menu's cache tag is expired by `appCache.invalidate`, not here
+ * (EPIC-08/D18).
  */
 export function eventCollector(): EventCollector<RealtimeTopic, RealtimeEvent> {
-  let menuChanged = false;
-  const signals = outbox.collector();
-  return {
-    add(topic, event) {
-      if (event.type.startsWith("menu.") && !menuChanged) {
-        menuChanged = true;
-        // Signals are added inside the write's transaction: mark the page
-        // stale only once it has committed, or a page made in between would
-        // keep the old menu.
-        const scope = currentTx();
-        if (scope) scope.afterCommit(invalidateMenuCache);
-        else invalidateMenuCache();
-      }
-      signals.add(topic, event);
-    },
-  };
-}
-
-/** The cache tag of the public menu, which epic 8 caches (EPIC-02/D5). */
-export const MENU_CACHE_TAG = "menu";
-
-/**
- * Marks the cached public menu stale after a menu write, once per request.
- * It runs here, in the app, because packages may not import Next
- * (EPIC-02/D5). With `max`, the next visitor is served the old page while
- * the new one is made.
- */
-function invalidateMenuCache(): void {
-  revalidateTag(MENU_CACHE_TAG, "max");
+  return outbox.collector();
 }

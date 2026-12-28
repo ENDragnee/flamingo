@@ -34,6 +34,11 @@
       "import": "./dist/reporting/index.mjs",
       "default": "./dist/reporting/index.mjs"
     },
+    "./requests": {
+      "types": "./dist/requests/index.d.mts",
+      "import": "./dist/requests/index.mjs",
+      "default": "./dist/requests/index.mjs"
+    },
     "./service": {
       "types": "./dist/service/index.d.mts",
       "import": "./dist/service/index.mjs",

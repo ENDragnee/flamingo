@@ -108,4 +108,11 @@ export {
   type FolioRecord,
   type RoomRecord,
 } from "./domain/view";
+
+// FEATURE-0803: `requestRoomAvailability`, a room request's verdict for front desk (`services/request-availability.ts`)
+
+// FEATURE-0804: `createBookingIn` and `bookingRaceRefusal`, `createBooking`'s body inside a caller's transaction (`services/bookings.ts`)
+
+// FEATURE-0805: `publicRoomTypes`, the room types a guest may ask for (`services/public-room-types.ts`)
+
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

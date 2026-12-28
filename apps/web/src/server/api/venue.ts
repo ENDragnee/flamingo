@@ -12,9 +12,13 @@ import {
   shareTablesEvenly,
   updateTable,
 } from "@waldo/core/venue";
+import { qrCodes } from "@/server/api/venue/qr-codes";
 import { contextFor } from "@/server/context";
 
-/** The venue module's use cases for `@waldo/api` (EPIC-11/D5). */
+/**
+ * The venue module's use cases for `@waldo/api` (EPIC-11/D5). The tables'
+ * QR codes are wired in `venue/qr-codes.ts` (FEATURE-0806).
+ */
 export const venue: VenueModuleDeps = {
   listSections: (actor) => listSections(contextFor(actor)),
   addSection: (actor, input, headers) => addSection(contextFor(actor, headers), input),
@@ -28,4 +32,5 @@ export const venue: VenueModuleDeps = {
   removeTable: (actor, id, headers) => removeTable(contextFor(actor, headers), id),
   assignWaiter: (actor, id, input, headers) => assignWaiter(contextFor(actor, headers), id, input),
   shareEvenly: (actor, headers) => shareTablesEvenly(contextFor(actor, headers)),
+  qrCodes,
 };

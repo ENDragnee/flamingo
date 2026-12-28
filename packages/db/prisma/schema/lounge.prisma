@@ -91,6 +91,8 @@ model BookingRequest {
   reservation Reservation? @relation(fields: [reservationId], references: [id])
 
   @@index([status, createdAt])
+  /// The confirmed and declined lists, newest decision first (EPIC-08/D9).
+  @@index([status, decidedAt])
   /// Spam limit: requests per phone in the last 24 hours.
   @@index([phone, createdAt])
 }

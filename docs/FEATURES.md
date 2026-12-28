@@ -15,7 +15,7 @@ flowchart LR
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
-  EPIC_08["EPIC-08<br/>add-public-site<br/>blocked 0/13"]:::blocked
+  EPIC_08["EPIC-08<br/>add-public-site<br/>active 0/13"]:::active
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
@@ -328,7 +328,7 @@ flowchart LR
   FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked"]:::blocked
   FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active"]:::active
   FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
-  FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>blocked 0/7<br/>be 0/6 · fe 0/1"]:::blocked
+  FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0802["FEATURE-0802<br/>Request forms (booking-requests)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
   FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0804["FEATURE-0804<br/>Confirm and link (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked

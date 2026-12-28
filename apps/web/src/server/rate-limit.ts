@@ -5,10 +5,15 @@ import { keySegment, redis } from "./redis";
 /**
  * Flamingo's budgets for the public routes (ARCH-006 §4), per IP address.
  * A guest's repeat tap on "Call waiter" gets the same answer anyway, so the
- * limit only stops a script.
+ * limit only stops a script. The request forms' budgets (EPIC-08/D5) are
+ * far above one family's use; the per-phone limit is Postgres's.
  */
-const BUDGETS: Record<string, RateLimitOptions> = {
+export const BUDGETS: Record<string, RateLimitOptions> = {
   "guest-call": { windowMs: 60_000, limit: 10 },
+  /** `GET /api/public/requests/token`: 60 an hour. */
+  "request-token": { windowMs: 60 * 60_000, limit: 60 },
+  /** `POST /api/public/requests/room` and `/lounge`, together: 10 an hour. */
+  "request-form": { windowMs: 60 * 60_000, limit: 10 },
 };
 
 /**

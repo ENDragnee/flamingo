@@ -35,10 +35,18 @@ export type {
   ReportingRevenueDeps,
   ReportingTipsDeps,
 } from "./modules/reporting";
+export type {
+  RequestConfirmDeps,
+  RequestFormsDeps,
+  RequestQueueDeps,
+  RequestsGuestDeps,
+  RequestsModuleDeps,
+  SubmittedForm,
+} from "./modules/requests";
 export type { ServiceModuleDeps } from "./modules/service";
-export type { FeatureFlagDeps, SettingsModuleDeps } from "./modules/settings";
+export type { FeatureFlagDeps, SettingsModuleDeps, SiteSettingsDeps } from "./modules/settings";
 export type { RoleDeps, StaffAccountDeps, StaffModuleDeps } from "./modules/staff";
-export type { VenueModuleDeps } from "./modules/venue";
+export type { VenueModuleDeps, VenueQrCodeDeps } from "./modules/venue";
 export { ApiProblem } from "./errors";
 export {
   requirePermission,

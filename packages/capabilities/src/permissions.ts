@@ -127,6 +127,18 @@ export const PERMISSIONS = [
     key: "reporting.report.view",
     name: "See and export the revenue, tips and exceptions reports",
   },
+  // Website requests (EPIC-08/D8), behind the `requests` flag. Confirming
+  // also needs `inn.booking.manage` or `lounge.reservation.book`. The
+  // screens (`/requests`, `/admin/site`) are declared with the screens
+  // themselves (FEATURE-0801 task 1.7). Replacing a table's QR code stays on
+  // `venue.table.manage`.
+  { key: "requests.request.view", name: "See the website's booking requests" },
+  {
+    key: "requests.request.handle",
+    name: "Confirm and decline the website's booking requests",
+  },
+  // Admin only, through `*`: the public site's facts and the per-phone limit (D17).
+  { key: "settings.site.manage", name: "Edit the public site's details" },
 ] as const satisfies readonly StaffPermission[];
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

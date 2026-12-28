@@ -49,3 +49,25 @@ export async function enabledFlags(
   const flags = await effectiveFlags(context);
   return new Set(flags.filter((flag) => flag.enabled).map((flag) => flag.key as FeatureFlagKey));
 }
+
+/** The flags the public site reads (EPIC-08/D7). */
+export const GUEST_FLAG_KEYS = ["requests", "inn", "lounge"] as const satisfies FeatureFlagKey[];
+export type GuestFlagKey = (typeof GUEST_FLAG_KEYS)[number];
+
+/**
+ * A flag for a guest, who has no user and no role (EPIC-08/D7): evaluated
+ * with no subject, so no target matches and the flag answers its own
+ * on/off and default (ARCH-006 §9). `ApiDeps.guestFlag`.
+ */
+export function guestFlag(key: FeatureFlagKey): Promise<boolean> {
+  return isFlagEnabled(key, {});
+}
+
+/** `requests`, `inn` and `lounge` as a guest sees them, for the public pages. */
+export async function guestFlags(): Promise<Record<GuestFlagKey, boolean>> {
+  const values = await Promise.all(GUEST_FLAG_KEYS.map((key) => guestFlag(key)));
+  return Object.fromEntries(GUEST_FLAG_KEYS.map((key, i) => [key, values[i]!])) as Record<
+    GuestFlagKey,
+    boolean
+  >;
+}

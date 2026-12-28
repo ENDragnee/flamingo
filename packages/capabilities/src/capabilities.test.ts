@@ -182,7 +182,11 @@ describe("SYSTEM_ROLES", () => {
       }
     }
     expect(can(as("front_desk", { flags: off }), "inn.room.view")).toBe(true);
-    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["frontdesk", "user:u1"]);
+    expect(topicsFor(as("front_desk", { flags: off }))).toEqual([
+      "frontdesk",
+      "requests",
+      "user:u1",
+    ]);
   });
 
   it("gives each role the inn permissions of EPIC-06/D22", () => {
@@ -222,7 +226,7 @@ describe("SYSTEM_ROLES", () => {
     }
     // Charge to room goes with the flag; the waiter's own payments do not.
     expect(can(as("waiter", { flags: off }), "billing.payment.take")).toBe(true);
-    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["lounge", "user:u1"]);
+    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["lounge", "requests", "user:u1"]);
     expect(topicsFor(as("housekeeping", { flags: off }))).toEqual(["user:u1"]);
   });
 
@@ -245,11 +249,59 @@ describe("SYSTEM_ROLES", () => {
     const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "reporting"));
     const admin = as("admin", { flags: off });
     for (const key of ["reporting.dashboard.view", "reporting.report.view"] as const) {
-      expect(access.check(admin, key)).toMatchObject({ allowed: false, reason: "module-off" });
+      expect(access.check(admin, key)).toMatchObject({
+        allowed: false,
+        reason: "module-off",
+      });
       expect(access.check(as("admin"), key)).toMatchObject({ allowed: true });
     }
     // The audit log is `staff`'s, a required module (EPIC-07/D2, spec "Reports switched off").
-    expect(access.check(admin, "staff.audit.view")).toMatchObject({ allowed: true });
+    expect(access.check(admin, "staff.audit.view")).toMatchObject({
+      allowed: true,
+    });
+  });
+
+  it("gives the requests permissions to front desk, and the site to admin alone (EPIC-08/D8)", () => {
+    const requests: PermissionKey[] = PERMISSIONS.map(({ key }) => key).filter((key) =>
+      key.startsWith("requests."),
+    );
+    expect(requests).toEqual(["requests.request.view", "requests.request.handle"]);
+    const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
+    for (const key of requests) expect(holders(key)).toEqual(["admin", "front_desk"]);
+    expect(holders("settings.site.manage")).toEqual(["admin"]);
+    for (const role of ["waiter", "cashier"] as const) {
+      const keys: PermissionKey[] = [...requests, "settings.site.manage"];
+      expect(keys.filter((key) => can(as(role), key))).toEqual([]);
+    }
+    // Admin holds `settings.site.manage` through `*`: no role is granted it.
+    const granted = Object.values<SystemRole>(SYSTEM_ROLES)
+      .flatMap(({ grants }) => (grants === "*" ? [] : grants))
+      .filter(({ permission }) => permission === "settings.site.manage");
+    expect(granted).toEqual([]);
+  });
+
+  it("refuses every requests permission with module-off while the requests flag is off", () => {
+    const access = createStaffAccess();
+    const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "requests"));
+    const requests = PERMISSIONS.filter((p) => p.key.startsWith("requests."));
+    for (const role of ["admin", "front_desk"] as const) {
+      for (const { key } of requests) {
+        expect(access.check(as(role, { flags: off }), key)).toMatchObject({
+          allowed: false,
+          reason: "module-off",
+        });
+      }
+    }
+    // The site settings are `settings`', which no flag switches off.
+    expect(can(as("admin", { flags: off }), "settings.site.manage")).toBe(true);
+    // Front desk hears `requests` only while the flag is on, whatever inn and lounge say.
+    expect(topicsFor(as("front_desk"))).toContain("requests");
+    expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["lounge", "frontdesk", "user:u1"]);
+    const requestsOnly = new Set(["requests"] as const);
+    expect(topicsFor(as("front_desk", { flags: requestsOnly }))).toEqual(["requests", "user:u1"]);
+    for (const role of ["waiter", "cashier", "housekeeping"] as const) {
+      expect(topicsFor(as(role))).not.toContain("requests");
+    }
   });
 
   it("grants only scopes the permission declares", () => {
@@ -326,7 +378,7 @@ describe("topicsFor", () => {
   it("lets each role listen only to its own areas and its own topic", () => {
     const topics = Object.fromEntries(SYSTEM_ROLE_KEYS.map((role) => [role, topicsFor(as(role))]));
     expect(topics.waiter).toEqual(["floor", "lounge", "user:u1"]);
-    expect(topics.front_desk).toEqual(["lounge", "frontdesk", "user:u1"]);
+    expect(topics.front_desk).toEqual(["lounge", "frontdesk", "requests", "user:u1"]);
     expect(topics.cashier).toEqual(["cashier", "user:u1"]);
     expect(topics.bartender).toEqual(["bar", "user:u1"]);
     expect(topics.kitchen).toEqual(["kitchen", "user:u1"]);
@@ -334,7 +386,9 @@ describe("topicsFor", () => {
   });
 
   it("follows the role's grants, not its name", () => {
-    const promoted = as("waiter", { grants: [{ permission: "service.round.approve" }] });
+    const promoted = as("waiter", {
+      grants: [{ permission: "service.round.approve" }],
+    });
     expect(topicsFor(promoted)).toEqual(["cashier", "user:u1"]);
   });
 

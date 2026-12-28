@@ -10,6 +10,7 @@ import { loungeModule } from "./modules/lounge";
 import { menuModule } from "./modules/menu";
 import { notificationsModule } from "./modules/notifications";
 import { reportingModule } from "./modules/reporting";
+import { requestsModule, requestsPublicRoutes } from "./modules/requests";
 import { serviceModule } from "./modules/service";
 import { settingsModule } from "./modules/settings";
 import { staffModule } from "./modules/staff";
@@ -37,6 +38,7 @@ const MODULES = {
   lounge: loungeModule,
   inn: innModule,
   reporting: reportingModule,
+  requests: requestsModule,
 } satisfies Record<keyof ApiModules, (deps: ApiDeps) => OpenAPIHono>;
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */
@@ -75,6 +77,8 @@ export function createApp(deps: ApiDeps = defaultDeps) {
   app.route("/realtime", realtimeRoutes(deps));
   // Guests, signed out: outside the staff guard and the v1 document (FEATURE-0307).
   app.route("/public", publicRoutes(deps));
+  // The website's request forms (EPIC-08/D1, D6), from the requests module.
+  app.route("/public", requestsPublicRoutes(deps));
   // The scheduler, with CRON_SECRET (task 9.2).
   app.route("/cron", cronRoutes(deps));
   // Payment providers, signed (FEATURE-0410, EPIC-04/D8).

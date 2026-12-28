@@ -17,6 +17,7 @@ export const REALTIME_AREAS = [
   "lounge",
   "frontdesk",
   "housekeeping",
+  "requests",
 ] as const;
 export type RealtimeArea = (typeof REALTIME_AREAS)[number];
 export type RealtimeTopic = RealtimeArea | `user:${string}`;
@@ -100,6 +101,12 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * payment, a room charge or a reversal); `id` is the folio. On `frontdesk`.
    */
   z.object({ type: z.literal("folio.changed"), id: z.string() }),
+  // Website requests (EPIC-08/D15).
+  /**
+   * A request was received, confirmed or declined; `id` is the request. On
+   * `requests`.
+   */
+  z.object({ type: z.literal("request.changed"), id: z.string() }),
   /**
    * One of the listener's notifications was written or dismissed; `id` is
    * it. On `user:{recipient}` only. A new one carries the `notification`, a

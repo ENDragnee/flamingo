@@ -17,6 +17,8 @@ export const REALTIME_AREA_ACCESS = {
   lounge: { permission: "lounge.reservation.view" },
   frontdesk: { permission: "inn.room.view" },
   housekeeping: { permission: "inn.room.clean" },
+  // Whatever `inn` and `lounge` say (EPIC-08/D15).
+  requests: { permission: "requests.request.view" },
 } as const satisfies Record<RealtimeArea, { permission: PermissionKey; scope?: string }>;
 
 /** The topics this staff member may listen to: their areas' and their own. */

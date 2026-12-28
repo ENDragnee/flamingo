@@ -41,6 +41,7 @@ describe("AUDIT_ACTION_GROUPS", () => {
       "lounge",
       "inn",
       "stock",
+      "requests",
     ]);
     expect(AUDIT_ACTION_GROUPS.money).toEqual(
       expect.arrayContaining(["payment.manual", "adjustment.applied", "bill.voided", "day.closed"]),
