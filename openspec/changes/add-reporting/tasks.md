@@ -26,10 +26,10 @@ The base leaves one `// FEATURE-07NN` comment line per lane in `packages/core/sr
 
 Depends on: FEATURE-0701.
 
-- [ ] 2.1 [backend] Add the dashboard's day and its money: revenue with bar, kitchen and rooms, tips, expected cash and money received (design.md D6, D4, D5, D9); verify the "New payment", "After midnight" and "Day closed" scenarios with a fixed clock, and that before any day exists every figure is 0
-- [ ] 2.2 [backend] Add the floor counts: open bills and tabs, tables occupied of total, rounds awaiting the cashier, tickets waiting, late and ready per station, open calls, and Needs you (design.md D6); verify the "Round sent" scenario's server half and the "Needs you" scenario, and that a ticket turns late after `lateTicketMinutes`
-- [ ] 2.3 [backend] Add the inn and lounge counts with `inn`'s and `lounge`'s day rules, `null` while their module is off for the actor (design.md D6); verify the "Inn switched off" scenario, and with a fixed clock that the arrivals and departures match the room board's chips and the reservations match the lounge's Today list
-- [ ] 2.4 [backend] Add `GET /reports/dashboard` (design.md D6, D2); verify the "Cashier opens reports" scenario for the dashboard, and that the answer reads one snapshot (a payment committed during the read changes no part of it)
+- [x] 2.1 [backend] Add the dashboard's day and its money: revenue with bar, kitchen and rooms, tips, expected cash and money received (design.md D6, D4, D5, D9); verify the "New payment", "After midnight" and "Day closed" scenarios with a fixed clock, and that before any day exists every figure is 0
+- [x] 2.2 [backend] Add the floor counts: open bills and tabs, tables occupied of total, rounds awaiting the cashier, tickets waiting, late and ready per station, open calls, and Needs you (design.md D6); verify the "Round sent" scenario's server half and the "Needs you" scenario, and that a ticket turns late after `lateTicketMinutes`
+- [x] 2.3 [backend] Add the inn and lounge counts with `inn`'s and `lounge`'s day rules, `null` while their module is off for the actor (design.md D6); verify the "Inn switched off" scenario, and with a fixed clock that the arrivals and departures match the room board's chips and the reservations match the lounge's Today list
+- [x] 2.4 [backend] Add `GET /reports/dashboard` (design.md D6, D2); verify the "Cashier opens reports" scenario for the dashboard, and that the answer reads one snapshot (a payment committed during the read changes no part of it)
 
 ## 3. FEATURE-0703 · The revenue report and money received (reporting)
 

@@ -6,7 +6,7 @@
  * by feature, each from its own file in `services/`, with one export line
  * here. No module imports `reporting`.
  */
-// FEATURE-0702: the dashboard (`services/dashboard.ts`)
+export { getDashboard } from "./services/dashboard";
 
 // FEATURE-0703: the revenue report and its export (`services/revenue.ts`)
 
