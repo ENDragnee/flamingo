@@ -29,6 +29,11 @@
       "import": "./dist/menu/index.mjs",
       "default": "./dist/menu/index.mjs"
     },
+    "./reporting": {
+      "types": "./dist/reporting/index.d.mts",
+      "import": "./dist/reporting/index.mjs",
+      "default": "./dist/reporting/index.mjs"
+    },
     "./service": {
       "types": "./dist/service/index.d.mts",
       "import": "./dist/service/index.mjs",

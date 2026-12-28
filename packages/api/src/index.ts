@@ -27,6 +27,14 @@ export type {
 } from "./modules/lounge";
 export type { MenuModuleDeps } from "./modules/menu";
 export type { NotificationsModuleDeps } from "./modules/notifications";
+export type {
+  ReportingAuditLogDeps,
+  ReportingDashboardDeps,
+  ReportingExceptionsDeps,
+  ReportingModuleDeps,
+  ReportingRevenueDeps,
+  ReportingTipsDeps,
+} from "./modules/reporting";
 export type { ServiceModuleDeps } from "./modules/service";
 export type { FeatureFlagDeps, SettingsModuleDeps } from "./modules/settings";
 export type { RoleDeps, StaffAccountDeps, StaffModuleDeps } from "./modules/staff";

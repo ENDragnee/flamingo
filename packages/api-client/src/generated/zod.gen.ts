@@ -1583,6 +1583,423 @@ export const zBookingList = z.object({
     nextCursor: z.string().nullable()
 });
 
+export const zMoneyReceived = z.object({
+    methods: z.array(z.object({
+        method: zPaymentMethod,
+        amount: z.int(),
+        tips: z.int(),
+        count: z.int().gte(0)
+    })),
+    overpayments: z.object({
+        amount: z.int(),
+        tips: z.int(),
+        count: z.int().gte(0)
+    }),
+    chargedToRooms: z.object({
+        amount: z.int(),
+        count: z.int().gte(0)
+    })
+});
+
+export const zDashboard = z.object({
+    day: z.object({
+        id: z.uuid(),
+        number: z.int(),
+        businessDate: z.iso.date(),
+        status: z.enum(['open', 'closed']),
+        openedAt: z.iso.datetime(),
+        closedAt: z.iso.datetime().nullable()
+    }).nullable(),
+    money: z.object({
+        revenue: z.int(),
+        foodAndDrink: z.int(),
+        bar: z.int(),
+        kitchen: z.int(),
+        rooms: z.int(),
+        tips: z.int(),
+        expectedCash: z.int(),
+        received: zMoneyReceived
+    }),
+    floor: z.object({
+        openBills: z.int().gte(0),
+        openTabs: z.int().gte(0),
+        tablesOccupied: z.int().gte(0),
+        tablesTotal: z.int().gte(0),
+        roundsAwaiting: z.int().gte(0),
+        openCalls: z.int().gte(0)
+    }),
+    stations: z.object({
+        bar: z.object({
+            waiting: z.int().gte(0),
+            late: z.int().gte(0),
+            ready: z.int().gte(0)
+        }),
+        kitchen: z.object({
+            waiting: z.int().gte(0),
+            late: z.int().gte(0),
+            ready: z.int().gte(0)
+        })
+    }),
+    inn: z.object({
+        roomsOccupied: z.int().gte(0),
+        roomsTotal: z.int().gte(0),
+        outOfOrder: z.int().gte(0),
+        arrivals: z.int().gte(0),
+        departures: z.int().gte(0),
+        overdue: z.int().gte(0)
+    }).nullable(),
+    lounge: z.object({
+        booked: z.int().gte(0),
+        late: z.int().gte(0),
+        seated: z.int().gte(0),
+        completed: z.int().gte(0)
+    }).nullable(),
+    needsYou: z.object({
+        approvals: z.int().gte(0),
+        reviews: z.int().gte(0)
+    }),
+    asOf: z.iso.datetime()
+});
+
+export const zRevenueReport = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    includesOpenDay: z.boolean(),
+    revenue: z.int(),
+    foodAndDrink: z.object({
+        total: z.int(),
+        bar: z.int(),
+        kitchen: z.int()
+    }),
+    rooms: z.object({
+        revenue: z.int(),
+        nights: z.int().gte(0),
+        averageRate: z.int()
+    }),
+    byOwner: z.array(z.object({
+        owner: z.object({
+            id: z.uuid(),
+            name: z.string(),
+            role: z.object({
+                key: z.string(),
+                name: z.string()
+            }),
+            deactivated: z.boolean()
+        }),
+        amount: z.int()
+    })),
+    bySection: z.array(z.object({
+        id: z.uuid().nullable(),
+        name: z.string(),
+        removed: z.boolean(),
+        amount: z.int()
+    })),
+    byDay: z.array(z.object({
+        date: z.iso.date(),
+        bar: z.int(),
+        kitchen: z.int(),
+        rooms: z.int()
+    })),
+    previous: z.object({
+        from: z.iso.date(),
+        to: z.iso.date(),
+        revenue: z.int()
+    }),
+    bestSellers: z.array(z.object({
+        menuItemId: z.uuid(),
+        name: z.string(),
+        units: z.int().gte(0),
+        amount: z.int()
+    })),
+    received: zMoneyReceived
+});
+
+export const zTipsReport = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    includesOpenDay: z.boolean(),
+    total: z.int(),
+    owners: z.array(z.object({
+        owner: z.object({
+            id: z.uuid(),
+            name: z.string(),
+            role: z.object({
+                key: z.string(),
+                name: z.string()
+            }),
+            deactivated: z.boolean()
+        }),
+        tips: z.int(),
+        cashTips: z.int(),
+        paidBills: z.int().gte(0)
+    }))
+});
+
+export const zExceptionKind = z.enum([
+    'discount',
+    'comp',
+    'void',
+    'rejected_round',
+    'manual_payment',
+    'overpayment',
+    'cash_difference',
+    'folio_reversal'
+]);
+
+export const zException = z.object({
+    id: z.string(),
+    kind: zExceptionKind,
+    date: z.iso.date(),
+    at: z.iso.datetime(),
+    staff: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    amount: z.int().nullable(),
+    reason: z.string().nullable(),
+    label: z.string().nullable(),
+    billId: z.uuid().nullable(),
+    folioId: z.uuid().nullable(),
+    item: z.string().nullable(),
+    approvedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    roundNumber: z.int().nullable(),
+    note: z.string().nullable(),
+    method: zPaymentMethod.and(z.string()).nullable(),
+    reference: z.string().nullable(),
+    reviewedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    reviewedAt: z.iso.datetime().nullable(),
+    expectedCash: z.int().nullable(),
+    countedCash: z.int().nullable(),
+    reversedKind: z.enum(['night', 'room_charge']).nullable(),
+    movedTo: z.string().nullable()
+});
+
+export const zExceptionsReport = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    includesOpenDay: z.boolean(),
+    exceptions: z.array(zException),
+    totals: z.array(z.object({
+        kind: zExceptionKind,
+        count: z.int().gte(0),
+        amount: z.int()
+    })),
+    nextCursor: z.string().nullable()
+});
+
+export const zAuditAction = z.enum([
+    'auth.sign-in-failed',
+    'auth.denied',
+    'staff.created',
+    'staff.updated',
+    'staff.role-changed',
+    'staff.deactivated',
+    'staff.reactivated',
+    'staff.password-reset',
+    'role.created',
+    'role.updated',
+    'role.deleted',
+    'round.rejected',
+    'bill.voided',
+    'adjustment.requested',
+    'adjustment.applied',
+    'adjustment.approved',
+    'adjustment.declined',
+    'adjustment.removed',
+    'payment.recorded',
+    'payment.manual',
+    'payment.reviewed',
+    'payment.refunded',
+    'reservation.created',
+    'reservation.changed',
+    'reservation.seated',
+    'reservation.cancelled',
+    'reservation.no-show',
+    'reservation.left',
+    'room-type.created',
+    'room-type.changed',
+    'room.created',
+    'room.changed',
+    'room.removed',
+    'booking.created',
+    'booking.changed',
+    'booking.cancelled',
+    'booking.no-show',
+    'booking.checked-in',
+    'booking.checked-out',
+    'booking.departure-changed',
+    'booking.moved',
+    'folio.posted',
+    'folio.reversed',
+    'menu.category-created',
+    'menu.category-updated',
+    'menu.categories-reordered',
+    'menu.item-created',
+    'menu.item-updated',
+    'menu.item-hidden',
+    'menu.item-shown',
+    'menu.item-deleted',
+    'menu.serve-added',
+    'menu.serve-renamed',
+    'menu.serves-reordered',
+    'menu.serve-retired',
+    'menu.price-changed',
+    'menu.sold-out',
+    'menu.available',
+    'menu.recipe-changed',
+    'venue.section-created',
+    'venue.section-renamed',
+    'venue.sections-reordered',
+    'venue.section-removed',
+    'venue.table-created',
+    'venue.table-updated',
+    'venue.table-removed',
+    'venue.waiter-assigned',
+    'venue.waiter-unassigned',
+    'venue.tables-shared',
+    'stock.wasted',
+    'feature-flag.changed',
+    'day.opened',
+    'day.closed',
+    'settings.payments-changed',
+    'settings.lounge-changed',
+    'settings.inn-changed',
+    'report.exported'
+]);
+
+export const zAuditEntityType = z.enum([
+    'staff',
+    'role',
+    'session',
+    'bill',
+    'round',
+    'payment',
+    'adjustment',
+    'charge',
+    'reservation',
+    'room-type',
+    'room',
+    'booking',
+    'folio',
+    'menu-category',
+    'menu-item',
+    'venue',
+    'section',
+    'table',
+    'stock-item',
+    'feature-flag',
+    'business-day',
+    'settings',
+    'report',
+    'request'
+]);
+
+export const zAuditCategory = z.enum([
+    'mutation',
+    'security',
+    'system'
+]);
+
+export const zAuditOutcome = z.enum([
+    'success',
+    'denied',
+    'failure'
+]);
+
+export const zAuditSeverity = z.enum([
+    'info',
+    'warning',
+    'error',
+    'critical'
+]);
+
+export const zAuditEntry = z.object({
+    id: z.string(),
+    at: z.iso.datetime(),
+    actor: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    actorLabel: z.string().nullable(),
+    action: zAuditAction,
+    entityType: zAuditEntityType,
+    entityId: z.string().nullable(),
+    reason: z.string().nullable(),
+    category: zAuditCategory,
+    outcome: zAuditOutcome,
+    severity: zAuditSeverity
+});
+
+export const zAuditList = z.object({
+    entries: z.array(zAuditEntry),
+    nextCursor: z.string().nullable()
+});
+
+export const zAuditActionGroup = z.enum([
+    'money',
+    'service',
+    'staff',
+    'security',
+    'menu',
+    'lounge',
+    'inn',
+    'stock'
+]);
+
+export const zAuditActors = z.object({
+    actors: z.array(z.object({
+        id: z.uuid(),
+        name: z.string(),
+        deactivated: z.boolean()
+    }))
+});
+
+export const zAuditEntryDetail = z.object({
+    id: z.string(),
+    at: z.iso.datetime(),
+    actor: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }).nullable(),
+    actorLabel: z.string().nullable(),
+    action: zAuditAction,
+    entityType: zAuditEntityType,
+    entityId: z.string().nullable(),
+    reason: z.string().nullable(),
+    category: zAuditCategory,
+    outcome: zAuditOutcome,
+    severity: zAuditSeverity,
+    before: z.unknown().optional(),
+    after: z.unknown().optional(),
+    changes: z.object({
+        changes: z.array(z.object({
+            path: z.string(),
+            before: z.unknown().optional(),
+            after: z.unknown().optional(),
+            kind: z.enum([
+                'added',
+                'removed',
+                'changed'
+            ])
+        })),
+        truncated: z.boolean()
+    }),
+    metadata: z.unknown().optional(),
+    requestId: z.string().nullable(),
+    ipAddress: z.string().nullable(),
+    userAgent: z.string().nullable()
+});
+
 /**
  * The API is up
  */
@@ -3021,4 +3438,137 @@ export const zGetHousekeepingBoardResponse = z.object({
  */
 export const zGetRoomBoardResponse = z.object({
     data: zRoomBoard
+});
+
+/**
+ * The dashboard
+ */
+export const zGetDashboardResponse = z.object({
+    data: zDashboard
+});
+
+export const zGetRevenueReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * The revenue report
+ */
+export const zGetRevenueReportResponse = z.object({
+    data: zRevenueReport
+});
+
+export const zExportRevenueReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * The revenue report as a CSV file
+ */
+export const zExportRevenueReportResponse = z.string();
+
+export const zGetTipsReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * The tips report
+ */
+export const zGetTipsReportResponse = z.object({
+    data: zTipsReport
+});
+
+export const zExportTipsReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * The tips report as a CSV file
+ */
+export const zExportTipsReportResponse = z.string();
+
+export const zGetExceptionsReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    kinds: z.string().max(2000).optional(),
+    staffId: z.uuid().optional(),
+    cursor: z.string().max(500).optional()
+});
+
+/**
+ * The exceptions report
+ */
+export const zGetExceptionsReportResponse = z.object({
+    data: zExceptionsReport
+});
+
+export const zExportExceptionsReportQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date(),
+    kinds: z.string().max(2000).optional(),
+    staffId: z.uuid().optional()
+});
+
+/**
+ * The exceptions report as a CSV file
+ */
+export const zExportExceptionsReportResponse = z.string();
+
+export const zListAuditEntriesQuery = z.object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    actorId: z.uuid().optional(),
+    group: zAuditActionGroup.optional(),
+    actions: z.string().max(2000).optional(),
+    entityType: zAuditEntityType.optional(),
+    entityId: z.string().min(1).max(200).optional(),
+    outcome: zAuditOutcome.optional(),
+    category: zAuditCategory.optional(),
+    cursor: z.string().max(500).optional()
+});
+
+/**
+ * One page of the audit log
+ */
+export const zListAuditEntriesResponse = z.object({
+    data: zAuditList
+});
+
+/**
+ * The accounts
+ */
+export const zListAuditActorsResponse = z.object({
+    data: zAuditActors
+});
+
+export const zExportAuditEntriesQuery = z.object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    actorId: z.uuid().optional(),
+    group: zAuditActionGroup.optional(),
+    actions: z.string().max(2000).optional(),
+    entityType: zAuditEntityType.optional(),
+    entityId: z.string().min(1).max(200).optional(),
+    outcome: zAuditOutcome.optional(),
+    category: zAuditCategory.optional()
+});
+
+/**
+ * The audit log as a CSV file
+ */
+export const zExportAuditEntriesResponse = z.string();
+
+export const zGetAuditEntryPath = z.object({
+    id: z.string().regex(/^\d{1,19}$/)
+});
+
+/**
+ * The entry
+ */
+export const zGetAuditEntryResponse = z.object({
+    data: zAuditEntryDetail
 });
