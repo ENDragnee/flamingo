@@ -59,7 +59,7 @@ const folioOf = async (bookingId: string) =>
   dataOf<FolioView>(await call("GET", `/api/v1/inn/bookings/${bookingId}/folio`, desk.cookie));
 const board = async () =>
   dataOf<RoomBoardView>(await call("GET", "/api/v1/inn/board", desk.cookie));
-const roomOn = (view: RoomBoardViewView, id: string) => view.rooms.find((room) => room.id === id);
+const roomOn = (view: RoomBoardView, id: string) => view.rooms.find((room) => room.id === id);
 
 describe("A stay across the inn lanes", () => {
   it("rooms, out of order, booking, check-in, charge to room, folio payment, check-out", async () => {
