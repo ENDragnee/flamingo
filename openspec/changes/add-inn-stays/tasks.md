@@ -38,11 +38,11 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0601.
 
-- [ ] 3.1 [backend] Add `createBooking` by type or by room with the guest, the validation and the dates of design.md D3 and D8; verify the "Book by room type", "Book a specific room", "Too many guests", "Dates the wrong way round" and "Not allowed" scenarios
-- [ ] 3.2 [backend] Add the availability rule of design.md D7 under the room type's lock, with `23P01` on `booking_room_no_overlap` mapped to `room_booked`, and `GET /inn/availability`; verify the "Fully booked type", "Room already booked", "Back to back", "Room out of order" and "Two staff at once" scenarios
-- [ ] 3.3 [backend] Add `changeBooking` with the whole booking and its version, and the guest-only change after check-in (design.md D9); verify the "Move to dates that are full" and "Changed by someone else" scenarios, and that a checked-in booking's dates are refused with `checked_in`
-- [ ] 3.4 [backend] Add cancel and no-show (design.md D10); verify the "Guest cancels", "Guest never arrives" and "No-show on the arrival date" scenarios with a fixed clock
-- [ ] 3.5 [backend] Add `GET /inn/bookings/{id}`, the routes, the `booking.changed` signals, `Idempotency-Key` on create, cancel and no-show, and the audit entries of design.md D23 and D24; verify a repeated create with the same key saves one booking, and the `booking.created`, `booking.changed` and `booking.cancelled` entries
+- [x] 3.1 [backend] Add `createBooking` by type or by room with the guest, the validation and the dates of design.md D3 and D8; verify the "Book by room type", "Book a specific room", "Too many guests", "Dates the wrong way round" and "Not allowed" scenarios
+- [x] 3.2 [backend] Add the availability rule of design.md D7 under the room type's lock, with `23P01` on `booking_room_no_overlap` mapped to `room_booked`, and `GET /inn/availability`; verify the "Fully booked type", "Room already booked", "Back to back", "Room out of order" and "Two staff at once" scenarios
+- [x] 3.3 [backend] Add `changeBooking` with the whole booking and its version, and the guest-only change after check-in (design.md D9); verify the "Move to dates that are full" and "Changed by someone else" scenarios, and that a checked-in booking's dates are refused with `checked_in`
+- [x] 3.4 [backend] Add cancel and no-show (design.md D10); verify the "Guest cancels", "Guest never arrives" and "No-show on the arrival date" scenarios with a fixed clock
+- [x] 3.5 [backend] Add `GET /inn/bookings/{id}`, the routes, the `booking.changed` signals, `Idempotency-Key` on create, cancel and no-show, and the audit entries of design.md D23 and D24; verify a repeated create with the same key saves one booking, and the `booking.created`, `booking.changed` and `booking.cancelled` entries
 
 ## 4. FEATURE-0604 · Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)
 

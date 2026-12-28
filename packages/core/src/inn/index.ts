@@ -16,7 +16,14 @@ export {
 } from "./services/rooms";
 export { getInnSettings, updateInnSettings } from "./services/settings";
 
-// FEATURE-0603: bookings, availability, change, cancel and no-show (services/bookings.ts).
+export {
+  bookingAvailability,
+  cancelBooking,
+  changeBooking,
+  createBooking,
+  getBooking,
+  markBookingNoShow,
+} from "./services/bookings";
 
 // FEATURE-0604: check-in, nights, check-out, departure, moves and the night-audit job (services/stays.ts, services/night-audit.ts).
 
