@@ -10,6 +10,7 @@ import type { InnModuleDeps } from "./modules/inn/deps";
 import type { LoungeModuleDeps } from "./modules/lounge/deps";
 import type { MenuModuleDeps } from "./modules/menu/deps";
 import type { NotificationsModuleDeps } from "./modules/notifications/deps";
+import type { ReportingModuleDeps } from "./modules/reporting/deps";
 import type { ServiceModuleDeps } from "./modules/service/deps";
 import type { SettingsModuleDeps } from "./modules/settings/deps";
 import type { StaffModuleDeps } from "./modules/staff/deps";
@@ -50,6 +51,8 @@ export interface ApiModules {
   lounge?: LoungeModuleDeps;
   /** Inn stays, one group per feature (`modules/inn`, EPIC-06/D1). */
   inn?: InnModuleDeps;
+  /** Reports and the audit log viewer, one group per feature (`modules/reporting`, EPIC-07/D1). */
+  reporting?: ReportingModuleDeps;
 }
 
 /**

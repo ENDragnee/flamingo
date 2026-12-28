@@ -1407,6 +1407,285 @@ export type BookingListEntry = {
     endedAt: string | null;
 };
 
+export type Dashboard = {
+    day: {
+        id: string;
+        number: number;
+        businessDate: string;
+        status: 'open' | 'closed';
+        openedAt: string;
+        closedAt: string | null;
+    } | null;
+    money: {
+        revenue: number;
+        foodAndDrink: number;
+        bar: number;
+        kitchen: number;
+        rooms: number;
+        tips: number;
+        expectedCash: number;
+        received: MoneyReceived;
+    };
+    floor: {
+        openBills: number;
+        openTabs: number;
+        tablesOccupied: number;
+        tablesTotal: number;
+        roundsAwaiting: number;
+        openCalls: number;
+    };
+    stations: {
+        bar: {
+            waiting: number;
+            late: number;
+            ready: number;
+        };
+        kitchen: {
+            waiting: number;
+            late: number;
+            ready: number;
+        };
+    };
+    inn: {
+        roomsOccupied: number;
+        roomsTotal: number;
+        outOfOrder: number;
+        arrivals: number;
+        departures: number;
+        overdue: number;
+    } | null;
+    lounge: {
+        booked: number;
+        late: number;
+        seated: number;
+        completed: number;
+    } | null;
+    needsYou: {
+        approvals: number;
+        reviews: number;
+    };
+    asOf: string;
+};
+
+export type MoneyReceived = {
+    methods: Array<{
+        method: PaymentMethod;
+        amount: number;
+        tips: number;
+        count: number;
+    }>;
+    overpayments: {
+        amount: number;
+        tips: number;
+        count: number;
+    };
+    chargedToRooms: {
+        amount: number;
+        count: number;
+    };
+};
+
+export type RevenueReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    revenue: number;
+    foodAndDrink: {
+        total: number;
+        bar: number;
+        kitchen: number;
+    };
+    rooms: {
+        revenue: number;
+        nights: number;
+        averageRate: number;
+    };
+    byOwner: Array<{
+        owner: {
+            id: string;
+            name: string;
+            role: {
+                key: string;
+                name: string;
+            };
+            deactivated: boolean;
+        };
+        amount: number;
+    }>;
+    bySection: Array<{
+        id: string | null;
+        name: string;
+        removed: boolean;
+        amount: number;
+    }>;
+    byDay: Array<{
+        date: string;
+        bar: number;
+        kitchen: number;
+        rooms: number;
+    }>;
+    previous: {
+        from: string;
+        to: string;
+        revenue: number;
+    };
+    bestSellers: Array<{
+        menuItemId: string;
+        name: string;
+        units: number;
+        amount: number;
+    }>;
+    received: MoneyReceived;
+};
+
+export type TipsReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    total: number;
+    owners: Array<{
+        owner: {
+            id: string;
+            name: string;
+            role: {
+                key: string;
+                name: string;
+            };
+            deactivated: boolean;
+        };
+        tips: number;
+        cashTips: number;
+        paidBills: number;
+    }>;
+};
+
+export type ExceptionsReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    exceptions: Array<Exception>;
+    totals: Array<{
+        kind: ExceptionKind;
+        count: number;
+        amount: number;
+    }>;
+    nextCursor: string | null;
+};
+
+export type Exception = {
+    id: string;
+    kind: ExceptionKind;
+    date: string;
+    at: string;
+    staff: {
+        id: string;
+        name: string;
+    } | null;
+    amount: number | null;
+    reason: string | null;
+    label: string | null;
+    billId: string | null;
+    folioId: string | null;
+    item: string | null;
+    approvedBy: {
+        id: string;
+        name: string;
+    } | null;
+    owner: {
+        id: string;
+        name: string;
+    } | null;
+    roundNumber: number | null;
+    note: string | null;
+    method: PaymentMethod & (string | null);
+    reference: string | null;
+    reviewedBy: {
+        id: string;
+        name: string;
+    } | null;
+    reviewedAt: string | null;
+    expectedCash: number | null;
+    countedCash: number | null;
+    reversedKind: 'night' | 'room_charge' | null;
+    movedTo: string | null;
+};
+
+export type ExceptionKind = 'discount' | 'comp' | 'void' | 'rejected_round' | 'manual_payment' | 'overpayment' | 'cash_difference' | 'folio_reversal';
+
+export type AuditList = {
+    entries: Array<AuditEntry>;
+    nextCursor: string | null;
+};
+
+export type AuditEntry = {
+    id: string;
+    at: string;
+    actor: {
+        id: string;
+        name: string;
+    } | null;
+    actorLabel: string | null;
+    action: AuditAction;
+    entityType: AuditEntityType;
+    entityId: string | null;
+    reason: string | null;
+    category: AuditCategory;
+    outcome: AuditOutcome;
+    severity: AuditSeverity;
+};
+
+export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'stock.wasted' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'report.exported';
+
+export type AuditEntityType = 'staff' | 'role' | 'session' | 'bill' | 'round' | 'payment' | 'adjustment' | 'charge' | 'reservation' | 'room-type' | 'room' | 'booking' | 'folio' | 'menu-category' | 'menu-item' | 'venue' | 'section' | 'table' | 'stock-item' | 'feature-flag' | 'business-day' | 'settings' | 'report' | 'request';
+
+export type AuditCategory = 'mutation' | 'security' | 'system';
+
+export type AuditOutcome = 'success' | 'denied' | 'failure';
+
+export type AuditSeverity = 'info' | 'warning' | 'error' | 'critical';
+
+export type AuditActionGroup = 'money' | 'service' | 'staff' | 'security' | 'menu' | 'lounge' | 'inn' | 'stock';
+
+export type AuditActors = {
+    actors: Array<{
+        id: string;
+        name: string;
+        deactivated: boolean;
+    }>;
+};
+
+export type AuditEntryDetail = {
+    id: string;
+    at: string;
+    actor: {
+        id: string;
+        name: string;
+    } | null;
+    actorLabel: string | null;
+    action: AuditAction;
+    entityType: AuditEntityType;
+    entityId: string | null;
+    reason: string | null;
+    category: AuditCategory;
+    outcome: AuditOutcome;
+    severity: AuditSeverity;
+    before?: unknown;
+    after?: unknown;
+    changes: {
+        changes: Array<{
+            path: string;
+            before?: unknown;
+            after?: unknown;
+            kind: 'added' | 'removed' | 'changed';
+        }>;
+        truncated: boolean;
+    };
+    metadata?: unknown;
+    requestId: string | null;
+    ipAddress: string | null;
+    userAgent: string | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -6662,3 +6941,466 @@ export type GetRoomBoardResponses = {
 };
 
 export type GetRoomBoardResponse = GetRoomBoardResponses[keyof GetRoomBoardResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reports/dashboard';
+};
+
+export type GetDashboardErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The dashboard is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    /**
+     * The dashboard
+     */
+    200: {
+        data: Dashboard;
+    };
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type GetRevenueReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/revenue';
+};
+
+export type GetRevenueReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetRevenueReportError = GetRevenueReportErrors[keyof GetRevenueReportErrors];
+
+export type GetRevenueReportResponses = {
+    /**
+     * The revenue report
+     */
+    200: {
+        data: RevenueReport;
+    };
+};
+
+export type GetRevenueReportResponse = GetRevenueReportResponses[keyof GetRevenueReportResponses];
+
+export type ExportRevenueReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/revenue/export';
+};
+
+export type ExportRevenueReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportRevenueReportError = ExportRevenueReportErrors[keyof ExportRevenueReportErrors];
+
+export type ExportRevenueReportResponses = {
+    /**
+     * The revenue report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportRevenueReportResponse = ExportRevenueReportResponses[keyof ExportRevenueReportResponses];
+
+export type GetTipsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/tips';
+};
+
+export type GetTipsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetTipsReportError = GetTipsReportErrors[keyof GetTipsReportErrors];
+
+export type GetTipsReportResponses = {
+    /**
+     * The tips report
+     */
+    200: {
+        data: TipsReport;
+    };
+};
+
+export type GetTipsReportResponse = GetTipsReportResponses[keyof GetTipsReportResponses];
+
+export type ExportTipsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/tips/export';
+};
+
+export type ExportTipsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportTipsReportError = ExportTipsReportErrors[keyof ExportTipsReportErrors];
+
+export type ExportTipsReportResponses = {
+    /**
+     * The tips report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportTipsReportResponse = ExportTipsReportResponses[keyof ExportTipsReportResponses];
+
+export type GetExceptionsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+        kinds?: string;
+        staffId?: string;
+        cursor?: string;
+    };
+    url: '/reports/exceptions';
+};
+
+export type GetExceptionsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetExceptionsReportError = GetExceptionsReportErrors[keyof GetExceptionsReportErrors];
+
+export type GetExceptionsReportResponses = {
+    /**
+     * The exceptions report
+     */
+    200: {
+        data: ExceptionsReport;
+    };
+};
+
+export type GetExceptionsReportResponse = GetExceptionsReportResponses[keyof GetExceptionsReportResponses];
+
+export type ExportExceptionsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+        kinds?: string;
+        staffId?: string;
+    };
+    url: '/reports/exceptions/export';
+};
+
+export type ExportExceptionsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportExceptionsReportError = ExportExceptionsReportErrors[keyof ExportExceptionsReportErrors];
+
+export type ExportExceptionsReportResponses = {
+    /**
+     * The exceptions report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportExceptionsReportResponse = ExportExceptionsReportResponses[keyof ExportExceptionsReportResponses];
+
+export type ListAuditEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        from?: string;
+        to?: string;
+        actorId?: string;
+        group?: AuditActionGroup;
+        actions?: string;
+        entityType?: AuditEntityType;
+        entityId?: string;
+        outcome?: AuditOutcome;
+        category?: AuditCategory;
+        cursor?: string;
+    };
+    url: '/audit';
+};
+
+export type ListAuditEntriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ListAuditEntriesError = ListAuditEntriesErrors[keyof ListAuditEntriesErrors];
+
+export type ListAuditEntriesResponses = {
+    /**
+     * One page of the audit log
+     */
+    200: {
+        data: AuditList;
+    };
+};
+
+export type ListAuditEntriesResponse = ListAuditEntriesResponses[keyof ListAuditEntriesResponses];
+
+export type ListAuditActorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/audit/actors';
+};
+
+export type ListAuditActorsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ListAuditActorsError = ListAuditActorsErrors[keyof ListAuditActorsErrors];
+
+export type ListAuditActorsResponses = {
+    /**
+     * The accounts
+     */
+    200: {
+        data: AuditActors;
+    };
+};
+
+export type ListAuditActorsResponse = ListAuditActorsResponses[keyof ListAuditActorsResponses];
+
+export type ExportAuditEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        from?: string;
+        to?: string;
+        actorId?: string;
+        group?: AuditActionGroup;
+        actions?: string;
+        entityType?: AuditEntityType;
+        entityId?: string;
+        outcome?: AuditOutcome;
+        category?: AuditCategory;
+    };
+    url: '/audit/export';
+};
+
+export type ExportAuditEntriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportAuditEntriesError = ExportAuditEntriesErrors[keyof ExportAuditEntriesErrors];
+
+export type ExportAuditEntriesResponses = {
+    /**
+     * The audit log as a CSV file
+     */
+    200: string;
+};
+
+export type ExportAuditEntriesResponse = ExportAuditEntriesResponses[keyof ExportAuditEntriesResponses];
+
+export type GetAuditEntryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/audit/{id}';
+};
+
+export type GetAuditEntryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such entry
+     */
+    404: ErrorBody;
+    /**
+     * The id is not an entry's (`id`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetAuditEntryError = GetAuditEntryErrors[keyof GetAuditEntryErrors];
+
+export type GetAuditEntryResponses = {
+    /**
+     * The entry
+     */
+    200: {
+        data: AuditEntryDetail;
+    };
+};
+
+export type GetAuditEntryResponse = GetAuditEntryResponses[keyof GetAuditEntryResponses];

@@ -117,6 +117,16 @@ export const PERMISSIONS = [
   { key: "inn.folio.charge", name: "Charge a bill to a guest's room" },
   { key: "inn.room.manage", name: "Edit room types, rates and rooms" },
   { key: "inn.settings.manage", name: "Set the check-in and check-out times" },
+  // Reports (EPIC-07/D2), behind the `reporting` flag. No system role but
+  // admin holds them (through `*`), so they need no grant. Their screens
+  // (`/admin/today`, `/admin/reports`) are declared with the screens
+  // themselves (FEATURE-0701 task 1.6). The audit log stays on
+  // `staff.audit.view`, which the flag does not switch off.
+  { key: "reporting.dashboard.view", name: "See the dashboard" },
+  {
+    key: "reporting.report.view",
+    name: "See and export the revenue, tips and exceptions reports",
+  },
 ] as const satisfies readonly StaffPermission[];
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

@@ -1,6 +1,7 @@
 // `pnpm db:seed`: loads the demo menu, sections and tables (FEATURE-0209,
-// scripts/demo-data.ts), then the demo staff, an open business day and its
-// bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
+// scripts/demo-data.ts), then the demo staff, on a fresh database 28 closed
+// days of history (FEATURE-0710, scripts/demo-history.ts), an open business
+// day and its bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
 // `simulated` payment provider and the demo day's paid, split and discounted
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
 // reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
@@ -18,6 +19,7 @@ import { newId } from "@waldo/shared";
 import { z } from "zod";
 // Node strips the types (Node 22.18 or later).
 import { seedDemoData } from "./demo-data.ts";
+import { demoHistory } from "./demo-history.ts";
 import { seedDemoInn } from "./demo-inn.ts";
 import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
@@ -59,7 +61,11 @@ async function main() {
     const added = {};
     for (const step of [
       await seedDemoData(db),
-      await seedDemoService(db, { hashPassword, generateId: newId }),
+      await seedDemoService(db, {
+        hashPassword,
+        generateId: newId,
+        beforeDay: demoHistory({ generateId: newId }),
+      }),
       await seedDemoPayments(db, { generateId: newId }),
       await seedDemoLounge(db),
       await seedDemoInn(db),
