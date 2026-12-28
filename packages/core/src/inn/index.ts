@@ -5,7 +5,16 @@
  * tx-scoped functions below for charge to room and folio payments; `inn`
  * never imports `billing`, `service` or `lounge`.
  */
-// FEATURE-0602: room types, rooms and the inn settings (services/rooms.ts, services/settings.ts).
+export {
+  createRoom,
+  createRoomType,
+  listRooms,
+  listRoomTypes,
+  removeRoom,
+  updateRoom,
+  updateRoomType,
+} from "./services/rooms";
+export { getInnSettings, updateInnSettings } from "./services/settings";
 
 // FEATURE-0603: bookings, availability, change, cancel and no-show (services/bookings.ts).
 
