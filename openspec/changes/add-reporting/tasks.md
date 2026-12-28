@@ -45,8 +45,8 @@ Depends on: FEATURE-0701.
 
 Depends on: FEATURE-0701.
 
-- [ ] 4.1 [backend] Add the tips per owner with the cash part and the paid bills (design.md D10); verify the "Waiter tips" and "Tip on a room charge" scenarios, that an overpayment's tip and a written-off room charge's tip are left out, and the order
-- [ ] 4.2 [backend] Add `GET /reports/tips` and `GET /reports/tips/export` (design.md D10, D14); verify the export's rows match the report and it writes `report.exported`
+- [x] 4.1 [backend] Add the tips per owner with the cash part and the paid bills (design.md D10); verify the "Waiter tips" and "Tip on a room charge" scenarios, that an overpayment's tip and a written-off room charge's tip are left out, and the order
+- [x] 4.2 [backend] Add `GET /reports/tips` and `GET /reports/tips/export` (design.md D10, D14); verify the export's rows match the report and it writes `report.exported`
 
 ## 5. FEATURE-0705 · The exceptions report (reporting)
 
