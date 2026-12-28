@@ -4,7 +4,7 @@ import type { ApiDeps } from "../../../deps";
 import { ApiProblem, errorResponses, validationHook } from "../../../errors";
 import { body, idParam, json, problem, unwrapped } from "../../../http";
 import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
-import { requirePrincipal } from "../../../middleware/principal";
+import { requirePermission } from "../../../middleware/principal";
 
 /**
  * Charge to room (FEATURE-0606, EPIC-06/D19): the rooms a bill may be
@@ -20,7 +20,9 @@ export function roomChargeRoutes(deps: ApiDeps) {
     if (!group) throw new ApiProblem("unavailable", "Charge to room is not configured");
     return group;
   };
-  const signedIn = requirePrincipal(deps.guard);
+  // `inn.folio.charge` before the body is read, so a switched-off inn
+  // answers 403 whatever is sent (D22); billing's own rule follows.
+  const charger = requirePermission(deps.guard, "inn.folio.charge");
 
   const chargeable = createRoute({
     method: "get",
@@ -28,7 +30,7 @@ export function roomChargeRoutes(deps: ApiDeps) {
     operationId: "listChargeableRooms",
     tags: ["inn"],
     summary: "Rooms with a checked-in guest and an open folio, by number; nothing about the guest",
-    middleware: [signedIn] as const,
+    middleware: [charger] as const,
     responses: {
       200: {
         description: "The rooms a bill may be charged to",
@@ -44,7 +46,7 @@ export function roomChargeRoutes(deps: ApiDeps) {
     operationId: "chargeToRoom",
     tags: ["inn"],
     summary: "Pay one part onto a checked-in guest's folio, checked with the guest's surname",
-    middleware: [signedIn, idempotent(deps)] as const,
+    middleware: [charger, idempotent(deps)] as const,
     request: { params: idParam, headers: idempotencyHeaders, ...body(roomChargeSchema) },
     responses: {
       201: { description: "The bill after the charge", content: json(billPaymentSchema) },
