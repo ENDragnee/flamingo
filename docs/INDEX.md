@@ -75,19 +75,19 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0507](../openspec/changes/add-lounge-reservations/tasks.md#7-feature-0507--seed-data) | Seed data | EPIC-05 | done | be 1/1 · fe 0/0 | done | FEATURE-0501 | FEATURE-0508 |
 | [FEATURE-0508](../openspec/changes/add-lounge-reservations/tasks.md#8-feature-0508--finish-and-full-check) | Finish and full check | EPIC-05 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0506, FEATURE-0507 | — |
 | [FEATURE-0601](../openspec/changes/add-inn-stays/tasks.md#1-feature-0601--schema-permissions-contracts-and-the-module) | Schema, permissions, contracts and the module | EPIC-06 | done | be 5/5 · fe 0/0 | done | — | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0613 |
-| [FEATURE-0602](../openspec/changes/add-inn-stays/tasks.md#2-feature-0602--room-types-rooms-and-the-inn-settings-room-inventory) | Room types, rooms and the inn settings (room-inventory) | EPIC-06 | todo | be 0/5 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0614 |
-| [FEATURE-0603](../openspec/changes/add-inn-stays/tasks.md#3-feature-0603--bookings-create-availability-change-cancel-and-no-show-room-bookings) | Bookings: create, availability, change, cancel and no-show (room-bookings) | EPIC-06 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0609, FEATURE-0614 |
-| [FEATURE-0604](../openspec/changes/add-inn-stays/tasks.md#4-feature-0604--stays-check-in-nights-check-out-departure-and-moves-room-bookings-guest-folio) | Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio) | EPIC-06 | todo | be 0/6 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0610, FEATURE-0611, FEATURE-0614 |
-| [FEATURE-0605](../openspec/changes/add-inn-stays/tasks.md#5-feature-0605--the-folio-view-payments-and-corrections-guest-folio) | The folio: view, payments and corrections (guest-folio) | EPIC-06 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0611, FEATURE-0614 |
-| [FEATURE-0606](../openspec/changes/add-inn-stays/tasks.md#6-feature-0606--charge-to-room-guest-folio) | Charge to room (guest-folio) | EPIC-06 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0612, FEATURE-0614 |
-| [FEATURE-0607](../openspec/changes/add-inn-stays/tasks.md#7-feature-0607--housekeeping-housekeeping) | Housekeeping (housekeeping) | EPIC-06 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0614 |
-| [FEATURE-0608](../openspec/changes/add-inn-stays/tasks.md#8-feature-0608--the-room-board-and-the-booking-lists-room-bookings) | The room board and the booking lists (room-bookings) | EPIC-06 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0601 | FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0602](../openspec/changes/add-inn-stays/tasks.md#2-feature-0602--room-types-rooms-and-the-inn-settings-room-inventory) | Room types, rooms and the inn settings (room-inventory) | EPIC-06 | 5/6 | be 5/5 · fe 0/1 | active | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0603](../openspec/changes/add-inn-stays/tasks.md#3-feature-0603--bookings-create-availability-change-cancel-and-no-show-room-bookings) | Bookings: create, availability, change, cancel and no-show (room-bookings) | EPIC-06 | done | be 5/5 · fe 0/0 | done | FEATURE-0601 | FEATURE-0609, FEATURE-0614 |
+| [FEATURE-0604](../openspec/changes/add-inn-stays/tasks.md#4-feature-0604--stays-check-in-nights-check-out-departure-and-moves-room-bookings-guest-folio) | Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio) | EPIC-06 | done | be 6/6 · fe 0/0 | done | FEATURE-0601 | FEATURE-0610, FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0605](../openspec/changes/add-inn-stays/tasks.md#5-feature-0605--the-folio-view-payments-and-corrections-guest-folio) | The folio: view, payments and corrections (guest-folio) | EPIC-06 | done | be 5/5 · fe 0/0 | done | FEATURE-0601 | FEATURE-0611, FEATURE-0614 |
+| [FEATURE-0606](../openspec/changes/add-inn-stays/tasks.md#6-feature-0606--charge-to-room-guest-folio) | Charge to room (guest-folio) | EPIC-06 | done | be 4/4 · fe 0/0 | done | FEATURE-0601 | FEATURE-0612, FEATURE-0614 |
+| [FEATURE-0607](../openspec/changes/add-inn-stays/tasks.md#7-feature-0607--housekeeping-housekeeping) | Housekeeping (housekeeping) | EPIC-06 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0608](../openspec/changes/add-inn-stays/tasks.md#8-feature-0608--the-room-board-and-the-booking-lists-room-bookings) | The room board and the booking lists (room-bookings) | EPIC-06 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0601 | FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0614 |
 | [FEATURE-0609](../openspec/changes/add-inn-stays/tasks.md#9-feature-0609--the-booking-form-cancel-and-no-show-room-bookings) | The booking form, cancel and no-show (room-bookings) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0603, FEATURE-0608 | FEATURE-0614 |
 | [FEATURE-0610](../openspec/changes/add-inn-stays/tasks.md#10-feature-0610--check-in-departure-and-moves-room-bookings) | Check-in, departure and moves (room-bookings) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0604, FEATURE-0608 | FEATURE-0614 |
 | [FEATURE-0611](../openspec/changes/add-inn-stays/tasks.md#11-feature-0611--the-folio-and-check-out-guest-folio) | The folio and check-out (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0604, FEATURE-0605, FEATURE-0608 | FEATURE-0614 |
 | [FEATURE-0612](../openspec/changes/add-inn-stays/tasks.md#12-feature-0612--charge-to-room-in-the-payment-sheet-guest-folio) | Charge to room in the payment sheet (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0606, FEATURE-0402 | FEATURE-0614 |
-| [FEATURE-0613](../openspec/changes/add-inn-stays/tasks.md#13-feature-0613--seed-data) | Seed data | EPIC-06 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0601 | FEATURE-0614 |
-| [FEATURE-0614](../openspec/changes/add-inn-stays/tasks.md#14-feature-0614--finish-and-full-check) | Finish and full check | EPIC-06 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613 | — |
+| [FEATURE-0613](../openspec/changes/add-inn-stays/tasks.md#13-feature-0613--seed-data) | Seed data | EPIC-06 | done | be 1/1 · fe 0/0 | done | FEATURE-0601 | FEATURE-0614 |
+| [FEATURE-0614](../openspec/changes/add-inn-stays/tasks.md#14-feature-0614--finish-and-full-check) | Finish and full check | EPIC-06 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
 | [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
@@ -166,13 +166,13 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-27 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-27 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-27 |
-| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-27 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-28 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-28 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-28 |
+| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-28 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-26 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |
-| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-27 |
+| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-28 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-26 |
 
 ## Epic design decisions (EPIC-NN/Dn)

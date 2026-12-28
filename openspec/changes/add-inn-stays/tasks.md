@@ -6,7 +6,7 @@ Built after EPIC-11, in its module layout (DEC-0044). FEATURE-0601 is the base. 
 | --- | --- | --- | --- | --- |
 | 0602 rooms | `services/rooms.ts`, `services/settings.ts`, `repositories/rooms.ts` | `rooms.ts` | `rooms.ts` | none |
 | 0603 bookings | `services/bookings.ts`, `repositories/bookings.ts` | `bookings.ts` | `bookings.ts` | none |
-| 0604 stays | `services/stays.ts`, `services/night-audit.ts`, `repositories/stays.ts` | `stays.ts` | `stays.ts` | `apps/web/src/server/api/platform.ts` (the `night-audit` job) |
+| 0604 stays | `services/stays.ts`, `services/night-audit.ts`, `repositories/stays.ts` | `stays.ts` | `stays.ts` | none: the `night-audit` job is `apps/web/src/server/api/inn/night-audit.ts`, which `platform.ts` registers (design.md D1, amendment) |
 | 0605 folio | `services/folio.ts`, `repositories/folio.ts` | `folio.ts` | `folio.ts` | `billing`: a new `services/folio-payments.ts`, and `services/settle.ts`, `services/charges.ts`, `services/review.ts`, `repositories/charges.ts`, `repositories/payments.ts` for the folio target |
 | 0606 charge to room | `services/room-charge.ts`, `repositories/room-charge.ts` | `room-charge.ts` | `room-charge.ts` | `billing`: a new `services/room-charge.ts` |
 | 0607 housekeeping | `services/housekeeping.ts`, `repositories/housekeeping.ts` | `housekeeping.ts` | `housekeeping.ts` | none |
@@ -27,70 +27,70 @@ The base leaves one `// FEATURE-06NN` comment line per lane in `packages/core/sr
 
 Depends on: FEATURE-0601.
 
-- [ ] 2.1 [backend] Add room types: add and edit with the version check and the validation of design.md D4; verify the "Add a room type", "Duplicate type name", "Rate not positive" and "Not allowed" scenarios
-- [ ] 2.2 [backend] Add rooms: add and edit, the type change with its booking and capacity refusals (design.md D5); verify the "Add a room", "Duplicate room number" and "Change the type of a booked room" scenarios
-- [ ] 2.3 [backend] Add room removal (design.md D5); verify the "Room with a future booking" and "Remove a free room" scenarios
-- [ ] 2.4 [backend] Add `GET` and `PATCH /inn/settings` (design.md D6); verify the "Default times" and "Admin changes the times" scenarios, that `GET` answers holders of view, booking, clean or settings, and that `PATCH` is version-checked and audited
-- [ ] 2.5 [backend] Add the routes, the `room.changed` signals and the audit entries of design.md D23 and D24 for this feature; verify the "Rate rises mid-stay" scenario's rate half (a rate change rewrites no line) and each entry
+- [x] 2.1 [backend] Add room types: add and edit with the version check and the validation of design.md D4; verify the "Add a room type", "Duplicate type name", "Rate not positive" and "Not allowed" scenarios
+- [x] 2.2 [backend] Add rooms: add and edit, the type change with its booking and capacity refusals (design.md D5); verify the "Add a room", "Duplicate room number" and "Change the type of a booked room" scenarios
+- [x] 2.3 [backend] Add room removal (design.md D5); verify the "Room with a future booking" and "Remove a free room" scenarios
+- [x] 2.4 [backend] Add `GET` and `PATCH /inn/settings` (design.md D6); verify the "Default times" and "Admin changes the times" scenarios, that `GET` answers holders of view, booking, clean or settings, and that `PATCH` is version-checked and audited
+- [x] 2.5 [backend] Add the routes, the `room.changed` signals and the audit entries of design.md D23 and D24 for this feature; verify the "Rate rises mid-stay" scenario's rate half (a rate change rewrites no line) and each entry
 - [ ] 2.6 [frontend] Add `/admin/rooms` (design.md D26): room types, rooms and the times, declared as the screen of `inn.room.manage` with its navigation entry under Oversight; verify the "Add a room type" and "Duplicate room number" scenarios with Playwright
 
 ## 3. FEATURE-0603 · Bookings: create, availability, change, cancel and no-show (room-bookings)
 
 Depends on: FEATURE-0601.
 
-- [ ] 3.1 [backend] Add `createBooking` by type or by room with the guest, the validation and the dates of design.md D3 and D8; verify the "Book by room type", "Book a specific room", "Too many guests", "Dates the wrong way round" and "Not allowed" scenarios
-- [ ] 3.2 [backend] Add the availability rule of design.md D7 under the room type's lock, with `23P01` on `booking_room_no_overlap` mapped to `room_booked`, and `GET /inn/availability`; verify the "Fully booked type", "Room already booked", "Back to back", "Room out of order" and "Two staff at once" scenarios
-- [ ] 3.3 [backend] Add `changeBooking` with the whole booking and its version, and the guest-only change after check-in (design.md D9); verify the "Move to dates that are full" and "Changed by someone else" scenarios, and that a checked-in booking's dates are refused with `checked_in`
-- [ ] 3.4 [backend] Add cancel and no-show (design.md D10); verify the "Guest cancels", "Guest never arrives" and "No-show on the arrival date" scenarios with a fixed clock
-- [ ] 3.5 [backend] Add `GET /inn/bookings/{id}`, the routes, the `booking.changed` signals, `Idempotency-Key` on create, cancel and no-show, and the audit entries of design.md D23 and D24; verify a repeated create with the same key saves one booking, and the `booking.created`, `booking.changed` and `booking.cancelled` entries
+- [x] 3.1 [backend] Add `createBooking` by type or by room with the guest, the validation and the dates of design.md D3 and D8; verify the "Book by room type", "Book a specific room", "Too many guests", "Dates the wrong way round" and "Not allowed" scenarios
+- [x] 3.2 [backend] Add the availability rule of design.md D7 under the room type's lock, with `23P01` on `booking_room_no_overlap` mapped to `room_booked`, and `GET /inn/availability`; verify the "Fully booked type", "Room already booked", "Back to back", "Room out of order" and "Two staff at once" scenarios
+- [x] 3.3 [backend] Add `changeBooking` with the whole booking and its version, and the guest-only change after check-in (design.md D9); verify the "Move to dates that are full" and "Changed by someone else" scenarios, and that a checked-in booking's dates are refused with `checked_in`
+- [x] 3.4 [backend] Add cancel and no-show (design.md D10); verify the "Guest cancels", "Guest never arrives" and "No-show on the arrival date" scenarios with a fixed clock
+- [x] 3.5 [backend] Add `GET /inn/bookings/{id}`, the routes, the `booking.changed` signals, `Idempotency-Key` on create, cancel and no-show, and the audit entries of design.md D23 and D24; verify a repeated create with the same key saves one booking, and the `booking.created`, `booking.changed` and `booking.cancelled` entries
 
 ## 4. FEATURE-0604 · Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)
 
 Depends on: FEATURE-0601.
 
-- [ ] 4.1 [backend] Add `checkIn` with the ID, the room choice, the late-arrival rule, the folio and the first night, in one transaction (design.md D11), and `GET /inn/bookings/{id}/rooms`; verify the "Check in by room type", "Room not ready", "Before the arrival date", "Late arrival" and "Check in without an ID" scenarios, and that a refused check-in writes nothing
-- [ ] 4.2 [backend] Add the `night-audit` job, hourly under its advisory lock (design.md D12), registered in `apps/web/src/server/api/platform.ts`; verify the "Second night", "The job runs twice" and "Rate rises mid-stay" scenarios with a fixed clock, and that a night past the departure date is never posted
-- [ ] 4.3 [backend] Add `checkOut` posting the due nights first (design.md D13); verify the "Balance due", "Settled folio", "Early departure", "Charge still waiting", "Leave before the check-out time" and "After check-out" scenarios
-- [ ] 4.4 [backend] Add the departure change, later and earlier, with the offered move (design.md D14); verify the "Room booked after the stay" and "Extend into a free night" scenarios
-- [ ] 4.5 [backend] Add `moveRoom` with the rate choice (design.md D15); verify the "Guest moves", "Move to another type, keeping the rate" and "After a move" scenarios
-- [ ] 4.6 [backend] Add the routes, the signals, `Idempotency-Key` on check-in and check-out, and the `booking.checked-in`, `booking.checked-out`, `booking.departure-changed` and `booking.moved` audit entries (design.md D23, D24); verify each entry, that the ID number is redacted, and a replayed check-in
+- [x] 4.1 [backend] Add `checkIn` with the ID, the room choice, the late-arrival rule, the folio and the first night, in one transaction (design.md D11), and `GET /inn/bookings/{id}/rooms`; verify the "Check in by room type", "Room not ready", "Before the arrival date", "Late arrival" and "Check in without an ID" scenarios, and that a refused check-in writes nothing
+- [x] 4.2 [backend] Add the `night-audit` job, hourly under its advisory lock (design.md D12), registered in `apps/web/src/server/api/platform.ts`; verify the "Second night", "The job runs twice" and "Rate rises mid-stay" scenarios with a fixed clock, and that a night past the departure date is never posted
+- [x] 4.3 [backend] Add `checkOut` posting the due nights first (design.md D13); verify the "Balance due", "Settled folio", "Early departure", "Charge still waiting", "Leave before the check-out time" and "After check-out" scenarios
+- [x] 4.4 [backend] Add the departure change, later and earlier, with the offered move (design.md D14); verify the "Room booked after the stay" and "Extend into a free night" scenarios
+- [x] 4.5 [backend] Add `moveRoom` with the rate choice (design.md D15); verify the "Guest moves", "Move to another type, keeping the rate" and "After a move" scenarios
+- [x] 4.6 [backend] Add the routes, the signals, `Idempotency-Key` on check-in and check-out, and the `booking.checked-in`, `booking.checked-out`, `booking.departure-changed` and `booking.moved` audit entries (design.md D23, D24); verify each entry, that the ID number is redacted, and a replayed check-in
 
 ## 5. FEATURE-0605 · The folio: view, payments and corrections (guest-folio)
 
 Depends on: FEATURE-0601.
 
-- [ ] 5.1 [backend] Add `GET /inn/bookings/{id}/folio` and `folioLabel` (design.md D16); verify the "Two nights and a bar bill" scenario
-- [ ] 5.2 [backend] Add `postFolioPayment` to `inn` and the typed folio payments in `billing`'s `services/folio-payments.ts` (design.md D17); verify the "Deposit on arrival", "More than is due" and "Day not open" scenarios, that a manual one is listed for review with the folio's label and audited, and that cash folio payments count in the day close's expected cash
-- [ ] 5.3 [backend] Add gateway charges on a folio: start, poll, code, cancel, and `settleCharge`'s folio target with the overpayment rule (design.md D17); verify the "Telebirr on the folio" scenario with the simulated provider, and that a confirmation after check-out records an overpayment with no line and notifies front desk
-- [ ] 5.4 [backend] Add reversals and moving a room charge to another room (design.md D18); verify the "Wrong charge", "Move a charge to the right room", "Reverse a payment" and "Reversal leaves the guest owed money" scenarios
-- [ ] 5.5 [backend] Add the routes, the `folio.changed` and `charge.changed` signals, `Idempotency-Key` on payments, charge starts and reversals, and the `folio.reversed` entry (design.md D23, D24); verify a replayed payment records one `Payment`
+- [x] 5.1 [backend] Add `GET /inn/bookings/{id}/folio` and `folioLabel` (design.md D16); verify the "Two nights and a bar bill" scenario
+- [x] 5.2 [backend] Add `postFolioPayment` to `inn` and the typed folio payments in `billing`'s `services/folio-payments.ts` (design.md D17); verify the "Deposit on arrival", "More than is due" and "Day not open" scenarios, that a manual one is listed for review with the folio's label and audited, and that cash folio payments count in the day close's expected cash
+- [x] 5.3 [backend] Add gateway charges on a folio: start, poll, code, cancel, and `settleCharge`'s folio target with the overpayment rule (design.md D17); verify the "Telebirr on the folio" scenario with the simulated provider, and that a confirmation after check-out records an overpayment with no line and notifies front desk
+- [x] 5.4 [backend] Add reversals and moving a room charge to another room (design.md D18); verify the "Wrong charge", "Move a charge to the right room", "Reverse a payment" and "Reversal leaves the guest owed money" scenarios
+- [x] 5.5 [backend] Add the routes, the `folio.changed` and `charge.changed` signals, `Idempotency-Key` on payments, charge starts and reversals, and the `folio.reversed` entry (design.md D23, D24); verify a replayed payment records one `Payment`
 
 ## 6. FEATURE-0606 · Charge to room (guest-folio)
 
 Depends on: FEATURE-0601.
 
-- [ ] 6.1 [backend] Add `GET /inn/rooms/chargeable` (design.md D19); verify the "Room not occupied" scenario and that the answer has no guest data
-- [ ] 6.2 [backend] Add `lockStayInRoom` and `postRoomCharge` to `inn`, and `chargeToRoom` in `billing`'s `services/room-charge.ts` through `payPart` (design.md D19); verify the "Wrong surname", "Surname in other letters' case", "Split bill with room charge", "Tip on a room charge" and "Waiter views a room charge" scenarios, and that a refused charge leaves the part due and the folio unchanged
-- [ ] 6.3 [backend] Add the wrong-surname limit (design.md D19); verify the "Too many wrong surnames" scenario with Redis off and on
-- [ ] 6.4 [backend] Add `POST /bill-parts/{id}/room-charge` in the `inn` API module, the signals, `Idempotency-Key` and the `folio.posted` entry (design.md D19, D23, D24); verify the "Inn switched off" scenario's server half and that a replayed charge posts one line
+- [x] 6.1 [backend] Add `GET /inn/rooms/chargeable` (design.md D19); verify the "Room not occupied" scenario and that the answer has no guest data
+- [x] 6.2 [backend] Add `lockStayInRoom` and `postRoomCharge` to `inn`, and `chargeToRoom` in `billing`'s `services/room-charge.ts` through `payPart` (design.md D19); verify the "Wrong surname", "Surname in other letters' case", "Split bill with room charge", "Tip on a room charge" and "Waiter views a room charge" scenarios, and that a refused charge leaves the part due and the folio unchanged
+- [x] 6.3 [backend] Add the wrong-surname limit (design.md D19); verify the "Too many wrong surnames" scenario with Redis off and on
+- [x] 6.4 [backend] Add `POST /bill-parts/{id}/room-charge` in the `inn` API module, the signals, `Idempotency-Key` and the `folio.posted` entry (design.md D19, D23, D24); verify the "Inn switched off" scenario's server half and that a replayed charge posts one line
 
 ## 7. FEATURE-0607 · Housekeeping (housekeeping)
 
 Depends on: FEATURE-0601.
 
-- [ ] 7.1 [backend] Add the room status changes of design.md D20 with their permissions and log rows; verify the "Room cleaned", "Skipping a step", "Not allowed", "Broken shower", "Occupied room" and "Fixed" scenarios, and that an out-of-order room is refused at booking and check-in
-- [ ] 7.2 [backend] Notify front desk when a room with an arrival becomes ready (`room_ready_for_arrival`, design.md D20); verify the "Ready for an arrival" scenario
-- [ ] 7.3 [backend] Add `GET /inn/housekeeping` (design.md D20); verify the "Arrival in a dirty room", "Arrivals with no room yet" and "Housekeeping views the rooms" scenarios
-- [ ] 7.4 [backend] Add the routes and the `room.changed` signals (design.md D23); verify a status change reaches the `frontdesk` and `housekeeping` topics
+- [x] 7.1 [backend] Add the room status changes of design.md D20 with their permissions and log rows; verify the "Room cleaned", "Skipping a step", "Not allowed", "Broken shower", "Occupied room" and "Fixed" scenarios, and that an out-of-order room is refused at booking and check-in
+- [x] 7.2 [backend] Notify front desk when a room with an arrival becomes ready (`room_ready_for_arrival`, design.md D20); verify the "Ready for an arrival" scenario
+- [x] 7.3 [backend] Add `GET /inn/housekeeping` (design.md D20); verify the "Arrival in a dirty room", "Arrivals with no room yet" and "Housekeeping views the rooms" scenarios
+- [x] 7.4 [backend] Add the routes and the `room.changed` signals (design.md D23); verify a status change reaches the `frontdesk` and `housekeeping` topics
 - [ ] 7.5 [frontend] Add `/housekeeping` (design.md D26): the groups, "Start cleaning", "Room is clean", "Report a problem" and "Fixed, back in service", with live refresh on the `housekeeping` topic; verify the "Room cleaned", "Broken shower" and "Arrival in a dirty room" scenarios with Playwright at phone width
 
 ## 8. FEATURE-0608 · The room board and the booking lists (room-bookings)
 
 Depends on: FEATURE-0601.
 
-- [ ] 8.1 [backend] Add `GET /inn/board` with the stays, arrivals, chips and overbooked nights of design.md D21; verify the "Morning view" and "Overdue departure" scenarios with a fixed clock, and that the balance is there only for `inn.folio.manage`
-- [ ] 8.2 [backend] Add `GET /inn/bookings` with the views, search and paging of design.md D21; verify each view's rows with a fixed clock (a late arrival, a booking not closed, a stay due out), and that the phone is there
-- [ ] 8.3 [backend] Check the `inn` flag end to end (design.md D22): every inn route and the room charge refuse with `module-off`, and the `frontdesk` and `housekeeping` topics are not granted, while it is off; verify the "Inn switched off" scenario's server half
+- [x] 8.1 [backend] Add `GET /inn/board` with the stays, arrivals, chips and overbooked nights of design.md D21; verify the "Morning view" and "Overdue departure" scenarios with a fixed clock, and that the balance is there only for `inn.folio.manage`
+- [x] 8.2 [backend] Add `GET /inn/bookings` with the views, search and paging of design.md D21; verify each view's rows with a fixed clock (a late arrival, a booking not closed, a stay due out), and that the phone is there
+- [x] 8.3 [backend] Check the `inn` flag end to end (design.md D22): every inn route and the room charge refuse with `module-off`, and the `frontdesk` and `housekeeping` topics are not granted, while it is off; verify the "Inn switched off" scenario's server half
 - [ ] 8.4 [frontend] Add `/rooms` and `/bookings` with `/bookings/[id]` (design.md D26): the chips, tiles, arrivals and departures, the lists and search, live refresh on the `frontdesk` topic, and admin's Oversight entries; verify the "Morning view" and "Inn switched off" scenarios with Playwright at tablet width
 
 ## 9. FEATURE-0609 · The booking form, cancel and no-show (room-bookings)
@@ -124,13 +124,13 @@ Depends on: FEATURE-0606, FEATURE-0402.
 
 Depends on: FEATURE-0601.
 
-- [ ] 13.1 [backend] Extend `pnpm db:seed` with the demo inn of design.md D27 in `apps/web/scripts/demo-inn.ts`; verify a second run changes nothing, it adds no table bill and no reservation, every CHECK and `booking_room_no_overlap` hold, and it refuses to run in production
+- [x] 13.1 [backend] Extend `pnpm db:seed` with the demo inn of design.md D27 in `apps/web/scripts/demo-inn.ts`; verify a second run changes nothing, it adds no table bill and no reservation, every CHECK and `booking_room_no_overlap` hold, and it refuses to run in production
 
 ## 14. FEATURE-0614 · Finish and full check
 
 Depends on: FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613.
 
-- [ ] 14.1 [shared] Correct ARCH-003 (the `inn` module, and `billing` calling it), ARCH-005 §2 (the inn permissions), ARCH-006 §3, §6 and §7 (the signals, the hourly `night-audit` job, the audit actions) and ARCH-009 (§2.3 and §3.6 for the new columns and the folio line uniqueness, §4's Booking and Room machines, §5's new rules) for what this epic built, and update `STATUS.md`
+- [x] 14.1 [shared] Correct ARCH-003 (the `inn` module, and `billing` calling it), ARCH-005 §2 (the inn permissions), ARCH-006 §3, §6 and §7 (the signals, the hourly `night-audit` job, the audit actions) and ARCH-009 (§2.3 and §3.6 for the new columns and the folio line uniqueness, §4's Booking and Room machines, §5's new rules) for what this epic built, and update `STATUS.md`
 - [ ] 14.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm typecheck`, `pnpm test` (at concurrency 1, with Redis off and on) and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up

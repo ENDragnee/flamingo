@@ -22,9 +22,14 @@ export { payPart, recordPayment, type PaidPart, type PartPayment } from "./servi
 export { splitBill } from "./services/splits";
 export { voidBill } from "./services/void";
 
-// FEATURE-0605: folio payments and folio charges (services/folio-payments.ts).
+export { recordFolioPayment, startFolioCharge } from "./services/folio-payments";
 
-// FEATURE-0606: charge to room through payPart (services/room-charge.ts).
+export {
+  chargeToRoom,
+  type RoomChargeCtx,
+  type RoomChargeLimiter,
+  type RoomChargeVerdict,
+} from "./services/room-charge";
 
 /** For the demo seed, which notifies whoever may approve a discount. */
 export { holdersOf } from "./repositories/users";

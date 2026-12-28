@@ -48,6 +48,11 @@ export const chargeSchema = z
   .object({
     id: z.uuid(),
     billPartId: z.uuid().nullable(),
+    /**
+     * The folio a folio charge pays (EPIC-06/D17); a charge has a part or a
+     * folio. Sent only for a folio charge.
+     */
+    folioId: z.uuid().nullable().optional(),
     method: paymentMethodSchema,
     provider: paymentProviderSchema,
     /** Santim asked of the guest: the part's amount plus `tip`. */

@@ -3,7 +3,8 @@
 // bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
 // `simulated` payment provider and the demo day's paid, split and discounted
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
-// reservations (FEATURE-0507, scripts/demo-lounge.ts). Safe to run again: it
+// reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
+// (FEATURE-0613, scripts/demo-inn.ts). Safe to run again: it
 // adds only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.
@@ -17,6 +18,7 @@ import { newId } from "@waldo/shared";
 import { z } from "zod";
 // Node strips the types (Node 22.18 or later).
 import { seedDemoData } from "./demo-data.ts";
+import { seedDemoInn } from "./demo-inn.ts";
 import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
@@ -60,6 +62,7 @@ async function main() {
       await seedDemoService(db, { hashPassword, generateId: newId }),
       await seedDemoPayments(db, { generateId: newId }),
       await seedDemoLounge(db),
+      await seedDemoInn(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }

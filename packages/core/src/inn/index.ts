@@ -5,19 +5,50 @@
  * tx-scoped functions below for charge to room and folio payments; `inn`
  * never imports `billing`, `service` or `lounge`.
  */
-// FEATURE-0602: room types, rooms and the inn settings (services/rooms.ts, services/settings.ts).
+export {
+  createRoom,
+  createRoomType,
+  listRooms,
+  listRoomTypes,
+  removeRoom,
+  updateRoom,
+  updateRoomType,
+} from "./services/rooms";
+export { getInnSettings, updateInnSettings } from "./services/settings";
 
-// FEATURE-0603: bookings, availability, change, cancel and no-show (services/bookings.ts).
+export {
+  bookingAvailability,
+  cancelBooking,
+  changeBooking,
+  createBooking,
+  getBooking,
+  markBookingNoShow,
+} from "./services/bookings";
 
-// FEATURE-0604: check-in, nights, check-out, departure, moves and the night-audit job (services/stays.ts, services/night-audit.ts).
+export { changeDeparture, checkIn, checkInRooms, checkOut, moveRoom } from "./services/stays";
+export { nightAudit, type NightAuditCtx } from "./services/night-audit";
 
-// FEATURE-0605: the folio view, folioLabel and postFolioPayment (services/folio.ts).
+export {
+  folioLabel,
+  folioViewOf,
+  getFolio,
+  lockFolioToSettle,
+  postFolioPayment,
+  reverseFolioLine,
+  type FolioLabelFacts,
+} from "./services/folio";
 
-// FEATURE-0606: chargeable rooms, lockStayInRoom and postRoomCharge (services/room-charge.ts).
+export {
+  chargeableRooms,
+  lockStayInRoom,
+  postRoomCharge,
+  type RoomChargePosting,
+  type StayInRoom,
+} from "./services/room-charge";
 
-// FEATURE-0607: room status changes and the housekeeping board (services/housekeeping.ts).
+export { changeRoomStatus, housekeepingBoard } from "./services/housekeeping";
 
-// FEATURE-0608: the room board and the booking lists (services/board.ts).
+export { listBookings, roomBoard } from "./services/board";
 
 /** Tx-scoped, for `billing`'s folio payments and corrections (D1, D17, D18). */
 export { lockOpenFolio, type FolioRow } from "./repositories/records";

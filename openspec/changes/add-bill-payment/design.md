@@ -138,6 +138,7 @@ The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_
 - *2026-12-27, FEATURE-0410 (PR #68):* Chapa and YagoutPay charges time out after 180 s. The port's `declined` becomes `declined` (`declined_by_guest`), `timed_out` becomes `expired` and everything else `failed`; a `redirect` answer (a card form) gives `failed` (`other`). The `charges-sweep` job claims charges first and calls the providers outside its lock, and it also re-verifies `failed` charges whose reason is `provider_unavailable`. A settlement that pays a part also cancels any newer pending charge on it; the sweep still verifies that one, so its late success becomes an overpayment. A method with no provider row while the simulated provider is off, or whose provider is off, resolves to none and answers 503 `provider_unavailable`; it never falls back to `simulated`.
 - *2026-12-27, DEC-0043:* Card can be charged too: with a provider set for Card, staff start a card charge with no phone, the provider answers with a card form (`redirect`) that opens on the staff phone instead of failing, and the charge settles like any other (FEATURE-0411).
 - *2026-12-27, FEATURE-0411 (PR #71):* A card charge takes no phone (`ChargeInput.phone` is nullable in `@waldo/payments`; Chapa refuses a charge without one as `invalid_input`, and YagoutPay sends no `customerPhone`). Its card form comes back as `{ kind: "redirect", url }`, kept in `GatewayCharge.formUrl`. The simulated card picks its outcome from the last digit of the amount in whole birr, and its form URL is on `simulated.invalid`.
+- *2026-12-28, EPIC-06 FEATURE-0605 (PR #97):* a charge may target a guest's folio (`GatewayCharge.folioId`, EPIC-06/D17). `getCharge`, `cancelCharge` and the one-time code accept a folio charge only for holders of `inn.folio.manage`; `chargeForTaker` reads the charge before the permission check to tell the two apart, and bill charges answer as before. The sweep includes folio charges. The charge view carries `folioId` for folio charges only.
 
 ### D9. Late confirmation and overpayment
 - A verified success can arrive after the charge was cancelled or expired, or after the part was paid another way. `chargeOutcome` decides what it pays:
@@ -146,10 +147,15 @@ The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_
 - An overpayment is never revenue (ARCH-009 §6) and is listed for admin review (D10). Money is returned outside the system (DEC-0042).
 - A late success with no open business day (between a close and the next open) is stored as its `GatewayEvent` and left for the sweep, which settles it once a day is open (D4's `payment_on_open_day`).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-28, EPIC-06 FEATURE-0605 (PR #97):* `settleCharge` gains the folio target (EPIC-06/D17): while the folio is open and the amount is at most its balance it posts the payment line; otherwise it records an overpayment with no line and notifies holders of `inn.folio.manage`, not `billing.payment.take-any`. A settlement that pays the folio cancels any other waiting charge on it that now asks more than is left.
+
 ### D10. Manual fallback and the review list
 - `recordPayment` with `entry = manual` takes Card, Telebirr or CBE Birr with a reference and a reason (spec "Provider down"; `payment_reference_rules`). It is allowed whenever staff choose it, not only after a failed charge, because the server cannot tell that the guest's wallet or the POS line is down; every manual payment is listed for review. Audited as `payment.manual`.
 - **Review list** (`GET /payments/review`, `billing.payment.review`): manual payments and overpayments not yet reviewed, oldest first, with the bill, the taker, the reference and the reason (index `payment_needs_review`). **Mark reviewed** (`POST /payments/{id}/review`) is a conditional update setting `reviewedAt` and `reviewedById` where `reviewedAt` is null, audited as `payment.reviewed`. It is the only change a payment ever takes (`payment_immutable`).
 - *2026-12-27, FEATURE-0411 (PR #71):* A card typed with the POS reference while a provider is set for Card stays `entry = pos` but needs a reason, kept in `manualReason`; it is listed for review with the `manual` flag and audited as `payment.manual`. "A provider is set for Card" means an admin row whose provider is on and takes card: the `simulated` default with no row does not count.
+- *2026-12-28, EPIC-06 FEATURE-0605 (PR #97):* the review list includes folio payments: the entry's `bill` is null and its `folio` gives `{ id, bookingId, label }`. Their `payment.manual` and `payment.reviewed` entries carry `folioId` and the folio's label, and reviewing one sends `folio.changed` instead of `bill.changed`.
 
 ### D11. Packages: `@waldo/payments`, `@waldo/chapa`, `@waldo/yagoutpay`
 The user's choice: three framework-free packages with no Flamingo defaults (DEC-0023). Every value an app decides (keys, URLs, timeouts, which wallet code a method uses) is a parameter.
@@ -232,6 +238,7 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 
 - *2026-12-27, FEATURE-0405 (PR #65):* A void's `ticket.changed` also goes to `floor`, as every other ticket change does (EPIC-03/D9).
 - *2026-12-27, FEATURE-0410 (PR #68):* Starting, ending or cancelling a charge, and marking a payment reviewed, also add `bill.changed`, because the payment view changes.
+- *2026-12-28, EPIC-06 FEATURE-0605 (PR #97):* a folio charge's `charge.changed` goes on `frontdesk` and `user:{requester}`, not `cashier`, with `folio.changed` on `frontdesk`.
 
 ### D15. Screens
 - The payment sheet on `/floor/bills/[id]` (waiter and bartender, 375 px) and `/cashier` (768 px): the lock message, totals with adjustments, splits, method choice, the waiting-for-guest state with cancel, failure reasons with retry or another method, and the manual fallback.

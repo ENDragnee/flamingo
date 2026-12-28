@@ -13,7 +13,7 @@ flowchart LR
   EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
-  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 1/14"]:::active
+  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>blocked"]:::blocked
   EPIC_08["EPIC-08<br/>add-public-site<br/>blocked"]:::blocked
   EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
@@ -228,19 +228,19 @@ flowchart LR
 flowchart LR
   FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active"]:::active
   FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
-  FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
-  FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
-  FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>blocked 0/6<br/>be 0/6 · fe 0/0"]:::blocked
-  FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
-  FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
-  FEATURE_0608["FEATURE-0608<br/>The room board and the booking lists (room-bookings)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
+  FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
+  FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>done 6/6<br/>be 6/6 · fe 0/0"]:::done
+  FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
+  FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
+  FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
+  FEATURE_0608["FEATURE-0608<br/>The room board and the booking lists (room-bookings)<br/>active 3/4<br/>be 3/3 · fe 0/1"]:::active
   FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0610["FEATURE-0610<br/>Check-in, departure and moves (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0611["FEATURE-0611<br/>The folio and check-out (guest-folio)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0612["FEATURE-0612<br/>Charge to room in the payment sheet (guest-folio)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
-  FEATURE_0613["FEATURE-0613<br/>Seed data<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
-  FEATURE_0614["FEATURE-0614<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
+  FEATURE_0613["FEATURE-0613<br/>Seed data<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
+  FEATURE_0614["FEATURE-0614<br/>Finish and full check<br/>active 1/2<br/>be 1/2 · fe 1/2"]:::active
   FEATURE_0601 --> FEATURE_0602
   FEATURE_0601 --> FEATURE_0603
   FEATURE_0601 --> FEATURE_0604
