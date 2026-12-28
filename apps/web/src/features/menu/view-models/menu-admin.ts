@@ -1,4 +1,4 @@
-import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
+import type { MenuCategory, MenuItem, MenuServe } from "@waldo/api-client";
 
 /** What an item's one serve is called when admin gave only a price (EPIC-02/D2). */
 export const ONLY_SERVE = "Regular";
@@ -59,9 +59,13 @@ export function menuSections(
     .filter((section) => section.items.length > 0);
 }
 
+/** The serves that can be ordered, in order. The list also has retired ones, kept for past bills. */
+export const liveServes = (item: MenuItem): MenuServe[] =>
+  item.serves.filter(({ retiredAt }) => retiredAt === null).sort(byOrder);
+
 /** An item's prices in order. A lone "Regular" serve has no name to show. */
 export function servePrices(item: MenuItem): { id: string; name: string | null; price: number }[] {
-  const serves = [...item.serves].sort(byOrder);
+  const serves = liveServes(item);
   return serves.map(({ id, name, price }) => ({
     id,
     name: serves.length === 1 && name === ONLY_SERVE ? null : name,

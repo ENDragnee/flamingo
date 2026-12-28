@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { listMenuCategoriesOptions, listMenuItemsOptions } from "@/shared/pending-api/menu";
+import { listMenuCategoriesOptions, listMenuItemsOptions } from "@waldo/api-client";
 
 /** Every category and item, hidden items included. `menu` is undefined until both are loaded. */
 export function useMenuAdmin() {

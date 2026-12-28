@@ -105,7 +105,7 @@ flowchart LR
   FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>active 2/3<br/>be 2/2 · fe 0/1"]:::active
   FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked 0/3<br/>be 0/0 · fe 0/3"]:::blocked
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>active 2/3<br/>be 0/0 · fe 2/3"]:::active
   FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>active 1/2<br/>be 1/2 · fe 0/1"]:::active
   FEATURE_0201 --> FEATURE_0202
   FEATURE_0202 --> FEATURE_0203
@@ -327,7 +327,7 @@ flowchart LR
 flowchart LR
   FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked"]:::blocked
   FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active"]:::active
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>active"]:::active
   FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0802["FEATURE-0802<br/>Request forms (booking-requests)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
   FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked

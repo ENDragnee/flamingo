@@ -1,18 +1,18 @@
 import { http, HttpResponse } from "msw";
-import type {
-  CreateMenuCategory,
-  CreateMenuItem,
-  MenuCategory,
-  MenuItem,
-  MenuItemDetails,
-  MenuServeInput,
-  ReorderMenuCategories,
-  ReplaceMenuServes,
-  Station,
-  UpdateMenuCategory,
-  UpdateMenuItem,
-} from "../menu";
-import { changed, refuse, refuseFields, sameName, type Fields } from "./refusals";
+import {
+  configureApiClient,
+  type CreateMenuCategory,
+  type CreateMenuItem,
+  type MenuCategory,
+  type MenuItem,
+  type MenuServe,
+  type MenuServeInput,
+  type Station,
+  type UpdateMenuCategory,
+  type UpdateMenuItem,
+  type UpdateMenuServe,
+} from "@waldo/api-client";
+import { changed, refuse, refuseFields, sameName, type Fields } from "@/shared/testing/refusals";
 
 /** Sample categories: name, then the one it sits inside. */
 const CATEGORIES: readonly (readonly [name: string, parent?: string])[] = [
@@ -126,6 +126,7 @@ const sampleItems: MenuItem[] = Object.entries(ITEMS).flatMap(([category, sample
         name,
         price: Math.round(birr * 100),
         sortOrder: order,
+        retiredAt: null,
         version: 0,
       })),
       version: 0,
@@ -133,26 +134,15 @@ const sampleItems: MenuItem[] = Object.entries(ITEMS).flatMap(([category, sample
   });
 });
 
-/** Sample items that count as sold before, so deleting them is refused. */
+/** Items that count as sold before, so deleting them is refused. */
 const ON_A_BILL = new Set(["Beef tibs", "Doro wat", "St. George", "Mojito"]);
 
-function serveProblems(serves: readonly MenuServeInput[]): Fields {
-  const problems: Fields = {};
-  if (serves.length === 0) problems["serves"] = "Keep at least one serve";
-  serves.forEach(({ name, price }, index) => {
-    if (!name.trim()) problems[`serves.${index}.name`] = "Enter a name";
-    if (serves.findIndex((other) => sameName(other.name, name)) < index) {
-      problems[`serves.${index}.name`] = "Another serve has this name";
-    }
-    if (!Number.isSafeInteger(price) || price <= 0) {
-      problems[`serves.${index}.price`] = "Enter a price above zero";
-    }
-  });
-  return problems;
-}
-
-/** The menu routes over their own copy of the samples, which writes change until the page reloads. */
+/**
+ * The menu routes (EPIC-02), for component tests: each call has its own copy
+ * of the samples, which writes change.
+ */
 export function createMenuHandlers() {
+  configureApiClient("http://localhost/api/v1");
   let categories = structuredClone(sampleCategories);
   let items = structuredClone(sampleItems);
   let nextId = 1;
@@ -169,7 +159,7 @@ export function createMenuHandlers() {
     return item ? write(item) : refuse(404, "not_found", "No such item");
   };
 
-  const detailProblems = (details: MenuItemDetails): Fields => ({
+  const detailProblems = (details: Omit<UpdateMenuItem, "version">): Fields => ({
     ...(details.name.trim() ? {} : { name: "Enter a name" }),
     ...(categories.some(({ id }) => id === details.categoryId)
       ? {}
@@ -178,7 +168,11 @@ export function createMenuHandlers() {
   });
 
   /** The refusal for bad fields or a name its category already has, or `null`. */
-  const refusalFor = (details: MenuItemDetails, problems: Fields, ownId?: string) => {
+  const refusalFor = (
+    details: Omit<UpdateMenuItem, "version">,
+    problems: Fields,
+    ownId?: string,
+  ) => {
     if (Object.keys(problems).length > 0) {
       return refuseFields(422, "validation", "Some fields are not valid", problems);
     }
@@ -193,7 +187,10 @@ export function createMenuHandlers() {
   };
 
   /** The refusal for a category's name or place, or `null` (EPIC-02/D3). */
-  const categoryRefusal = ({ name, parentId }: CreateMenuCategory, ownId?: string) => {
+  const categoryRefusal = (
+    { name, parentId }: Omit<UpdateMenuCategory, "version">,
+    ownId?: string,
+  ) => {
     if (!name.trim()) {
       return refuseFields(422, "validation", "Some fields are not valid", { name: "Enter a name" });
     }
@@ -215,24 +212,35 @@ export function createMenuHandlers() {
   const lastPlace = (parentId: string | null) =>
     Math.max(-1, ...categories.filter((c) => c.parentId === parentId).map((c) => c.sortOrder)) + 1;
 
-  const toServes = (serves: readonly MenuServeInput[], before: MenuItem["serves"]) =>
-    serves.map(({ id, name, price }, sortOrder) => {
-      const old = before.find((serve) => serve.id === id);
-      const same = old?.name === name && old.price === price && old.sortOrder === sortOrder;
-      return {
-        id: old?.id ?? `serve-new-${nextId++}`,
-        name,
-        price,
-        sortOrder,
-        version: old ? old.version + (same ? 0 : 1) : 0,
-      };
-    });
+  const newServe = ({ name, price }: MenuServeInput, sortOrder: number): MenuServe => ({
+    id: `serve-new-${nextId++}`,
+    name,
+    price,
+    sortOrder,
+    retiredAt: null,
+    version: 0,
+  });
+
+  /** Serve writes leave the item's version alone, as the API does. */
+  const saveServes = (item: MenuItem, serves: MenuServe[]) => {
+    const saved = { ...item, serves };
+    items = items.map((other) => (other.id === saved.id ? saved : other));
+    return HttpResponse.json({ data: saved });
+  };
+
+  /** A name stays taken when its serve is retired. */
+  const serveNameTaken = (item: MenuItem, name: string, ownId?: string) => {
+    const message = "This item already has a serve with this name";
+    return item.serves.some((serve) => serve.id !== ownId && serve.name === name)
+      ? refuseFields(409, "conflict", message, { name: message })
+      : null;
+  };
 
   return [
     http.get("*/api/v1/menu/categories", () => HttpResponse.json({ data: categories })),
 
     http.post("*/api/v1/menu/categories", async ({ request }) => {
-      const { name, parentId } = (await request.json()) as CreateMenuCategory;
+      const { name, parentId = null } = (await request.json()) as CreateMenuCategory;
       const refused = categoryRefusal({ name, parentId });
       if (refused) return refused;
       const category: MenuCategory = {
@@ -247,15 +255,14 @@ export function createMenuHandlers() {
     }),
 
     http.put("*/api/v1/menu/categories/order", async ({ request }) => {
-      const { parentId, ids } = (await request.json()) as ReorderMenuCategories;
+      const { ids } = (await request.json()) as { ids: string[] };
+      const parentId = categories.find(({ id }) => id === ids[0])?.parentId;
       const group = categories.filter((category) => category.parentId === parentId);
       if (group.length !== ids.length || !group.every(({ id }) => ids.includes(id))) {
-        return changed();
+        return refuse(422, "validation", "Give every category of one group, each once");
       }
       categories = categories.map((category) =>
-        category.parentId === parentId
-          ? { ...category, sortOrder: ids.indexOf(category.id) }
-          : category,
+        ids.includes(category.id) ? { ...category, sortOrder: ids.indexOf(category.id) } : category,
       );
       return HttpResponse.json({ data: categories });
     }),
@@ -281,16 +288,18 @@ export function createMenuHandlers() {
     http.get("*/api/v1/menu/items", () => HttpResponse.json({ data: items })),
 
     http.post("*/api/v1/menu/items", async ({ request }) => {
-      const { serves, ...details } = (await request.json()) as CreateMenuItem;
-      const refused = refusalFor(details, { ...detailProblems(details), ...serveProblems(serves) });
+      const { serves = [], description, tags, ...body } = (await request.json()) as CreateMenuItem;
+      const details = { ...body, description: description ?? null, tags };
+      const refused = refusalFor(details, detailProblems(details));
       if (refused) return refused;
       const item: MenuItem = {
         ...details,
+        tags: tags ?? [],
         id: `item-new-${nextId++}`,
         sortOrder: items.filter((other) => other.categoryId === details.categoryId).length,
         soldOutReason: null,
         hiddenAt: null,
-        serves: toServes(serves, []),
+        serves: serves.map(newServe),
         version: 0,
       };
       items = [...items, item];
@@ -306,16 +315,60 @@ export function createMenuHandlers() {
       }),
     ),
 
-    http.put("*/api/v1/menu/items/:id/serves", ({ params, request }) =>
+    http.post("*/api/v1/menu/items/:id/serves", ({ params, request }) =>
       withItem(params["id"], async (item) => {
-        const { version, serves } = (await request.json()) as ReplaceMenuServes;
-        const problems = serveProblems(serves);
-        if (Object.keys(problems).length > 0) {
-          return refuseFields(422, "validation", "Some fields are not valid", problems);
+        const body = (await request.json()) as MenuServeInput;
+        return (
+          serveNameTaken(item, body.name) ??
+          saveServes(item, [...item.serves, newServe(body, item.serves.length)])
+        );
+      }),
+    ),
+
+    http.put("*/api/v1/menu/items/:id/serves/order", ({ params, request }) =>
+      withItem(params["id"], async (item) => {
+        const { ids } = (await request.json()) as { ids: string[] };
+        const live = item.serves.filter(({ retiredAt }) => retiredAt === null);
+        if (live.length !== ids.length || !live.every(({ id }) => ids.includes(id))) {
+          return refuse(422, "validation", "Give every live serve of the item, each once");
         }
-        return version === item.version
-          ? save({ ...item, serves: toServes(serves, item.serves) })
-          : changed();
+        return saveServes(
+          item,
+          item.serves.map((serve) =>
+            ids.includes(serve.id) ? { ...serve, sortOrder: ids.indexOf(serve.id) } : serve,
+          ),
+        );
+      }),
+    ),
+
+    http.patch("*/api/v1/menu/items/:id/serves/:serveId", ({ params, request }) =>
+      withItem(params["id"], async (item) => {
+        const { version, ...body } = (await request.json()) as UpdateMenuServe;
+        const serve = item.serves.find(({ id }) => id === params["serveId"]);
+        if (!serve) return refuse(404, "not_found", "No such serve");
+        const refused = serveNameTaken(item, body.name, serve.id);
+        if (refused) return refused;
+        if (version !== serve.version) return changed();
+        const saved = { ...serve, ...body, version: version + 1 };
+        return saveServes(
+          item,
+          item.serves.map((other) => (other.id === saved.id ? saved : other)),
+        );
+      }),
+    ),
+
+    http.post("*/api/v1/menu/items/:id/serves/:serveId/retire", ({ params }) =>
+      withItem(params["id"], (item) => {
+        if (item.serves.filter(({ retiredAt }) => retiredAt === null).length === 1) {
+          return refuse(409, "conflict", "An item needs at least one serve");
+        }
+        const retiredAt = new Date().toISOString();
+        return saveServes(
+          item,
+          item.serves.map((serve) =>
+            serve.id === params["serveId"] ? { ...serve, retiredAt } : serve,
+          ),
+        );
       }),
     ),
 
@@ -338,12 +391,15 @@ export function createMenuHandlers() {
     http.delete("*/api/v1/menu/items/:id", ({ params }) =>
       withItem(params["id"], (item) => {
         if (ON_A_BILL.has(item.name)) {
-          return refuse(409, "conflict", "This item has been on a bill, so it can't be deleted", {
-            rule: "item-on-bill",
-          });
+          return refuse(
+            409,
+            "conflict",
+            "This item is on a past bill, so it cannot be deleted. Hide it from the menu instead",
+            { offer: "hide" },
+          );
         }
         items = items.filter(({ id }) => id !== item.id);
-        return HttpResponse.json({ data: { id: item.id } });
+        return HttpResponse.json({ data: item });
       }),
     ),
   ];

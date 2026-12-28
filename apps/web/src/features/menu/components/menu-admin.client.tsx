@@ -8,7 +8,7 @@ import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useState } from "react";
 import { SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
-import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
+import type { MenuCategory, MenuItem } from "@waldo/api-client";
 import { useMenuAdmin } from "../hooks/use-menu-admin";
 import {
   itemStatus,

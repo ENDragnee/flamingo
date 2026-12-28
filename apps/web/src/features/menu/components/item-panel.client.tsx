@@ -3,7 +3,7 @@
 import { Button } from "@waldo/ui/components/button";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Outcome, Panel, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
-import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
+import type { MenuCategory, MenuItem } from "@waldo/api-client";
 import { useAddItem, useItemActions } from "../hooks/use-menu-item";
 import {
   detailsDraft,
@@ -13,8 +13,9 @@ import {
   readServes,
   serveDrafts,
   servesChanged,
-  servesKey,
+  type DetailsDraft,
   type Problems,
+  type ServeDraft,
 } from "../view-models/item-form";
 import { DetailsFields, ServeFields } from "./fields.client";
 
@@ -54,8 +55,9 @@ export function AddItemPanel({ categories, categoryId, onClose }: AddItemPanelPr
     const readServe = readServes(serves);
     setFound({ ...read.problems, ...("problems" in readServe ? readServe.problems : {}) });
     if (!read.details || "problems" in readServe) return;
+    const { description, ...rest } = read.details;
     add(
-      { body: { ...read.details, tags: [...read.details.tags], serves: readServe.serves } },
+      { body: { ...rest, ...(description ? { description } : {}), serves: readServe.serves } },
       {
         onSuccess: () => {
           setDetails((sent) => ({
@@ -114,8 +116,7 @@ export function EditItemPanel({ item, categories, onClose }: EditItemPanelProps)
   const actions = useItemActions(item);
   return (
     <Panel title={item.name} label={`Edit ${item.name}`} onClose={onClose}>
-      {/* Keyed by what is saved, so after a save the form starts from it. */}
-      <ServesForm key={servesKey(item.serves)} item={item} actions={actions.serves} />
+      <ServesForm item={item} actions={actions.serves} />
       <DetailsForm item={item} categories={categories} actions={actions.details} />
       <Listing item={item} actions={actions.listing} onDeleted={onClose} />
     </Panel>
@@ -125,15 +126,18 @@ export function EditItemPanel({ item, categories, onClose }: EditItemPanelProps)
 type Actions = ReturnType<typeof useItemActions>;
 
 function ServesForm({ item, actions }: { item: MenuItem; actions: Actions["serves"] }) {
-  const [drafts, setDrafts] = useState(() => serveDrafts(item));
+  /** What was typed, and the item it started from. Until then the form follows the saved item. */
+  const [edit, setEdit] = useState<{ drafts: ServeDraft[]; loaded: MenuItem } | null>(null);
+  const loaded = edit?.loaded ?? item;
+  const drafts = edit?.drafts ?? serveDrafts(item);
   const [found, setFound] = useState(NONE);
   const changed = servesChanged(drafts, item);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const read = readServes(drafts);
+    const read = readServes(drafts, loaded);
     setFound("problems" in read ? read.problems : NONE);
-    if ("serves" in read) actions.save(read.serves);
+    if ("serves" in read) actions.save(loaded, read.serves, () => setEdit(null));
   };
 
   return (
@@ -143,7 +147,7 @@ function ServesForm({ item, actions }: { item: MenuItem; actions: Actions["serve
           drafts={drafts}
           problems={{ ...actions.refusal?.fields, ...found }}
           onChange={(next) => {
-            setDrafts(next);
+            setEdit({ drafts: next, loaded });
             setFound(NONE);
             actions.clear();
           }}
@@ -176,7 +180,10 @@ interface DetailsFormProps {
 }
 
 function DetailsForm({ item, categories, actions }: DetailsFormProps) {
-  const [draft, setDraft] = useState(() => detailsDraft(item));
+  /** What was typed, and the version it started from. Until then the form follows the saved item. */
+  const [edit, setEdit] = useState<{ draft: DetailsDraft; version: number } | null>(null);
+  const draft = edit?.draft ?? detailsDraft(item);
+  const version = edit?.version ?? item.version;
   const [found, setFound] = useState(NONE);
   const saved = readDetails(detailsDraft(item));
   const read = readDetails(draft);
@@ -185,7 +192,7 @@ function DetailsForm({ item, categories, actions }: DetailsFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setFound(read.problems ?? NONE);
-    if (read.details) actions.save({ ...read.details, tags: [...read.details.tags] });
+    if (read.details) actions.save({ ...read.details, version }, () => setEdit(null));
   };
 
   return (
@@ -196,7 +203,7 @@ function DetailsForm({ item, categories, actions }: DetailsFormProps) {
           categories={categories}
           problems={{ ...actions.refusal?.fields, ...found }}
           onChange={(change) => {
-            setDraft((current) => ({ ...current, ...change }));
+            setEdit({ draft: { ...draft, ...change }, version });
             setFound(NONE);
             actions.clear();
           }}
@@ -261,7 +268,7 @@ function Listing({ item, actions, onDeleted }: ListingProps) {
         >
           {hidden ? "Show on menu" : "Hide from menu"}
         </Button>
-        {!confirming && !actions.deleteRefused && (
+        {!confirming && !actions.onlyHide && (
           <Button
             type="button"
             variant="outline"
@@ -275,7 +282,7 @@ function Listing({ item, actions, onDeleted }: ListingProps) {
           </Button>
         )}
       </div>
-      {confirming && !actions.deleteRefused && (
+      {confirming && !actions.onlyHide && (
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -290,14 +297,7 @@ function Listing({ item, actions, onDeleted }: ListingProps) {
           </Button>
         </div>
       )}
-      <Outcome
-        done={null}
-        refusal={
-          actions.refusal
-            ? `${actions.refusal.message.replace(/\.$/, "")}.${actions.deleteRefused && !hidden ? " Hide it from the menu instead." : ""}`
-            : null
-        }
-      />
+      <Outcome done={null} refusal={actions.refusal?.message ?? null} />
     </Part>
   );
 }

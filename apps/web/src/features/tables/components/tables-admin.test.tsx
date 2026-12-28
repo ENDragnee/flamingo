@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createVenueHandlers } from "@/shared/pending-api/mocks/venue";
+import { createVenueHandlers } from "../testing/venue-api";
 import { TablesAdmin } from "./tables-admin.client";
 
 beforeEach(() => server.use(...createVenueHandlers()));
@@ -36,7 +36,7 @@ describe("TablesAdmin", () => {
       "Restaurant 5 tables",
       "Bar No tables yet",
     ]);
-    expect(row("V2")).toHaveTextContent("Open bill");
+    expect(row("V2")).toHaveTextContent("In use");
     expect(await screen.findByLabelText("Waiter for V1")).toHaveDisplayValue("Abel Tadesse");
     expect(waiterOf("T1")).toHaveDisplayValue("Unassigned");
     expect(screen.getByText("14 tables, 60 seats")).toBeVisible();

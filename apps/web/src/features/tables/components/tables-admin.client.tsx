@@ -5,7 +5,7 @@ import { Button } from "@waldo/ui/components/button";
 import { cn } from "@waldo/ui/lib/utils";
 import { useState } from "react";
 import { SELECT_CLASSES, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
-import type { VenueTable } from "@/shared/pending-api/venue";
+import type { DiningTable } from "@waldo/api-client";
 import { useAssignWaiter, useVenue, useWaiters } from "../hooks/use-tables-admin";
 import {
   plural,
@@ -164,7 +164,7 @@ function TableList({ groups, waiters, openId, onEdit }: TableListProps) {
 }
 
 interface TableRowProps {
-  table: VenueTable;
+  table: DiningTable;
   waiters: readonly Waiter[] | undefined;
   open: boolean;
   onEdit: () => void;
@@ -209,7 +209,7 @@ function TableRow({ table, waiters, open, onEdit }: TableRowProps) {
 }
 
 /** Saves as soon as a waiter is chosen, as v4 does. */
-function WaiterSelect({ table, waiters }: { table: VenueTable; waiters: readonly Waiter[] }) {
+function WaiterSelect({ table, waiters }: { table: DiningTable; waiters: readonly Waiter[] }) {
   const { assign, waiterId, refusal } = useAssignWaiter(table);
   return (
     <>
@@ -232,7 +232,7 @@ function WaiterSelect({ table, waiters }: { table: VenueTable; waiters: readonly
       </select>
       {refusal && (
         <p role="alert" className="mt-1 max-w-44 text-sm font-medium text-destructive">
-          {refusal.message}
+          {refusal.fields["waiterId"] ?? refusal.message}
         </p>
       )}
     </>

@@ -11,7 +11,7 @@ import {
   SELECT_CLASSES,
   SETUP_BUTTON_CLASSES,
 } from "@/shared/panel-form.client";
-import type { VenueSection, VenueTable } from "@/shared/pending-api/venue";
+import type { Section, DiningTable } from "@waldo/api-client";
 import { useAddTable, useTableActions } from "../hooks/use-tables-admin";
 import {
   readTable,
@@ -25,7 +25,7 @@ const NONE: Problems = {};
 
 interface TableFieldsProps {
   draft: TableDraft;
-  sections: readonly VenueSection[];
+  sections: readonly Section[];
   problems: Problems;
   onChange: (change: Partial<TableDraft>) => void;
 }
@@ -38,6 +38,7 @@ function TableFields({ draft, sections, problems, onChange }: TableFieldsProps) 
         <Input
           id={`${id}-label`}
           autoComplete="off"
+          maxLength={20}
           value={draft.label}
           onChange={(event) => onChange({ label: event.target.value })}
           {...invalid(`${id}-label`, problems["label"])}
@@ -75,7 +76,7 @@ function TableFields({ draft, sections, problems, onChange }: TableFieldsProps) 
 
 interface AddTablePanelProps {
   /** In floor order. */
-  sections: readonly VenueSection[];
+  sections: readonly Section[];
   onClose: () => void;
 }
 
@@ -120,13 +121,16 @@ export function AddTablePanel({ sections, onClose }: AddTablePanelProps) {
 }
 
 interface EditTablePanelProps extends AddTablePanelProps {
-  table: VenueTable;
+  table: DiningTable;
 }
 
 /** Changes a table's label, section or seats, or removes it while it is free. */
 export function EditTablePanel({ table, sections, onClose }: EditTablePanelProps) {
   const { edit, remove } = useTableActions(table);
-  const [draft, setDraft] = useState(() => tableDraft(table));
+  /** What was typed, and the version it started from. Until then the form follows the saved table. */
+  const [typed, setTyped] = useState<{ draft: TableDraft; version: number } | null>(null);
+  const draft = typed?.draft ?? tableDraft(table);
+  const version = typed?.version ?? table.version;
   const [found, setFound] = useState(NONE);
   const [confirming, setConfirming] = useState(false);
   const read = readTable(draft);
@@ -137,7 +141,7 @@ export function EditTablePanel({ table, sections, onClose }: EditTablePanelProps
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setFound(read.problems ?? NONE);
-    if (read.details) edit.save(read.details);
+    if (read.details) edit.save({ ...read.details, version }, () => setTyped(null));
   };
 
   return (
@@ -148,7 +152,7 @@ export function EditTablePanel({ table, sections, onClose }: EditTablePanelProps
           sections={sections}
           problems={{ ...edit.refusal?.fields, ...found }}
           onChange={(change) => {
-            setDraft((current) => ({ ...current, ...change }));
+            setTyped({ draft: { ...draft, ...change }, version });
             setFound(NONE);
             edit.clear();
           }}

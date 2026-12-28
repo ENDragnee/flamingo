@@ -1,6 +1,6 @@
 import { santim, type Santim } from "@waldo/shared";
 import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
-import type { MenuItem, MenuServe, MenuServeInput } from "@/shared/pending-api/menu";
+import { ApiError, type MenuItem } from "@waldo/api-client";
 import { ONLY_SERVE, servePrices } from "./menu-admin";
 
 export const CHANGED_ELSEWHERE =
@@ -10,6 +10,18 @@ export const NO_SUCH_ITEM = "This item no longer exists. Reload the page.";
 /** The refusal for a menu call that failed, in the menu screen's words. */
 export function refusalOf(error: unknown): Refusal {
   return sharedRefusalOf(error, { changedElsewhere: CHANGED_ELSEWHERE, notFound: NO_SUCH_ITEM });
+}
+
+/** Whether the server refused a delete because the item was sold before, and offers to hide it (EPIC-02/D4). */
+export function offersHide(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  const { details } = error;
+  return (
+    typeof details === "object" &&
+    details !== null &&
+    "offer" in details &&
+    details.offer === "hide"
+  );
 }
 
 /** Messages by field, named as the server names them: `name`, `serves.0.price`. */
@@ -54,17 +66,41 @@ export function showsServeNames(drafts: readonly ServeDraft[]): boolean {
   return drafts.length > 1 || drafts.some(({ name }) => name !== "");
 }
 
-/** The serves to send, or what to fix first. One unnamed serve is sent as "Regular" (EPIC-02/D2). */
+/** A serve to save. Without an `id` it is a new one. */
+export interface ServeInput {
+  id?: string;
+  name: string;
+  /** santim */
+  price: number;
+}
+
+/**
+ * The serves to save, or what to fix first. One unnamed serve is "Regular"
+ * (EPIC-02/D2). `item` is the one they belong to: a serve removed from it keeps
+ * its name for past bills, so only adding that same serve again may use it.
+ */
 export function readServes(
   drafts: readonly ServeDraft[],
-): { serves: MenuServeInput[] } | { problems: Problems } {
+  item?: MenuItem,
+): { serves: ServeInput[] } | { problems: Problems } {
   const problems: Record<string, string> = {};
   const names = drafts.map(({ name }) => name.trim() || (drafts.length === 1 ? ONLY_SERVE : ""));
-  const serves = drafts.map((draft, index): MenuServeInput => {
+  const taken = (name: string, ownId: string | undefined) =>
+    item?.serves.some(
+      (serve) =>
+        serve.name === name &&
+        serve.id !== ownId &&
+        !drafts.some(({ id }) => id === serve.id) &&
+        (serve.retiredAt !== null || ownId !== undefined),
+    );
+  const serves = drafts.map((draft, index): ServeInput => {
     const name = names[index] ?? "";
     if (!name) problems[`serves.${index}.name`] = "Name each serve, like Single or Bottle";
     else if (names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) < index) {
       problems[`serves.${index}.name`] = "Another serve has this name";
+    } else if (taken(name, draft.id)) {
+      problems[`serves.${index}.name`] =
+        `A serve you removed was called ${name}, so use another name`;
     }
     const parsed = parsePrice(draft.price);
     if ("problem" in parsed) problems[`serves.${index}.price`] = parsed.problem;
@@ -88,10 +124,6 @@ export function servesChanged(drafts: readonly ServeDraft[], item: MenuItem): bo
     })
   );
 }
-
-/** Changes when the saved serves do, so the form starts again from them. */
-export const servesKey = (serves: readonly MenuServe[]) =>
-  serves.map(({ id, version }) => `${id}:${version}`).join(" ");
 
 /** Name, category, description, station and tags as typed. */
 export interface DetailsDraft {
@@ -124,14 +156,16 @@ export function detailsDraft(item: MenuItem): DetailsDraft {
 export function readDetails(draft: DetailsDraft) {
   const { categoryId, station } = draft;
   const name = draft.name.trim();
-  if (name && categoryId && (station === "bar" || station === "kitchen")) {
-    const tags = draft.tags.split(",").map((tag) => tag.trim());
+  const typed = draft.tags.split(",").map((tag) => tag.trim());
+  const tags = [...new Set(typed.filter(Boolean))];
+  const tagsFit = tags.length <= 10 && tags.every((tag) => tag.length <= 30);
+  if (name && categoryId && tagsFit && (station === "bar" || station === "kitchen")) {
     const details = {
       name,
       categoryId,
       description: draft.description.trim() || null,
       station,
-      tags: [...new Set(tags.filter(Boolean))],
+      tags,
     } as const;
     return { details };
   }
@@ -139,6 +173,7 @@ export function readDetails(draft: DetailsDraft) {
     ...(name ? {} : { name: "Enter a name" }),
     ...(categoryId ? {} : { categoryId: "Choose a category" }),
     ...(station ? {} : { station: "Choose who prepares it" }),
+    ...(tagsFit ? {} : { tags: "Use at most 10 tags, each up to 30 letters" }),
   };
   return { problems };
 }

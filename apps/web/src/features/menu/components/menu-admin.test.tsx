@@ -4,10 +4,10 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { handlers } from "@/shared/pending-api/mocks/handlers";
+import { createMenuHandlers } from "../testing/menu-api";
 import { MenuAdmin } from "./menu-admin.client";
 
-beforeEach(() => server.use(...handlers));
+beforeEach(() => server.use(...createMenuHandlers()));
 
 // By text: working out the accessible name of every row is slow in jsdom.
 const row = (name: string) => screen.getByText(name, { selector: "b" }).closest("tr")!;

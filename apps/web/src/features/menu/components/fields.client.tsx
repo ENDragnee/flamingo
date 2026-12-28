@@ -4,7 +4,7 @@ import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { useId, useState } from "react";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
-import type { MenuCategory } from "@/shared/pending-api/menu";
+import type { MenuCategory } from "@waldo/api-client";
 import {
   showsServeNames,
   type DetailsDraft,
@@ -28,6 +28,7 @@ export function DetailsFields({ draft, categories, problems, onChange }: Details
         id={`${id}-${field}`}
         autoComplete="off"
         placeholder={placeholder}
+        maxLength={field === "name" ? 100 : 500}
         value={draft[field]}
         onChange={(event) => onChange({ [field]: event.target.value })}
         {...invalid(`${id}-${field}`, problems[field])}
@@ -115,6 +116,7 @@ export function ServeFields({ drafts, problems, onChange }: ServeFieldsProps) {
                   <Input
                     id={`${fieldId}-name`}
                     autoComplete="off"
+                    maxLength={100}
                     value={draft.name}
                     onChange={(event) => edit(index, { name: event.target.value })}
                     {...invalid(`${fieldId}-name`, nameError)}

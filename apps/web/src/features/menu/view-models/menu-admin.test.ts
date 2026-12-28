@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
+import type { MenuCategory, MenuItem } from "@waldo/api-client";
 import { itemStatus, menuSections, orderCategories, servePrices } from "./menu-admin";
 
 const category = (id: string, sortOrder: number, parentId: string | null = null): MenuCategory => ({
@@ -19,7 +19,9 @@ const item = (name: string, categoryId: string, over: Partial<MenuItem> = {}): M
   sortOrder: 0,
   soldOutReason: null,
   hiddenAt: null,
-  serves: [{ id: `${name}-1`, name: "Regular", price: 35000, sortOrder: 0, version: 0 }],
+  serves: [
+    { id: `${name}-1`, name: "Regular", price: 35000, sortOrder: 0, retiredAt: null, version: 0 },
+  ],
   version: 0,
   ...over,
 });
@@ -80,11 +82,19 @@ describe("menuSections", () => {
 });
 
 describe("servePrices", () => {
-  it("hides the name of a lone Regular serve, and names several", () => {
+  it("hides the name of a lone Regular serve, names several, and leaves out retired ones", () => {
     expect(servePrices(item("Mojito", "Cocktails"))).toMatchObject([{ name: null, price: 35000 }]);
     const serves = [
-      { id: "2", name: "Double", price: 48000, sortOrder: 1, version: 0 },
-      { id: "1", name: "Single", price: 25000, sortOrder: 0, version: 0 },
+      { id: "2", name: "Double", price: 48000, sortOrder: 1, retiredAt: null, version: 0 },
+      {
+        id: "3",
+        name: "Shot",
+        price: 9000,
+        sortOrder: 2,
+        retiredAt: "2026-12-01T08:00:00Z",
+        version: 1,
+      },
+      { id: "1", name: "Single", price: 25000, sortOrder: 0, retiredAt: null, version: 0 },
     ];
     expect(servePrices(item("Whisky", "Spirits", { serves })).map(({ name }) => name)).toEqual([
       "Single",

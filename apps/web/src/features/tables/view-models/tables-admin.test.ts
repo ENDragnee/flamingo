@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { VenueSection, VenueTable } from "@/shared/pending-api/venue";
+import type { Section, DiningTable } from "@waldo/api-client";
 import {
   readTable,
   sectionGroups,
@@ -9,19 +9,19 @@ import {
   waiterChoices,
 } from "./tables-admin";
 
-const section = (id: string, sortOrder: number): VenueSection => ({
+const section = (id: string, sortOrder: number): Section => ({
   id,
   name: id,
   sortOrder,
   version: 0,
 });
-const table = (label: string, sectionId: string, over: Partial<VenueTable> = {}): VenueTable => ({
+const table = (label: string, sectionId: string, over: Partial<DiningTable> = {}): DiningTable => ({
   id: label,
   label,
   sectionId,
   seats: 4,
   waiter: null,
-  inUse: null,
+  removable: true,
   version: 0,
   ...over,
 });
@@ -58,8 +58,7 @@ describe("shift", () => {
 describe("tableStatus", () => {
   it("says why a table in use can't be removed", () => {
     expect(tableStatus(table("V1", "Veranda")).why).toBeNull();
-    expect(tableStatus(table("V1", "Veranda", { inUse: "open_bill" })).why).toMatch(/open bill/);
-    expect(tableStatus(table("V1", "Veranda", { inUse: "reserved" })).why).toMatch(/reservation/);
+    expect(tableStatus(table("V1", "Veranda", { removable: false })).why).toMatch(/open bill/);
   });
 });
 
@@ -70,9 +69,9 @@ describe("readTable", () => {
     });
   });
 
-  it.each(["", "0", "-2", "2.5", "four", "1000"])("refuses %j seats", (seats) => {
+  it.each(["", "0", "-2", "2.5", "four", "101"])("refuses %j seats", (seats) => {
     expect(readTable({ label: "V6", sectionId: "s", seats }).problems).toEqual({
-      seats: "Enter how many seats, like 4",
+      seats: "Enter how many seats, from 1 to 100",
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MenuCategory } from "@/shared/pending-api/menu";
+import type { MenuCategory } from "@waldo/api-client";
 import { moveTo, possibleParents, withOrder } from "./categories";
 import { orderCategories } from "./menu-admin";
 
@@ -33,14 +33,14 @@ describe("moveTo", () => {
 
 describe("withOrder", () => {
   it("shows the order being saved, and moves nested categories with their parent", () => {
-    const top = { parentId: null, ids: ["Alcohol", "Mains"] };
+    const top = ["Alcohol", "Mains"];
     expect(ids(orderCategories(withOrder(categories, top)))).toEqual([
       "Alcohol",
       "Cocktails",
       "Beer",
       "Mains",
     ]);
-    const nested = { parentId: "Alcohol", ids: ["Beer", "Cocktails"] };
+    const nested = ["Beer", "Cocktails"];
     expect(ids(orderCategories(withOrder(categories, nested)))).toEqual([
       "Mains",
       "Alcohol",

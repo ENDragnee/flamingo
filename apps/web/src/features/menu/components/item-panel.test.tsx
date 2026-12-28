@@ -4,7 +4,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createMenuHandlers } from "@/shared/pending-api/mocks/menu";
+import { createMenuHandlers } from "../testing/menu-api";
 import { MenuAdmin } from "./menu-admin.client";
 
 beforeEach(() => server.use(...createMenuHandlers()));
@@ -124,7 +124,7 @@ describe("listing an item", () => {
     const { user, panel } = await open("Edit Mojito", "Edit Mojito", "mojito");
     await user.click(panel.getByText("Delete"));
     await user.click(panel.getByText("Delete Mojito for good"));
-    expect(await panel.findByText(/been on a bill.*Hide it from the menu instead/)).toBeVisible();
+    expect(await panel.findByText(/on a past bill.*Hide it from the menu instead/)).toBeVisible();
     await user.click(panel.getByText("Hide from menu"));
     expect(await panel.findByText("Show on menu")).toBeVisible();
     expect(row("Mojito")).toHaveTextContent("Hidden");

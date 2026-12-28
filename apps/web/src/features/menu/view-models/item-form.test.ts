@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MenuItem } from "@/shared/pending-api/menu";
+import type { MenuItem } from "@waldo/api-client";
 import {
   EMPTY_DETAILS,
   EMPTY_SERVE,
@@ -32,6 +32,7 @@ const item = (serves: [name: string, price: number][]): MenuItem => ({
     name,
     price,
     sortOrder,
+    retiredAt: null,
     version: 0,
   })),
   version: 0,
@@ -86,6 +87,31 @@ describe("readServes", () => {
         "serves.2.price": "Enter a price in birr, like 350 or 350.50",
       },
     });
+  });
+});
+
+describe("a removed serve's name", () => {
+  const whisky = item([
+    ["Single", 25000],
+    ["Double", 48000],
+  ]);
+  const problem = { "serves.0.name": "A serve you removed was called Single, so use another name" };
+
+  it("is refused once it was retired", () => {
+    const [single, double] = whisky.serves;
+    const saved = {
+      ...whisky,
+      serves: [{ ...single!, retiredAt: "2026-12-01T08:00:00Z" }, double!],
+    };
+    expect(readServes([serve("Single", "250"), serve("Double", "480", "s1")], saved)).toEqual({
+      problems: problem,
+    });
+  });
+
+  it("can be typed in again before saving, but not given to another serve", () => {
+    const again = [serve("Single", "250"), serve("Double", "480", "s1")];
+    expect(readServes(again, whisky)).toHaveProperty("serves");
+    expect(readServes([serve("Single", "480", "s1")], whisky)).toEqual({ problems: problem });
   });
 });
 

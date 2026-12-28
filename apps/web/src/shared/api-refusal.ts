@@ -38,6 +38,17 @@ export function refusalOf(error: unknown, words: RefusalWords): Refusal {
   }
 }
 
+/**
+ * The refusal for a new order that failed. The API refuses a list that isn't
+ * the whole group (`validation`), which here means someone added or removed
+ * one meanwhile, since the screen always sends every one it has.
+ */
+export function orderRefusalOf(error: unknown, words: RefusalWords): Refusal {
+  return error instanceof ApiError && error.code === "validation"
+    ? { message: words.changedElsewhere, fields: {} }
+    : refusalOf(error, words);
+}
+
 /** `details.fields` of an error body (`[{ field, messages }]`), first message per field. */
 function fieldsOf(details: unknown): Record<string, string> {
   if (typeof details !== "object" || details === null || !("fields" in details)) return {};

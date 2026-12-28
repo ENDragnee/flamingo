@@ -1,14 +1,17 @@
-import type { MenuCategory, ReorderMenuCategories } from "@/shared/pending-api/menu";
-import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
+import type { MenuCategory } from "@waldo/api-client";
+import { orderRefusalOf, refusalOf, type Refusal } from "@/shared/api-refusal";
 import { siblings } from "./menu-admin";
 
+const WORDS = {
+  changedElsewhere: "Someone else changed the categories since the page loaded. Reload the page.",
+  notFound: "This category no longer exists. Reload the page.",
+};
+
 /** The refusal for a category call that failed, in the menu screen's words. */
-export function categoryRefusalOf(error: unknown): Refusal {
-  return sharedRefusalOf(error, {
-    changedElsewhere: "Someone else changed the categories since the page loaded. Reload the page.",
-    notFound: "This category no longer exists. Reload the page.",
-  });
-}
+export const categoryRefusalOf = (error: unknown): Refusal => refusalOf(error, WORDS);
+
+/** The same, for a new order. */
+export const categoryOrderRefusalOf = (error: unknown): Refusal => orderRefusalOf(error, WORDS);
 
 /** `ids` with one moved to where another is. */
 export function moveTo(ids: readonly string[], id: string, targetId: string): string[] {
@@ -19,14 +22,14 @@ export function moveTo(ids: readonly string[], id: string, targetId: string): st
   return next;
 }
 
-/** The categories as they will be once `order` is saved, so a drop shows at once. */
+/** The categories as they will be once a group's new order is saved, so a drop shows at once. */
 export function withOrder(
   categories: readonly MenuCategory[],
-  order: ReorderMenuCategories | undefined,
+  ids: readonly string[] | undefined,
 ): MenuCategory[] {
-  if (!order) return [...categories];
+  if (!ids) return [...categories];
   return categories.map((category) => {
-    const place = category.parentId === order.parentId ? order.ids.indexOf(category.id) : -1;
+    const place = ids.indexOf(category.id);
     return place === -1 ? category : { ...category, sortOrder: place };
   });
 }

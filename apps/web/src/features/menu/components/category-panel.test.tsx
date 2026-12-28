@@ -4,7 +4,7 @@ import { createEvent, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createMenuHandlers } from "@/shared/pending-api/mocks/menu";
+import { createMenuHandlers } from "../testing/menu-api";
 import { MenuAdmin } from "./menu-admin.client";
 
 // No items: redrawing their table on each key press is slow in jsdom.

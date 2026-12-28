@@ -12,7 +12,7 @@ import {
   SELECT_CLASSES,
   SETUP_BUTTON_CLASSES,
 } from "@/shared/panel-form.client";
-import type { MenuCategory, MenuItem } from "@/shared/pending-api/menu";
+import type { MenuCategory, MenuItem } from "@waldo/api-client";
 import { useAddCategory, useEditCategory, useReorderCategories } from "../hooks/use-categories";
 import { moveTo, possibleParents, withOrder } from "../view-models/categories";
 import { siblings } from "../view-models/menu-admin";
@@ -40,7 +40,7 @@ export function CategoryPanel({ categories, items, onClose }: CategoryPanelProps
     const ids = siblings(shown, category.parentId).map(({ id }) => id);
     const next = moveTo(ids, category.id, targetId);
     if (next.join() === ids.join()) return;
-    reorder({ parentId: category.parentId, ids: next });
+    reorder(next);
     setMoved(`${category.name} is now ${next.indexOf(category.id) + 1} of ${next.length}`);
   };
   const endDrag = () => {

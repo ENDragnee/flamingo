@@ -2,23 +2,31 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  addMenuServe,
   createMenuItemMutation,
   deleteMenuItemMutation,
-  listMenuItemsOptions,
-  replaceMenuServesMutation,
+  listMenuItemsQueryKey,
+  reorderMenuServes,
+  retireMenuServe,
   setMenuItemHiddenMutation,
   setMenuItemSoldOutMutation,
   updateMenuItemMutation,
+  updateMenuServe,
   type MenuItem,
-  type MenuItemDetails,
-  type MenuServeInput,
-} from "@/shared/pending-api/menu";
-import { refusalOf } from "../view-models/item-form";
+  type UpdateMenuItem,
+} from "@waldo/api-client";
+import { offersHide, refusalOf, type ServeInput } from "../view-models/item-form";
+import {
+  saveServes,
+  ServesNotSaved,
+  servesRefusalOf,
+  type ServeApi,
+} from "../view-models/save-serves";
 
 /** After any write the list is read again. */
 function useRefetchItems() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: listMenuItemsOptions().queryKey });
+  return () => queryClient.invalidateQueries({ queryKey: listMenuItemsQueryKey() });
 }
 
 /** Adds an item with its serves. */
@@ -33,14 +41,30 @@ export function useAddItem() {
   };
 }
 
+/** The calls that change one item's serves, for `saveServes`. */
+function servesApi(id: string) {
+  const path = { id };
+  const saved = async (call: Promise<{ data: { data: MenuItem } }>) => (await call).data.data;
+  return {
+    add: (body) => saved(addMenuServe({ path, body })),
+    update: (serveId, body) => saved(updateMenuServe({ path: { id, serveId }, body })),
+    retire: (serveId) => saved(retireMenuServe({ path: { id, serveId } })),
+    reorder: (ids) => saved(reorderMenuServes({ path, body: { ids } })),
+  } satisfies ServeApi;
+}
+
 /** The writes on one item. Each keeps its own refusal, shown beside its own form. */
-export function useItemActions(item: MenuItem) {
+export function useItemActions({ id }: MenuItem) {
   const onSuccess = useRefetchItems();
-  const path = { id: item.id };
-  const { version } = item;
+  const path = { id };
 
   const details = useMutation({ ...updateMenuItemMutation(), onSuccess });
-  const serves = useMutation({ ...replaceMenuServesMutation(), onSuccess });
+  const serves = useMutation({
+    mutationFn: ({ loaded, wanted }: { loaded: MenuItem; wanted: ServeInput[] }) =>
+      saveServes(servesApi(id), loaded, wanted),
+    // Also after a refusal: some of the calls may have been saved.
+    onSettled: onSuccess,
+  });
   const soldOut = useMutation({ ...setMenuItemSoldOutMutation(), onSuccess });
   const hidden = useMutation({ ...setMenuItemHiddenMutation(), onSuccess });
   const remove = useMutation({ ...deleteMenuItemMutation(), onSuccess });
@@ -49,7 +73,6 @@ export function useItemActions(item: MenuItem) {
     clear: mutation.reset,
     pending: mutation.isPending,
     done: mutation.isSuccess,
-    refusal: mutation.error ? refusalOf(mutation.error) : null,
   });
   const listingError = soldOut.error ?? hidden.error ?? remove.error;
   const clearListing = () => {
@@ -61,11 +84,25 @@ export function useItemActions(item: MenuItem) {
   return {
     details: {
       ...state(details),
-      save: (body: MenuItemDetails) => details.mutate({ path, body: { ...body, version } }),
+      refusal: details.error ? refusalOf(details.error) : null,
+      /** `version` is the item's when the edit began (DEC-0020). */
+      save: (body: UpdateMenuItem, onSaved: () => void) =>
+        details.mutate({ path, body }, { onSuccess: onSaved }),
     },
     serves: {
       ...state(serves),
-      save: (body: MenuServeInput[]) => serves.mutate({ path, body: { serves: body, version } }),
+      refusal: serves.error ? servesRefusalOf(serves.error) : null,
+      /** `loaded` is the item when the edit began; `onSaved` runs when all or some was saved. */
+      save: (loaded: MenuItem, wanted: ServeInput[], onSaved: () => void) =>
+        serves.mutate(
+          { loaded, wanted },
+          {
+            onSuccess: onSaved,
+            onError: (error) => {
+              if (error instanceof ServesNotSaved && error.partly) onSaved();
+            },
+          },
+        ),
     },
     listing: {
       clear: clearListing,
@@ -83,7 +120,8 @@ export function useItemActions(item: MenuItem) {
       },
       pending: soldOut.isPending || hidden.isPending || remove.isPending,
       refusal: listingError ? refusalOf(listingError) : null,
-      deleteRefused: remove.isError,
+      /** It was sold before, so it can only be hidden. */
+      onlyHide: offersHide(remove.error),
     },
   };
 }

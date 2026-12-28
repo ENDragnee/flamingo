@@ -4,7 +4,7 @@ import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { useId, useState, type FormEvent } from "react";
 import { Field, invalid, Outcome, Panel, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
-import type { VenueSection } from "@/shared/pending-api/venue";
+import type { Section } from "@waldo/api-client";
 import { useAddSection, useReorderSections, useSectionActions } from "../hooks/use-tables-admin";
 import { plural, sectionGroups, shift, type SectionGroup } from "../view-models/tables-admin";
 
@@ -27,7 +27,7 @@ export function SectionPanel({ groups, onClose }: SectionPanelProps) {
   );
   const ids = shown.map(({ section }) => section.id);
 
-  const move = ({ id, name }: VenueSection, by: -1 | 1) => {
+  const move = ({ id, name }: Section, by: -1 | 1) => {
     const next = shift(ids, id, by);
     reorder(next);
     setMoved(`${name} is now ${next.indexOf(id) + 1} of ${next.length}`);
@@ -133,7 +133,7 @@ function AddSectionForm() {
 }
 
 interface EditSectionFormProps {
-  section: VenueSection;
+  section: Section;
   tableCount: number;
   onDone: () => void;
 }
