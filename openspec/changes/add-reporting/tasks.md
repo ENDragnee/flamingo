@@ -61,10 +61,10 @@ Depends on: FEATURE-0701.
 
 Depends on: FEATURE-0701.
 
-- [ ] 6.1 [backend] Add the audit list with the filters of design.md D13 and the paging of D12; verify the "Filter by staff member", "Money changes" and "History of one record" scenarios with fixed `at` values around midnight in the venue's time zone, an `outcome` of `failure` listing a refused request and a failed sign-in with its `actorLabel`, and the refusals of D16
-- [ ] 6.2 [backend] Add `GET /audit/{id}` with `before`, `after`, `changes` and the request facts, and `GET /audit/actors` (design.md D13); verify that a redacted ID number stays redacted, a deactivated account is in the actors marked, and an unknown id is `not_found`
-- [ ] 6.3 [backend] Add `GET /audit/export` (design.md D14); verify the "Too many rows" scenario and that the export writes `report.exported` with `entityId` `audit`
-- [ ] 6.4 [backend] Add the routes under `staff.audit.view` and nothing that writes (design.md D13); verify the "Waiter opens the audit log" and "No editing" scenarios' server half (no `POST`, `PATCH`, `PUT` or `DELETE` under `/audit` in the OpenAPI document), and that the routes answer while `reporting` is off
+- [x] 6.1 [backend] Add the audit list with the filters of design.md D13 and the paging of D12; verify the "Filter by staff member", "Money changes" and "History of one record" scenarios with fixed `at` values around midnight in the venue's time zone, an `outcome` of `failure` listing a refused request and a failed sign-in with its `actorLabel`, and the refusals of D16
+- [x] 6.2 [backend] Add `GET /audit/{id}` with `before`, `after`, `changes` and the request facts, and `GET /audit/actors` (design.md D13); verify that a redacted ID number stays redacted, a deactivated account is in the actors marked, and an unknown id is `not_found`
+- [x] 6.3 [backend] Add `GET /audit/export` (design.md D14); verify the "Too many rows" scenario and that the export writes `report.exported` with `entityId` `audit`
+- [x] 6.4 [backend] Add the routes under `staff.audit.view` and nothing that writes (design.md D13); verify the "Waiter opens the audit log" and "No editing" scenarios' server half (no `POST`, `PATCH`, `PUT` or `DELETE` under `/audit` in the OpenAPI document), and that the routes answer while `reporting` is off
 
 ## 7. FEATURE-0707 · The Overview screen (reporting)
 
