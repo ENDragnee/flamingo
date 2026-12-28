@@ -2,7 +2,7 @@
 id: ARCH-009
 title: Data model
 status: draft
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # ARCH-009 · Data model
@@ -80,7 +80,7 @@ erDiagram
   Booking ||--o| Folio : "opened at check-in"
   Folio ||--o{ FolioLine : "append-only lines"
   Folio ||--o{ Payment : "folio payments"
-  Payment |o--o| FolioLine : "room charge / payment line"
+  Payment |o--o{ FolioLine : "room charge (one per folio) / payment line"
   FolioLine |o--o| FolioLine : reverses
   Booking ||--o{ RoomMove : moves
   Room ||--o{ RoomStatusLog : "status history"
@@ -153,16 +153,16 @@ User (staff) is linked to almost everything as an actor. Those edges are left ou
 
 ### 3.6 Inn
 
-| Model         | Key fields                                                                                                                     | Notes                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| **RoomType**  | `name`, `maxGuests`, `nightlyRate`                                                                                             | The rate is read when a night is posted; posted nights keep their amount.                                            |
-| **Room**      | `number` (unique among live rooms), `floor`, `roomTypeId`, `status`, `outOfOrderNote`                                          | Status values: `ready`, `occupied`, `dirty`, `cleaning`, `out_of_order` (a note is required).                        |
-| RoomStatusLog | `from`, `to`, `note`, `actorId`, `at`                                                                                          | Append-only history for the housekeeping board and reports.                                                          |
-| **Guest**     | `fullName`, `surname` (citext), `phone`, `idDocumentType`, `idNumber`                                                          | PII: only front desk and admin contracts include phone and ID.                                                       |
-| **Booking**   | `guestId`, `roomTypeId`, `roomId?`, `checkInDate`, `checkOutDate`, `status`                                                    | Nights are `[checkIn, checkOut)`. An exclusion constraint stops a room from being in two live bookings on one night. |
-| RoomMove      | `fromRoomId`, `toRoomId`, `reason`                                                                                             | The folio stays on the booking.                                                                                      |
-| **Folio**     | `bookingId` (1:1), `status`                                                                                                    | Balance = `SUM(FolioLine.amount)`. Check-out needs balance 0.                                                        |
-| **FolioLine** | `kind` (`night`, `room_charge`, `payment`, `reversal`), `amount` (signed), `nightDate?`, `paymentId?`, `reversesId?`, `reason` | Append-only. `(folioId, nightDate)` is unique, so the nightly job can rerun safely. Corrections are reversal lines.  |
+| Model         | Key fields                                                                                                                                                                                                 | Notes                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **RoomType**  | `name`, `maxGuests`, `nightlyRate`                                                                                                                                                                         | The rate is read when a night is posted; posted nights keep their amount.                                                                                                                                                                                                                                                                                                                                    |
+| **Room**      | `number` (unique among live rooms), `floor`, `roomTypeId`, `status`, `outOfOrderNote`, `version`                                                                                                           | Status values: `ready`, `occupied`, `dirty`, `cleaning`, `out_of_order` (a note is required). A new room starts `ready`.                                                                                                                                                                                                                                                                                     |
+| RoomStatusLog | `from`, `to`, `note`, `actorId`, `at`                                                                                                                                                                      | Append-only history; its latest row per room is the housekeeping board's "last change". A note sent with any change is kept here; `Room.outOfOrderNote` is set only by out of order.                                                                                                                                                                                                                         |
+| **Guest**     | `fullName`, `surname` (citext), `phone`, `idDocumentType`, `idNumber`                                                                                                                                      | PII: only front desk and admin contracts include phone and ID.                                                                                                                                                                                                                                                                                                                                               |
+| **Booking**   | `guestId`, `roomTypeId`, `roomId?`, `guests`, `checkInDate`, `checkOutDate`, `status`, `note?`, `createdById`, `checkedInAt?`, `checkedInById?`, `checkedOutAt?`, `checkedOutById?`, `endedAt?`, `version` | Nights are `[checkIn, checkOut)`. An exclusion constraint stops a room from being in two live bookings on one night. A late arrival's check-in moves `checkInDate` to the day it checks in, and an early departure's check-out moves `checkOutDate` to the day after the last night posted. A move with `rate: "new"` sets `roomTypeId` to the new room's type. `endedAt` is set only by cancel and no-show. |
+| RoomMove      | `bookingId`, `fromRoomId`, `toRoomId`, `reason`, `actorId`                                                                                                                                                 | The folio stays on the booking.                                                                                                                                                                                                                                                                                                                                                                              |
+| **Folio**     | `bookingId` (1:1), `status`, `openedAt`, `closedAt?`                                                                                                                                                       | Balance = `SUM(FolioLine.amount)`, never below zero. Opens at check-in; check-out needs balance 0 and no waiting charge.                                                                                                                                                                                                                                                                                     |
+| **FolioLine** | `kind` (`night`, `room_charge`, `payment`, `reversal`), `amount` (signed), `description`, `nightDate?`, `paymentId?`, `reversesId?`, `reason`, `postedById?`, `businessDayId?`                             | Append-only. `(folioId, nightDate)` is unique, so the nightly job can rerun safely. `postedById` is null only for a night the job posted. A payment has one `payment` line; a room charge's payment may have one `room_charge` line on each of two folios, when it is moved (unique `(folioId, paymentId)`). Corrections are reversal lines.                                                                 |
 
 ### 3.7 Stock (from the v2 prototype; epic 9, `add-stock`)
 
@@ -240,12 +240,13 @@ stateDiagram-v2
     checked_in --> checked_out: balance 0, room → dirty
   }
   state "Room" as M {
-    ready --> occupied: check-in
+    ready --> occupied: check-in / move
     occupied --> dirty: check-out / move
     dirty --> cleaning
     cleaning --> ready
     ready --> out_of_order: note
     dirty --> out_of_order: note
+    cleaning --> out_of_order: note
     out_of_order --> dirty: fixed
   }
 ```
@@ -312,10 +313,19 @@ The database enforces what must never be wrong, even after a bug. The domain enf
 | Folio lines never edited                                                              | trigger `folio_line_append_only`                                                                                                  |
 | Audit never edited                                                                    | trigger + `REVOKE UPDATE, DELETE` from the app role                                                                               |
 | Out-of-order room has a note                                                          | CHECK `room_ooo_note`                                                                                                             |
+| A stay has its room and who checked it in; only an ended booking has `endedAt`        | CHECK `booking_stay_shape`, CHECK `booking_ended_at`                                                                              |
+| A booking is 1 to 20 guests and at most 60 nights                                     | CHECK `booking_guests`, CHECK `booking_length`                                                                                    |
+| A room type has room on every night it is booked                                      | domain, under the RoomType row lock (D7); an out-of-order room is not counted                                                     |
+| A closed folio says when                                                              | CHECK `folio_closed_at`                                                                                                           |
+| Only the night audit posts without a poster                                           | CHECK `folio_line_poster` (`postedById` null only for `night`)                                                                    |
+| A payment is on a folio once; a room charge once per folio                            | partial unique `folio_line_payment_once` on `(paymentId)` where `kind = 'payment'`, unique `(folioId, paymentId)`                 |
+| A folio never owes the guest                                                          | domain: payments and charges up to the balance; `would_owe_guest` refuses a reversal                                              |
+| A room status change changes something                                                | CHECK `room_status_log_change`                                                                                                    |
+| The check-in and check-out times are times                                            | CHECK `venue_settings_inn_times`                                                                                                  |
 | Guest ID and phone only for front desk/admin                                          | API response schemas per role (contracts)                                                                                         |
 | Five public requests per phone per 24 h                                               | domain count on index `(phone, createdAt)`                                                                                        |
 
-The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`, `bill_part_shape`, `bill_closed_at`, `bill_voided_by`, `business_day_money`, `business_day_closed_shape`, `gateway_charge_amounts`, `gateway_charge_expiry`, `gateway_charge_method`, `gateway_charge_settled`, `gateway_charge_otp_length`, `gateway_charge_phone`, `gateway_charge_form_url`, `payment_entry_method`, `venue_settings_discount_limit`) are in the `bill_payment`, `gateway_charge_otp` and `card_charges` migrations (EPIC-04/D13); `reservation_guest_name` and the partial index `reservation_live_by_start` are in `lounge_reservations` (EPIC-05/D15).
+The shape CHECKs that need no message (`adjustment_value`, `adjustment_decided`, `bill_part_shape`, `bill_closed_at`, `bill_voided_by`, `business_day_money`, `business_day_closed_shape`, `gateway_charge_amounts`, `gateway_charge_expiry`, `gateway_charge_method`, `gateway_charge_settled`, `gateway_charge_otp_length`, `gateway_charge_phone`, `gateway_charge_form_url`, `payment_entry_method`, `venue_settings_discount_limit`) are in the `bill_payment`, `gateway_charge_otp` and `card_charges` migrations (EPIC-04/D13); `reservation_guest_name` and the partial index `reservation_live_by_start` are in `lounge_reservations` (EPIC-05/D15); `guest_names`, `guest_id_document` (type and number both or neither, the number not blank), `room_type_name`, `room_number_shape` (trimmed, at most 10 characters), `folio_line_description`, the partial index `booking_live_by_dates` and the index `(roomId, checkInDate)` are in `inn_stays` (EPIC-06/D25). The booking lists' past view orders by `COALESCE(checkedOutAt, endedAt)` with no index for it, which one venue's volume does not need yet.
 
 ## 6. Money definitions (reporting)
 

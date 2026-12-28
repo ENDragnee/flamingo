@@ -6,7 +6,7 @@ Built after EPIC-11, in its module layout (DEC-0044). FEATURE-0601 is the base. 
 | --- | --- | --- | --- | --- |
 | 0602 rooms | `services/rooms.ts`, `services/settings.ts`, `repositories/rooms.ts` | `rooms.ts` | `rooms.ts` | none |
 | 0603 bookings | `services/bookings.ts`, `repositories/bookings.ts` | `bookings.ts` | `bookings.ts` | none |
-| 0604 stays | `services/stays.ts`, `services/night-audit.ts`, `repositories/stays.ts` | `stays.ts` | `stays.ts` | `apps/web/src/server/api/platform.ts` (the `night-audit` job) |
+| 0604 stays | `services/stays.ts`, `services/night-audit.ts`, `repositories/stays.ts` | `stays.ts` | `stays.ts` | none: the `night-audit` job is `apps/web/src/server/api/inn/night-audit.ts`, which `platform.ts` registers (design.md D1, amendment) |
 | 0605 folio | `services/folio.ts`, `repositories/folio.ts` | `folio.ts` | `folio.ts` | `billing`: a new `services/folio-payments.ts`, and `services/settle.ts`, `services/charges.ts`, `services/review.ts`, `repositories/charges.ts`, `repositories/payments.ts` for the folio target |
 | 0606 charge to room | `services/room-charge.ts`, `repositories/room-charge.ts` | `room-charge.ts` | `room-charge.ts` | `billing`: a new `services/room-charge.ts` |
 | 0607 housekeeping | `services/housekeeping.ts`, `repositories/housekeeping.ts` | `housekeeping.ts` | `housekeeping.ts` | none |
@@ -130,7 +130,7 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613.
 
-- [ ] 14.1 [shared] Correct ARCH-003 (the `inn` module, and `billing` calling it), ARCH-005 §2 (the inn permissions), ARCH-006 §3, §6 and §7 (the signals, the hourly `night-audit` job, the audit actions) and ARCH-009 (§2.3 and §3.6 for the new columns and the folio line uniqueness, §4's Booking and Room machines, §5's new rules) for what this epic built, and update `STATUS.md`
+- [x] 14.1 [shared] Correct ARCH-003 (the `inn` module, and `billing` calling it), ARCH-005 §2 (the inn permissions), ARCH-006 §3, §6 and §7 (the signals, the hourly `night-audit` job, the audit actions) and ARCH-009 (§2.3 and §3.6 for the new columns and the folio line uniqueness, §4's Booking and Room machines, §5's new rules) for what this epic built, and update `STATUS.md`
 - [ ] 14.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm typecheck`, `pnpm test` (at concurrency 1, with Redis off and on) and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up

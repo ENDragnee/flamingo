@@ -3,7 +3,8 @@
 // bills and tickets (FEATURE-0309, scripts/demo-service.ts), then the
 // `simulated` payment provider and the demo day's paid, split and discounted
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
-// reservations (FEATURE-0507, scripts/demo-lounge.ts). Safe to run again: it
+// reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
+// (FEATURE-0613, scripts/demo-inn.ts). Safe to run again: it
 // adds only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.

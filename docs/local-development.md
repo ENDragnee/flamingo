@@ -88,6 +88,8 @@ The waiting discount notifies the admins that exist when the seed runs, so run `
 
 For the lounge it adds five reservations booked by the front desk (`apps/web/scripts/demo-lounge.ts`): two tonight (a VIP section booking and a Lounge section booking), one on table L6 in two days, one cancelled and one no-show from yesterday. None is seated, and none uses a table with a demo bill. They show while the `lounge` flag is on, which is its default. Because Card has a provider, a card typed in with its POS reference needs a reason.
 
+For the inn it adds v4's four room types and fourteen rooms, and twelve bookings, all made by Ruth Assefa (front desk) (`apps/web/scripts/demo-inn.ts`): five guests in house (Daniel Mekonnen in 102 is due out today), Feven Mamo checked out of 103 today, two arriving today and four later, one of them by type. Kebede Tadesse (housekeeping) sees 105 dirty with an arrival, 106 being cleaned and 205 out of order. The in-house folios carry their due nights and some cash deposits, and Ahmed Ali's folio in 301 carries a bar tab Hana Girma charged to the room. The payments, Feven's stay and the tab are added only while the demo day is open; a later run adds them once one is. It all shows while the `inn` flag is on, which is its default.
+
 To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) in `.env` and call:
 
 ```bash

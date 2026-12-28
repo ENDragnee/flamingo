@@ -240,7 +240,7 @@ flowchart LR
   FEATURE_0611["FEATURE-0611<br/>The folio and check-out (guest-folio)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0612["FEATURE-0612<br/>Charge to room in the payment sheet (guest-folio)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0613["FEATURE-0613<br/>Seed data<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
-  FEATURE_0614["FEATURE-0614<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
+  FEATURE_0614["FEATURE-0614<br/>Finish and full check<br/>active 1/2<br/>be 1/2 · fe 1/2"]:::active
   FEATURE_0601 --> FEATURE_0602
   FEATURE_0601 --> FEATURE_0603
   FEATURE_0601 --> FEATURE_0604
