@@ -957,6 +957,11 @@ export type ReservationList = {
 
 export type ReservationListView = 'today' | 'upcoming' | 'past';
 
+export type Stay = {
+    booking: BookingWithContact;
+    folio: Folio;
+};
+
 export type BookingWithContact = {
     id: string;
     guest: {
@@ -997,60 +1002,89 @@ export type IdDocumentType = 'national_id' | 'passport' | 'driving_licence' | 'o
 
 export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
 
-export type CreateBooking = {
-    fullName: string;
-    surname: string;
-    phone: string;
-    guests: number;
-    checkInDate: string;
-    checkOutDate: string;
-    roomTypeId?: string;
-    roomId?: string;
-    note?: string;
-};
-
-export type Availability = {
-    from: string;
-    to: string;
-    types: Array<{
-        roomType: {
+export type Folio = {
+    id: string;
+    status: FolioStatus;
+    openedAt: string;
+    closedAt: string | null;
+    booking: {
+        id: string;
+        guest: {
             id: string;
-            name: string;
+            fullName: string;
+            surname: string;
         };
-        maxGuests: number;
-        nightlyRate: number;
-        capacity: number;
-        nights: Array<{
-            date: string;
-            free: number;
-        }>;
-        freeRooms: Array<{
+        room: {
             id: string;
             number: string;
-            status: RoomStatus;
-        }>;
-    }>;
+        } | null;
+        checkInDate: string;
+        checkOutDate: string;
+        status: BookingStatus;
+    };
+    lines: Array<FolioLine>;
+    balance: number;
+    pendingCharge: {
+        id: string;
+        method: PaymentMethod;
+        amount: number;
+        expiresAt: string;
+    } | null;
+};
+
+export type FolioStatus = 'open' | 'closed';
+
+export type FolioLine = {
+    id: string;
+    kind: FolioLineKind;
+    description: string;
+    amount: number;
+    nightDate: string | null;
+    paymentId: string | null;
+    reversesId: string | null;
+    reason: string | null;
+    postedBy: {
+        id: string;
+        name: string;
+    } | null;
+    postedAt: string;
+    reversed: boolean;
+};
+
+export type FolioLineKind = 'night' | 'room_charge' | 'payment' | 'reversal';
+
+export type CheckIn = {
+    roomId: string;
+    idDocumentType: IdDocumentType;
+    idNumber: string;
+    version: number;
+};
+
+export type CheckInRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    status: RoomStatus;
+    booked: boolean;
 };
 
 export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
 
-export type UpdateBooking = {
-    fullName: string;
-    surname: string;
-    phone: string;
-    guests: number;
-    checkInDate: string;
-    checkOutDate: string;
-    roomTypeId?: string;
-    roomId?: string;
-    note?: string;
-    idDocumentType?: IdDocumentType;
-    idNumber?: string;
+export type CheckOut = {
     version: number;
 };
 
-export type CancelBooking = {
-    note?: string;
+export type ChangeDeparture = {
+    checkOutDate: string;
+    version: number;
+};
+
+export type MoveRoom = {
+    roomId: string;
+    rate?: 'keep' | 'new';
+    reason?: string;
+    checkOutDate?: string;
+    version: number;
 };
 
 export type GetHealthData = {
@@ -5012,182 +5046,8 @@ export type ListUpcomingReservationsResponses = {
 
 export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
 
-export type CreateBookingData = {
-    body: CreateBooking;
-    headers?: {
-        /**
-         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
-         */
-        'idempotency-key'?: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/inn/bookings';
-};
-
-export type CreateBookingErrors = {
-    /**
-     * Not allowed, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * No such booking
-     */
-    404: ErrorBody;
-    /**
-     * Refused by availability (`details.reason`: no_room_free with `details.nights`, room_booked with `details.clash`, room_out_of_order with `details.note`)
-     */
-    409: ErrorBody;
-    /**
-     * Some fields are not valid
-     */
-    422: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
-
-export type CreateBookingResponses = {
-    /**
-     * The booking, with the guest's phone and ID
-     */
-    201: {
-        data: BookingWithContact;
-    };
-};
-
-export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
-
-export type GetInnAvailabilityData = {
-    body?: never;
-    path?: never;
-    query: {
-        from: string;
-        to: string;
-        roomTypeId?: string;
-    };
-    url: '/inn/availability';
-};
-
-export type GetInnAvailabilityErrors = {
-    /**
-     * Not allowed, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * Some fields are not valid
-     */
-    422: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type GetInnAvailabilityError = GetInnAvailabilityErrors[keyof GetInnAvailabilityErrors];
-
-export type GetInnAvailabilityResponses = {
-    /**
-     * Availability for the nights [from, to)
-     */
-    200: {
-        data: Availability;
-    };
-};
-
-export type GetInnAvailabilityResponse = GetInnAvailabilityResponses[keyof GetInnAvailabilityResponses];
-
-export type GetBookingData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/inn/bookings/{id}';
-};
-
-export type GetBookingErrors = {
-    /**
-     * Not allowed, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * No such booking
-     */
-    404: ErrorBody;
-    /**
-     * Some fields are not valid
-     */
-    422: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type GetBookingError = GetBookingErrors[keyof GetBookingErrors];
-
-export type GetBookingResponses = {
-    /**
-     * The booking, with the guest's phone and ID
-     */
-    200: {
-        data: BookingWithContact;
-    };
-};
-
-export type GetBookingResponse = GetBookingResponses[keyof GetBookingResponses];
-
-export type UpdateBookingData = {
-    body: UpdateBooking;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/inn/bookings/{id}';
-};
-
-export type UpdateBookingErrors = {
-    /**
-     * Not allowed, or the inn is switched off
-     */
-    403: ErrorBody;
-    /**
-     * No such booking
-     */
-    404: ErrorBody;
-    /**
-     * Changed since it was loaded, refused by availability (no_room_free, room_booked, room_out_of_order), or not changeable now (`details.reason`: checked_in, not_live)
-     */
-    409: ErrorBody;
-    /**
-     * Some fields are not valid
-     */
-    422: ErrorBody;
-    /**
-     * Unexpected server error
-     */
-    500: ErrorBody;
-};
-
-export type UpdateBookingError = UpdateBookingErrors[keyof UpdateBookingErrors];
-
-export type UpdateBookingResponses = {
-    /**
-     * The booking, with the guest's phone and ID
-     */
-    200: {
-        data: BookingWithContact;
-    };
-};
-
-export type UpdateBookingResponse = UpdateBookingResponses[keyof UpdateBookingResponses];
-
-export type CancelBookingData = {
-    body: CancelBooking;
+export type CheckInBookingData = {
+    body: CheckIn;
     headers?: {
         /**
          * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
@@ -5198,10 +5058,10 @@ export type CancelBookingData = {
         id: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/cancel';
+    url: '/inn/bookings/{id}/check-in';
 };
 
-export type CancelBookingErrors = {
+export type CheckInBookingErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
@@ -5211,7 +5071,7 @@ export type CancelBookingErrors = {
      */
     404: ErrorBody;
     /**
-     * Only a booked booking can be cancelled (`details.reason`: checked_in, not_live)
+     * Not today (`not_arrived`, `stay_over`), not booked (`checked_in`, `not_live`), the room is not ready (`room_not_ready`) or booked (`room_booked`), or the booking changed (`record_changed`)
      */
     409: ErrorBody;
     /**
@@ -5224,21 +5084,66 @@ export type CancelBookingErrors = {
     500: ErrorBody;
 };
 
-export type CancelBookingError = CancelBookingErrors[keyof CancelBookingErrors];
+export type CheckInBookingError = CheckInBookingErrors[keyof CheckInBookingErrors];
 
-export type CancelBookingResponses = {
+export type CheckInBookingResponses = {
     /**
-     * The booking, with the guest's phone and ID
+     * The booking, with the guest's contact, and its folio
      */
     200: {
-        data: BookingWithContact;
+        data: Stay;
     };
 };
 
-export type CancelBookingResponse = CancelBookingResponses[keyof CancelBookingResponses];
+export type CheckInBookingResponse = CheckInBookingResponses[keyof CheckInBookingResponses];
 
-export type MarkBookingNoShowData = {
+export type ListCheckInRoomsData = {
     body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/rooms';
+};
+
+export type ListCheckInRoomsErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The booking is checked in (`checked_in`) or has ended (`not_live`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListCheckInRoomsError = ListCheckInRoomsErrors[keyof ListCheckInRoomsErrors];
+
+export type ListCheckInRoomsResponses = {
+    /**
+     * Rooms to check in to
+     */
+    200: {
+        data: Array<CheckInRoom>;
+    };
+};
+
+export type ListCheckInRoomsResponse = ListCheckInRoomsResponses[keyof ListCheckInRoomsResponses];
+
+export type CheckOutBookingData = {
+    body: CheckOut;
     headers?: {
         /**
          * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
@@ -5249,10 +5154,10 @@ export type MarkBookingNoShowData = {
         id: string;
     };
     query?: never;
-    url: '/inn/bookings/{id}/no-show';
+    url: '/inn/bookings/{id}/check-out';
 };
 
-export type MarkBookingNoShowErrors = {
+export type CheckOutBookingErrors = {
     /**
      * Not allowed, or the inn is switched off
      */
@@ -5262,7 +5167,7 @@ export type MarkBookingNoShowErrors = {
      */
     404: ErrorBody;
     /**
-     * Only a booked booking can be marked no-show (`details.reason`: checked_in, not_live), and only after its check-in date (`not_started`)
+     * The folio has a balance (`balance_due`) or a charge waiting (`charge_pending`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
      */
     409: ErrorBody;
     /**
@@ -5275,15 +5180,105 @@ export type MarkBookingNoShowErrors = {
     500: ErrorBody;
 };
 
-export type MarkBookingNoShowError = MarkBookingNoShowErrors[keyof MarkBookingNoShowErrors];
+export type CheckOutBookingError = CheckOutBookingErrors[keyof CheckOutBookingErrors];
 
-export type MarkBookingNoShowResponses = {
+export type CheckOutBookingResponses = {
     /**
-     * The booking, with the guest's phone and ID
+     * The booking, with the guest's contact, and its folio
+     */
+    200: {
+        data: Stay;
+    };
+};
+
+export type CheckOutBookingResponse = CheckOutBookingResponses[keyof CheckOutBookingResponses];
+
+export type ChangeBookingDepartureData = {
+    body: ChangeDeparture;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/departure';
+};
+
+export type ChangeBookingDepartureErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The room is booked on an extra night (`room_booked`, with `moveTo`), the type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChangeBookingDepartureError = ChangeBookingDepartureErrors[keyof ChangeBookingDepartureErrors];
+
+export type ChangeBookingDepartureResponses = {
+    /**
+     * The booking, with the guest's contact
      */
     200: {
         data: BookingWithContact;
     };
 };
 
-export type MarkBookingNoShowResponse = MarkBookingNoShowResponses[keyof MarkBookingNoShowResponses];
+export type ChangeBookingDepartureResponse = ChangeBookingDepartureResponses[keyof ChangeBookingDepartureResponses];
+
+export type MoveBookingRoomData = {
+    body: MoveRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/move';
+};
+
+export type MoveBookingRoomErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The room is not ready (`room_not_ready`) or booked (`room_booked`), its type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MoveBookingRoomError = MoveBookingRoomErrors[keyof MoveBookingRoomErrors];
+
+export type MoveBookingRoomResponses = {
+    /**
+     * The booking, with the guest's contact
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type MoveBookingRoomResponse = MoveBookingRoomResponses[keyof MoveBookingRoomResponses];

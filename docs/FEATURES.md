@@ -229,8 +229,8 @@ flowchart LR
   FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active"]:::active
   FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>blocked 0/6<br/>be 0/5 · fe 0/1"]:::blocked
-  FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
-  FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>blocked 0/6<br/>be 0/6 · fe 0/0"]:::blocked
+  FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>done 6/6<br/>be 6/6 · fe 0/0"]:::done
   FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
   FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked

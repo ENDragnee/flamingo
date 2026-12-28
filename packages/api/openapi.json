@@ -4097,6 +4097,21 @@
           "past"
         ]
       },
+      "Stay": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/BookingWithContact"
+          },
+          "folio": {
+            "$ref": "#/components/schemas/Folio"
+          }
+        },
+        "required": [
+          "booking",
+          "folio"
+        ]
+      },
       "BookingWithContact": {
         "type": "object",
         "properties": {
@@ -4292,208 +4307,249 @@
           "no_show"
         ]
       },
-      "CreateBooking": {
+      "Folio": {
         "type": "object",
         "properties": {
-          "fullName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "surname": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "phone": {
-            "type": "string"
-          },
-          "guests": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20
-          },
-          "checkInDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "checkOutDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "roomTypeId": {
+          "id": {
             "type": "string",
             "format": "uuid"
           },
-          "roomId": {
-            "type": "string",
-            "format": "uuid"
+          "status": {
+            "$ref": "#/components/schemas/FolioStatus"
           },
-          "note": {
+          "openedAt": {
             "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "fullName",
-          "surname",
-          "phone",
-          "guests",
-          "checkInDate",
-          "checkOutDate"
-        ]
-      },
-      "Availability": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "type": "string",
-            "format": "date"
+            "format": "date-time"
           },
-          "to": {
-            "type": "string",
-            "format": "date"
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
-          "types": {
+          "booking": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "guest": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "surname": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "fullName",
+                  "surname"
+                ]
+              },
+              "room": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "number": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "number"
+                ]
+              },
+              "checkInDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "checkOutDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "status": {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            },
+            "required": [
+              "id",
+              "guest",
+              "room",
+              "checkInDate",
+              "checkOutDate",
+              "status"
+            ]
+          },
+          "lines": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "roomType": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name"
-                  ]
-                },
-                "maxGuests": {
-                  "type": "integer"
-                },
-                "nightlyRate": {
-                  "type": "integer"
-                },
-                "capacity": {
-                  "type": "integer"
-                },
-                "nights": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "date": {
-                        "type": "string",
-                        "format": "date"
-                      },
-                      "free": {
-                        "type": "integer"
-                      }
-                    },
-                    "required": [
-                      "date",
-                      "free"
-                    ]
-                  }
-                },
-                "freeRooms": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "number": {
-                        "type": "string"
-                      },
-                      "status": {
-                        "$ref": "#/components/schemas/RoomStatus"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "number",
-                      "status"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "roomType",
-                "maxGuests",
-                "nightlyRate",
-                "capacity",
-                "nights",
-                "freeRooms"
-              ]
+              "$ref": "#/components/schemas/FolioLine"
             }
+          },
+          "balance": {
+            "type": "integer"
+          },
+          "pendingCharge": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "method": {
+                "$ref": "#/components/schemas/PaymentMethod"
+              },
+              "amount": {
+                "type": "integer"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "method",
+              "amount",
+              "expiresAt"
+            ]
           }
         },
         "required": [
-          "from",
-          "to",
-          "types"
+          "id",
+          "status",
+          "openedAt",
+          "closedAt",
+          "booking",
+          "lines",
+          "balance",
+          "pendingCharge"
         ]
       },
-      "RoomStatus": {
+      "FolioStatus": {
         "type": "string",
         "enum": [
-          "ready",
-          "occupied",
-          "dirty",
-          "cleaning",
-          "out_of_order"
+          "open",
+          "closed"
         ]
       },
-      "UpdateBooking": {
+      "FolioLine": {
         "type": "object",
         "properties": {
-          "fullName": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "surname": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60
-          },
-          "phone": {
-            "type": "string"
-          },
-          "guests": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20
-          },
-          "checkInDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "checkOutDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "roomTypeId": {
+          "id": {
             "type": "string",
             "format": "uuid"
           },
+          "kind": {
+            "$ref": "#/components/schemas/FolioLineKind"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "nightDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "paymentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reversesId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postedBy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "amount",
+          "nightDate",
+          "paymentId",
+          "reversesId",
+          "reason",
+          "postedBy",
+          "postedAt",
+          "reversed"
+        ]
+      },
+      "FolioLineKind": {
+        "type": "string",
+        "enum": [
+          "night",
+          "room_charge",
+          "payment",
+          "reversal"
+        ]
+      },
+      "CheckIn": {
+        "type": "object",
+        "properties": {
           "roomId": {
             "type": "string",
             "format": "uuid"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500
           },
           "idDocumentType": {
             "$ref": "#/components/schemas/IdDocumentType"
@@ -4509,23 +4565,111 @@
           }
         },
         "required": [
-          "fullName",
-          "surname",
-          "phone",
-          "guests",
-          "checkInDate",
+          "roomId",
+          "idDocumentType",
+          "idNumber",
+          "version"
+        ]
+      },
+      "CheckInRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatus"
+          },
+          "booked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "floor",
+          "status",
+          "booked"
+        ]
+      },
+      "RoomStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "occupied",
+          "dirty",
+          "cleaning",
+          "out_of_order"
+        ]
+      },
+      "CheckOut": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ChangeDeparture": {
+        "type": "object",
+        "properties": {
+          "checkOutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
           "checkOutDate",
           "version"
         ]
       },
-      "CancelBooking": {
+      "MoveRoom": {
         "type": "object",
         "properties": {
-          "note": {
+          "roomId": {
             "type": "string",
-            "maxLength": 500
+            "format": "uuid"
+          },
+          "rate": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "new"
+            ],
+            "default": "keep"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "checkOutDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
           }
-        }
+        },
+        "required": [
+          "roomId",
+          "version"
+        ]
       }
     },
     "parameters": {}
@@ -12470,14 +12614,23 @@
         }
       }
     },
-    "/inn/bookings": {
+    "/inn/bookings/{id}/check-in": {
       "post": {
-        "operationId": "createBooking",
+        "operationId": "checkInBooking",
         "tags": [
           "inn"
         ],
-        "summary": "Book a room type or a specific room for a guest",
+        "summary": "Check a booked guest into a ready room: their ID, the folio and the first night",
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
           {
             "schema": {
               "type": "string",
@@ -12495,21 +12648,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBooking"
+                "$ref": "#/components/schemas/CheckIn"
               }
             }
           }
         },
         "responses": {
-          "201": {
-            "description": "The booking, with the guest's phone and ID",
+          "200": {
+            "description": "The booking, with the guest's contact, and its folio",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/BookingWithContact"
+                      "$ref": "#/components/schemas/Stay"
                     }
                   },
                   "required": [
@@ -12540,7 +12693,7 @@
             }
           },
           "409": {
-            "description": "Refused by availability (`details.reason`: no_room_free with `details.nights`, room_booked with `details.clash`, room_out_of_order with `details.note`)",
+            "description": "Not today (`not_arrived`, `stay_over`), not booked (`checked_in`, `not_live`), the room is not ready (`room_not_ready`) or booked (`room_booked`), or the booking changed (`record_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12572,101 +12725,13 @@
         }
       }
     },
-    "/inn/availability": {
+    "/inn/bookings/{id}/rooms": {
       "get": {
-        "operationId": "getInnAvailability",
+        "operationId": "listCheckInRooms",
         "tags": [
           "inn"
         ],
-        "summary": "Per room type and night, the rooms free; and the rooms free for the whole range",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "required": true,
-            "name": "from",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "required": true,
-            "name": "to",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": false,
-            "name": "roomTypeId",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Availability for the nights [from, to)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Availability"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed, or the inn is switched off",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Some fields are not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/inn/bookings/{id}": {
-      "get": {
-        "operationId": "getBooking",
-        "tags": [
-          "inn"
-        ],
-        "summary": "One booking, with the guest's phone and ID",
+        "summary": "The rooms of the booking's type free for its stay, ready ones first",
         "parameters": [
           {
             "schema": {
@@ -12680,102 +12745,17 @@
         ],
         "responses": {
           "200": {
-            "description": "The booking, with the guest's phone and ID",
+            "description": "Rooms to check in to",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/BookingWithContact"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed, or the inn is switched off",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such booking",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Some fields are not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "operationId": "updateBooking",
-        "tags": [
-          "inn"
-        ],
-        "summary": "Change a booking: everything before check-in, the guest's details after",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBooking"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The booking, with the guest's phone and ID",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/BookingWithContact"
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CheckInRoom"
+                      }
                     }
                   },
                   "required": [
@@ -12806,7 +12786,7 @@
             }
           },
           "409": {
-            "description": "Changed since it was loaded, refused by availability (no_room_free, room_booked, room_out_of_order), or not changeable now (`details.reason`: checked_in, not_live)",
+            "description": "The booking is checked in (`checked_in`) or has ended (`not_live`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12838,13 +12818,13 @@
         }
       }
     },
-    "/inn/bookings/{id}/cancel": {
+    "/inn/bookings/{id}/check-out": {
       "post": {
-        "operationId": "cancelBooking",
+        "operationId": "checkOutBooking",
         "tags": [
           "inn"
         ],
-        "summary": "Cancel a booking before check-in, with a note for the audit log",
+        "summary": "Post the due nights, then check a settled stay out: the folio closes, the room is dirty",
         "parameters": [
           {
             "schema": {
@@ -12872,21 +12852,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelBooking"
+                "$ref": "#/components/schemas/CheckOut"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The booking, with the guest's phone and ID",
+            "description": "The booking, with the guest's contact, and its folio",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/BookingWithContact"
+                      "$ref": "#/components/schemas/Stay"
                     }
                   },
                   "required": [
@@ -12917,7 +12897,7 @@
             }
           },
           "409": {
-            "description": "Only a booked booking can be cancelled (`details.reason`: checked_in, not_live)",
+            "description": "The folio has a balance (`balance_due`) or a charge waiting (`charge_pending`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12949,13 +12929,13 @@
         }
       }
     },
-    "/inn/bookings/{id}/no-show": {
+    "/inn/bookings/{id}/departure": {
       "post": {
-        "operationId": "markBookingNoShow",
+        "operationId": "changeBookingDeparture",
         "tags": [
           "inn"
         ],
-        "summary": "Mark a booking no-show once its check-in date has passed",
+        "summary": "Extend or shorten a checked-in stay",
         "parameters": [
           {
             "schema": {
@@ -12965,22 +12945,21 @@
             "required": true,
             "name": "id",
             "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[\\x21-\\x7e]{1,255}$",
-              "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`."
-            },
-            "required": false,
-            "description": "Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.",
-            "name": "idempotency-key",
-            "in": "header"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDeparture"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "The booking, with the guest's phone and ID",
+            "description": "The booking, with the guest's contact",
             "content": {
               "application/json": {
                 "schema": {
@@ -13018,7 +12997,107 @@
             }
           },
           "409": {
-            "description": "Only a booked booking can be marked no-show (`details.reason`: checked_in, not_live), and only after its check-in date (`not_started`)",
+            "description": "The room is booked on an extra night (`room_booked`, with `moveTo`), the type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inn/bookings/{id}/move": {
+      "post": {
+        "operationId": "moveBookingRoom",
+        "tags": [
+          "inn"
+        ],
+        "summary": "Move a checked-in guest to another ready room, keeping or taking its rate",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveRoom"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The booking, with the guest's contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BookingWithContact"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the inn is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The room is not ready (`room_not_ready`) or booked (`room_booked`), its type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)",
             "content": {
               "application/json": {
                 "schema": {
