@@ -1,0 +1,20 @@
+name: Preprod
+
+# The same checks on main after every merge, so main is known to be green.
+# Build and deploy jobs come here once there is somewhere to deploy to.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: preprod-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml

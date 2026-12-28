@@ -2,12 +2,12 @@
 id: ARCH-004
 title: API and request flows
 status: draft
-updated: 2026-12-22
+updated: 2026-12-28
 ---
 
 # ARCH-004 · API and request flows
 
-How writes and reads travel through the system, the API surface and the contract pipeline. The decisions are DEC-0016 and DEC-0020.
+How writes and reads travel through the system, the API surface and the contract pipeline. The decisions are DEC-0016, DEC-0020 and DEC-0044.
 
 ## 1. Writes: one API, one path
 
@@ -25,7 +25,7 @@ sequenceDiagram
   C->>H: POST /rounds/{id}/approve (Idempotency-Key, cookie)
   H->>H: requestId → session (Better Auth) → rate limit → idempotency check
   H->>U: ctx + validated input (zod, from contracts)
-  U->>U: can(actor, "round.approve")
+  U->>U: can(actor, "service.round.approve")
   U->>DB: BEGIN
   U->>DB: UPDATE Round SET status='approved' WHERE id=$1 AND status='pending'
   alt 0 rows
@@ -43,7 +43,7 @@ sequenceDiagram
 
 - **Authorization** happens inside the use case (`can(actor, key)` plus row rules such as "only the bill's owner sends a round"). Pages, API routes, webhooks and cron all go through it, so none can skip it.
 - **Conflicts** use conditional updates on status, or `version` for whole-record edits (`db.conditionalUpdate()`), as in DEC-0020.
-- **Idempotency**: mutating requests from phones send an `Idempotency-Key`. The API stores the response for 24 h in Redis and replays it on a retry over flaky Wi-Fi. Without Redis, the DB constraints (one pending charge, one open bill and so on) still stop doubles.
+- **Idempotency**: mutating requests from phones send an `Idempotency-Key`. A route that opts in with `idempotent()` (`packages/api/src/middleware/idempotency.ts`) stores the first answer for 24 h, in Redis when it is on and in the `IdempotencyKey` table otherwise, and replays it, with `Idempotent-Replayed: true`, on a retry over flaky Wi-Fi (DEC-0038). Keys are per caller; the same key with a different request is refused, and a repeat while the first still runs gets `conflict`. 5xx answers are not stored. The DB constraints (one pending charge, one open bill and so on) still stop doubles from requests sent without a key.
 - **Signals** go out with Next's `after()` once the transaction commits. `after()` is best-effort, which is acceptable here: a lost signal is covered by the refetch on reconnect and a 60 s safety refetch on live screens. Payments never depend on `after()`.
 
 ## 2. Reads
@@ -54,17 +54,38 @@ sequenceDiagram
 
 ## 3. API surface
 
-| Mount                               | Who             | Notes                                                                                    |
-| ----------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                     |
-| `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.              |
-| `/api/public/*`                     | guests          | Menu, `POST /tables/{qrCode}/call`, booking requests. Rate-limited per IP and per phone. |
-| `/api/realtime/token`               | signed-in staff | Listen-only token for the role's topics: Ably's token request, or a signed SSE token.    |
-| `/api/realtime/stream?token=…`      | the SSE token   | Server-Sent Events stream of the token's topics (`redis-sse`, `memory`); ends with it.   |
-| `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                  |
-| `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`. Each job is idempotent.                            |
+| Mount                               | Who             | Notes                                                                                                                                                          |
+| ----------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`                       | everyone        | Better Auth handler. Sign-up disabled; admin plugin.                                                                                                           |
+| `/api/v1/*`                         | signed-in staff | Domain API. OpenAPI 3.1 at `/api/v1/openapi.json`; Scalar docs in dev only.                                                                                    |
+| `/api/public/*`                     | guests          | `POST /tables/{qrCode}/call` (built); menu, booking requests. Rate-limited per IP and per phone.                                                               |
+| `/api/realtime/token`               | signed-in staff | Listen-only token for the role's topics: Ably's token request, or a signed SSE token.                                                                          |
+| `/api/realtime/stream?token=…`      | the SSE token   | Server-Sent Events stream of the token's topics (`redis-sse`, `memory`); ends with it.                                                                         |
+| `/api/webhooks/payments/{provider}` | provider        | Signature check, store GatewayEvent, settle the charge.                                                                                                        |
+| `/api/cron/{job}`                   | scheduler       | `Authorization: Bearer $CRON_SECRET`, GET or POST. Each job is idempotent. Built: `cleanup`, `outbox`, `charges-sweep` (every minute), `night-audit` (hourly). |
+
+`/api/public` is its own Hono app, outside the staff guard and outside the `/api/v1` OpenAPI document. Table service (EPIC-03) adds to `/api/v1`: `GET`/`POST /day`; `POST /bills` (200 with the table's open bill, 201 with a new one), `GET /bills/{id}`, `POST /tabs`, `POST /tabs/{id}/move`; the draft lines, `POST /rounds/{id}/send` and `/edit`; `GET /approvals`, `POST /rounds/{id}/approve` and `/reject`; `GET /stations/{station}/tickets`, `POST /tickets/{id}/ready`, `/counter-serve` and `/served`; `GET /floor` and `GET /tabs`; `GET /notifications`, `POST /notifications/{id}/dismiss`; `GET /calls`, `POST /calls/{id}/attend`. Send, approve, reject, ready, counter serve, served, attend and the public call accept an `Idempotency-Key` (EPIC-03/D9, DEC-0038). A refused send is a 409 whose `details.reason` is `unavailable` or `prices_changed`. Lounge reservations (EPIC-05) add `GET`/`POST /reservations`, `PATCH /reservations/{id}`, `GET /reservations/upcoming`, `GET /reservations/{id}/tables`, `POST /reservations/{id}/seat`, `/cancel`, `/no-show` and `/left`, and `GET`/`PATCH /lounge/settings`. Each checks its `lounge.*` permission in the route's middleware, before `idempotent`, so with the `lounge` flag off every lounge route answers 403 `module-off`. Create, seat, cancel, no-show and left accept an `Idempotency-Key` (EPIC-05/D13). A refused booking or seat is a 409 whose `details.reason` names the clash (`overlap` with `details.clash`), a warning to confirm (`over_capacity`, `section_full`) or the state (`not_booked`, `not_seatable_now`, `table_has_bill`, `not_started`, `bill_has_rounds`). Inn stays (EPIC-06) add, all tagged `inn`: `GET`/`POST /inn/room-types`, `PATCH /inn/room-types/{id}`, `GET`/`POST /inn/rooms`, `PATCH /inn/rooms/{id}`, `DELETE /inn/rooms/{id}` (with `{ version }` in its body), `GET`/`PATCH /inn/settings`; `GET`/`POST /inn/bookings` (the lists, with `view`, `q` and an opaque `past` cursor, which answers 422 on `cursor` for one it did not give; and create), `GET /inn/availability`, `GET`/`PATCH /inn/bookings/{id}`, `POST /inn/bookings/{id}/cancel` and `/no-show`; `GET /inn/bookings/{id}/rooms`, `POST /inn/bookings/{id}/check-in`, `/check-out`, `/departure` and `/move` (check-in and check-out answer `{ booking, folio }`); `GET /inn/bookings/{id}/folio`, `POST /inn/folios/{id}/payments`, `/charges` and `/lines/{lineId}/reverse`; `POST /inn/rooms/{id}/status`, `GET /inn/housekeeping`, `GET /inn/board`; and `GET /inn/rooms/chargeable` and `POST /bill-parts/{id}/room-charge`, which the inn API module mounts first, so `/inn/rooms/chargeable` comes before `/inn/rooms/{id}`. Every inn route checks its permission in the route's middleware before the body is read and before `idempotent`, so with the `inn` flag off each answers 403 `module-off`; the status route and the housekeeping board accept either of two permissions. Create, cancel, no-show, check-in, check-out, the folio's payments, charges and reversals, and the room charge accept an `Idempotency-Key`; the other writes are version-checked (EPIC-06/D23). A refused inn write is a 409 whose `details.reason` is one of `INN_CONFLICT_REASONS` (for example `no_room_free` with `details.nights`, `room_booked` with `details.clash`, `room_out_of_order`, `room_not_ready`, `room_occupied`, `not_allowed_now`, `not_checked_in`, `checked_in`, `not_live`, `balance_due`, `folio_closed`, `room_not_occupied`). The room charge is the first staff route that answers `rate_limited` (429) with a `Retry-After` header, which it sets from `details.retryAfter`. `Charge` has an optional `folioId`, `PaymentReviewEntry.bill` is nullable with an optional `folio`, and `/charges/{id}` (poll, the one-time code, cancel) serves folio charges to holders of `inn.folio.manage` (EPIC-06/D17). Reporting (EPIC-07) adds the read-only `GET /reports/dashboard`, `GET /reports/revenue`, `/reports/tips` and `/reports/exceptions` with an `/export` each, and `GET /audit`, `/audit/actors`, `/audit/export` and `/audit/{id}` (tags `reports` and `audit`; `/audit/actors` and `/audit/export` are mounted before `/audit/{id}`). Every one checks its permission in its middleware before the query is read: the reports on `reporting.dashboard.view` or `reporting.report.view`, which the `reporting` flag switches off, and the audit routes on `staff.audit.view`, which it does not. Ranges are `from` and `to` (`YYYY-MM-DD`, at most 366 days); `kinds` and `actions` are comma-separated lists (`?kinds=discount,comp`), and an unknown item refuses the whole field. The exceptions list and the audit log page 50 at a time with an opaque `cursor`. An export answers `text/csv; charset=utf-8` with a byte-order mark, `Content-Disposition: attachment` and `Cache-Control: no-store` (`csv()` and `csvResponse()` in `http.ts`), at most 10,000 rows, and records `report.exported`. A report cut off by its 10-second statement timeout answers `unavailable` (EPIC-07/D1, D2, D12 to D16).
 
 Next mounts it all with one optional catch-all route, `apps/web/src/app/api/[[...route]]/route.ts`, which exports `GET`/`HEAD`/`POST`/`PUT`/`PATCH`/`DELETE` as the fetch handler from `createApiHandler()` in `@waldo/api`.
+
+### 3.1 Modules and wiring
+
+```text
+packages/api/src/
+├── app.ts         mounts health, then each module in MODULES order, then the platform apps
+├── deps.ts        ApiDeps: the platform's deps, and modules: ApiModules
+├── http.ts        route helpers every module shares: json, problem, body, idParam, unwrapped, csv
+├── errors.ts, middleware/
+├── platform/      health, realtime, public, cron, webhooks
+└── modules/       settings, staff, menu, venue, service, billing, notifications, calls, lounge, inn, reporting
+    └── <module>/  deps.ts (its entry of ApiModules), index.ts (<module>Module(deps)), routes/
+```
+
+- `ApiDeps` holds the platform's dependencies at the top level (`clock`, `authHandler`, `guard`, `idempotency`, `realtime`, `webhooks`, `rateLimit`, `cron`) and `modules?: ApiModules`, one optional entry per module typed by that module's `deps.ts`. A module the app leaves out answers `unavailable`.
+- `<module>Module(deps)` returns the module's routes as one `OpenAPIHono`, reading `deps.modules?.<module>` and the platform's `guard`, `idempotency` and `clock`. `app.ts` mounts them from `MODULES`, whose order is the OpenAPI document's; a module missing from it is a type error, and a new one goes at the end.
+- `notifications` and `calls` are API modules of their own though their use cases live in core's `staff` and `service`, and `/day` sits in `service` while `/day/close`, `/days/{id}` and `/settings/payments` sit in `billing`, so that the OpenAPI document keeps its order.
+- A module imports `http.ts`, `errors.ts`, `deps.ts` and `middleware/`, never another module; `platform/` imports no module, and `public.ts` reads the guest call from `deps.modules?.calls` (ARCH-002 §2).
+- The app's wiring is one file per module, `apps/web/src/server/api/<module>.ts`, which builds that module's entry from core's use cases and the app's contexts and caches, and `platform.ts` for the rest of `ApiDeps`. `route.ts` only spreads `platform` and lists the modules. `createCore()`'s listeners are created in `staff.ts`, the only module that runs them.
 
 ## 4. Contract pipeline (hey-api)
 

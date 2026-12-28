@@ -14,8 +14,11 @@ export const REALTIME_AREA_ACCESS = {
   cashier: { permission: "service.round.approve" },
   bar: { permission: "service.ticket.advance", scope: "bar" },
   kitchen: { permission: "service.ticket.advance", scope: "kitchen" },
+  lounge: { permission: "lounge.reservation.view" },
   frontdesk: { permission: "inn.room.view" },
   housekeeping: { permission: "inn.room.clean" },
+  // Whatever `inn` and `lounge` say (EPIC-08/D15).
+  requests: { permission: "requests.request.view" },
 } as const satisfies Record<RealtimeArea, { permission: PermissionKey; scope?: string }>;
 
 /** The topics this staff member may listen to: their areas' and their own. */

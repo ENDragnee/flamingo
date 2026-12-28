@@ -10,8 +10,8 @@ import { z } from "zod";
  * `next dev`, `next build`, `next start` and `server.js` with a list of what
  * to fix. Server code imports `env` from `@/env`, never `process.env`.
  *
- * Settings for later epics (payments, cron, seeding, feature flags) are added
- * here when the code that reads them lands.
+ * Settings for later epics are added here when the code that reads them
+ * lands.
  */
 
 const HINT =
@@ -39,7 +39,11 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
       REALTIME_DRIVER: z.enum(["ably", "redis-sse", "memory"]).default("ably"),
       ABLY_API_KEY: z.string().optional(),
 
-      REDIS_URL: z.url().optional(),
+      // Redis is used only when this is true (DEC-0037). Off, the app uses its
+      // in-memory and Postgres fallbacks and ignores REDIS_URL.
+      REDIS_ENABLED: z.stringbool().default(false),
+      // Checked below, and only when Redis is on.
+      REDIS_URL: z.string().optional(),
       REDIS_KEY_PREFIX: z.string().min(1).default("flamingo"),
 
       // Feature flags switched on by default for this deployment, comma-separated
@@ -54,6 +58,29 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
             .filter(Boolean),
         )
         .pipe(z.array(featureFlagKeyEnum)),
+
+      // `Authorization: Bearer …` for `/api/cron/{job}` (ARCH-006 §6). Without
+      // it, the jobs answer `unavailable`.
+      CRON_SECRET: z
+        .string()
+        .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 32`")
+        .optional(),
+
+      // Payment providers (EPIC-04/D12, DEC-0041). Each is off unless switched
+      // on here, and then its keys are required. Keys never go in the
+      // repository or the database.
+      CHAPA_ENABLED: z.stringbool().default(false),
+      CHAPA_SECRET_KEY: z.string().optional(),
+      CHAPA_WEBHOOK_SECRET: z.string().optional(),
+      YAGOUTPAY_ENABLED: z.stringbool().default(false),
+      YAGOUTPAY_CLIENT_ID: z.string().optional(),
+      YAGOUTPAY_CLIENT_SECRET: z.string().optional(),
+      YAGOUTPAY_WEBHOOK_SECRET: z.string().optional(),
+      // true: YagoutPay's sandbox and test keys; false: live. Required when on.
+      YAGOUTPAY_SANDBOX: z.stringbool().optional(),
+      // The provider with no network, for development, demos and the
+      // end-to-end tests. Defaults to on outside production, off in it.
+      PAYMENTS_SIMULATED_ENABLED: z.stringbool().optional(),
 
       VENUE_TIME_ZONE: z
         .string()
@@ -73,14 +100,63 @@ export function parseServerEnv(runtimeEnv: Record<string, string | undefined>) {
         message: "required when REALTIME_DRIVER is ably (the default)",
       },
     parsed.REALTIME_DRIVER === "redis-sse" &&
+      !parsed.REDIS_ENABLED && {
+        name: "REDIS_ENABLED",
+        message: "must be true when REALTIME_DRIVER is redis-sse",
+      },
+    parsed.REDIS_ENABLED &&
       !parsed.REDIS_URL && {
         name: "REDIS_URL",
-        message: "required when REALTIME_DRIVER is redis-sse",
+        message: "required when REDIS_ENABLED is true",
+      },
+    parsed.REDIS_ENABLED &&
+      !!parsed.REDIS_URL &&
+      !isRedisUrl(parsed.REDIS_URL) && {
+        name: "REDIS_URL",
+        message: "must be a redis:// or rediss:// URL",
+      },
+    ...required(parsed.CHAPA_ENABLED, "CHAPA_ENABLED", {
+      CHAPA_SECRET_KEY: parsed.CHAPA_SECRET_KEY,
+      CHAPA_WEBHOOK_SECRET: parsed.CHAPA_WEBHOOK_SECRET,
+    }),
+    ...required(parsed.YAGOUTPAY_ENABLED, "YAGOUTPAY_ENABLED", {
+      YAGOUTPAY_CLIENT_ID: parsed.YAGOUTPAY_CLIENT_ID,
+      YAGOUTPAY_CLIENT_SECRET: parsed.YAGOUTPAY_CLIENT_SECRET,
+      YAGOUTPAY_WEBHOOK_SECRET: parsed.YAGOUTPAY_WEBHOOK_SECRET,
+      YAGOUTPAY_SANDBOX: parsed.YAGOUTPAY_SANDBOX,
+    }),
+    parsed.YAGOUTPAY_ENABLED &&
+      !parsed.BETTER_AUTH_URL.startsWith("https://") && {
+        name: "BETTER_AUTH_URL",
+        message:
+          "must be an https:// URL when YAGOUTPAY_ENABLED is true (YagoutPay takes https return URLs only)",
       },
   ].filter((problem) => problem !== false);
   if (crossField.length > 0) throw new InvalidEnvError(crossField, HINT);
 
-  return parsed;
+  // With Redis off, REDIS_URL is ignored even when it is set.
+  return {
+    ...parsed,
+    REDIS_URL: parsed.REDIS_ENABLED ? parsed.REDIS_URL : undefined,
+    PAYMENTS_SIMULATED_ENABLED:
+      parsed.PAYMENTS_SIMULATED_ENABLED ?? parsed.NODE_ENV !== "production",
+  };
+}
+
+/** One problem per key a switched-on provider is missing. */
+function required(
+  on: boolean,
+  switchName: string,
+  keys: Record<string, string | boolean | undefined>,
+): { name: string; message: string }[] {
+  if (!on) return [];
+  return Object.entries(keys)
+    .filter(([, value]) => value === undefined)
+    .map(([name]) => ({ name, message: `required when ${switchName} is true` }));
+}
+
+function isRedisUrl(value: string): boolean {
+  return /^rediss?:\/\//.test(value) && URL.canParse(value);
 }
 
 export type ServerEnv = ReturnType<typeof parseServerEnv>;

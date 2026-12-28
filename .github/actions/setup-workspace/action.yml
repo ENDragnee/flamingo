@@ -1,0 +1,52 @@
+name: Setup workspace
+description: >-
+  Installs pnpm, Node and the packages, writes a .env for CI from .env.example,
+  and restores this job's Turbo cache.
+
+inputs:
+  turbo_key:
+    description: "Names this job's Turbo cache"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The version comes from packageManager in package.json.
+    - uses: pnpm/action-setup@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+
+    # next.config.ts, Prisma, Vitest and Playwright all read the root .env
+    # (docs/local-development.md, First run). A fresh secret each run; live
+    # updates in one process. Playwright sets its own driver (ARCH-008).
+    - name: Write .env
+      shell: bash
+      run: |
+        cp .env.example .env
+        secret="$(openssl rand -base64 32)"
+        sed -i \
+          -e "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=${secret}|" \
+          -e "s|^REALTIME_DRIVER=.*|REALTIME_DRIVER=memory|" \
+          .env
+
+    # Each run saves what it restored plus its own results, so without a limit
+    # the cache only grows.
+    - name: Limit the Turbo cache
+      shell: bash
+      run: echo "TURBO_CACHE_MAX_SIZE=200MB" >> "$GITHUB_ENV"
+
+    - name: Restore and save the Turbo cache
+      uses: actions/cache@v4
+      with:
+        path: .turbo
+        key: turbo-${{ inputs.turbo_key }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ inputs.turbo_key }}-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+          turbo-${{ inputs.turbo_key }}-${{ runner.os }}-
+
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile

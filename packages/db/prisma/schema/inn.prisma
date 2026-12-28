@@ -91,32 +91,39 @@ enum BookingStatus {
 /// Bookings by room type are checked against the type's free rooms while
 /// holding a lock on the RoomType row.
 model Booking {
-  id           String        @id @default(uuid(7)) @db.Uuid
-  guestId      String        @db.Uuid
-  roomTypeId   String        @db.Uuid
+  id             String        @id @default(uuid(7)) @db.Uuid
+  guestId        String        @db.Uuid
+  roomTypeId     String        @db.Uuid
   /// Null until a room is chosen (at the latest at check-in).
-  roomId       String?       @db.Uuid
-  guests       Int
-  checkInDate  DateTime      @db.Date
-  checkOutDate DateTime      @db.Date
-  status       BookingStatus @default(booked)
-  checkedInAt  DateTime?     @db.Timestamptz(3)
-  checkedOutAt DateTime?     @db.Timestamptz(3)
-  note         String?
-  createdById  String        @db.Uuid
-  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
-  version      Int           @default(0)
+  roomId         String?       @db.Uuid
+  guests         Int
+  checkInDate    DateTime      @db.Date
+  checkOutDate   DateTime      @db.Date
+  status         BookingStatus @default(booked)
+  checkedInAt    DateTime?     @db.Timestamptz(3)
+  checkedInById  String?       @db.Uuid
+  checkedOutAt   DateTime?     @db.Timestamptz(3)
+  checkedOutById String?       @db.Uuid
+  /// When it was cancelled or marked no-show; set exactly then (booking_ended_at).
+  endedAt        DateTime?     @db.Timestamptz(3)
+  note           String?
+  createdById    String        @db.Uuid
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  version        Int           @default(0)
 
-  guest     Guest           @relation(fields: [guestId], references: [id], onDelete: Restrict)
-  roomType  RoomType        @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
-  room      Room?           @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  createdBy User            @relation(fields: [createdById], references: [id])
-  folio     Folio?
-  moves     RoomMove[]
-  request   BookingRequest?
+  guest        Guest           @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  roomType     RoomType        @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  room         Room?           @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  createdBy    User            @relation("BookingCreator", fields: [createdById], references: [id])
+  checkedInBy  User?           @relation("BookingCheckIn", fields: [checkedInById], references: [id], onDelete: Restrict)
+  checkedOutBy User?           @relation("BookingCheckOut", fields: [checkedOutById], references: [id], onDelete: Restrict)
+  folio        Folio?
+  moves        RoomMove[]
+  request      BookingRequest?
 
   @@index([status, checkInDate])
   @@index([roomTypeId, checkInDate, checkOutDate])
+  @@index([roomId, checkInDate])
 }
 
 /// A checked-in guest moved rooms. The folio stays with the booking.
@@ -177,11 +184,14 @@ model FolioLine {
   /// For kind = night: the night it covers. (folioId, nightDate) is unique so
   /// the nightly job can run twice safely.
   nightDate     DateTime?     @db.Date
-  /// For room_charge and payment lines.
-  paymentId     String?       @unique @db.Uuid
+  /// For room_charge and payment lines. Unique per folio; a payment line's
+  /// payment is on one folio only (folio_line_payment_once), while a moved
+  /// room charge is on two (EPIC-06/D18).
+  paymentId     String?       @db.Uuid
   reversesId    String?       @unique @db.Uuid
   reason        String?
-  postedById    String        @db.Uuid
+  /// Null only for the nights the night-audit job posts (folio_line_poster).
+  postedById    String?       @db.Uuid
   businessDayId String?       @db.Uuid
   postedAt      DateTime      @default(now()) @db.Timestamptz(3)
 
@@ -189,9 +199,10 @@ model FolioLine {
   payment     Payment?     @relation(fields: [paymentId], references: [id])
   reverses    FolioLine?   @relation("Reversal", fields: [reversesId], references: [id])
   reversedBy  FolioLine?   @relation("Reversal")
-  postedBy    User         @relation(fields: [postedById], references: [id])
+  postedBy    User?        @relation(fields: [postedById], references: [id], onDelete: Restrict)
   businessDay BusinessDay? @relation(fields: [businessDayId], references: [id])
 
   @@unique([folioId, nightDate])
+  @@unique([folioId, paymentId])
   @@index([folioId, postedAt])
 }

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses } from './types.gen';
+import type { AddDraftItemData, AddDraftItemErrors, AddDraftItemResponses, AddMenuServeData, AddMenuServeErrors, AddMenuServeResponses, ApplyAdjustmentData, ApplyAdjustmentErrors, ApplyAdjustmentResponses, ApproveAdjustmentData, ApproveAdjustmentErrors, ApproveAdjustmentResponses, ApproveRoundData, ApproveRoundErrors, ApproveRoundResponses, AssignWaiterData, AssignWaiterErrors, AssignWaiterResponses, AttendCallData, AttendCallErrors, AttendCallResponses, AuthorizeChargeData, AuthorizeChargeErrors, AuthorizeChargeResponses, CancelBookingData, CancelBookingErrors, CancelBookingResponses, CancelChargeData, CancelChargeErrors, CancelChargeResponses, CancelReservationData, CancelReservationErrors, CancelReservationResponses, ChangeBookingDepartureData, ChangeBookingDepartureErrors, ChangeBookingDepartureResponses, ChangeRoomStatusData, ChangeRoomStatusErrors, ChangeRoomStatusResponses, ChargeToRoomData, ChargeToRoomErrors, ChargeToRoomResponses, CheckInBookingData, CheckInBookingErrors, CheckInBookingResponses, CheckOutBookingData, CheckOutBookingErrors, CheckOutBookingResponses, CloseDayData, CloseDayErrors, CloseDayResponses, ConfirmLoungeRequestData, ConfirmLoungeRequestErrors, ConfirmLoungeRequestResponses, ConfirmRoomRequestData, ConfirmRoomRequestErrors, ConfirmRoomRequestResponses, CounterServeTicketData, CounterServeTicketErrors, CounterServeTicketResponses, CreateBookingData, CreateBookingErrors, CreateBookingResponses, CreateMenuCategoryData, CreateMenuCategoryErrors, CreateMenuCategoryResponses, CreateMenuItemData, CreateMenuItemErrors, CreateMenuItemResponses, CreateReservationData, CreateReservationErrors, CreateReservationResponses, CreateRoleData, CreateRoleErrors, CreateRoleResponses, CreateRoomData, CreateRoomErrors, CreateRoomResponses, CreateRoomTypeData, CreateRoomTypeErrors, CreateRoomTypeResponses, CreateSectionData, CreateSectionErrors, CreateSectionResponses, CreateStaffData, CreateStaffErrors, CreateStaffResponses, CreateTableData, CreateTableErrors, CreateTableResponses, DeactivateStaffData, DeactivateStaffErrors, DeactivateStaffResponses, DeclineAdjustmentData, DeclineAdjustmentErrors, DeclineAdjustmentResponses, DeclineRequestData, DeclineRequestErrors, DeclineRequestResponses, DeleteMenuItemData, DeleteMenuItemErrors, DeleteMenuItemResponses, DeleteRoleData, DeleteRoleErrors, DeleteRoleResponses, DismissNotificationData, DismissNotificationErrors, DismissNotificationResponses, EditRejectedRoundData, EditRejectedRoundErrors, EditRejectedRoundResponses, ExportAuditEntriesData, ExportAuditEntriesErrors, ExportAuditEntriesResponses, ExportExceptionsReportData, ExportExceptionsReportErrors, ExportExceptionsReportResponses, ExportRevenueReportData, ExportRevenueReportErrors, ExportRevenueReportResponses, ExportTipsReportData, ExportTipsReportErrors, ExportTipsReportResponses, GetAuditEntryData, GetAuditEntryErrors, GetAuditEntryResponses, GetBillData, GetBillErrors, GetBillPaymentData, GetBillPaymentErrors, GetBillPaymentResponses, GetBillResponses, GetBookingData, GetBookingErrors, GetBookingResponses, GetChargeData, GetChargeErrors, GetChargeResponses, GetClosedDayData, GetClosedDayErrors, GetClosedDayResponses, GetCurrentDayData, GetCurrentDayErrors, GetCurrentDayResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetDayClosePreviewData, GetDayClosePreviewErrors, GetDayClosePreviewResponses, GetEffectiveFeatureFlagsData, GetEffectiveFeatureFlagsErrors, GetEffectiveFeatureFlagsResponses, GetExceptionsReportData, GetExceptionsReportErrors, GetExceptionsReportResponses, GetFolioData, GetFolioErrors, GetFolioResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetHousekeepingBoardData, GetHousekeepingBoardErrors, GetHousekeepingBoardResponses, GetInnAvailabilityData, GetInnAvailabilityErrors, GetInnAvailabilityResponses, GetInnSettingsData, GetInnSettingsErrors, GetInnSettingsResponses, GetLoungeSettingsData, GetLoungeSettingsErrors, GetLoungeSettingsResponses, GetOrderableMenuData, GetOrderableMenuErrors, GetOrderableMenuResponses, GetPaymentSettingsData, GetPaymentSettingsErrors, GetPaymentSettingsResponses, GetRequestData, GetRequestErrors, GetRequestResponses, GetRevenueReportData, GetRevenueReportErrors, GetRevenueReportResponses, GetRoomBoardData, GetRoomBoardErrors, GetRoomBoardResponses, GetSiteSettingsData, GetSiteSettingsErrors, GetSiteSettingsResponses, GetStationQueueData, GetStationQueueErrors, GetStationQueueResponses, GetTableBoardData, GetTableBoardErrors, GetTableBoardResponses, GetTipsReportData, GetTipsReportErrors, GetTipsReportResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListAuditActorsData, ListAuditActorsErrors, ListAuditActorsResponses, ListAuditEntriesData, ListAuditEntriesErrors, ListAuditEntriesResponses, ListBookingsData, ListBookingsErrors, ListBookingsResponses, ListCallsData, ListCallsErrors, ListCallsResponses, ListChargeableRoomsData, ListChargeableRoomsErrors, ListChargeableRoomsResponses, ListCheckInRoomsData, ListCheckInRoomsErrors, ListCheckInRoomsResponses, ListFeatureFlagsData, ListFeatureFlagsErrors, ListFeatureFlagsResponses, ListMenuCategoriesData, ListMenuCategoriesErrors, ListMenuCategoriesResponses, ListMenuItemsData, ListMenuItemsErrors, ListMenuItemsResponses, ListNotificationsData, ListNotificationsErrors, ListNotificationsResponses, ListOpenTabsData, ListOpenTabsErrors, ListOpenTabsResponses, ListPaymentReviewData, ListPaymentReviewErrors, ListPaymentReviewResponses, ListRequestsData, ListRequestsErrors, ListRequestsResponses, ListReservationsData, ListReservationsErrors, ListReservationsResponses, ListRolesData, ListRolesErrors, ListRolesResponses, ListRoomsData, ListRoomsErrors, ListRoomsResponses, ListRoomTypesData, ListRoomTypesErrors, ListRoomTypesResponses, ListSeatableTablesData, ListSeatableTablesErrors, ListSeatableTablesResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ListStaffData, ListStaffErrors, ListStaffResponses, ListTableQrCodesData, ListTableQrCodesErrors, ListTableQrCodesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListUpcomingReservationsData, ListUpcomingReservationsErrors, ListUpcomingReservationsResponses, MarkBookingNoShowData, MarkBookingNoShowErrors, MarkBookingNoShowResponses, MarkPaymentReviewedData, MarkPaymentReviewedErrors, MarkPaymentReviewedResponses, MarkReservationLeftData, MarkReservationLeftErrors, MarkReservationLeftResponses, MarkReservationNoShowData, MarkReservationNoShowErrors, MarkReservationNoShowResponses, MarkTicketReadyData, MarkTicketReadyErrors, MarkTicketReadyResponses, MarkTicketServedData, MarkTicketServedErrors, MarkTicketServedResponses, MoveBookingRoomData, MoveBookingRoomErrors, MoveBookingRoomResponses, MoveTabData, MoveTabErrors, MoveTabResponses, OpenBillData, OpenBillErrors, OpenBillResponses, OpenDayData, OpenDayErrors, OpenDayResponses, OpenTabData, OpenTabErrors, OpenTabResponses, ReactivateStaffData, ReactivateStaffErrors, ReactivateStaffResponses, RecordFolioPaymentData, RecordFolioPaymentErrors, RecordFolioPaymentResponses, RecordPaymentData, RecordPaymentErrors, RecordPaymentResponses, RejectRoundData, RejectRoundErrors, RejectRoundResponses, RemoveAdjustmentData, RemoveAdjustmentErrors, RemoveAdjustmentResponses, RemoveDraftItemData, RemoveDraftItemErrors, RemoveDraftItemResponses, RemoveRoomData, RemoveRoomErrors, RemoveRoomResponses, RemoveSectionData, RemoveSectionErrors, RemoveSectionResponses, RemoveTableData, RemoveTableErrors, RemoveTableResponses, ReorderMenuCategoriesData, ReorderMenuCategoriesErrors, ReorderMenuCategoriesResponses, ReorderMenuServesData, ReorderMenuServesErrors, ReorderMenuServesResponses, ReorderSectionsData, ReorderSectionsErrors, ReorderSectionsResponses, ReplaceTableQrCodeData, ReplaceTableQrCodeErrors, ReplaceTableQrCodeResponses, ResetStaffPasswordData, ResetStaffPasswordErrors, ResetStaffPasswordResponses, RetireMenuServeData, RetireMenuServeErrors, RetireMenuServeResponses, ReverseFolioLineData, ReverseFolioLineErrors, ReverseFolioLineResponses, SeatReservationData, SeatReservationErrors, SeatReservationResponses, SendRoundData, SendRoundErrors, SendRoundResponses, SetMenuItemHiddenData, SetMenuItemHiddenErrors, SetMenuItemHiddenResponses, SetMenuItemSoldOutData, SetMenuItemSoldOutErrors, SetMenuItemSoldOutResponses, ShareTablesEvenlyData, ShareTablesEvenlyErrors, ShareTablesEvenlyResponses, SplitBillData, SplitBillErrors, SplitBillResponses, StartChargeData, StartChargeErrors, StartChargeResponses, StartFolioChargeData, StartFolioChargeErrors, StartFolioChargeResponses, UpdateBookingData, UpdateBookingErrors, UpdateBookingResponses, UpdateDraftItemData, UpdateDraftItemErrors, UpdateDraftItemResponses, UpdateFeatureFlagData, UpdateFeatureFlagErrors, UpdateFeatureFlagResponses, UpdateInnSettingsData, UpdateInnSettingsErrors, UpdateInnSettingsResponses, UpdateLoungeSettingsData, UpdateLoungeSettingsErrors, UpdateLoungeSettingsResponses, UpdateMenuCategoryData, UpdateMenuCategoryErrors, UpdateMenuCategoryResponses, UpdateMenuItemData, UpdateMenuItemErrors, UpdateMenuItemResponses, UpdateMenuServeData, UpdateMenuServeErrors, UpdateMenuServeResponses, UpdatePaymentSettingsData, UpdatePaymentSettingsErrors, UpdatePaymentSettingsResponses, UpdateReservationData, UpdateReservationErrors, UpdateReservationResponses, UpdateRoleData, UpdateRoleErrors, UpdateRoleResponses, UpdateRoomData, UpdateRoomErrors, UpdateRoomResponses, UpdateRoomTypeData, UpdateRoomTypeErrors, UpdateRoomTypeResponses, UpdateSectionData, UpdateSectionErrors, UpdateSectionResponses, UpdateSiteSettingsData, UpdateSiteSettingsErrors, UpdateSiteSettingsResponses, UpdateStaffData, UpdateStaffErrors, UpdateStaffResponses, UpdateTableData, UpdateTableErrors, UpdateTableResponses, VoidBillData, VoidBillErrors, VoidBillResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,23 @@ export const listFeatureFlags = <ThrowOnError extends boolean = true>(options?: 
  */
 export const updateFeatureFlag = <ThrowOnError extends boolean = true>(options: Options<UpdateFeatureFlagData, ThrowOnError>): RequestResult<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError> => (options.client ?? client).put<UpdateFeatureFlagResponses, UpdateFeatureFlagErrors, ThrowOnError>({
     url: '/feature-flags/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The public site's facts and the requests one phone may send a day
+ */
+export const getSiteSettings = <ThrowOnError extends boolean = true>(options?: Options<GetSiteSettingsData, ThrowOnError>): RequestResult<GetSiteSettingsResponses, GetSiteSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetSiteSettingsResponses, GetSiteSettingsErrors, ThrowOnError>({ url: '/settings/site', ...options });
+
+/**
+ * Change the public site's facts or the per-phone limit
+ */
+export const updateSiteSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateSiteSettingsData, ThrowOnError>): RequestResult<UpdateSiteSettingsResponses, UpdateSiteSettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSiteSettingsResponses, UpdateSiteSettingsErrors, ThrowOnError>({
+    url: '/settings/site',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -123,6 +140,1056 @@ export const deleteRole = <ThrowOnError extends boolean = true>(options: Options
  */
 export const updateRole = <ThrowOnError extends boolean = true>(options: Options<UpdateRoleData, ThrowOnError>): RequestResult<UpdateRoleResponses, UpdateRoleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoleResponses, UpdateRoleErrors, ThrowOnError>({
     url: '/roles/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The menu to order from: live items and serves, sold out marked
+ */
+export const getOrderableMenu = <ThrowOnError extends boolean = true>(options?: Options<GetOrderableMenuData, ThrowOnError>): RequestResult<GetOrderableMenuResponses, GetOrderableMenuErrors, ThrowOnError> => (options?.client ?? client).get<GetOrderableMenuResponses, GetOrderableMenuErrors, ThrowOnError>({ url: '/menu', ...options });
+
+/**
+ * Every category, in menu order
+ */
+export const listMenuCategories = <ThrowOnError extends boolean = true>(options?: Options<ListMenuCategoriesData, ThrowOnError>): RequestResult<ListMenuCategoriesResponses, ListMenuCategoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListMenuCategoriesResponses, ListMenuCategoriesErrors, ThrowOnError>({ url: '/menu/categories', ...options });
+
+/**
+ * Add a category, at the top level or inside a top-level category
+ */
+export const createMenuCategory = <ThrowOnError extends boolean = true>(options: Options<CreateMenuCategoryData, ThrowOnError>): RequestResult<CreateMenuCategoryResponses, CreateMenuCategoryErrors, ThrowOnError> => (options.client ?? client).post<CreateMenuCategoryResponses, CreateMenuCategoryErrors, ThrowOnError>({
+    url: '/menu/categories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rename a category or move it to another group
+ */
+export const updateMenuCategory = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuCategoryData, ThrowOnError>): RequestResult<UpdateMenuCategoryResponses, UpdateMenuCategoryErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuCategoryResponses, UpdateMenuCategoryErrors, ThrowOnError>({
+    url: '/menu/categories/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Put one group of sibling categories in a new order
+ */
+export const reorderMenuCategories = <ThrowOnError extends boolean = true>(options: Options<ReorderMenuCategoriesData, ThrowOnError>): RequestResult<ReorderMenuCategoriesResponses, ReorderMenuCategoriesErrors, ThrowOnError> => (options.client ?? client).put<ReorderMenuCategoriesResponses, ReorderMenuCategoriesErrors, ThrowOnError>({
+    url: '/menu/categories/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every item, hidden and sold out ones too, with every serve
+ */
+export const listMenuItems = <ThrowOnError extends boolean = true>(options?: Options<ListMenuItemsData, ThrowOnError>): RequestResult<ListMenuItemsResponses, ListMenuItemsErrors, ThrowOnError> => (options?.client ?? client).get<ListMenuItemsResponses, ListMenuItemsErrors, ThrowOnError>({ url: '/menu/items', ...options });
+
+/**
+ * Add an item with its serves, or with one price for a single Regular serve
+ */
+export const createMenuItem = <ThrowOnError extends boolean = true>(options: Options<CreateMenuItemData, ThrowOnError>): RequestResult<CreateMenuItemResponses, CreateMenuItemErrors, ThrowOnError> => (options.client ?? client).post<CreateMenuItemResponses, CreateMenuItemErrors, ThrowOnError>({
+    url: '/menu/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an item that was never on a bill
+ *
+ * An item on a bill is refused with 409 `conflict` and `details: { offer: "hide" }`: hide it instead.
+ */
+export const deleteMenuItem = <ThrowOnError extends boolean = true>(options: Options<DeleteMenuItemData, ThrowOnError>): RequestResult<DeleteMenuItemResponses, DeleteMenuItemErrors, ThrowOnError> => (options.client ?? client).delete<DeleteMenuItemResponses, DeleteMenuItemErrors, ThrowOnError>({ url: '/menu/items/{id}', ...options });
+
+/**
+ * Edit an item's name, category, station, description and tags
+ */
+export const updateMenuItem = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuItemData, ThrowOnError>): RequestResult<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuItemResponses, UpdateMenuItemErrors, ThrowOnError>({
+    url: '/menu/items/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a serve with its price at the end of the item's serves
+ */
+export const addMenuServe = <ThrowOnError extends boolean = true>(options: Options<AddMenuServeData, ThrowOnError>): RequestResult<AddMenuServeResponses, AddMenuServeErrors, ThrowOnError> => (options.client ?? client).post<AddMenuServeResponses, AddMenuServeErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Put the item's live serves in a new order
+ */
+export const reorderMenuServes = <ThrowOnError extends boolean = true>(options: Options<ReorderMenuServesData, ThrowOnError>): RequestResult<ReorderMenuServesResponses, ReorderMenuServesErrors, ThrowOnError> => (options.client ?? client).put<ReorderMenuServesResponses, ReorderMenuServesErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rename a serve or change its price
+ */
+export const updateMenuServe = <ThrowOnError extends boolean = true>(options: Options<UpdateMenuServeData, ThrowOnError>): RequestResult<UpdateMenuServeResponses, UpdateMenuServeErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMenuServeResponses, UpdateMenuServeErrors, ThrowOnError>({
+    url: '/menu/items/{id}/serves/{serveId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Stop selling a serve; it stays on past bills
+ */
+export const retireMenuServe = <ThrowOnError extends boolean = true>(options: Options<RetireMenuServeData, ThrowOnError>): RequestResult<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError> => (options.client ?? client).post<RetireMenuServeResponses, RetireMenuServeErrors, ThrowOnError>({ url: '/menu/items/{id}/serves/{serveId}/retire', ...options });
+
+/**
+ * Mark an item sold out, or available again
+ *
+ * Needs `menu.item.mark-sold-out` in the scope of the item's station: bartenders bar items, kitchen staff kitchen items, cashier and admin any.
+ */
+export const setMenuItemSoldOut = <ThrowOnError extends boolean = true>(options: Options<SetMenuItemSoldOutData, ThrowOnError>): RequestResult<SetMenuItemSoldOutResponses, SetMenuItemSoldOutErrors, ThrowOnError> => (options.client ?? client).put<SetMenuItemSoldOutResponses, SetMenuItemSoldOutErrors, ThrowOnError>({
+    url: '/menu/items/{id}/sold-out',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Hide an item from every menu, or show it again
+ */
+export const setMenuItemHidden = <ThrowOnError extends boolean = true>(options: Options<SetMenuItemHiddenData, ThrowOnError>): RequestResult<SetMenuItemHiddenResponses, SetMenuItemHiddenErrors, ThrowOnError> => (options.client ?? client).put<SetMenuItemHiddenResponses, SetMenuItemHiddenErrors, ThrowOnError>({
+    url: '/menu/items/{id}/hide',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every live table's QR link, for printing
+ */
+export const listTableQrCodes = <ThrowOnError extends boolean = true>(options?: Options<ListTableQrCodesData, ThrowOnError>): RequestResult<ListTableQrCodesResponses, ListTableQrCodesErrors, ThrowOnError> => (options?.client ?? client).get<ListTableQrCodesResponses, ListTableQrCodesErrors, ThrowOnError>({ url: '/venue/tables/qr-codes', ...options });
+
+/**
+ * Replace a table's QR code; the printed one stops working
+ */
+export const replaceTableQrCode = <ThrowOnError extends boolean = true>(options: Options<ReplaceTableQrCodeData, ThrowOnError>): RequestResult<ReplaceTableQrCodeResponses, ReplaceTableQrCodeErrors, ThrowOnError> => (options.client ?? client).post<ReplaceTableQrCodeResponses, ReplaceTableQrCodeErrors, ThrowOnError>({
+    url: '/venue/tables/{id}/qr-code',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every live section, in floor order
+ */
+export const listSections = <ThrowOnError extends boolean = true>(options?: Options<ListSectionsData, ThrowOnError>): RequestResult<ListSectionsResponses, ListSectionsErrors, ThrowOnError> => (options?.client ?? client).get<ListSectionsResponses, ListSectionsErrors, ThrowOnError>({ url: '/venue/sections', ...options });
+
+/**
+ * Add a section after the others
+ */
+export const createSection = <ThrowOnError extends boolean = true>(options: Options<CreateSectionData, ThrowOnError>): RequestResult<CreateSectionResponses, CreateSectionErrors, ThrowOnError> => (options.client ?? client).post<CreateSectionResponses, CreateSectionErrors, ThrowOnError>({
+    url: '/venue/sections',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Put every live section in a new order
+ */
+export const reorderSections = <ThrowOnError extends boolean = true>(options: Options<ReorderSectionsData, ThrowOnError>): RequestResult<ReorderSectionsResponses, ReorderSectionsErrors, ThrowOnError> => (options.client ?? client).put<ReorderSectionsResponses, ReorderSectionsErrors, ThrowOnError>({
+    url: '/venue/sections/order',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a section that has no tables
+ */
+export const removeSection = <ThrowOnError extends boolean = true>(options: Options<RemoveSectionData, ThrowOnError>): RequestResult<RemoveSectionResponses, RemoveSectionErrors, ThrowOnError> => (options.client ?? client).delete<RemoveSectionResponses, RemoveSectionErrors, ThrowOnError>({ url: '/venue/sections/{id}', ...options });
+
+/**
+ * Rename a section
+ */
+export const updateSection = <ThrowOnError extends boolean = true>(options: Options<UpdateSectionData, ThrowOnError>): RequestResult<UpdateSectionResponses, UpdateSectionErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSectionResponses, UpdateSectionErrors, ThrowOnError>({
+    url: '/venue/sections/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every live table, with its waiter and whether it may be removed
+ */
+export const listTables = <ThrowOnError extends boolean = true>(options?: Options<ListTablesData, ThrowOnError>): RequestResult<ListTablesResponses, ListTablesErrors, ThrowOnError> => (options?.client ?? client).get<ListTablesResponses, ListTablesErrors, ThrowOnError>({ url: '/venue/tables', ...options });
+
+/**
+ * Add a table to a section
+ */
+export const createTable = <ThrowOnError extends boolean = true>(options: Options<CreateTableData, ThrowOnError>): RequestResult<CreateTableResponses, CreateTableErrors, ThrowOnError> => (options.client ?? client).post<CreateTableResponses, CreateTableErrors, ThrowOnError>({
+    url: '/venue/tables',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a table with no open bill and no reservation that has not ended
+ */
+export const removeTable = <ThrowOnError extends boolean = true>(options: Options<RemoveTableData, ThrowOnError>): RequestResult<RemoveTableResponses, RemoveTableErrors, ThrowOnError> => (options.client ?? client).delete<RemoveTableResponses, RemoveTableErrors, ThrowOnError>({ url: '/venue/tables/{id}', ...options });
+
+/**
+ * Change a table's label or seats, or move it to another section
+ */
+export const updateTable = <ThrowOnError extends boolean = true>(options: Options<UpdateTableData, ThrowOnError>): RequestResult<UpdateTableResponses, UpdateTableErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTableResponses, UpdateTableErrors, ThrowOnError>({
+    url: '/venue/tables/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Give a table to an active waiter, or leave it unassigned
+ */
+export const assignWaiter = <ThrowOnError extends boolean = true>(options: Options<AssignWaiterData, ThrowOnError>): RequestResult<AssignWaiterResponses, AssignWaiterErrors, ThrowOnError> => (options.client ?? client).put<AssignWaiterResponses, AssignWaiterErrors, ThrowOnError>({
+    url: '/venue/tables/{id}/waiter',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Share every live table between the active waiters, in blocks
+ */
+export const shareTablesEvenly = <ThrowOnError extends boolean = true>(options?: Options<ShareTablesEvenlyData, ThrowOnError>): RequestResult<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError> => (options?.client ?? client).post<ShareTablesEvenlyResponses, ShareTablesEvenlyErrors, ThrowOnError>({ url: '/venue/tables/share-evenly', ...options });
+
+/**
+ * The open business day, or null before the cashier opens it
+ */
+export const getCurrentDay = <ThrowOnError extends boolean = true>(options?: Options<GetCurrentDayData, ThrowOnError>): RequestResult<GetCurrentDayResponses, GetCurrentDayErrors, ThrowOnError> => (options?.client ?? client).get<GetCurrentDayResponses, GetCurrentDayErrors, ThrowOnError>({ url: '/day', ...options });
+
+/**
+ * Open the business day with the opening float
+ */
+export const openDay = <ThrowOnError extends boolean = true>(options: Options<OpenDayData, ThrowOnError>): RequestResult<OpenDayResponses, OpenDayErrors, ThrowOnError> => (options.client ?? client).post<OpenDayResponses, OpenDayErrors, ThrowOnError>({
+    url: '/day',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Open a bill on a table, or get the one already open there
+ */
+export const openBill = <ThrowOnError extends boolean = true>(options: Options<OpenBillData, ThrowOnError>): RequestResult<OpenBillResponses, OpenBillErrors, ThrowOnError> => (options.client ?? client).post<OpenBillResponses, OpenBillErrors, ThrowOnError>({
+    url: '/bills',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One bill with its rounds
+ */
+export const getBill = <ThrowOnError extends boolean = true>(options: Options<GetBillData, ThrowOnError>): RequestResult<GetBillResponses, GetBillErrors, ThrowOnError> => (options.client ?? client).get<GetBillResponses, GetBillErrors, ThrowOnError>({ url: '/bills/{id}', ...options });
+
+/**
+ * Open tabs, oldest first, with owner, total and when each was opened
+ */
+export const listOpenTabs = <ThrowOnError extends boolean = true>(options?: Options<ListOpenTabsData, ThrowOnError>): RequestResult<ListOpenTabsResponses, ListOpenTabsErrors, ThrowOnError> => (options?.client ?? client).get<ListOpenTabsResponses, ListOpenTabsErrors, ThrowOnError>({ url: '/tabs', ...options });
+
+/**
+ * Open a tab under a guest name
+ */
+export const openTab = <ThrowOnError extends boolean = true>(options: Options<OpenTabData, ThrowOnError>): RequestResult<OpenTabResponses, OpenTabErrors, ThrowOnError> => (options.client ?? client).post<OpenTabResponses, OpenTabErrors, ThrowOnError>({
+    url: '/tabs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Move one's own tab to a free table; its rounds carry over
+ */
+export const moveTab = <ThrowOnError extends boolean = true>(options: Options<MoveTabData, ThrowOnError>): RequestResult<MoveTabResponses, MoveTabErrors, ThrowOnError> => (options.client ?? client).post<MoveTabResponses, MoveTabErrors, ThrowOnError>({
+    url: '/tabs/{id}/move',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Add a serve of a menu item to the bill's draft round
+ */
+export const addDraftItem = <ThrowOnError extends boolean = true>(options: Options<AddDraftItemData, ThrowOnError>): RequestResult<AddDraftItemResponses, AddDraftItemErrors, ThrowOnError> => (options.client ?? client).post<AddDraftItemResponses, AddDraftItemErrors, ThrowOnError>({
+    url: '/bills/{id}/draft/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a draft line; the draft goes with its last line
+ */
+export const removeDraftItem = <ThrowOnError extends boolean = true>(options: Options<RemoveDraftItemData, ThrowOnError>): RequestResult<RemoveDraftItemResponses, RemoveDraftItemErrors, ThrowOnError> => (options.client ?? client).delete<RemoveDraftItemResponses, RemoveDraftItemErrors, ThrowOnError>({ url: '/bills/{id}/draft/items/{itemId}', ...options });
+
+/**
+ * Change a draft line's quantity or note
+ */
+export const updateDraftItem = <ThrowOnError extends boolean = true>(options: Options<UpdateDraftItemData, ThrowOnError>): RequestResult<UpdateDraftItemResponses, UpdateDraftItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateDraftItemResponses, UpdateDraftItemErrors, ThrowOnError>({
+    url: '/bills/{id}/draft/items/{itemId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send the draft round to the cashier
+ */
+export const sendRound = <ThrowOnError extends boolean = true>(options: Options<SendRoundData, ThrowOnError>): RequestResult<SendRoundResponses, SendRoundErrors, ThrowOnError> => (options.client ?? client).post<SendRoundResponses, SendRoundErrors, ThrowOnError>({ url: '/rounds/{id}/send', ...options });
+
+/**
+ * Take a rejected round back to draft to edit and send again
+ */
+export const editRejectedRound = <ThrowOnError extends boolean = true>(options: Options<EditRejectedRoundData, ThrowOnError>): RequestResult<EditRejectedRoundResponses, EditRejectedRoundErrors, ThrowOnError> => (options.client ?? client).post<EditRejectedRoundResponses, EditRejectedRoundErrors, ThrowOnError>({ url: '/rounds/{id}/edit', ...options });
+
+/**
+ * Rounds waiting for the cashier, oldest first
+ */
+export const listApprovals = <ThrowOnError extends boolean = true>(options?: Options<ListApprovalsData, ThrowOnError>): RequestResult<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError> => (options?.client ?? client).get<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError>({ url: '/approvals', ...options });
+
+/**
+ * Approve a round: one ticket per station with items
+ */
+export const approveRound = <ThrowOnError extends boolean = true>(options: Options<ApproveRoundData, ThrowOnError>): RequestResult<ApproveRoundResponses, ApproveRoundErrors, ThrowOnError> => (options.client ?? client).post<ApproveRoundResponses, ApproveRoundErrors, ThrowOnError>({ url: '/rounds/{id}/approve', ...options });
+
+/**
+ * Send a round back to its owner with a reason
+ */
+export const rejectRound = <ThrowOnError extends boolean = true>(options: Options<RejectRoundData, ThrowOnError>): RequestResult<RejectRoundResponses, RejectRoundErrors, ThrowOnError> => (options.client ?? client).post<RejectRoundResponses, RejectRoundErrors, ThrowOnError>({
+    url: '/rounds/{id}/reject',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A station's queue: queued, ready for pickup, and recently served
+ */
+export const getStationQueue = <ThrowOnError extends boolean = true>(options: Options<GetStationQueueData, ThrowOnError>): RequestResult<GetStationQueueResponses, GetStationQueueErrors, ThrowOnError> => (options.client ?? client).get<GetStationQueueResponses, GetStationQueueErrors, ThrowOnError>({ url: '/stations/{station}/tickets', ...options });
+
+/**
+ * Mark a ticket ready for pickup
+ */
+export const markTicketReady = <ThrowOnError extends boolean = true>(options: Options<MarkTicketReadyData, ThrowOnError>): RequestResult<MarkTicketReadyResponses, MarkTicketReadyErrors, ThrowOnError> => (options.client ?? client).post<MarkTicketReadyResponses, MarkTicketReadyErrors, ThrowOnError>({ url: '/tickets/{id}/ready', ...options });
+
+/**
+ * Hand a bar ticket over at the counter: ready and served at once, own tab only
+ */
+export const counterServeTicket = <ThrowOnError extends boolean = true>(options: Options<CounterServeTicketData, ThrowOnError>): RequestResult<CounterServeTicketResponses, CounterServeTicketErrors, ThrowOnError> => (options.client ?? client).post<CounterServeTicketResponses, CounterServeTicketErrors, ThrowOnError>({ url: '/tickets/{id}/counter-serve', ...options });
+
+/**
+ * The bill's owner marks a ready ticket served
+ */
+export const markTicketServed = <ThrowOnError extends boolean = true>(options: Options<MarkTicketServedData, ThrowOnError>): RequestResult<MarkTicketServedResponses, MarkTicketServedErrors, ThrowOnError> => (options.client ?? client).post<MarkTicketServedResponses, MarkTicketServedErrors, ThrowOnError>({ url: '/tickets/{id}/served', ...options });
+
+/**
+ * Every live table by section, with its bill's status and total
+ */
+export const getTableBoard = <ThrowOnError extends boolean = true>(options?: Options<GetTableBoardData, ThrowOnError>): RequestResult<GetTableBoardResponses, GetTableBoardErrors, ThrowOnError> => (options?.client ?? client).get<GetTableBoardResponses, GetTableBoardErrors, ThrowOnError>({ url: '/floor', ...options });
+
+/**
+ * The bill's totals, lock and parts; an unlocked bill gets its whole part
+ */
+export const getBillPayment = <ThrowOnError extends boolean = true>(options: Options<GetBillPaymentData, ThrowOnError>): RequestResult<GetBillPaymentResponses, GetBillPaymentErrors, ThrowOnError> => (options.client ?? client).get<GetBillPaymentResponses, GetBillPaymentErrors, ThrowOnError>({ url: '/bills/{id}/payment', ...options });
+
+/**
+ * Pay one part: cash, card with its POS reference, or a manual entry
+ */
+export const recordPayment = <ThrowOnError extends boolean = true>(options: Options<RecordPaymentData, ThrowOnError>): RequestResult<RecordPaymentResponses, RecordPaymentErrors, ThrowOnError> => (options.client ?? client).post<RecordPaymentResponses, RecordPaymentErrors, ThrowOnError>({
+    url: '/bill-parts/{id}/payments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Split the bill evenly or by item, or back to one part
+ */
+export const splitBill = <ThrowOnError extends boolean = true>(options: Options<SplitBillData, ThrowOnError>): RequestResult<SplitBillResponses, SplitBillErrors, ThrowOnError> => (options.client ?? client).post<SplitBillResponses, SplitBillErrors, ThrowOnError>({
+    url: '/bills/{id}/split',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Apply a discount or comp with a reason; above the limit it waits for admin
+ */
+export const applyAdjustment = <ThrowOnError extends boolean = true>(options: Options<ApplyAdjustmentData, ThrowOnError>): RequestResult<ApplyAdjustmentResponses, ApplyAdjustmentErrors, ThrowOnError> => (options.client ?? client).post<ApplyAdjustmentResponses, ApplyAdjustmentErrors, ThrowOnError>({
+    url: '/bills/{id}/adjustments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Approve an adjustment waiting for admin
+ */
+export const approveAdjustment = <ThrowOnError extends boolean = true>(options: Options<ApproveAdjustmentData, ThrowOnError>): RequestResult<ApproveAdjustmentResponses, ApproveAdjustmentErrors, ThrowOnError> => (options.client ?? client).post<ApproveAdjustmentResponses, ApproveAdjustmentErrors, ThrowOnError>({ url: '/adjustments/{id}/approve', ...options });
+
+/**
+ * Decline an adjustment waiting for admin
+ */
+export const declineAdjustment = <ThrowOnError extends boolean = true>(options: Options<DeclineAdjustmentData, ThrowOnError>): RequestResult<DeclineAdjustmentResponses, DeclineAdjustmentErrors, ThrowOnError> => (options.client ?? client).post<DeclineAdjustmentResponses, DeclineAdjustmentErrors, ThrowOnError>({ url: '/adjustments/{id}/decline', ...options });
+
+/**
+ * Remove an adjustment, or withdraw one waiting for admin
+ */
+export const removeAdjustment = <ThrowOnError extends boolean = true>(options: Options<RemoveAdjustmentData, ThrowOnError>): RequestResult<RemoveAdjustmentResponses, RemoveAdjustmentErrors, ThrowOnError> => (options.client ?? client).delete<RemoveAdjustmentResponses, RemoveAdjustmentErrors, ThrowOnError>({ url: '/adjustments/{id}', ...options });
+
+/**
+ * Void an open bill with no payments, giving a reason
+ */
+export const voidBill = <ThrowOnError extends boolean = true>(options: Options<VoidBillData, ThrowOnError>): RequestResult<VoidBillResponses, VoidBillErrors, ThrowOnError> => (options.client ?? client).post<VoidBillResponses, VoidBillErrors, ThrowOnError>({
+    url: '/bills/{id}/void',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What closing the open day would record: open bills, totals, expected cash
+ */
+export const getDayClosePreview = <ThrowOnError extends boolean = true>(options?: Options<GetDayClosePreviewData, ThrowOnError>): RequestResult<GetDayClosePreviewResponses, GetDayClosePreviewErrors, ThrowOnError> => (options?.client ?? client).get<GetDayClosePreviewResponses, GetDayClosePreviewErrors, ThrowOnError>({ url: '/day/close', ...options });
+
+/**
+ * Close the open day with the counted cash and, for a difference, a note
+ */
+export const closeDay = <ThrowOnError extends boolean = true>(options: Options<CloseDayData, ThrowOnError>): RequestResult<CloseDayResponses, CloseDayErrors, ThrowOnError> => (options.client ?? client).post<CloseDayResponses, CloseDayErrors, ThrowOnError>({
+    url: '/day/close',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A closed day's totals, cash count, difference and note, read-only
+ */
+export const getClosedDay = <ThrowOnError extends boolean = true>(options: Options<GetClosedDayData, ThrowOnError>): RequestResult<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError> => (options.client ?? client).get<GetClosedDayResponses, GetClosedDayErrors, ThrowOnError>({ url: '/days/{id}', ...options });
+
+/**
+ * Charge one part: a push to the guest's phone, or for a card the provider's card form (no phone)
+ */
+export const startCharge = <ThrowOnError extends boolean = true>(options: Options<StartChargeData, ThrowOnError>): RequestResult<StartChargeResponses, StartChargeErrors, ThrowOnError> => (options.client ?? client).post<StartChargeResponses, StartChargeErrors, ThrowOnError>({
+    url: '/bill-parts/{id}/charges',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The charge, checked with its provider when last checked over 3 s ago
+ */
+export const getCharge = <ThrowOnError extends boolean = true>(options: Options<GetChargeData, ThrowOnError>): RequestResult<GetChargeResponses, GetChargeErrors, ThrowOnError> => (options.client ?? client).get<GetChargeResponses, GetChargeErrors, ThrowOnError>({ url: '/charges/{id}', ...options });
+
+/**
+ * Enter the one-time code the guest received
+ */
+export const authorizeCharge = <ThrowOnError extends boolean = true>(options: Options<AuthorizeChargeData, ThrowOnError>): RequestResult<AuthorizeChargeResponses, AuthorizeChargeErrors, ThrowOnError> => (options.client ?? client).post<AuthorizeChargeResponses, AuthorizeChargeErrors, ThrowOnError>({
+    url: '/charges/{id}/otp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cancel a waiting charge; the part takes another method at once
+ */
+export const cancelCharge = <ThrowOnError extends boolean = true>(options: Options<CancelChargeData, ThrowOnError>): RequestResult<CancelChargeResponses, CancelChargeErrors, ThrowOnError> => (options.client ?? client).post<CancelChargeResponses, CancelChargeErrors, ThrowOnError>({ url: '/charges/{id}/cancel', ...options });
+
+/**
+ * Manual payments and overpayments not yet reviewed, oldest first
+ */
+export const listPaymentReview = <ThrowOnError extends boolean = true>(options?: Options<ListPaymentReviewData, ThrowOnError>): RequestResult<ListPaymentReviewResponses, ListPaymentReviewErrors, ThrowOnError> => (options?.client ?? client).get<ListPaymentReviewResponses, ListPaymentReviewErrors, ThrowOnError>({ url: '/payments/review', ...options });
+
+/**
+ * Mark a manual payment or an overpayment reviewed
+ */
+export const markPaymentReviewed = <ThrowOnError extends boolean = true>(options: Options<MarkPaymentReviewedData, ThrowOnError>): RequestResult<MarkPaymentReviewedResponses, MarkPaymentReviewedErrors, ThrowOnError> => (options.client ?? client).post<MarkPaymentReviewedResponses, MarkPaymentReviewedErrors, ThrowOnError>({ url: '/payments/{id}/review', ...options });
+
+/**
+ * The discount limit and the provider of each mobile method
+ */
+export const getPaymentSettings = <ThrowOnError extends boolean = true>(options?: Options<GetPaymentSettingsData, ThrowOnError>): RequestResult<GetPaymentSettingsResponses, GetPaymentSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetPaymentSettingsResponses, GetPaymentSettingsErrors, ThrowOnError>({ url: '/settings/payments', ...options });
+
+/**
+ * Change the discount limit and the provider of each mobile method
+ */
+export const updatePaymentSettings = <ThrowOnError extends boolean = true>(options: Options<UpdatePaymentSettingsData, ThrowOnError>): RequestResult<UpdatePaymentSettingsResponses, UpdatePaymentSettingsErrors, ThrowOnError> => (options.client ?? client).put<UpdatePaymentSettingsResponses, UpdatePaymentSettingsErrors, ThrowOnError>({
+    url: '/settings/payments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The caller's notifications that are not dismissed, newest first
+ */
+export const listNotifications = <ThrowOnError extends boolean = true>(options?: Options<ListNotificationsData, ThrowOnError>): RequestResult<ListNotificationsResponses, ListNotificationsErrors, ThrowOnError> => (options?.client ?? client).get<ListNotificationsResponses, ListNotificationsErrors, ThrowOnError>({ url: '/notifications', ...options });
+
+/**
+ * Dismiss one of the caller's notifications
+ */
+export const dismissNotification = <ThrowOnError extends boolean = true>(options: Options<DismissNotificationData, ThrowOnError>): RequestResult<DismissNotificationResponses, DismissNotificationErrors, ThrowOnError> => (options.client ?? client).post<DismissNotificationResponses, DismissNotificationErrors, ThrowOnError>({ url: '/notifications/{id}/dismiss', ...options });
+
+/**
+ * Every open guest call, oldest first, for every signed-in waiter
+ */
+export const listCalls = <ThrowOnError extends boolean = true>(options?: Options<ListCallsData, ThrowOnError>): RequestResult<ListCallsResponses, ListCallsErrors, ThrowOnError> => (options?.client ?? client).get<ListCallsResponses, ListCallsErrors, ThrowOnError>({ url: '/calls', ...options });
+
+/**
+ * Attend a call: it closes for every waiter, then the screen opens the table
+ */
+export const attendCall = <ThrowOnError extends boolean = true>(options: Options<AttendCallData, ThrowOnError>): RequestResult<AttendCallResponses, AttendCallErrors, ThrowOnError> => (options.client ?? client).post<AttendCallResponses, AttendCallErrors, ThrowOnError>({ url: '/calls/{id}/attend', ...options });
+
+/**
+ * Today's, coming or past reservations, with each view's count
+ */
+export const listReservations = <ThrowOnError extends boolean = true>(options?: Options<ListReservationsData, ThrowOnError>): RequestResult<ListReservationsResponses, ListReservationsErrors, ThrowOnError> => (options?.client ?? client).get<ListReservationsResponses, ListReservationsErrors, ThrowOnError>({ url: '/reservations', ...options });
+
+/**
+ * Book a table or any table in a section
+ */
+export const createReservation = <ThrowOnError extends boolean = true>(options: Options<CreateReservationData, ThrowOnError>): RequestResult<CreateReservationResponses, CreateReservationErrors, ThrowOnError> => (options.client ?? client).post<CreateReservationResponses, CreateReservationErrors, ThrowOnError>({
+    url: '/reservations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a booked reservation
+ */
+export const updateReservation = <ThrowOnError extends boolean = true>(options: Options<UpdateReservationData, ThrowOnError>): RequestResult<UpdateReservationResponses, UpdateReservationErrors, ThrowOnError> => (options.client ?? client).patch<UpdateReservationResponses, UpdateReservationErrors, ThrowOnError>({
+    url: '/reservations/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The default reservation length
+ */
+export const getLoungeSettings = <ThrowOnError extends boolean = true>(options?: Options<GetLoungeSettingsData, ThrowOnError>): RequestResult<GetLoungeSettingsResponses, GetLoungeSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetLoungeSettingsResponses, GetLoungeSettingsErrors, ThrowOnError>({ url: '/lounge/settings', ...options });
+
+/**
+ * Change the default reservation length
+ */
+export const updateLoungeSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateLoungeSettingsData, ThrowOnError>): RequestResult<UpdateLoungeSettingsResponses, UpdateLoungeSettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateLoungeSettingsResponses, UpdateLoungeSettingsErrors, ThrowOnError>({
+    url: '/lounge/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Seat a booked reservation at a free table and open its bill
+ */
+export const seatReservation = <ThrowOnError extends boolean = true>(options: Options<SeatReservationData, ThrowOnError>): RequestResult<SeatReservationResponses, SeatReservationErrors, ThrowOnError> => (options.client ?? client).post<SeatReservationResponses, SeatReservationErrors, ThrowOnError>({
+    url: '/reservations/{id}/seat',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The free tables a booked reservation can be seated at, the right section's first
+ */
+export const listSeatableTables = <ThrowOnError extends boolean = true>(options: Options<ListSeatableTablesData, ThrowOnError>): RequestResult<ListSeatableTablesResponses, ListSeatableTablesErrors, ThrowOnError> => (options.client ?? client).get<ListSeatableTablesResponses, ListSeatableTablesErrors, ThrowOnError>({ url: '/reservations/{id}/tables', ...options });
+
+/**
+ * Cancel a booked reservation, with a note for the audit log
+ */
+export const cancelReservation = <ThrowOnError extends boolean = true>(options: Options<CancelReservationData, ThrowOnError>): RequestResult<CancelReservationResponses, CancelReservationErrors, ThrowOnError> => (options.client ?? client).post<CancelReservationResponses, CancelReservationErrors, ThrowOnError>({
+    url: '/reservations/{id}/cancel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Mark a booked reservation a no-show once its start has passed
+ */
+export const markReservationNoShow = <ThrowOnError extends boolean = true>(options: Options<MarkReservationNoShowData, ThrowOnError>): RequestResult<MarkReservationNoShowResponses, MarkReservationNoShowErrors, ThrowOnError> => (options.client ?? client).post<MarkReservationNoShowResponses, MarkReservationNoShowErrors, ThrowOnError>({ url: '/reservations/{id}/no-show', ...options });
+
+/**
+ * Left without ordering: close a seated reservation's empty bill and complete it
+ */
+export const markReservationLeft = <ThrowOnError extends boolean = true>(options: Options<MarkReservationLeftData, ThrowOnError>): RequestResult<MarkReservationLeftResponses, MarkReservationLeftErrors, ThrowOnError> => (options.client ?? client).post<MarkReservationLeftResponses, MarkReservationLeftErrors, ThrowOnError>({ url: '/reservations/{id}/left', ...options });
+
+/**
+ * For each live table its next booking within 3 hours, and each section's count of section bookings
+ */
+export const listUpcomingReservations = <ThrowOnError extends boolean = true>(options?: Options<ListUpcomingReservationsData, ThrowOnError>): RequestResult<ListUpcomingReservationsResponses, ListUpcomingReservationsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingReservationsResponses, ListUpcomingReservationsErrors, ThrowOnError>({ url: '/reservations/upcoming', ...options });
+
+/**
+ * Rooms with a checked-in guest and an open folio, by number; nothing about the guest
+ */
+export const listChargeableRooms = <ThrowOnError extends boolean = true>(options?: Options<ListChargeableRoomsData, ThrowOnError>): RequestResult<ListChargeableRoomsResponses, ListChargeableRoomsErrors, ThrowOnError> => (options?.client ?? client).get<ListChargeableRoomsResponses, ListChargeableRoomsErrors, ThrowOnError>({ url: '/inn/rooms/chargeable', ...options });
+
+/**
+ * Pay one part onto a checked-in guest's folio, checked with the guest's surname
+ */
+export const chargeToRoom = <ThrowOnError extends boolean = true>(options: Options<ChargeToRoomData, ThrowOnError>): RequestResult<ChargeToRoomResponses, ChargeToRoomErrors, ThrowOnError> => (options.client ?? client).post<ChargeToRoomResponses, ChargeToRoomErrors, ThrowOnError>({
+    url: '/bill-parts/{id}/room-charge',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every room type, with its live rooms counted
+ */
+export const listRoomTypes = <ThrowOnError extends boolean = true>(options?: Options<ListRoomTypesData, ThrowOnError>): RequestResult<ListRoomTypesResponses, ListRoomTypesErrors, ThrowOnError> => (options?.client ?? client).get<ListRoomTypesResponses, ListRoomTypesErrors, ThrowOnError>({ url: '/inn/room-types', ...options });
+
+/**
+ * Add a room type
+ */
+export const createRoomType = <ThrowOnError extends boolean = true>(options: Options<CreateRoomTypeData, ThrowOnError>): RequestResult<CreateRoomTypeResponses, CreateRoomTypeErrors, ThrowOnError> => (options.client ?? client).post<CreateRoomTypeResponses, CreateRoomTypeErrors, ThrowOnError>({
+    url: '/inn/room-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a room type or its rate
+ */
+export const updateRoomType = <ThrowOnError extends boolean = true>(options: Options<UpdateRoomTypeData, ThrowOnError>): RequestResult<UpdateRoomTypeResponses, UpdateRoomTypeErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoomTypeResponses, UpdateRoomTypeErrors, ThrowOnError>({
+    url: '/inn/room-types/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The live rooms by number
+ */
+export const listRooms = <ThrowOnError extends boolean = true>(options?: Options<ListRoomsData, ThrowOnError>): RequestResult<ListRoomsResponses, ListRoomsErrors, ThrowOnError> => (options?.client ?? client).get<ListRoomsResponses, ListRoomsErrors, ThrowOnError>({ url: '/inn/rooms', ...options });
+
+/**
+ * Add a room; it starts ready
+ */
+export const createRoom = <ThrowOnError extends boolean = true>(options: Options<CreateRoomData, ThrowOnError>): RequestResult<CreateRoomResponses, CreateRoomErrors, ThrowOnError> => (options.client ?? client).post<CreateRoomResponses, CreateRoomErrors, ThrowOnError>({
+    url: '/inn/rooms',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a room with no current or future booking
+ */
+export const removeRoom = <ThrowOnError extends boolean = true>(options: Options<RemoveRoomData, ThrowOnError>): RequestResult<RemoveRoomResponses, RemoveRoomErrors, ThrowOnError> => (options.client ?? client).delete<RemoveRoomResponses, RemoveRoomErrors, ThrowOnError>({
+    url: '/inn/rooms/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Change a room's number, floor or type
+ */
+export const updateRoom = <ThrowOnError extends boolean = true>(options: Options<UpdateRoomData, ThrowOnError>): RequestResult<UpdateRoomResponses, UpdateRoomErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRoomResponses, UpdateRoomErrors, ThrowOnError>({
+    url: '/inn/rooms/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The check-in and check-out times
+ */
+export const getInnSettings = <ThrowOnError extends boolean = true>(options?: Options<GetInnSettingsData, ThrowOnError>): RequestResult<GetInnSettingsResponses, GetInnSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetInnSettingsResponses, GetInnSettingsErrors, ThrowOnError>({ url: '/inn/settings', ...options });
+
+/**
+ * Change the check-in and check-out times
+ */
+export const updateInnSettings = <ThrowOnError extends boolean = true>(options: Options<UpdateInnSettingsData, ThrowOnError>): RequestResult<UpdateInnSettingsResponses, UpdateInnSettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateInnSettingsResponses, UpdateInnSettingsErrors, ThrowOnError>({
+    url: '/inn/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Arrivals, in house, departures, coming up or past bookings, with the guest's phone; `q` searches
+ */
+export const listBookings = <ThrowOnError extends boolean = true>(options?: Options<ListBookingsData, ThrowOnError>): RequestResult<ListBookingsResponses, ListBookingsErrors, ThrowOnError> => (options?.client ?? client).get<ListBookingsResponses, ListBookingsErrors, ThrowOnError>({ url: '/inn/bookings', ...options });
+
+/**
+ * Book a room type or a specific room for a guest
+ */
+export const createBooking = <ThrowOnError extends boolean = true>(options: Options<CreateBookingData, ThrowOnError>): RequestResult<CreateBookingResponses, CreateBookingErrors, ThrowOnError> => (options.client ?? client).post<CreateBookingResponses, CreateBookingErrors, ThrowOnError>({
+    url: '/inn/bookings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Per room type and night, the rooms free; and the rooms free for the whole range
+ */
+export const getInnAvailability = <ThrowOnError extends boolean = true>(options: Options<GetInnAvailabilityData, ThrowOnError>): RequestResult<GetInnAvailabilityResponses, GetInnAvailabilityErrors, ThrowOnError> => (options.client ?? client).get<GetInnAvailabilityResponses, GetInnAvailabilityErrors, ThrowOnError>({ url: '/inn/availability', ...options });
+
+/**
+ * One booking, with the guest's phone and ID
+ */
+export const getBooking = <ThrowOnError extends boolean = true>(options: Options<GetBookingData, ThrowOnError>): RequestResult<GetBookingResponses, GetBookingErrors, ThrowOnError> => (options.client ?? client).get<GetBookingResponses, GetBookingErrors, ThrowOnError>({ url: '/inn/bookings/{id}', ...options });
+
+/**
+ * Change a booking: everything before check-in, the guest's details after
+ */
+export const updateBooking = <ThrowOnError extends boolean = true>(options: Options<UpdateBookingData, ThrowOnError>): RequestResult<UpdateBookingResponses, UpdateBookingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateBookingResponses, UpdateBookingErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Cancel a booking before check-in, with a note for the audit log
+ */
+export const cancelBooking = <ThrowOnError extends boolean = true>(options: Options<CancelBookingData, ThrowOnError>): RequestResult<CancelBookingResponses, CancelBookingErrors, ThrowOnError> => (options.client ?? client).post<CancelBookingResponses, CancelBookingErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}/cancel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Mark a booking no-show once its check-in date has passed
+ */
+export const markBookingNoShow = <ThrowOnError extends boolean = true>(options: Options<MarkBookingNoShowData, ThrowOnError>): RequestResult<MarkBookingNoShowResponses, MarkBookingNoShowErrors, ThrowOnError> => (options.client ?? client).post<MarkBookingNoShowResponses, MarkBookingNoShowErrors, ThrowOnError>({ url: '/inn/bookings/{id}/no-show', ...options });
+
+/**
+ * Check a booked guest into a ready room: their ID, the folio and the first night
+ */
+export const checkInBooking = <ThrowOnError extends boolean = true>(options: Options<CheckInBookingData, ThrowOnError>): RequestResult<CheckInBookingResponses, CheckInBookingErrors, ThrowOnError> => (options.client ?? client).post<CheckInBookingResponses, CheckInBookingErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}/check-in',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The rooms of the booking's type free for its stay, ready ones first
+ */
+export const listCheckInRooms = <ThrowOnError extends boolean = true>(options: Options<ListCheckInRoomsData, ThrowOnError>): RequestResult<ListCheckInRoomsResponses, ListCheckInRoomsErrors, ThrowOnError> => (options.client ?? client).get<ListCheckInRoomsResponses, ListCheckInRoomsErrors, ThrowOnError>({ url: '/inn/bookings/{id}/rooms', ...options });
+
+/**
+ * Post the due nights, then check a settled stay out: the folio closes, the room is dirty
+ */
+export const checkOutBooking = <ThrowOnError extends boolean = true>(options: Options<CheckOutBookingData, ThrowOnError>): RequestResult<CheckOutBookingResponses, CheckOutBookingErrors, ThrowOnError> => (options.client ?? client).post<CheckOutBookingResponses, CheckOutBookingErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}/check-out',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Extend or shorten a checked-in stay
+ */
+export const changeBookingDeparture = <ThrowOnError extends boolean = true>(options: Options<ChangeBookingDepartureData, ThrowOnError>): RequestResult<ChangeBookingDepartureResponses, ChangeBookingDepartureErrors, ThrowOnError> => (options.client ?? client).post<ChangeBookingDepartureResponses, ChangeBookingDepartureErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}/departure',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Move a checked-in guest to another ready room, keeping or taking its rate
+ */
+export const moveBookingRoom = <ThrowOnError extends boolean = true>(options: Options<MoveBookingRoomData, ThrowOnError>): RequestResult<MoveBookingRoomResponses, MoveBookingRoomErrors, ThrowOnError> => (options.client ?? client).post<MoveBookingRoomResponses, MoveBookingRoomErrors, ThrowOnError>({
+    url: '/inn/bookings/{id}/move',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A booking's folio: its lines in the order posted, the balance and any waiting charge
+ */
+export const getFolio = <ThrowOnError extends boolean = true>(options: Options<GetFolioData, ThrowOnError>): RequestResult<GetFolioResponses, GetFolioErrors, ThrowOnError> => (options.client ?? client).get<GetFolioResponses, GetFolioErrors, ThrowOnError>({ url: '/inn/bookings/{id}/folio', ...options });
+
+/**
+ * Take a payment on the folio: cash, card with its POS reference, or a manual entry
+ */
+export const recordFolioPayment = <ThrowOnError extends boolean = true>(options: Options<RecordFolioPaymentData, ThrowOnError>): RequestResult<RecordFolioPaymentResponses, RecordFolioPaymentErrors, ThrowOnError> => (options.client ?? client).post<RecordFolioPaymentResponses, RecordFolioPaymentErrors, ThrowOnError>({
+    url: '/inn/folios/{id}/payments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Charge the folio through the provider: a push to the guest's phone, or for a card the provider's form
+ */
+export const startFolioCharge = <ThrowOnError extends boolean = true>(options: Options<StartFolioChargeData, ThrowOnError>): RequestResult<StartFolioChargeResponses, StartFolioChargeErrors, ThrowOnError> => (options.client ?? client).post<StartFolioChargeResponses, StartFolioChargeErrors, ThrowOnError>({
+    url: '/inn/folios/{id}/charges',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reverse a night or room charge with a reason, optionally posting a room charge to the right room
+ */
+export const reverseFolioLine = <ThrowOnError extends boolean = true>(options: Options<ReverseFolioLineData, ThrowOnError>): RequestResult<ReverseFolioLineResponses, ReverseFolioLineErrors, ThrowOnError> => (options.client ?? client).post<ReverseFolioLineResponses, ReverseFolioLineErrors, ThrowOnError>({
+    url: '/inn/folios/{id}/lines/{lineId}/reverse',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Start or finish cleaning a room, take it out of order with a note, or put it back in service
+ */
+export const changeRoomStatus = <ThrowOnError extends boolean = true>(options: Options<ChangeRoomStatusData, ThrowOnError>): RequestResult<ChangeRoomStatusResponses, ChangeRoomStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeRoomStatusResponses, ChangeRoomStatusErrors, ThrowOnError>({
+    url: '/inn/rooms/{id}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Every live room grouped by status, arrivals today first, and the arrivals still waiting for a room
+ */
+export const getHousekeepingBoard = <ThrowOnError extends boolean = true>(options?: Options<GetHousekeepingBoardData, ThrowOnError>): RequestResult<GetHousekeepingBoardResponses, GetHousekeepingBoardErrors, ThrowOnError> => (options?.client ?? client).get<GetHousekeepingBoardResponses, GetHousekeepingBoardErrors, ThrowOnError>({ url: '/inn/housekeeping', ...options });
+
+/**
+ * Every live room with its stay and arrival, the chips' counts, today's arrivals and departures, and the overbooked nights
+ */
+export const getRoomBoard = <ThrowOnError extends boolean = true>(options?: Options<GetRoomBoardData, ThrowOnError>): RequestResult<GetRoomBoardResponses, GetRoomBoardErrors, ThrowOnError> => (options?.client ?? client).get<GetRoomBoardResponses, GetRoomBoardErrors, ThrowOnError>({ url: '/inn/board', ...options });
+
+/**
+ * The business day's money, the floor, the stations, the inn and the lounge now
+ */
+export const getDashboard = <ThrowOnError extends boolean = true>(options?: Options<GetDashboardData, ThrowOnError>): RequestResult<GetDashboardResponses, GetDashboardErrors, ThrowOnError> => (options?.client ?? client).get<GetDashboardResponses, GetDashboardErrors, ThrowOnError>({ url: '/reports/dashboard', ...options });
+
+/**
+ * Revenue with bar, kitchen and rooms, by owner, section and day, the period before, best sellers and money received
+ */
+export const getRevenueReport = <ThrowOnError extends boolean = true>(options: Options<GetRevenueReportData, ThrowOnError>): RequestResult<GetRevenueReportResponses, GetRevenueReportErrors, ThrowOnError> => (options.client ?? client).get<GetRevenueReportResponses, GetRevenueReportErrors, ThrowOnError>({ url: '/reports/revenue', ...options });
+
+/**
+ * The revenue report as CSV, recorded as `report.exported` (D14)
+ */
+export const exportRevenueReport = <ThrowOnError extends boolean = true>(options: Options<ExportRevenueReportData, ThrowOnError>): RequestResult<ExportRevenueReportResponses, ExportRevenueReportErrors, ThrowOnError> => (options.client ?? client).get<ExportRevenueReportResponses, ExportRevenueReportErrors, ThrowOnError>({ url: '/reports/revenue/export', ...options });
+
+/**
+ * Each owner of a paid bill with their tips, of which cash, and their paid bills
+ */
+export const getTipsReport = <ThrowOnError extends boolean = true>(options: Options<GetTipsReportData, ThrowOnError>): RequestResult<GetTipsReportResponses, GetTipsReportErrors, ThrowOnError> => (options.client ?? client).get<GetTipsReportResponses, GetTipsReportErrors, ThrowOnError>({ url: '/reports/tips', ...options });
+
+/**
+ * The tips report as CSV, recorded as `report.exported` (D14)
+ */
+export const exportTipsReport = <ThrowOnError extends boolean = true>(options: Options<ExportTipsReportData, ThrowOnError>): RequestResult<ExportTipsReportResponses, ExportTipsReportErrors, ThrowOnError> => (options.client ?? client).get<ExportTipsReportResponses, ExportTipsReportErrors, ThrowOnError>({ url: '/reports/tips/export', ...options });
+
+/**
+ * Discounts, comps, voids, rejected rounds, manual payments, overpayments, cash differences and folio reversals, 50 a page, with each kind's totals
+ */
+export const getExceptionsReport = <ThrowOnError extends boolean = true>(options: Options<GetExceptionsReportData, ThrowOnError>): RequestResult<GetExceptionsReportResponses, GetExceptionsReportErrors, ThrowOnError> => (options.client ?? client).get<GetExceptionsReportResponses, GetExceptionsReportErrors, ThrowOnError>({ url: '/reports/exceptions', ...options });
+
+/**
+ * The exceptions report as CSV, at most 10,000 rows, recorded as `report.exported` (D14)
+ */
+export const exportExceptionsReport = <ThrowOnError extends boolean = true>(options: Options<ExportExceptionsReportData, ThrowOnError>): RequestResult<ExportExceptionsReportResponses, ExportExceptionsReportErrors, ThrowOnError> => (options.client ?? client).get<ExportExceptionsReportResponses, ExportExceptionsReportErrors, ThrowOnError>({ url: '/reports/exceptions/export', ...options });
+
+/**
+ * Audit entries, newest first, 50 a page, by date, staff member, group, action, record, outcome and category
+ */
+export const listAuditEntries = <ThrowOnError extends boolean = true>(options?: Options<ListAuditEntriesData, ThrowOnError>): RequestResult<ListAuditEntriesResponses, ListAuditEntriesErrors, ThrowOnError> => (options?.client ?? client).get<ListAuditEntriesResponses, ListAuditEntriesErrors, ThrowOnError>({ url: '/audit', ...options });
+
+/**
+ * Every staff account, deactivated ones marked, for the staff filter
+ */
+export const listAuditActors = <ThrowOnError extends boolean = true>(options?: Options<ListAuditActorsData, ThrowOnError>): RequestResult<ListAuditActorsResponses, ListAuditActorsErrors, ThrowOnError> => (options?.client ?? client).get<ListAuditActorsResponses, ListAuditActorsErrors, ThrowOnError>({ url: '/audit/actors', ...options });
+
+/**
+ * The audit log as CSV, at most 10,000 rows, recorded as `report.exported` (D14)
+ */
+export const exportAuditEntries = <ThrowOnError extends boolean = true>(options?: Options<ExportAuditEntriesData, ThrowOnError>): RequestResult<ExportAuditEntriesResponses, ExportAuditEntriesErrors, ThrowOnError> => (options?.client ?? client).get<ExportAuditEntriesResponses, ExportAuditEntriesErrors, ThrowOnError>({ url: '/audit/export', ...options });
+
+/**
+ * One audit entry with its values, changes and request
+ */
+export const getAuditEntry = <ThrowOnError extends boolean = true>(options: Options<GetAuditEntryData, ThrowOnError>): RequestResult<GetAuditEntryResponses, GetAuditEntryErrors, ThrowOnError> => (options.client ?? client).get<GetAuditEntryResponses, GetAuditEntryErrors, ThrowOnError>({ url: '/audit/{id}', ...options });
+
+/**
+ * Open requests oldest first, or decided ones newest first, 50 a page
+ */
+export const listRequests = <ThrowOnError extends boolean = true>(options?: Options<ListRequestsData, ThrowOnError>): RequestResult<ListRequestsResponses, ListRequestsErrors, ThrowOnError> => (options?.client ?? client).get<ListRequestsResponses, ListRequestsErrors, ThrowOnError>({ url: '/requests', ...options });
+
+/**
+ * One request, with what its booking or reservation form starts from
+ */
+export const getRequest = <ThrowOnError extends boolean = true>(options: Options<GetRequestData, ThrowOnError>): RequestResult<GetRequestResponses, GetRequestErrors, ThrowOnError> => (options.client ?? client).get<GetRequestResponses, GetRequestErrors, ThrowOnError>({ url: '/requests/{id}', ...options });
+
+/**
+ * Decline an open request with a reason for staff
+ */
+export const declineRequest = <ThrowOnError extends boolean = true>(options: Options<DeclineRequestData, ThrowOnError>): RequestResult<DeclineRequestResponses, DeclineRequestErrors, ThrowOnError> => (options.client ?? client).post<DeclineRequestResponses, DeclineRequestErrors, ThrowOnError>({
+    url: '/requests/{id}/decline',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Confirm a room request by saving its booking, or by linking one
+ */
+export const confirmRoomRequest = <ThrowOnError extends boolean = true>(options: Options<ConfirmRoomRequestData, ThrowOnError>): RequestResult<ConfirmRoomRequestResponses, ConfirmRoomRequestErrors, ThrowOnError> => (options.client ?? client).post<ConfirmRoomRequestResponses, ConfirmRoomRequestErrors, ThrowOnError>({
+    url: '/requests/{id}/booking',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Confirm a lounge request by saving its reservation, or by linking one
+ */
+export const confirmLoungeRequest = <ThrowOnError extends boolean = true>(options: Options<ConfirmLoungeRequestData, ThrowOnError>): RequestResult<ConfirmLoungeRequestResponses, ConfirmLoungeRequestErrors, ThrowOnError> => (options.client ?? client).post<ConfirmLoungeRequestResponses, ConfirmLoungeRequestErrors, ThrowOnError>({
+    url: '/requests/{id}/reservation',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -1,56 +1,41 @@
 import { createApiHandler } from "@waldo/api";
-import { hashPassword } from "@waldo/auth/server";
-import { listFeatureFlags, updateFeatureFlag } from "@waldo/core/settings";
-import {
-  addStaff,
-  createRole,
-  deactivateStaff,
-  deleteRole,
-  listRoles,
-  listStaff,
-  reactivateStaff,
-  resetStaffPassword,
-  updateRole,
-  updateStaff,
-} from "@waldo/core/staff";
-import { systemClock } from "@waldo/shared";
 import { after } from "next/server";
+import { billing } from "@/server/api/billing";
+import { calls } from "@/server/api/calls";
+import { inn } from "@/server/api/inn";
+import { lounge } from "@/server/api/lounge";
+import { menu } from "@/server/api/menu";
+import { notifications } from "@/server/api/notifications";
+import { platform } from "@/server/api/platform";
+import { reporting } from "@/server/api/reporting";
+import { requests } from "@/server/api/requests";
+import { service } from "@/server/api/service";
+import { settings } from "@/server/api/settings";
+import { staff } from "@/server/api/staff";
+import { venue } from "@/server/api/venue";
 import { audit } from "@/server/audit";
-import { auth, guard } from "@/server/auth";
-import { contextFor } from "@/server/context";
-import { defaultFor, effectiveFlags } from "@/server/feature-flags";
-import { realtime } from "@/server/realtime";
 
 /**
  * Every `/api/*` request goes to the Hono app in `@waldo/api`
  * (ARCH-004 §3), including `/api/auth/*`, which it passes to Better Auth.
- * It reads the request, so each call is dynamic.
+ * It reads the request, so each call is dynamic. Each module's use cases
+ * are wired in `src/server/api/<module>.ts` (EPIC-11/D5).
  */
 const api = createApiHandler({
-  clock: systemClock,
-  authHandler: auth.handler,
-  guard,
-  featureFlags: {
-    effective: (actor) => effectiveFlags({ userId: actor.id, roles: [actor.role] }),
-    list: async (actor) => listFeatureFlags(contextFor(actor), defaultFor),
-    update: (actor, key, input, headers) =>
-      updateFeatureFlag(contextFor(actor, headers), defaultFor, key, input),
-  },
-  realtime: { tokens: realtime.tokens, ...(realtime.stream ? { stream: realtime.stream } : {}) },
-  roles: {
-    list: (actor) => listRoles(contextFor(actor)),
-    create: (actor, input, headers) => createRole(contextFor(actor, headers), input),
-    update: (actor, key, input, headers) => updateRole(contextFor(actor, headers), key, input),
-    remove: (actor, key, headers) => deleteRole(contextFor(actor, headers), key),
-  },
-  staff: {
-    list: (actor) => listStaff(contextFor(actor)),
-    create: (actor, input, headers) => addStaff(contextFor(actor, headers), hashPassword, input),
-    update: (actor, id, input, headers) => updateStaff(contextFor(actor, headers), id, input),
-    deactivate: (actor, id, headers) => deactivateStaff(contextFor(actor, headers), id),
-    reactivate: (actor, id, headers) => reactivateStaff(contextFor(actor, headers), id),
-    resetPassword: (actor, id, input, headers) =>
-      resetStaffPassword(contextFor(actor, headers), hashPassword, id, input),
+  ...platform,
+  modules: {
+    settings,
+    staff,
+    menu,
+    venue,
+    service,
+    billing,
+    notifications,
+    calls,
+    lounge,
+    inn,
+    reporting,
+    requests,
   },
 });
 

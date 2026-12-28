@@ -100,6 +100,7 @@ export default defineConfig({
       // Live updates between browsers go through Redis (ARCH-008): the
       // `redis-sse` transport, on the Redis from `docker compose`.
       REALTIME_DRIVER: "redis-sse",
+      REDIS_ENABLED: "true",
       REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
       REDIS_KEY_PREFIX: "flamingo-e2e",
     },

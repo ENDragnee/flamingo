@@ -30,8 +30,9 @@ export interface RealtimeSubscriber<Topic extends string, Event extends Realtime
 }
 
 /**
- * What a use case is given: it adds a signal once its transaction has
- * committed, and the app decides when to send it (after the response).
+ * What a use case is given: it adds a signal for a write, and the app
+ * decides how and when to send it (Flamingo: saved with the write, sent
+ * once it commits).
  */
 export interface EventCollector<Topic extends string, Event extends RealtimeEvent> {
   add(topic: Topic, event: Event): void;

@@ -17,21 +17,78 @@ export interface SystemRole {
  */
 export const SYSTEM_ROLES = {
   admin: { name: "Admin", grants: "*" },
-  waiter: { name: "Waiter", grants: [{ permission: "service.bill.open" }] },
-  cashier: { name: "Cashier", grants: [{ permission: "service.round.approve" }] },
+  waiter: {
+    name: "Waiter",
+    grants: [
+      { permission: "service.bill.open" },
+      { permission: "service.bill.open-tab" },
+      { permission: "service.round.send" },
+      { permission: "service.ticket.serve" },
+      { permission: "service.call.attend" },
+      { permission: "billing.payment.take" },
+      { permission: "billing.adjustment.apply" },
+      { permission: "menu.item.view" },
+      { permission: "lounge.reservation.view" },
+      { permission: "lounge.reservation.book" },
+      { permission: "lounge.reservation.seat" },
+      { permission: "inn.folio.charge" },
+    ],
+  },
+  cashier: {
+    name: "Cashier",
+    grants: [
+      { permission: "service.round.approve" },
+      { permission: "settings.day.open" },
+      { permission: "settings.day.close" },
+      { permission: "billing.payment.take-any" },
+      { permission: "billing.adjustment.apply" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "bar" },
+      { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+      { permission: "inn.folio.charge" },
+    ],
+  },
   kitchen: {
     name: "Kitchen",
-    grants: [{ permission: "service.ticket.advance", scope: "kitchen" }],
+    grants: [
+      { permission: "service.ticket.advance", scope: "kitchen" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+    ],
   },
   bartender: {
     name: "Bartender",
-    grants: [{ permission: "service.ticket.advance", scope: "bar" }],
+    grants: [
+      { permission: "service.ticket.advance", scope: "bar" },
+      { permission: "service.bill.open-tab" },
+      { permission: "service.round.send" },
+      { permission: "service.ticket.serve" },
+      { permission: "billing.payment.take" },
+      { permission: "billing.adjustment.apply" },
+      { permission: "menu.item.view" },
+      { permission: "menu.item.mark-sold-out", scope: "bar" },
+      { permission: "inn.folio.charge" },
+    ],
   },
   front_desk: {
     name: "Front desk",
-    grants: [{ permission: "inn.room.view" }, { permission: "inn.booking.manage" }],
+    grants: [
+      { permission: "inn.room.view" },
+      { permission: "inn.booking.manage" },
+      { permission: "inn.room.out-of-order" },
+      { permission: "inn.folio.manage" },
+      { permission: "lounge.reservation.view" },
+      { permission: "lounge.reservation.book" },
+      { permission: "lounge.reservation.seat" },
+      { permission: "lounge.reservation.contact" },
+      { permission: "requests.request.view" },
+      { permission: "requests.request.handle" },
+    ],
   },
-  housekeeping: { name: "Housekeeping", grants: [{ permission: "inn.room.clean" }] },
+  housekeeping: {
+    name: "Housekeeping",
+    grants: [{ permission: "inn.room.clean" }, { permission: "inn.room.out-of-order" }],
+  },
 } as const satisfies Record<string, SystemRole>;
 
 export type SystemRoleKey = keyof typeof SYSTEM_ROLES;

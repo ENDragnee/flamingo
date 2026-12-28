@@ -13,5 +13,6 @@ How Flamingo is built. Each document has an `ARCH-NNN` ID; cite a section as `AR
 | ARCH-007 | [The web app](ARCH-007-web-app.md)                               | Routes, features and shared code in `apps/web`                                                         |
 | ARCH-008 | [Testing](ARCH-008-testing.md)                                   | Vitest, the per-worker test database, Playwright                                                       |
 | ARCH-009 | [Data model](ARCH-009-data-model.md)                             | Conventions, entities, state machines, where each rule is enforced                                     |
+| ARCH-010 | [Project board](ARCH-010-project-board.md)                       | `pnpm board`: where its data comes from, its states and faults, its code                               |
 
 New documents come from `pnpm docs:new arch "Title"`; the template is [`../templates/ARCHITECTURE.md`](../templates/ARCHITECTURE.md). Open questions about the design are in [`STATUS.md`](../../STATUS.md).

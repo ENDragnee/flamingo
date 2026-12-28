@@ -55,6 +55,26 @@ export type UpdateFeatureFlag = {
     version: number | null;
 };
 
+export type SiteSettings = {
+    headline: string | null;
+    address: string | null;
+    hours: string | null;
+    phone: string | null;
+    mapUrl: string | null;
+    requestsPerPhoneDay: number;
+    version: number;
+};
+
+export type UpdateSiteSettings = {
+    headline?: string | null;
+    address?: string | null;
+    hours?: string | null;
+    phone?: string | null;
+    mapUrl?: string | null;
+    requestsPerPhoneDay?: number;
+    version: number;
+};
+
 export type StaffMember = {
     id: string;
     name: string;
@@ -113,6 +133,1754 @@ export type UpdateRole = {
     name: string;
     permissions: Array<RoleGrantInput>;
     version: number;
+};
+
+export type OrderableMenu = {
+    categories: Array<{
+        id: string;
+        name: string;
+        items: Array<OrderableItem>;
+        children: Array<{
+            id: string;
+            name: string;
+            items: Array<OrderableItem>;
+        }>;
+    }>;
+};
+
+export type OrderableItem = {
+    id: string;
+    name: string;
+    description: string | null;
+    station: Station;
+    tags: Array<string>;
+    soldOut: boolean;
+    serves: Array<OrderableServe>;
+};
+
+export type Station = 'bar' | 'kitchen';
+
+export type OrderableServe = {
+    id: string;
+    name: string;
+    price: number;
+};
+
+export type MenuCategory = {
+    id: string;
+    name: string;
+    parentId: string | null;
+    sortOrder: number;
+    version: number;
+};
+
+export type CreateMenuCategory = {
+    name: string;
+    parentId?: string | null;
+};
+
+export type UpdateMenuCategory = {
+    name: string;
+    parentId: string | null;
+    version: number;
+};
+
+export type ReorderMenuCategories = {
+    ids: Array<string>;
+};
+
+export type MenuItem = {
+    id: string;
+    categoryId: string;
+    name: string;
+    description: string | null;
+    station: Station;
+    tags: Array<string>;
+    sortOrder: number;
+    soldOutReason: SoldOutReason;
+    hiddenAt: string | null;
+    serves: Array<MenuServe>;
+    version: number;
+};
+
+export type SoldOutReason = 'manual' | 'out_of_stock' | null;
+
+export type MenuServe = {
+    id: string;
+    name: string;
+    price: number;
+    sortOrder: number;
+    retiredAt: string | null;
+    version: number;
+};
+
+export type CreateMenuItem = {
+    categoryId: string;
+    name: string;
+    station: Station;
+    description?: string;
+    tags?: Array<string>;
+    price?: Price;
+    serves?: Array<MenuServeInput>;
+};
+
+/**
+ * Santim (1 ETB = 100 santim), above zero.
+ */
+export type Price = number;
+
+export type MenuServeInput = {
+    name: string;
+    price: Price;
+};
+
+export type UpdateMenuItem = {
+    categoryId: string;
+    name: string;
+    station: Station;
+    description: string | null;
+    tags?: Array<string>;
+    version: number;
+};
+
+export type ReorderMenuServes = {
+    ids: Array<string>;
+};
+
+export type UpdateMenuServe = {
+    name: string;
+    price: Price;
+    version: number;
+};
+
+export type SetMenuItemSoldOut = {
+    soldOut: boolean;
+};
+
+export type SetMenuItemHidden = {
+    hidden: boolean;
+};
+
+export type TableQrCode = {
+    id: string;
+    label: string;
+    section: {
+        id: string;
+        name: string;
+    };
+    link: string;
+    qrIssuedAt: string;
+    version: number;
+};
+
+export type ReplaceTableQrCode = {
+    version: number;
+};
+
+export type Section = {
+    id: string;
+    name: string;
+    sortOrder: number;
+    version: number;
+};
+
+export type CreateSection = {
+    name: string;
+};
+
+export type ReorderSections = {
+    ids: Array<string>;
+};
+
+export type UpdateSection = {
+    name: string;
+    version: number;
+};
+
+export type DiningTable = {
+    id: string;
+    label: string;
+    sectionId: string;
+    seats: number;
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    removable: boolean;
+    version: number;
+};
+
+export type CreateDiningTable = {
+    label: string;
+    sectionId: string;
+    seats: number;
+};
+
+export type UpdateDiningTable = {
+    label: string;
+    sectionId: string;
+    seats: number;
+    version: number;
+};
+
+export type AssignWaiter = {
+    waiterId: string | null;
+    version: number;
+};
+
+export type ShareEvenlyResult = {
+    tables: Array<DiningTable>;
+};
+
+export type CurrentDay = {
+    id: string;
+    number: number;
+    businessDate: string;
+    status: BusinessDayStatus;
+    openingFloat: number;
+    openedAt: string;
+    openedBy: {
+        id: string;
+        name: string;
+    };
+} | null;
+
+export type BusinessDayStatus = 'open' | 'closed';
+
+export type BusinessDay = {
+    id: string;
+    number: number;
+    businessDate: string;
+    status: BusinessDayStatus;
+    openingFloat: number;
+    openedAt: string;
+    openedBy: {
+        id: string;
+        name: string;
+    };
+};
+
+export type OpenDay = {
+    openingFloat: number;
+};
+
+export type Bill = {
+    id: string;
+    number: number;
+    kind: BillKind;
+    status: BillStatus;
+    table: {
+        id: string;
+        label: string;
+    } | null;
+    tabName: string | null;
+    owner: {
+        id: string;
+        name: string;
+    };
+    openedAt: string;
+    total: number;
+    pendingTotal: number;
+    rounds: Array<Round>;
+    version: number;
+};
+
+export type BillKind = 'table' | 'tab';
+
+export type BillStatus = 'open' | 'paid' | 'voided';
+
+export type Round = {
+    id: string;
+    billId: string;
+    seq: number;
+    status: RoundStatus;
+    items: Array<RoundItem>;
+    subtotal: number;
+    sentAt: string | null;
+    decidedAt: string | null;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    rejectReason: RejectReason;
+    rejectNote: string | null;
+    version: number;
+};
+
+export type RoundStatus = 'draft' | 'pending' | 'rejected' | 'approved' | 'served';
+
+export type RoundItem = {
+    id: string;
+    menuItemId: string;
+    serveId: string;
+    itemName: string;
+    serveName: string;
+    station: Station;
+    unitPrice: number;
+    quantity: number;
+    note: string | null;
+    ticketId: string | null;
+};
+
+export type RejectReason = 'item_unavailable' | 'wrong_table' | 'needs_clarification' | 'other' | null;
+
+export type OpenBill = {
+    tableId: string;
+};
+
+export type OpenTab = {
+    tabName: string;
+};
+
+export type MoveTab = {
+    tableId: string;
+};
+
+export type AddDraftItem = {
+    serveId: string;
+    quantity: number;
+    note?: string;
+};
+
+export type UpdateDraftItem = {
+    quantity: number;
+    note?: string | null;
+};
+
+export type ApprovalQueueEntry = {
+    round: Round;
+    bill: {
+        id: string;
+        number: number;
+        label: string;
+    };
+    owner: {
+        id: string;
+        name: string;
+    };
+};
+
+export type RejectRound = {
+    reason: RejectReason;
+    note?: string;
+};
+
+export type StationQueue = {
+    station: Station;
+    queued: Array<Ticket>;
+    ready: Array<Ticket>;
+    served: Array<Ticket>;
+    lateTicketMinutes: number;
+};
+
+export type Ticket = {
+    id: string;
+    station: Station;
+    number: number;
+    label: string;
+    status: TicketStatus;
+    bill: {
+        id: string;
+        label: string;
+        kind: BillKind;
+    };
+    owner: {
+        id: string;
+        name: string;
+    };
+    items: Array<{
+        itemName: string;
+        serveName: string;
+        quantity: number;
+        note: string | null;
+    }>;
+    approvedAt: string;
+    readyAt: string | null;
+    servedAt: string | null;
+    version: number;
+};
+
+export type TicketStatus = 'queued' | 'preparing' | 'on_hold' | 'ready' | 'served' | 'cancelled';
+
+export type TableBoard = {
+    sections: Array<{
+        id: string;
+        name: string;
+        tables: Array<{
+            id: string;
+            label: string;
+            seats: number;
+            waiter: {
+                id: string;
+                name: string;
+            } | null;
+            bill: {
+                id: string;
+                owner: {
+                    id: string;
+                    name: string;
+                };
+                total: number;
+                status: TableStatus;
+            } | null;
+            call: {
+                id: string;
+                createdAt: string;
+            } | null;
+        }>;
+    }>;
+};
+
+export type TableStatus = 'ready_to_serve' | 'sent_back' | 'awaiting_cashier' | 'preparing' | 'not_sent' | 'seated';
+
+export type OpenTabSummary = {
+    id: string;
+    tabName: string;
+    owner: {
+        id: string;
+        name: string;
+    };
+    total: number;
+    openedAt: string;
+};
+
+export type BillPayment = {
+    bill: {
+        id: string;
+        number: number;
+        kind: BillKind;
+        label: string;
+        status: BillStatus;
+        owner: {
+            id: string;
+            name: string;
+        };
+    };
+    lock: PaymentLock;
+    subtotal: number;
+    adjustments: Array<Adjustment>;
+    discountTotal: number;
+    total: number;
+    paid: number;
+    due: number;
+    tips: number;
+    parts: Array<BillPart>;
+    version: number;
+};
+
+export type PaymentLock = 'nothing_served' | 'not_served' | 'adjustment_pending' | 'closed' | null;
+
+export type Adjustment = {
+    id: string;
+    kind: AdjustmentKind;
+    value: number;
+    amount: number;
+    roundItemId: string | null;
+    reason: string;
+    status: AdjustmentStatus;
+    requestedBy: {
+        id: string;
+        name: string;
+    };
+    requestedAt: string;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+};
+
+export type AdjustmentKind = 'discount_percent' | 'discount_amount' | 'comp';
+
+export type AdjustmentStatus = 'pending_approval' | 'applied' | 'declined' | 'removed';
+
+export type BillPart = {
+    id: string;
+    index: number;
+    mode: SplitMode;
+    amountDue: number;
+    status: BillPartStatus;
+    paidAt: string | null;
+    lines: Array<{
+        roundItemId: string;
+        quantity: number;
+    }>;
+    payments: Array<Payment>;
+    pendingCharge: {
+        id: string;
+        method: PaymentMethod;
+        amount: number;
+        expiresAt: string;
+    } | null;
+    version: number;
+};
+
+export type SplitMode = 'whole' | 'even' | 'by_item';
+
+export type BillPartStatus = 'due' | 'paid';
+
+export type Payment = {
+    id: string;
+    method: PaymentMethod;
+    entry: PaymentEntry;
+    amount: number;
+    tip: number;
+    reference: string | null;
+    manualReason: string | null;
+    isOverpayment: boolean;
+    takenBy: {
+        id: string;
+        name: string;
+    };
+    at: string;
+    reviewedBy: {
+        id: string;
+        name: string;
+    } | null;
+    reviewedAt: string | null;
+};
+
+export type PaymentMethod = 'cash' | 'card' | 'telebirr' | 'cbe_birr' | 'mpesa' | 'room';
+
+export type PaymentEntry = 'counter' | 'gateway' | 'pos' | 'manual' | 'room_charge';
+
+export type RecordPayment = {
+    entry: 'counter';
+    method: 'cash';
+    tip?: number;
+} | {
+    entry: 'pos';
+    method: 'card';
+    /**
+     * The POS approval reference
+     */
+    reference: string;
+    reason?: string;
+    tip?: number;
+} | {
+    entry: 'manual';
+    method: 'card' | 'telebirr' | 'cbe_birr';
+    reference: string;
+    reason: string;
+    tip?: number;
+};
+
+export type SplitBill = {
+    mode: 'whole';
+} | SplitEvenly | SplitByItem;
+
+export type SplitEvenly = {
+    mode: 'even';
+    parts: number;
+};
+
+export type SplitByItem = {
+    mode: 'by_item';
+    parts: Array<{
+        lines: Array<{
+            roundItemId: string;
+            quantity: number;
+        }>;
+    }>;
+};
+
+export type ApplyAdjustment = {
+    kind: 'discount_percent';
+    percent: number;
+    roundItemId?: string;
+    reason: string;
+} | {
+    kind: 'discount_amount';
+    amount: number;
+    roundItemId?: string;
+    reason: string;
+} | {
+    kind: 'comp';
+    roundItemId: string;
+    reason: string;
+};
+
+export type VoidBill = {
+    reason: string;
+};
+
+export type DayClosePreview = {
+    day: BusinessDay;
+    openBills: Array<OpenBillBlockingClose>;
+    totals: Array<DayMethodTotal>;
+    expectedCash: number;
+};
+
+export type OpenBillBlockingClose = {
+    id: string;
+    number: number;
+    kind: BillKind;
+    label: string;
+    owner: {
+        id: string;
+        name: string;
+    };
+    total: number;
+};
+
+export type DayMethodTotal = {
+    method: PaymentMethod;
+    amount: number;
+    tips: number;
+    count: number;
+};
+
+export type ClosedDay = {
+    day: BusinessDay;
+    closedAt: string;
+    closedBy: {
+        id: string;
+        name: string;
+    };
+    totals: Array<DayMethodTotal>;
+    expectedCash: number;
+    countedCash: number;
+    cashDifference: number;
+    note: string | null;
+};
+
+export type CloseDay = {
+    countedCash: number;
+    note?: string;
+};
+
+export type Charge = {
+    id: string;
+    billPartId: string | null;
+    folioId?: string | null;
+    method: PaymentMethod;
+    provider: PaymentProvider;
+    amount: number;
+    tip: number;
+    phoneMasked: string | null;
+    status: ChargeStatus;
+    failure: ChargeFailure;
+    action: ChargeAction;
+    providerRef: string | null;
+    createdAt: string;
+    expiresAt: string;
+    settledAt: string | null;
+};
+
+export type PaymentProvider = 'chapa' | 'yagoutpay' | 'simulated';
+
+export type ChargeStatus = 'pending' | 'succeeded' | 'declined' | 'failed' | 'expired' | 'cancelled';
+
+export type ChargeFailure = 'declined_by_guest' | 'wrong_pin' | 'insufficient_balance' | 'timed_out' | 'provider_unavailable' | 'other' | null;
+
+export type ChargeAction = {
+    kind: 'ussd_push';
+} | {
+    kind: 'otp';
+    length: number;
+} | {
+    kind: 'payment_code';
+    code: string;
+} | {
+    kind: 'redirect';
+    url: string;
+} | null;
+
+export type StartCharge = {
+    method: GatewayMethod;
+    phone?: string;
+    tip?: number;
+};
+
+export type GatewayMethod = 'card' | 'telebirr' | 'cbe_birr';
+
+export type AuthorizeCharge = {
+    code: string;
+};
+
+export type PaymentReviewEntry = {
+    payment: Payment;
+    bill: {
+        id: string;
+        number: number;
+        label: string;
+    } | null;
+    folio?: {
+        id: string;
+        bookingId: string;
+        label: string;
+    };
+    flag: 'manual' | 'overpayment';
+};
+
+export type PaymentSettings = {
+    discountLimit: number;
+    methods: Array<{
+        method: GatewayMethod;
+        provider: PaymentProvider & (string | null);
+        resolved: PaymentProvider & (string | null);
+    }>;
+    available: Array<PaymentProvider>;
+    version: number;
+};
+
+export type UpdatePaymentSettings = {
+    discountLimit: number;
+    methods: Array<{
+        method: GatewayMethod;
+        provider: PaymentProvider & (string | null);
+    }>;
+    version: number;
+};
+
+export type Notification = {
+    id: string;
+    kind: NotificationKind;
+    title: string;
+    body: string | null;
+    href: string | null;
+    createdAt: string;
+};
+
+export type NotificationKind = 'round_rejected' | 'ticket_ready' | 'ticket_on_hold' | 'ticket_chased' | 'table_call' | 'discount_needs_approval' | 'overpayment' | 'low_stock' | 'reservation_seated' | 'room_ready_for_arrival' | 'booking_request';
+
+export type TableCall = {
+    id: string;
+    table: {
+        id: string;
+        label: string;
+        sectionName: string;
+    };
+    status: TableCallStatus;
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    createdAt: string;
+    attendedAt: string | null;
+    attendedBy: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type TableCallStatus = 'open' | 'attended' | 'cancelled';
+
+export type Reservation = {
+    id: string;
+    guestName: string;
+    phone?: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    minutes: number;
+    place: 'table' | 'section';
+    section: {
+        id: string;
+        name: string;
+    };
+    table: {
+        id: string;
+        label: string;
+        seats: number;
+    } | null;
+    status: ReservationStatus;
+    late: boolean;
+    overCapacityOk: boolean;
+    note: string | null;
+    billId: string | null;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    createdAt: string;
+    seatedAt: string | null;
+    endedAt: string | null;
+    version: number;
+};
+
+export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+export type CreateReservation = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    tableId?: string;
+    sectionId?: string;
+    note?: string;
+    confirmOverCapacity?: boolean;
+    confirmSectionFull?: boolean;
+    minutes?: number;
+};
+
+export type UpdateReservation = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    tableId?: string;
+    sectionId?: string;
+    note?: string;
+    confirmOverCapacity?: boolean;
+    confirmSectionFull?: boolean;
+    minutes: number;
+    version: number;
+};
+
+export type LoungeSettings = {
+    reservationDefaultMinutes: number;
+    version: number;
+};
+
+export type UpdateLoungeSettings = {
+    reservationDefaultMinutes: number;
+    version: number;
+};
+
+export type SeatReservation = {
+    tableId: string;
+    ownerId?: string;
+    confirmOverCapacity?: boolean;
+};
+
+export type SeatableTable = {
+    id: string;
+    label: string;
+    seats: number;
+    section: {
+        id: string;
+        name: string;
+    };
+    waiter: {
+        id: string;
+        name: string;
+    } | null;
+    booked: boolean;
+    overCapacity: boolean;
+};
+
+export type CancelReservation = {
+    note?: string;
+};
+
+export type UpcomingReservations = {
+    tables: Array<{
+        tableId: string;
+        reservation: UpcomingReservation;
+    }>;
+    sections: Array<{
+        sectionId: string;
+        count: number;
+        firstStartsAt: string;
+    }>;
+};
+
+export type UpcomingReservation = {
+    id: string;
+    guestName: string;
+    partySize: number;
+    startsAt: string;
+    endsAt: string;
+    late: boolean;
+};
+
+export type ReservationList = {
+    view: ReservationListView;
+    reservations: Array<Reservation>;
+    counts: {
+        today: number;
+        upcoming: number;
+        past: number;
+    };
+};
+
+export type ReservationListView = 'today' | 'upcoming' | 'past';
+
+export type ChargeableRoom = {
+    roomId: string;
+    number: string;
+};
+
+export type RoomCharge = {
+    roomId: string;
+    surname: string;
+    tip?: number;
+};
+
+export type RoomType = {
+    id: string;
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description: string | null;
+    rooms: number;
+    version: number;
+};
+
+export type CreateRoomType = {
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description?: string;
+};
+
+export type UpdateRoomType = {
+    name: string;
+    maxGuests: number;
+    nightlyRate: number;
+    description?: string;
+    version: number;
+};
+
+export type Room = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    version: number;
+};
+
+export type RoomStatus = 'ready' | 'occupied' | 'dirty' | 'cleaning' | 'out_of_order';
+
+export type CreateRoom = {
+    number: string;
+    floor: number;
+    roomTypeId: string;
+};
+
+export type UpdateRoom = {
+    number: string;
+    floor: number;
+    roomTypeId: string;
+    version: number;
+};
+
+export type RemoveRoom = {
+    version: number;
+};
+
+export type InnSettings = {
+    checkInTime: string;
+    checkOutTime: string;
+    timezone: string;
+    version: number;
+};
+
+export type UpdateInnSettings = {
+    checkInTime: string;
+    checkOutTime: string;
+    version: number;
+};
+
+export type BookingWithContact = {
+    id: string;
+    guest: {
+        id: string;
+        fullName: string;
+        surname: string;
+        phone: string;
+        idDocumentType: IdDocumentType;
+        idNumber: string | null;
+    };
+    guests: number;
+    checkInDate: string;
+    checkOutDate: string;
+    nights: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    status: BookingStatus;
+    note: string | null;
+    folioId: string | null;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    createdAt: string;
+    checkedInAt: string | null;
+    checkedOutAt: string | null;
+    endedAt: string | null;
+    version: number;
+};
+
+export type IdDocumentType = 'national_id' | 'passport' | 'driving_licence' | 'other' | null;
+
+export type BookingStatus = 'booked' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
+export type CreateBooking = {
+    fullName: string;
+    surname: string;
+    phone: string;
+    guests: number;
+    checkInDate: string;
+    checkOutDate: string;
+    roomTypeId?: string;
+    roomId?: string;
+    note?: string;
+};
+
+export type Availability = {
+    from: string;
+    to: string;
+    types: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        maxGuests: number;
+        nightlyRate: number;
+        capacity: number;
+        nights: Array<{
+            date: string;
+            free: number;
+        }>;
+        freeRooms: Array<{
+            id: string;
+            number: string;
+            status: RoomStatus;
+        }>;
+    }>;
+};
+
+export type UpdateBooking = {
+    fullName: string;
+    surname: string;
+    phone: string;
+    guests: number;
+    checkInDate: string;
+    checkOutDate: string;
+    roomTypeId?: string;
+    roomId?: string;
+    note?: string;
+    idDocumentType?: IdDocumentType;
+    idNumber?: string;
+    version: number;
+};
+
+export type CancelBooking = {
+    note?: string;
+};
+
+export type Stay = {
+    booking: BookingWithContact;
+    folio: Folio;
+};
+
+export type Folio = {
+    id: string;
+    status: FolioStatus;
+    openedAt: string;
+    closedAt: string | null;
+    booking: {
+        id: string;
+        guest: {
+            id: string;
+            fullName: string;
+            surname: string;
+        };
+        room: {
+            id: string;
+            number: string;
+        } | null;
+        checkInDate: string;
+        checkOutDate: string;
+        status: BookingStatus;
+    };
+    lines: Array<FolioLine>;
+    balance: number;
+    pendingCharge: {
+        id: string;
+        method: PaymentMethod;
+        amount: number;
+        expiresAt: string;
+    } | null;
+};
+
+export type FolioStatus = 'open' | 'closed';
+
+export type FolioLine = {
+    id: string;
+    kind: FolioLineKind;
+    description: string;
+    amount: number;
+    nightDate: string | null;
+    paymentId: string | null;
+    reversesId: string | null;
+    reason: string | null;
+    postedBy: {
+        id: string;
+        name: string;
+    } | null;
+    postedAt: string;
+    reversed: boolean;
+};
+
+export type FolioLineKind = 'night' | 'room_charge' | 'payment' | 'reversal';
+
+export type CheckIn = {
+    roomId: string;
+    idDocumentType: IdDocumentType;
+    idNumber: string;
+    version: number;
+};
+
+export type CheckInRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    status: RoomStatus;
+    booked: boolean;
+};
+
+export type CheckOut = {
+    version: number;
+};
+
+export type ChangeDeparture = {
+    checkOutDate: string;
+    version: number;
+};
+
+export type MoveRoom = {
+    roomId: string;
+    rate?: 'keep' | 'new';
+    reason?: string;
+    checkOutDate?: string;
+    version: number;
+};
+
+export type FolioPayment = {
+    entry: 'counter';
+    method: 'cash';
+    amount: number;
+} | {
+    entry: 'pos';
+    method: 'card';
+    /**
+     * The POS approval reference
+     */
+    reference: string;
+    reason?: string;
+    amount: number;
+} | {
+    entry: 'manual';
+    method: 'card' | 'telebirr' | 'cbe_birr';
+    reference: string;
+    reason: string;
+    amount: number;
+};
+
+export type StartFolioCharge = {
+    method: GatewayMethod;
+    phone?: string;
+    amount: number;
+};
+
+export type ReverseFolioLine = {
+    reason: string;
+    moveTo?: {
+        roomId: string;
+        surname: string;
+    };
+};
+
+export type ChangeRoomStatus = {
+    to: 'cleaning' | 'ready' | 'out_of_order' | 'dirty';
+    note?: string;
+    version: number;
+};
+
+export type HousekeepingBoard = {
+    today: string;
+    groups: Array<{
+        status: RoomStatus;
+        rooms: Array<HousekeepingRoom>;
+    }>;
+    waiting: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        count: number;
+    }>;
+};
+
+export type HousekeepingRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    arrivalToday: boolean;
+    lastChange: {
+        at: string;
+        by: string;
+    } | null;
+    version: number;
+};
+
+export type RoomBoard = {
+    today: string;
+    currentNight: string;
+    checkInTime: string;
+    checkOutTime: string;
+    counts: {
+        inHouse: number;
+        arrivals: number;
+        dueOut: number;
+        needsCleaning: number;
+        outOfOrder: number;
+        vacantReady: number;
+    };
+    rooms: Array<BoardRoom>;
+    arrivals: Array<BoardBooking>;
+    departures: Array<BoardBooking>;
+    overbooked: Array<{
+        roomType: {
+            id: string;
+            name: string;
+        };
+        nights: Array<{
+            date: string;
+            over: number;
+        }>;
+    }>;
+};
+
+export type BoardRoom = {
+    id: string;
+    number: string;
+    floor: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    status: RoomStatus;
+    outOfOrderNote: string | null;
+    stay: {
+        bookingId: string;
+        guestName: string;
+        checkOutDate: string;
+        dueOut: boolean;
+        overdue: boolean;
+        balance?: number;
+    } | null;
+    arrival: {
+        bookingId: string;
+        guestName: string;
+        late: boolean;
+    } | null;
+    version: number;
+};
+
+export type BoardBooking = {
+    id: string;
+    guestName: string;
+    guests: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+};
+
+export type BookingList = {
+    view: BookingListView;
+    bookings: Array<BookingListEntry>;
+    nextCursor: string | null;
+};
+
+export type BookingListView = 'arrivals' | 'in_house' | 'departures' | 'upcoming' | 'past';
+
+export type BookingListEntry = {
+    id: string;
+    guestName: string;
+    guests: number;
+    roomType: {
+        id: string;
+        name: string;
+    };
+    room: {
+        id: string;
+        number: string;
+    } | null;
+    checkInDate: string;
+    checkOutDate: string;
+    status: BookingStatus;
+    late: boolean;
+    notClosed: boolean;
+    dueOut: boolean;
+    overdue: boolean;
+    phone: string;
+    balance: number | null;
+    endedAt: string | null;
+};
+
+export type Dashboard = {
+    day: {
+        id: string;
+        number: number;
+        businessDate: string;
+        status: 'open' | 'closed';
+        openedAt: string;
+        closedAt: string | null;
+    } | null;
+    money: {
+        revenue: number;
+        foodAndDrink: number;
+        bar: number;
+        kitchen: number;
+        rooms: number;
+        tips: number;
+        expectedCash: number;
+        received: MoneyReceived;
+    };
+    floor: {
+        openBills: number;
+        openTabs: number;
+        tablesOccupied: number;
+        tablesTotal: number;
+        roundsAwaiting: number;
+        openCalls: number;
+    };
+    stations: {
+        bar: {
+            waiting: number;
+            late: number;
+            ready: number;
+        };
+        kitchen: {
+            waiting: number;
+            late: number;
+            ready: number;
+        };
+    };
+    inn: {
+        roomsOccupied: number;
+        roomsTotal: number;
+        outOfOrder: number;
+        arrivals: number;
+        departures: number;
+        overdue: number;
+    } | null;
+    lounge: {
+        booked: number;
+        late: number;
+        seated: number;
+        completed: number;
+    } | null;
+    needsYou: {
+        approvals: number;
+        reviews: number;
+    };
+    asOf: string;
+};
+
+export type MoneyReceived = {
+    methods: Array<{
+        method: PaymentMethod;
+        amount: number;
+        tips: number;
+        count: number;
+    }>;
+    overpayments: {
+        amount: number;
+        tips: number;
+        count: number;
+    };
+    chargedToRooms: {
+        amount: number;
+        count: number;
+    };
+};
+
+export type RevenueReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    revenue: number;
+    foodAndDrink: {
+        total: number;
+        bar: number;
+        kitchen: number;
+    };
+    rooms: {
+        revenue: number;
+        nights: number;
+        averageRate: number;
+    };
+    byOwner: Array<{
+        owner: {
+            id: string;
+            name: string;
+            role: {
+                key: string;
+                name: string;
+            };
+            deactivated: boolean;
+        };
+        amount: number;
+    }>;
+    bySection: Array<{
+        id: string | null;
+        name: string;
+        removed: boolean;
+        amount: number;
+    }>;
+    byDay: Array<{
+        date: string;
+        bar: number;
+        kitchen: number;
+        rooms: number;
+    }>;
+    previous: {
+        from: string;
+        to: string;
+        revenue: number;
+    };
+    bestSellers: Array<{
+        menuItemId: string;
+        name: string;
+        units: number;
+        amount: number;
+    }>;
+    received: MoneyReceived;
+};
+
+export type TipsReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    total: number;
+    owners: Array<{
+        owner: {
+            id: string;
+            name: string;
+            role: {
+                key: string;
+                name: string;
+            };
+            deactivated: boolean;
+        };
+        tips: number;
+        cashTips: number;
+        paidBills: number;
+    }>;
+};
+
+export type ExceptionsReport = {
+    from: string;
+    to: string;
+    includesOpenDay: boolean;
+    exceptions: Array<Exception>;
+    totals: Array<{
+        kind: ExceptionKind;
+        count: number;
+        amount: number;
+    }>;
+    nextCursor: string | null;
+};
+
+export type Exception = {
+    id: string;
+    kind: ExceptionKind;
+    date: string;
+    at: string;
+    staff: {
+        id: string;
+        name: string;
+    } | null;
+    amount: number | null;
+    reason: string | null;
+    label: string | null;
+    billId: string | null;
+    folioId: string | null;
+    item: string | null;
+    approvedBy: {
+        id: string;
+        name: string;
+    } | null;
+    owner: {
+        id: string;
+        name: string;
+    } | null;
+    roundNumber: number | null;
+    note: string | null;
+    method: PaymentMethod & (string | null);
+    reference: string | null;
+    reviewedBy: {
+        id: string;
+        name: string;
+    } | null;
+    reviewedAt: string | null;
+    expectedCash: number | null;
+    countedCash: number | null;
+    reversedKind: 'night' | 'room_charge' | null;
+    movedTo: string | null;
+};
+
+export type ExceptionKind = 'discount' | 'comp' | 'void' | 'rejected_round' | 'manual_payment' | 'overpayment' | 'cash_difference' | 'folio_reversal';
+
+export type AuditList = {
+    entries: Array<AuditEntry>;
+    nextCursor: string | null;
+};
+
+export type AuditEntry = {
+    id: string;
+    at: string;
+    actor: {
+        id: string;
+        name: string;
+    } | null;
+    actorLabel: string | null;
+    action: AuditAction;
+    entityType: AuditEntityType;
+    entityId: string | null;
+    reason: string | null;
+    category: AuditCategory;
+    outcome: AuditOutcome;
+    severity: AuditSeverity;
+};
+
+export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'venue.table-qr-replaced' | 'booking-request.confirmed' | 'booking-request.declined' | 'stock.wasted' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'settings.site-changed' | 'report.exported';
+
+export type AuditEntityType = 'staff' | 'role' | 'session' | 'bill' | 'round' | 'payment' | 'adjustment' | 'charge' | 'reservation' | 'room-type' | 'room' | 'booking' | 'folio' | 'menu-category' | 'menu-item' | 'venue' | 'section' | 'table' | 'stock-item' | 'feature-flag' | 'business-day' | 'settings' | 'booking-request' | 'report' | 'request';
+
+export type AuditCategory = 'mutation' | 'security' | 'system';
+
+export type AuditOutcome = 'success' | 'denied' | 'failure';
+
+export type AuditSeverity = 'info' | 'warning' | 'error' | 'critical';
+
+export type AuditActionGroup = 'money' | 'service' | 'staff' | 'security' | 'menu' | 'lounge' | 'inn' | 'stock' | 'requests';
+
+export type AuditActors = {
+    actors: Array<{
+        id: string;
+        name: string;
+        deactivated: boolean;
+    }>;
+};
+
+export type AuditEntryDetail = {
+    id: string;
+    at: string;
+    actor: {
+        id: string;
+        name: string;
+    } | null;
+    actorLabel: string | null;
+    action: AuditAction;
+    entityType: AuditEntityType;
+    entityId: string | null;
+    reason: string | null;
+    category: AuditCategory;
+    outcome: AuditOutcome;
+    severity: AuditSeverity;
+    before?: unknown;
+    after?: unknown;
+    changes: {
+        changes: Array<{
+            path: string;
+            before?: unknown;
+            after?: unknown;
+            kind: 'added' | 'removed' | 'changed';
+        }>;
+        truncated: boolean;
+    };
+    metadata?: unknown;
+    requestId: string | null;
+    ipAddress: string | null;
+    userAgent: string | null;
+};
+
+export type BookingRequestList = {
+    requests: Array<BookingRequest>;
+    nextCursor: string | null;
+    counts: {
+        room: number;
+        lounge: number;
+    };
+};
+
+export type BookingRequest = {
+    id: string;
+    kind: RequestKind;
+    status: RequestStatus;
+    guestName: string;
+    phone: string;
+    partySize: number;
+    note: string | null;
+    room: {
+        checkInDate: string;
+        checkOutDate: string;
+        nights: number;
+        roomType: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    lounge: {
+        date: string;
+        time: string;
+        startsAt: string;
+        section: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    createdAt: string;
+    datePassed: boolean;
+    availability: RequestAvailability;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+    declineReason: string | null;
+    booking: {
+        id: string;
+        status: BookingStatus;
+        label: string;
+    } | null;
+    reservation: {
+        id: string;
+        status: ReservationStatus;
+        label: string;
+    } | null;
+    version: number;
+};
+
+export type RequestKind = 'room' | 'lounge';
+
+export type RequestStatus = 'open' | 'confirmed' | 'declined';
+
+export type RequestAvailability = {
+    verdict: 'free' | 'not_available' | 'date_passed';
+    freeCount: number | null;
+    fullNights: Array<string>;
+} | null;
+
+export type BookingRequestDetail = {
+    id: string;
+    kind: RequestKind;
+    status: RequestStatus;
+    guestName: string;
+    phone: string;
+    partySize: number;
+    note: string | null;
+    room: {
+        checkInDate: string;
+        checkOutDate: string;
+        nights: number;
+        roomType: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    lounge: {
+        date: string;
+        time: string;
+        startsAt: string;
+        section: {
+            id: string;
+            name: string;
+        } | null;
+    } | null;
+    createdAt: string;
+    datePassed: boolean;
+    availability: RequestAvailability;
+    decidedBy: {
+        id: string;
+        name: string;
+    } | null;
+    decidedAt: string | null;
+    declineReason: string | null;
+    booking: {
+        id: string;
+        status: BookingStatus;
+        label: string;
+    } | null;
+    reservation: {
+        id: string;
+        status: ReservationStatus;
+        label: string;
+    } | null;
+    version: number;
+    prefill: {
+        kind: 'room';
+        booking: RoomPrefill;
+    } | {
+        kind: 'lounge';
+        reservation: ReservationPrefill;
+    } | null;
+};
+
+export type RoomPrefill = {
+    fullName: string;
+    surname: string;
+    phone: string;
+    guests: number;
+    checkInDate: string;
+    checkOutDate: string;
+    roomTypeId?: string;
+    note?: string;
+};
+
+export type ReservationPrefill = {
+    guestName: string;
+    phone: string;
+    partySize: number;
+    date: string;
+    time: string;
+    minutes: number;
+    sectionId?: string;
+    note?: string;
+};
+
+export type DeclineRequest = {
+    version: number;
+    reason: string;
+};
+
+export type ConfirmRoomRequest = {
+    version: number;
+    booking?: CreateBooking;
+    bookingId?: string;
+};
+
+export type ConfirmLoungeRequest = {
+    version: number;
+    reservation?: CreateReservation;
+    reservationId?: string;
 };
 
 export type GetHealthData = {
@@ -224,6 +1992,76 @@ export type UpdateFeatureFlagResponses = {
 };
 
 export type UpdateFeatureFlagResponse = UpdateFeatureFlagResponses[keyof UpdateFeatureFlagResponses];
+
+export type GetSiteSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/site';
+};
+
+export type GetSiteSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetSiteSettingsError = GetSiteSettingsErrors[keyof GetSiteSettingsErrors];
+
+export type GetSiteSettingsResponses = {
+    /**
+     * The site settings
+     */
+    200: {
+        data: SiteSettings;
+    };
+};
+
+export type GetSiteSettingsResponse = GetSiteSettingsResponses[keyof GetSiteSettingsResponses];
+
+export type UpdateSiteSettingsData = {
+    body: UpdateSiteSettings;
+    path?: never;
+    query?: never;
+    url: '/settings/site';
+};
+
+export type UpdateSiteSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateSiteSettingsError = UpdateSiteSettingsErrors[keyof UpdateSiteSettingsErrors];
+
+export type UpdateSiteSettingsResponses = {
+    /**
+     * The site settings
+     */
+    200: {
+        data: SiteSettings;
+    };
+};
+
+export type UpdateSiteSettingsResponse = UpdateSiteSettingsResponses[keyof UpdateSiteSettingsResponses];
 
 export type ListStaffData = {
     body?: never;
@@ -634,3 +2472,5515 @@ export type UpdateRoleResponses = {
 };
 
 export type UpdateRoleResponse = UpdateRoleResponses[keyof UpdateRoleResponses];
+
+export type GetOrderableMenuData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu';
+};
+
+export type GetOrderableMenuErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetOrderableMenuError = GetOrderableMenuErrors[keyof GetOrderableMenuErrors];
+
+export type GetOrderableMenuResponses = {
+    /**
+     * Categories in order, nested once, without hidden items or retired serves
+     */
+    200: {
+        data: OrderableMenu;
+    };
+};
+
+export type GetOrderableMenuResponse = GetOrderableMenuResponses[keyof GetOrderableMenuResponses];
+
+export type ListMenuCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu/categories';
+};
+
+export type ListMenuCategoriesErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListMenuCategoriesError = ListMenuCategoriesErrors[keyof ListMenuCategoriesErrors];
+
+export type ListMenuCategoriesResponses = {
+    /**
+     * Each top-level category followed by its sub-categories
+     */
+    200: {
+        data: Array<MenuCategory>;
+    };
+};
+
+export type ListMenuCategoriesResponse = ListMenuCategoriesResponses[keyof ListMenuCategoriesResponses];
+
+export type CreateMenuCategoryData = {
+    body: CreateMenuCategory;
+    path?: never;
+    query?: never;
+    url: '/menu/categories';
+};
+
+export type CreateMenuCategoryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateMenuCategoryError = CreateMenuCategoryErrors[keyof CreateMenuCategoryErrors];
+
+export type CreateMenuCategoryResponses = {
+    /**
+     * The new category
+     */
+    201: {
+        data: MenuCategory;
+    };
+};
+
+export type CreateMenuCategoryResponse = CreateMenuCategoryResponses[keyof CreateMenuCategoryResponses];
+
+export type UpdateMenuCategoryData = {
+    body: UpdateMenuCategory;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/categories/{id}';
+};
+
+export type UpdateMenuCategoryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuCategoryError = UpdateMenuCategoryErrors[keyof UpdateMenuCategoryErrors];
+
+export type UpdateMenuCategoryResponses = {
+    /**
+     * The category as saved
+     */
+    200: {
+        data: MenuCategory;
+    };
+};
+
+export type UpdateMenuCategoryResponse = UpdateMenuCategoryResponses[keyof UpdateMenuCategoryResponses];
+
+export type ReorderMenuCategoriesData = {
+    body: ReorderMenuCategories;
+    path?: never;
+    query?: never;
+    url: '/menu/categories/order';
+};
+
+export type ReorderMenuCategoriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderMenuCategoriesError = ReorderMenuCategoriesErrors[keyof ReorderMenuCategoriesErrors];
+
+export type ReorderMenuCategoriesResponses = {
+    /**
+     * Every category, in the new menu order
+     */
+    200: {
+        data: Array<MenuCategory>;
+    };
+};
+
+export type ReorderMenuCategoriesResponse = ReorderMenuCategoriesResponses[keyof ReorderMenuCategoriesResponses];
+
+export type ListMenuItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/menu/items';
+};
+
+export type ListMenuItemsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListMenuItemsError = ListMenuItemsErrors[keyof ListMenuItemsErrors];
+
+export type ListMenuItemsResponses = {
+    /**
+     * Items in category order, then by name
+     */
+    200: {
+        data: Array<MenuItem>;
+    };
+};
+
+export type ListMenuItemsResponse = ListMenuItemsResponses[keyof ListMenuItemsResponses];
+
+export type CreateMenuItemData = {
+    body: CreateMenuItem;
+    path?: never;
+    query?: never;
+    url: '/menu/items';
+};
+
+export type CreateMenuItemErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateMenuItemError = CreateMenuItemErrors[keyof CreateMenuItemErrors];
+
+export type CreateMenuItemResponses = {
+    /**
+     * The new item
+     */
+    201: {
+        data: MenuItem;
+    };
+};
+
+export type CreateMenuItemResponse = CreateMenuItemResponses[keyof CreateMenuItemResponses];
+
+export type DeleteMenuItemData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}';
+};
+
+export type DeleteMenuItemErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeleteMenuItemError = DeleteMenuItemErrors[keyof DeleteMenuItemErrors];
+
+export type DeleteMenuItemResponses = {
+    /**
+     * The item as it was
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type DeleteMenuItemResponse = DeleteMenuItemResponses[keyof DeleteMenuItemResponses];
+
+export type UpdateMenuItemData = {
+    body: UpdateMenuItem;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}';
+};
+
+export type UpdateMenuItemErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuItemError = UpdateMenuItemErrors[keyof UpdateMenuItemErrors];
+
+export type UpdateMenuItemResponses = {
+    /**
+     * The item as saved
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type UpdateMenuItemResponse = UpdateMenuItemResponses[keyof UpdateMenuItemResponses];
+
+export type AddMenuServeData = {
+    body: MenuServeInput;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves';
+};
+
+export type AddMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AddMenuServeError = AddMenuServeErrors[keyof AddMenuServeErrors];
+
+export type AddMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    201: {
+        data: MenuItem;
+    };
+};
+
+export type AddMenuServeResponse = AddMenuServeResponses[keyof AddMenuServeResponses];
+
+export type ReorderMenuServesData = {
+    body: ReorderMenuServes;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/order';
+};
+
+export type ReorderMenuServesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderMenuServesError = ReorderMenuServesErrors[keyof ReorderMenuServesErrors];
+
+export type ReorderMenuServesResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type ReorderMenuServesResponse = ReorderMenuServesResponses[keyof ReorderMenuServesResponses];
+
+export type UpdateMenuServeData = {
+    body: UpdateMenuServe;
+    path: {
+        id: string;
+        serveId: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/{serveId}';
+};
+
+export type UpdateMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateMenuServeError = UpdateMenuServeErrors[keyof UpdateMenuServeErrors];
+
+export type UpdateMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type UpdateMenuServeResponse = UpdateMenuServeResponses[keyof UpdateMenuServeResponses];
+
+export type RetireMenuServeData = {
+    body?: never;
+    path: {
+        id: string;
+        serveId: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/serves/{serveId}/retire';
+};
+
+export type RetireMenuServeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RetireMenuServeError = RetireMenuServeErrors[keyof RetireMenuServeErrors];
+
+export type RetireMenuServeResponses = {
+    /**
+     * The item with its serves
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type RetireMenuServeResponse = RetireMenuServeResponses[keyof RetireMenuServeResponses];
+
+export type SetMenuItemSoldOutData = {
+    body: SetMenuItemSoldOut;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/sold-out';
+};
+
+export type SetMenuItemSoldOutErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SetMenuItemSoldOutError = SetMenuItemSoldOutErrors[keyof SetMenuItemSoldOutErrors];
+
+export type SetMenuItemSoldOutResponses = {
+    /**
+     * The item as saved
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type SetMenuItemSoldOutResponse = SetMenuItemSoldOutResponses[keyof SetMenuItemSoldOutResponses];
+
+export type SetMenuItemHiddenData = {
+    body: SetMenuItemHidden;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/menu/items/{id}/hide';
+};
+
+export type SetMenuItemHiddenErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such category, item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, the name is taken, or refused by a menu rule
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, such as nesting more than one level
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SetMenuItemHiddenError = SetMenuItemHiddenErrors[keyof SetMenuItemHiddenErrors];
+
+export type SetMenuItemHiddenResponses = {
+    /**
+     * The item as saved
+     */
+    200: {
+        data: MenuItem;
+    };
+};
+
+export type SetMenuItemHiddenResponse = SetMenuItemHiddenResponses[keyof SetMenuItemHiddenResponses];
+
+export type ListTableQrCodesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables/qr-codes';
+};
+
+export type ListTableQrCodesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListTableQrCodesError = ListTableQrCodesErrors[keyof ListTableQrCodesErrors];
+
+export type ListTableQrCodesResponses = {
+    /**
+     * Live tables' links, as the tables list orders them
+     */
+    200: {
+        data: Array<TableQrCode>;
+    };
+};
+
+export type ListTableQrCodesResponse = ListTableQrCodesResponses[keyof ListTableQrCodesResponses];
+
+export type ReplaceTableQrCodeData = {
+    body: ReplaceTableQrCode;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}/qr-code';
+};
+
+export type ReplaceTableQrCodeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReplaceTableQrCodeError = ReplaceTableQrCodeErrors[keyof ReplaceTableQrCodeErrors];
+
+export type ReplaceTableQrCodeResponses = {
+    /**
+     * The table's new link
+     */
+    200: {
+        data: TableQrCode;
+    };
+};
+
+export type ReplaceTableQrCodeResponse = ReplaceTableQrCodeResponses[keyof ReplaceTableQrCodeResponses];
+
+export type ListSectionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/sections';
+};
+
+export type ListSectionsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListSectionsError = ListSectionsErrors[keyof ListSectionsErrors];
+
+export type ListSectionsResponses = {
+    /**
+     * Live sections
+     */
+    200: {
+        data: Array<Section>;
+    };
+};
+
+export type ListSectionsResponse = ListSectionsResponses[keyof ListSectionsResponses];
+
+export type CreateSectionData = {
+    body: CreateSection;
+    path?: never;
+    query?: never;
+    url: '/venue/sections';
+};
+
+export type CreateSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateSectionError = CreateSectionErrors[keyof CreateSectionErrors];
+
+export type CreateSectionResponses = {
+    /**
+     * The section as saved
+     */
+    201: {
+        data: Section;
+    };
+};
+
+export type CreateSectionResponse = CreateSectionResponses[keyof CreateSectionResponses];
+
+export type ReorderSectionsData = {
+    body: ReorderSections;
+    path?: never;
+    query?: never;
+    url: '/venue/sections/order';
+};
+
+export type ReorderSectionsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReorderSectionsError = ReorderSectionsErrors[keyof ReorderSectionsErrors];
+
+export type ReorderSectionsResponses = {
+    /**
+     * Live sections, in the new order
+     */
+    200: {
+        data: Array<Section>;
+    };
+};
+
+export type ReorderSectionsResponse = ReorderSectionsResponses[keyof ReorderSectionsResponses];
+
+export type RemoveSectionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/sections/{id}';
+};
+
+export type RemoveSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveSectionError = RemoveSectionErrors[keyof RemoveSectionErrors];
+
+export type RemoveSectionResponses = {
+    /**
+     * The section as it was
+     */
+    200: {
+        data: Section;
+    };
+};
+
+export type RemoveSectionResponse = RemoveSectionResponses[keyof RemoveSectionResponses];
+
+export type UpdateSectionData = {
+    body: UpdateSection;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/sections/{id}';
+};
+
+export type UpdateSectionErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateSectionError = UpdateSectionErrors[keyof UpdateSectionErrors];
+
+export type UpdateSectionResponses = {
+    /**
+     * The section as saved
+     */
+    200: {
+        data: Section;
+    };
+};
+
+export type UpdateSectionResponse = UpdateSectionResponses[keyof UpdateSectionResponses];
+
+export type ListTablesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables';
+};
+
+export type ListTablesErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListTablesError = ListTablesErrors[keyof ListTablesErrors];
+
+export type ListTablesResponses = {
+    /**
+     * Live tables by section, then label
+     */
+    200: {
+        data: Array<DiningTable>;
+    };
+};
+
+export type ListTablesResponse = ListTablesResponses[keyof ListTablesResponses];
+
+export type CreateTableData = {
+    body: CreateDiningTable;
+    path?: never;
+    query?: never;
+    url: '/venue/tables';
+};
+
+export type CreateTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateTableError = CreateTableErrors[keyof CreateTableErrors];
+
+export type CreateTableResponses = {
+    /**
+     * The table as saved
+     */
+    201: {
+        data: DiningTable;
+    };
+};
+
+export type CreateTableResponse = CreateTableResponses[keyof CreateTableResponses];
+
+export type RemoveTableData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}';
+};
+
+export type RemoveTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveTableError = RemoveTableErrors[keyof RemoveTableErrors];
+
+export type RemoveTableResponses = {
+    /**
+     * The table as removed
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type RemoveTableResponse = RemoveTableResponses[keyof RemoveTableResponses];
+
+export type UpdateTableData = {
+    body: UpdateDiningTable;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}';
+};
+
+export type UpdateTableErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateTableError = UpdateTableErrors[keyof UpdateTableErrors];
+
+export type UpdateTableResponses = {
+    /**
+     * The table as saved
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type UpdateTableResponse = UpdateTableResponses[keyof UpdateTableResponses];
+
+export type AssignWaiterData = {
+    body: AssignWaiter;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/venue/tables/{id}/waiter';
+};
+
+export type AssignWaiterErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AssignWaiterError = AssignWaiterErrors[keyof AssignWaiterErrors];
+
+export type AssignWaiterResponses = {
+    /**
+     * The table as saved
+     */
+    200: {
+        data: DiningTable;
+    };
+};
+
+export type AssignWaiterResponse = AssignWaiterResponses[keyof AssignWaiterResponses];
+
+export type ShareTablesEvenlyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/venue/tables/share-evenly';
+};
+
+export type ShareTablesEvenlyErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such section or table
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a name or label already in use, or still in use: a section with tables, a table with an open bill or a reservation that has not ended
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ShareTablesEvenlyError = ShareTablesEvenlyErrors[keyof ShareTablesEvenlyErrors];
+
+export type ShareTablesEvenlyResponses = {
+    /**
+     * Every live table with its waiter
+     */
+    200: {
+        data: ShareEvenlyResult;
+    };
+};
+
+export type ShareTablesEvenlyResponse = ShareTablesEvenlyResponses[keyof ShareTablesEvenlyResponses];
+
+export type GetCurrentDayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/day';
+};
+
+export type GetCurrentDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetCurrentDayError = GetCurrentDayErrors[keyof GetCurrentDayErrors];
+
+export type GetCurrentDayResponses = {
+    /**
+     * The open day or null
+     */
+    200: {
+        data: CurrentDay;
+    };
+};
+
+export type GetCurrentDayResponse = GetCurrentDayResponses[keyof GetCurrentDayResponses];
+
+export type OpenDayData = {
+    body: OpenDay;
+    path?: never;
+    query?: never;
+    url: '/day';
+};
+
+export type OpenDayErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenDayError = OpenDayErrors[keyof OpenDayErrors];
+
+export type OpenDayResponses = {
+    /**
+     * The day as opened
+     */
+    201: {
+        data: BusinessDay;
+    };
+};
+
+export type OpenDayResponse = OpenDayResponses[keyof OpenDayResponses];
+
+export type OpenBillData = {
+    body: OpenBill;
+    path?: never;
+    query?: never;
+    url: '/bills';
+};
+
+export type OpenBillErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenBillError = OpenBillErrors[keyof OpenBillErrors];
+
+export type OpenBillResponses = {
+    /**
+     * The table's bill, already open
+     */
+    200: {
+        data: Bill;
+    };
+    /**
+     * The new bill
+     */
+    201: {
+        data: Bill;
+    };
+};
+
+export type OpenBillResponse = OpenBillResponses[keyof OpenBillResponses];
+
+export type GetBillData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}';
+};
+
+export type GetBillErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetBillError = GetBillErrors[keyof GetBillErrors];
+
+export type GetBillResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type GetBillResponse = GetBillResponses[keyof GetBillResponses];
+
+export type ListOpenTabsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/tabs';
+};
+
+export type ListOpenTabsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListOpenTabsError = ListOpenTabsErrors[keyof ListOpenTabsErrors];
+
+export type ListOpenTabsResponses = {
+    /**
+     * Open tabs
+     */
+    200: {
+        data: Array<OpenTabSummary>;
+    };
+};
+
+export type ListOpenTabsResponse = ListOpenTabsResponses[keyof ListOpenTabsResponses];
+
+export type OpenTabData = {
+    body: OpenTab;
+    path?: never;
+    query?: never;
+    url: '/tabs';
+};
+
+export type OpenTabErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type OpenTabError = OpenTabErrors[keyof OpenTabErrors];
+
+export type OpenTabResponses = {
+    /**
+     * The new tab
+     */
+    201: {
+        data: Bill;
+    };
+};
+
+export type OpenTabResponse = OpenTabResponses[keyof OpenTabResponses];
+
+export type MoveTabData = {
+    body: MoveTab;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tabs/{id}/move';
+};
+
+export type MoveTabErrors = {
+    /**
+     * Not allowed: no permission, a table assigned to another waiter, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or table
+     */
+    404: ErrorBody;
+    /**
+     * The day is not open (or already open), the table already has a bill, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MoveTabError = MoveTabErrors[keyof MoveTabErrors];
+
+export type MoveTabResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type MoveTabResponse = MoveTabResponses[keyof MoveTabResponses];
+
+export type AddDraftItemData = {
+    body: AddDraftItem;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items';
+};
+
+export type AddDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AddDraftItemError = AddDraftItemErrors[keyof AddDraftItemErrors];
+
+export type AddDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type AddDraftItemResponse = AddDraftItemResponses[keyof AddDraftItemResponses];
+
+export type RemoveDraftItemData = {
+    body?: never;
+    path: {
+        id: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items/{itemId}';
+};
+
+export type RemoveDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveDraftItemError = RemoveDraftItemErrors[keyof RemoveDraftItemErrors];
+
+export type RemoveDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type RemoveDraftItemResponse = RemoveDraftItemResponses[keyof RemoveDraftItemResponses];
+
+export type UpdateDraftItemData = {
+    body: UpdateDraftItem;
+    path: {
+        id: string;
+        itemId: string;
+    };
+    query?: never;
+    url: '/bills/{id}/draft/items/{itemId}';
+};
+
+export type UpdateDraftItemErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateDraftItemError = UpdateDraftItemErrors[keyof UpdateDraftItemErrors];
+
+export type UpdateDraftItemResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type UpdateDraftItemResponse = UpdateDraftItemResponses[keyof UpdateDraftItemResponses];
+
+export type SendRoundData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/send';
+};
+
+export type SendRoundErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SendRoundError = SendRoundErrors[keyof SendRoundErrors];
+
+export type SendRoundResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type SendRoundResponse = SendRoundResponses[keyof SendRoundResponses];
+
+export type EditRejectedRoundData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/edit';
+};
+
+export type EditRejectedRoundErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such bill, round or line
+     */
+    404: ErrorBody;
+    /**
+     * The round was sent and cannot change, an item is sold out or not available, prices changed (`details.prices`), another draft exists, or the record was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type EditRejectedRoundError = EditRejectedRoundErrors[keyof EditRejectedRoundErrors];
+
+export type EditRejectedRoundResponses = {
+    /**
+     * The bill with its rounds
+     */
+    200: {
+        data: Bill;
+    };
+};
+
+export type EditRejectedRoundResponse = EditRejectedRoundResponses[keyof EditRejectedRoundResponses];
+
+export type ListApprovalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/approvals';
+};
+
+export type ListApprovalsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListApprovalsError = ListApprovalsErrors[keyof ListApprovalsErrors];
+
+export type ListApprovalsResponses = {
+    /**
+     * Pending rounds
+     */
+    200: {
+        data: Array<ApprovalQueueEntry>;
+    };
+};
+
+export type ListApprovalsResponse = ListApprovalsResponses[keyof ListApprovalsResponses];
+
+export type ApproveRoundData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/approve';
+};
+
+export type ApproveRoundErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such round
+     */
+    404: ErrorBody;
+    /**
+     * This round was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApproveRoundError = ApproveRoundErrors[keyof ApproveRoundErrors];
+
+export type ApproveRoundResponses = {
+    /**
+     * The round as decided
+     */
+    200: {
+        data: Round;
+    };
+};
+
+export type ApproveRoundResponse = ApproveRoundResponses[keyof ApproveRoundResponses];
+
+export type RejectRoundData = {
+    body: RejectRound;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/rounds/{id}/reject';
+};
+
+export type RejectRoundErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such round
+     */
+    404: ErrorBody;
+    /**
+     * This round was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RejectRoundError = RejectRoundErrors[keyof RejectRoundErrors];
+
+export type RejectRoundResponses = {
+    /**
+     * The round as decided
+     */
+    200: {
+        data: Round;
+    };
+};
+
+export type RejectRoundResponse = RejectRoundResponses[keyof RejectRoundResponses];
+
+export type GetStationQueueData = {
+    body?: never;
+    path: {
+        station: Station;
+    };
+    query?: never;
+    url: '/stations/{station}/tickets';
+};
+
+export type GetStationQueueErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetStationQueueError = GetStationQueueErrors[keyof GetStationQueueErrors];
+
+export type GetStationQueueResponses = {
+    /**
+     * The station's tickets
+     */
+    200: {
+        data: StationQueue;
+    };
+};
+
+export type GetStationQueueResponse = GetStationQueueResponses[keyof GetStationQueueResponses];
+
+export type MarkTicketReadyData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/ready';
+};
+
+export type MarkTicketReadyErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkTicketReadyError = MarkTicketReadyErrors[keyof MarkTicketReadyErrors];
+
+export type MarkTicketReadyResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type MarkTicketReadyResponse = MarkTicketReadyResponses[keyof MarkTicketReadyResponses];
+
+export type CounterServeTicketData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/counter-serve';
+};
+
+export type CounterServeTicketErrors = {
+    /**
+     * Not allowed: another station's ticket, or counter serve on someone else's bill
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * This ticket was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CounterServeTicketError = CounterServeTicketErrors[keyof CounterServeTicketErrors];
+
+export type CounterServeTicketResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type CounterServeTicketResponse = CounterServeTicketResponses[keyof CounterServeTicketResponses];
+
+export type MarkTicketServedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/tickets/{id}/served';
+};
+
+export type MarkTicketServedErrors = {
+    /**
+     * Not allowed: not the bill's owner
+     */
+    403: ErrorBody;
+    /**
+     * No such ticket
+     */
+    404: ErrorBody;
+    /**
+     * The ticket is not ready yet, or was already handled
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkTicketServedError = MarkTicketServedErrors[keyof MarkTicketServedErrors];
+
+export type MarkTicketServedResponses = {
+    /**
+     * The ticket as saved
+     */
+    200: {
+        data: Ticket;
+    };
+};
+
+export type MarkTicketServedResponse = MarkTicketServedResponses[keyof MarkTicketServedResponses];
+
+export type GetTableBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/floor';
+};
+
+export type GetTableBoardErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetTableBoardError = GetTableBoardErrors[keyof GetTableBoardErrors];
+
+export type GetTableBoardResponses = {
+    /**
+     * The table board
+     */
+    200: {
+        data: TableBoard;
+    };
+};
+
+export type GetTableBoardResponse = GetTableBoardResponses[keyof GetTableBoardResponses];
+
+export type GetBillPaymentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/payment';
+};
+
+export type GetBillPaymentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or part
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetBillPaymentError = GetBillPaymentErrors[keyof GetBillPaymentErrors];
+
+export type GetBillPaymentResponses = {
+    /**
+     * What the bill owes and how it is being paid
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type GetBillPaymentResponse = GetBillPaymentResponses[keyof GetBillPaymentResponses];
+
+export type RecordPaymentData = {
+    body: RecordPayment;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/payments';
+};
+
+export type RecordPaymentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or part
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`: not_served, nothing_served, adjustment_pending, closed), a charge waits on the part, the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RecordPaymentError = RecordPaymentErrors[keyof RecordPaymentErrors];
+
+export type RecordPaymentResponses = {
+    /**
+     * The bill after the payment
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type RecordPaymentResponse = RecordPaymentResponses[keyof RecordPaymentResponses];
+
+export type SplitBillData = {
+    body: SplitBill;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/split';
+};
+
+export type SplitBillErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked, a part is paid (`bill_paying`) or a charge waits (`charge_pending`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or an item is in no part or in too many (`details.unassigned`, `details.overAssigned`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SplitBillError = SplitBillErrors[keyof SplitBillErrors];
+
+export type SplitBillResponses = {
+    /**
+     * The bill with its new parts
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type SplitBillResponse = SplitBillResponses[keyof SplitBillResponses];
+
+export type ApplyAdjustmentData = {
+    body: ApplyAdjustment;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/adjustments';
+};
+
+export type ApplyAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApplyAdjustmentError = ApplyAdjustmentErrors[keyof ApplyAdjustmentErrors];
+
+export type ApplyAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type ApplyAdjustmentResponse = ApplyAdjustmentResponses[keyof ApplyAdjustmentResponses];
+
+export type ApproveAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}/approve';
+};
+
+export type ApproveAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ApproveAdjustmentError = ApproveAdjustmentErrors[keyof ApproveAdjustmentErrors];
+
+export type ApproveAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type ApproveAdjustmentResponse = ApproveAdjustmentResponses[keyof ApproveAdjustmentResponses];
+
+export type DeclineAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}/decline';
+};
+
+export type DeclineAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeclineAdjustmentError = DeclineAdjustmentErrors[keyof DeclineAdjustmentErrors];
+
+export type DeclineAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type DeclineAdjustmentResponse = DeclineAdjustmentResponses[keyof DeclineAdjustmentResponses];
+
+export type RemoveAdjustmentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/adjustments/{id}';
+};
+
+export type RemoveAdjustmentErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such bill or adjustment
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, a part is paid (`bill_paying`), a charge waits (`charge_pending`), the item already has an adjustment (`line_adjusted`), or it was already decided
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveAdjustmentError = RemoveAdjustmentErrors[keyof RemoveAdjustmentErrors];
+
+export type RemoveAdjustmentResponses = {
+    /**
+     * The bill with its adjustments and totals
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type RemoveAdjustmentResponse = RemoveAdjustmentResponses[keyof RemoveAdjustmentResponses];
+
+export type VoidBillData = {
+    body: VoidBill;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bills/{id}/void';
+};
+
+export type VoidBillErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such bill
+     */
+    404: ErrorBody;
+    /**
+     * The bill is closed, has a payment (`bill_has_payments`) or a waiting charge (`charge_pending`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type VoidBillError = VoidBillErrors[keyof VoidBillErrors];
+
+export type VoidBillResponses = {
+    /**
+     * The voided bill
+     */
+    200: {
+        data: BillPayment;
+    };
+};
+
+export type VoidBillResponse = VoidBillResponses[keyof VoidBillResponses];
+
+export type GetDayClosePreviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/day/close';
+};
+
+export type GetDayClosePreviewErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetDayClosePreviewError = GetDayClosePreviewErrors[keyof GetDayClosePreviewErrors];
+
+export type GetDayClosePreviewResponses = {
+    /**
+     * The close preview
+     */
+    200: {
+        data: DayClosePreview;
+    };
+};
+
+export type GetDayClosePreviewResponse = GetDayClosePreviewResponses[keyof GetDayClosePreviewResponses];
+
+export type CloseDayData = {
+    body: CloseDay;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/day/close';
+};
+
+export type CloseDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CloseDayError = CloseDayErrors[keyof CloseDayErrors];
+
+export type CloseDayResponses = {
+    /**
+     * The closed day's record
+     */
+    201: {
+        data: ClosedDay;
+    };
+};
+
+export type CloseDayResponse = CloseDayResponses[keyof CloseDayResponses];
+
+export type GetClosedDayData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/days/{id}';
+};
+
+export type GetClosedDayErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such closed day
+     */
+    404: ErrorBody;
+    /**
+     * No day is open (`day_not_open`), a bill or tab is open (`open_bills`, `details.openBills`), or the day was just closed
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the count differs and there is no note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetClosedDayError = GetClosedDayErrors[keyof GetClosedDayErrors];
+
+export type GetClosedDayResponses = {
+    /**
+     * The closed day's record
+     */
+    200: {
+        data: ClosedDay;
+    };
+};
+
+export type GetClosedDayResponse = GetClosedDayResponses[keyof GetClosedDayResponses];
+
+export type StartChargeData = {
+    body: StartCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/charges';
+};
+
+export type StartChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`), a charge already waits on the part (`charge_pending`), the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand, or a card with its POS reference
+     */
+    503: ErrorBody;
+};
+
+export type StartChargeError = StartChargeErrors[keyof StartChargeErrors];
+
+export type StartChargeResponses = {
+    /**
+     * The charge: `pending` with what the guest must do (for a card, `redirect` with the form to open), or `failed` with the reason when the provider refused or could not be reached
+     */
+    201: {
+        data: Charge;
+    };
+};
+
+export type StartChargeResponse = StartChargeResponses[keyof StartChargeResponses];
+
+export type GetChargeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}';
+};
+
+export type GetChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetChargeError = GetChargeErrors[keyof GetChargeErrors];
+
+export type GetChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type GetChargeResponse = GetChargeResponses[keyof GetChargeResponses];
+
+export type AuthorizeChargeData = {
+    body: AuthorizeCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}/otp';
+};
+
+export type AuthorizeChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * The charge is no longer waiting, or takes no code (`details.reason`: no_otp)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The provider could not be reached
+     */
+    503: ErrorBody;
+};
+
+export type AuthorizeChargeError = AuthorizeChargeErrors[keyof AuthorizeChargeErrors];
+
+export type AuthorizeChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type AuthorizeChargeResponse = AuthorizeChargeResponses[keyof AuthorizeChargeResponses];
+
+export type CancelChargeData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/charges/{id}/cancel';
+};
+
+export type CancelChargeErrors = {
+    /**
+     * Not allowed: no permission, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or charge
+     */
+    404: ErrorBody;
+    /**
+     * The charge is no longer waiting
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CancelChargeError = CancelChargeErrors[keyof CancelChargeErrors];
+
+export type CancelChargeResponses = {
+    /**
+     * The charge
+     */
+    200: {
+        data: Charge;
+    };
+};
+
+export type CancelChargeResponse = CancelChargeResponses[keyof CancelChargeResponses];
+
+export type ListPaymentReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/payments/review';
+};
+
+export type ListPaymentReviewErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListPaymentReviewError = ListPaymentReviewErrors[keyof ListPaymentReviewErrors];
+
+export type ListPaymentReviewResponses = {
+    /**
+     * The review list
+     */
+    200: {
+        data: Array<PaymentReviewEntry>;
+    };
+};
+
+export type ListPaymentReviewResponse = ListPaymentReviewResponses[keyof ListPaymentReviewResponses];
+
+export type MarkPaymentReviewedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/payments/{id}/review';
+};
+
+export type MarkPaymentReviewedErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such payment on the review list
+     */
+    404: ErrorBody;
+    /**
+     * The payment was already reviewed
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkPaymentReviewedError = MarkPaymentReviewedErrors[keyof MarkPaymentReviewedErrors];
+
+export type MarkPaymentReviewedResponses = {
+    /**
+     * The reviewed payment
+     */
+    200: {
+        data: PaymentReviewEntry;
+    };
+};
+
+export type MarkPaymentReviewedResponse = MarkPaymentReviewedResponses[keyof MarkPaymentReviewedResponses];
+
+export type GetPaymentSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/settings/payments';
+};
+
+export type GetPaymentSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetPaymentSettingsError = GetPaymentSettingsErrors[keyof GetPaymentSettingsErrors];
+
+export type GetPaymentSettingsResponses = {
+    /**
+     * The payment settings
+     */
+    200: {
+        data: PaymentSettings;
+    };
+};
+
+export type GetPaymentSettingsResponse = GetPaymentSettingsResponses[keyof GetPaymentSettingsResponses];
+
+export type UpdatePaymentSettingsData = {
+    body: UpdatePaymentSettings;
+    path?: never;
+    query?: never;
+    url: '/settings/payments';
+};
+
+export type UpdatePaymentSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * The settings changed since they were read
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or a provider is switched off
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdatePaymentSettingsError = UpdatePaymentSettingsErrors[keyof UpdatePaymentSettingsErrors];
+
+export type UpdatePaymentSettingsResponses = {
+    /**
+     * The payment settings
+     */
+    200: {
+        data: PaymentSettings;
+    };
+};
+
+export type UpdatePaymentSettingsResponse = UpdatePaymentSettingsResponses[keyof UpdatePaymentSettingsResponses];
+
+export type ListNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/notifications';
+};
+
+export type ListNotificationsErrors = {
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListNotificationsError = ListNotificationsErrors[keyof ListNotificationsErrors];
+
+export type ListNotificationsResponses = {
+    /**
+     * The inbox
+     */
+    200: {
+        data: Array<Notification>;
+    };
+};
+
+export type ListNotificationsResponse = ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type DismissNotificationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/notifications/{id}/dismiss';
+};
+
+export type DismissNotificationErrors = {
+    /**
+     * No such notification of the caller's
+     */
+    404: ErrorBody;
+    /**
+     * Already dismissed
+     */
+    409: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DismissNotificationError = DismissNotificationErrors[keyof DismissNotificationErrors];
+
+export type DismissNotificationResponses = {
+    /**
+     * The notification, now dismissed
+     */
+    200: {
+        data: Notification;
+    };
+};
+
+export type DismissNotificationResponse = DismissNotificationResponses[keyof DismissNotificationResponses];
+
+export type ListCallsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/calls';
+};
+
+export type ListCallsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListCallsError = ListCallsErrors[keyof ListCallsErrors];
+
+export type ListCallsResponses = {
+    /**
+     * Open calls
+     */
+    200: {
+        data: Array<TableCall>;
+    };
+};
+
+export type ListCallsResponse = ListCallsResponses[keyof ListCallsResponses];
+
+export type AttendCallData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/calls/{id}/attend';
+};
+
+export type AttendCallErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such call
+     */
+    404: ErrorBody;
+    /**
+     * Another waiter already attended it
+     */
+    409: ErrorBody;
+    /**
+     * The Idempotency-Key is not valid or was used for another request
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type AttendCallError = AttendCallErrors[keyof AttendCallErrors];
+
+export type AttendCallResponses = {
+    /**
+     * The call, now attended
+     */
+    200: {
+        data: TableCall;
+    };
+};
+
+export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
+
+export type ListReservationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: ReservationListView;
+        sectionId?: string;
+    };
+    url: '/reservations';
+};
+
+export type ListReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListReservationsError = ListReservationsErrors[keyof ListReservationsErrors];
+
+export type ListReservationsResponses = {
+    /**
+     * One view of the Reservations screen
+     */
+    200: {
+        data: ReservationList;
+    };
+};
+
+export type ListReservationsResponse = ListReservationsResponses[keyof ListReservationsResponses];
+
+export type CreateReservationData = {
+    body: CreateReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/reservations';
+};
+
+export type CreateReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, not booked, or refused by the overlap rule (`details.clash`), or a warning to confirm: over capacity or section full (`details.reason`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateReservationError = CreateReservationErrors[keyof CreateReservationErrors];
+
+export type CreateReservationResponses = {
+    /**
+     * The reservation as saved
+     */
+    201: {
+        data: Reservation;
+    };
+};
+
+export type CreateReservationResponse = CreateReservationResponses[keyof CreateReservationResponses];
+
+export type UpdateReservationData = {
+    body: UpdateReservation;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}';
+};
+
+export type UpdateReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, not booked, or refused by the overlap rule (`details.clash`), or a warning to confirm: over capacity or section full (`details.reason`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateReservationError = UpdateReservationErrors[keyof UpdateReservationErrors];
+
+export type UpdateReservationResponses = {
+    /**
+     * The reservation as saved
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type UpdateReservationResponse = UpdateReservationResponses[keyof UpdateReservationResponses];
+
+export type GetLoungeSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/lounge/settings';
+};
+
+export type GetLoungeSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetLoungeSettingsError = GetLoungeSettingsErrors[keyof GetLoungeSettingsErrors];
+
+export type GetLoungeSettingsResponses = {
+    /**
+     * The lounge settings
+     */
+    200: {
+        data: LoungeSettings;
+    };
+};
+
+export type GetLoungeSettingsResponse = GetLoungeSettingsResponses[keyof GetLoungeSettingsResponses];
+
+export type UpdateLoungeSettingsData = {
+    body: UpdateLoungeSettings;
+    path?: never;
+    query?: never;
+    url: '/lounge/settings';
+};
+
+export type UpdateLoungeSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateLoungeSettingsError = UpdateLoungeSettingsErrors[keyof UpdateLoungeSettingsErrors];
+
+export type UpdateLoungeSettingsResponses = {
+    /**
+     * The lounge settings
+     */
+    200: {
+        data: LoungeSettings;
+    };
+};
+
+export type UpdateLoungeSettingsResponse = UpdateLoungeSettingsResponses[keyof UpdateLoungeSettingsResponses];
+
+export type SeatReservationData = {
+    body: SeatReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/seat';
+};
+
+export type SeatReservationErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SeatReservationError = SeatReservationErrors[keyof SeatReservationErrors];
+
+export type SeatReservationResponses = {
+    /**
+     * The seated reservation, with its bill's id
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type SeatReservationResponse = SeatReservationResponses[keyof SeatReservationResponses];
+
+export type ListSeatableTablesData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/tables';
+};
+
+export type ListSeatableTablesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Not seatable (`details.reason`: not_booked, not_seatable_now, over_capacity, overlap with `details.clash`, table_has_bill, day_not_open)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: a table outside the booked section, or no waiter for an unassigned table (`ownerId`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListSeatableTablesError = ListSeatableTablesErrors[keyof ListSeatableTablesErrors];
+
+export type ListSeatableTablesResponses = {
+    /**
+     * Free tables
+     */
+    200: {
+        data: Array<SeatableTable>;
+    };
+};
+
+export type ListSeatableTablesResponse = ListSeatableTablesResponses[keyof ListSeatableTablesResponses];
+
+export type CancelReservationData = {
+    body: CancelReservation;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/cancel';
+};
+
+export type CancelReservationErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked reservation can be cancelled (`not_booked`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CancelReservationError = CancelReservationErrors[keyof CancelReservationErrors];
+
+export type CancelReservationResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type CancelReservationResponse = CancelReservationResponses[keyof CancelReservationResponses];
+
+export type MarkReservationNoShowData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/no-show';
+};
+
+export type MarkReservationNoShowErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked reservation can be marked a no-show (`not_booked`), and only after its start (`not_started`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkReservationNoShowError = MarkReservationNoShowErrors[keyof MarkReservationNoShowErrors];
+
+export type MarkReservationNoShowResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type MarkReservationNoShowResponse = MarkReservationNoShowResponses[keyof MarkReservationNoShowResponses];
+
+export type MarkReservationLeftData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/reservations/{id}/left';
+};
+
+export type MarkReservationLeftErrors = {
+    /**
+     * Not allowed, or the lounge is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such reservation
+     */
+    404: ErrorBody;
+    /**
+     * The reservation is not seated, or a round was sent on its bill (`bill_has_rounds`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkReservationLeftError = MarkReservationLeftErrors[keyof MarkReservationLeftErrors];
+
+export type MarkReservationLeftResponses = {
+    /**
+     * The reservation as it ended
+     */
+    200: {
+        data: Reservation;
+    };
+};
+
+export type MarkReservationLeftResponse = MarkReservationLeftResponses[keyof MarkReservationLeftResponses];
+
+export type ListUpcomingReservationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reservations/upcoming';
+};
+
+export type ListUpcomingReservationsErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListUpcomingReservationsError = ListUpcomingReservationsErrors[keyof ListUpcomingReservationsErrors];
+
+export type ListUpcomingReservationsResponses = {
+    /**
+     * The table board's reservations
+     */
+    200: {
+        data: UpcomingReservations;
+    };
+};
+
+export type ListUpcomingReservationsResponse = ListUpcomingReservationsResponses[keyof ListUpcomingReservationsResponses];
+
+export type ListChargeableRoomsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms/chargeable';
+};
+
+export type ListChargeableRoomsErrors = {
+    /**
+     * Not allowed: no `inn.folio.charge`, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListChargeableRoomsError = ListChargeableRoomsErrors[keyof ListChargeableRoomsErrors];
+
+export type ListChargeableRoomsResponses = {
+    /**
+     * The rooms a bill may be charged to
+     */
+    200: {
+        data: Array<ChargeableRoom>;
+    };
+};
+
+export type ListChargeableRoomsResponse = ListChargeableRoomsResponses[keyof ListChargeableRoomsResponses];
+
+export type ChargeToRoomData = {
+    body: RoomCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/bill-parts/{id}/room-charge';
+};
+
+export type ChargeToRoomErrors = {
+    /**
+     * Not allowed: no `inn.folio.charge` (or the inn is switched off), no permission to take payment, or not the bill's owner (`details.reason`)
+     */
+    403: ErrorBody;
+    /**
+     * No such part or room
+     */
+    404: ErrorBody;
+    /**
+     * Payment is locked (`details.reason`), a charge waits on the part (`charge_pending`), no guest is checked in to the room (`room_not_occupied`), the day is not open, or the part was already paid
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: the surname does not match the guest, or the part has nothing to pay
+     */
+    422: ErrorBody;
+    /**
+     * Too many wrong surnames for this room: charges to it are refused for a while (`Retry-After`)
+     */
+    429: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChargeToRoomError = ChargeToRoomErrors[keyof ChargeToRoomErrors];
+
+export type ChargeToRoomResponses = {
+    /**
+     * The bill after the charge
+     */
+    201: {
+        data: BillPayment;
+    };
+};
+
+export type ChargeToRoomResponse = ChargeToRoomResponses[keyof ChargeToRoomResponses];
+
+export type ListRoomTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/room-types';
+};
+
+export type ListRoomTypesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRoomTypesError = ListRoomTypesErrors[keyof ListRoomTypesErrors];
+
+export type ListRoomTypesResponses = {
+    /**
+     * The room types by name
+     */
+    200: {
+        data: Array<RoomType>;
+    };
+};
+
+export type ListRoomTypesResponse = ListRoomTypesResponses[keyof ListRoomTypesResponses];
+
+export type CreateRoomTypeData = {
+    body: CreateRoomType;
+    path?: never;
+    query?: never;
+    url: '/inn/room-types';
+};
+
+export type CreateRoomTypeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room type
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateRoomTypeError = CreateRoomTypeErrors[keyof CreateRoomTypeErrors];
+
+export type CreateRoomTypeResponses = {
+    /**
+     * The room type as saved
+     */
+    201: {
+        data: RoomType;
+    };
+};
+
+export type CreateRoomTypeResponse = CreateRoomTypeResponses[keyof CreateRoomTypeResponses];
+
+export type UpdateRoomTypeData = {
+    body: UpdateRoomType;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/room-types/{id}';
+};
+
+export type UpdateRoomTypeErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room type
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateRoomTypeError = UpdateRoomTypeErrors[keyof UpdateRoomTypeErrors];
+
+export type UpdateRoomTypeResponses = {
+    /**
+     * The room type as saved
+     */
+    200: {
+        data: RoomType;
+    };
+};
+
+export type UpdateRoomTypeResponse = UpdateRoomTypeResponses[keyof UpdateRoomTypeResponses];
+
+export type ListRoomsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms';
+};
+
+export type ListRoomsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRoomsError = ListRoomsErrors[keyof ListRoomsErrors];
+
+export type ListRoomsResponses = {
+    /**
+     * The rooms by number
+     */
+    200: {
+        data: Array<Room>;
+    };
+};
+
+export type ListRoomsResponse = ListRoomsResponses[keyof ListRoomsResponses];
+
+export type CreateRoomData = {
+    body: CreateRoom;
+    path?: never;
+    query?: never;
+    url: '/inn/rooms';
+};
+
+export type CreateRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateRoomError = CreateRoomErrors[keyof CreateRoomErrors];
+
+export type CreateRoomResponses = {
+    /**
+     * The room as saved
+     */
+    201: {
+        data: Room;
+    };
+};
+
+export type CreateRoomResponse = CreateRoomResponses[keyof CreateRoomResponses];
+
+export type RemoveRoomData = {
+    body: RemoveRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}';
+};
+
+export type RemoveRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RemoveRoomError = RemoveRoomErrors[keyof RemoveRoomErrors];
+
+export type RemoveRoomResponses = {
+    /**
+     * The room as removed
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type RemoveRoomResponse = RemoveRoomResponses[keyof RemoveRoomResponses];
+
+export type UpdateRoomData = {
+    body: UpdateRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}';
+};
+
+export type UpdateRoomErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, a number another room has (`duplicate_number`), a booking that holds the room (`room_has_booking`, `details.bookings`) or a type left short of rooms (`type_full`, `details.night`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateRoomError = UpdateRoomErrors[keyof UpdateRoomErrors];
+
+export type UpdateRoomResponses = {
+    /**
+     * The room as saved
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type UpdateRoomResponse = UpdateRoomResponses[keyof UpdateRoomResponses];
+
+export type GetInnSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/settings';
+};
+
+export type GetInnSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetInnSettingsError = GetInnSettingsErrors[keyof GetInnSettingsErrors];
+
+export type GetInnSettingsResponses = {
+    /**
+     * The inn's times
+     */
+    200: {
+        data: InnSettings;
+    };
+};
+
+export type GetInnSettingsResponse = GetInnSettingsResponses[keyof GetInnSettingsResponses];
+
+export type UpdateInnSettingsData = {
+    body: UpdateInnSettings;
+    path?: never;
+    query?: never;
+    url: '/inn/settings';
+};
+
+export type UpdateInnSettingsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateInnSettingsError = UpdateInnSettingsErrors[keyof UpdateInnSettingsErrors];
+
+export type UpdateInnSettingsResponses = {
+    /**
+     * The inn's times
+     */
+    200: {
+        data: InnSettings;
+    };
+};
+
+export type UpdateInnSettingsResponse = UpdateInnSettingsResponses[keyof UpdateInnSettingsResponses];
+
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: BookingListView;
+        q?: string;
+        cursor?: string;
+    };
+    url: '/inn/bookings';
+};
+
+export type ListBookingsErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * The cursor is not one this list gave (`cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListBookingsError = ListBookingsErrors[keyof ListBookingsErrors];
+
+export type ListBookingsResponses = {
+    /**
+     * One view of the Bookings screen
+     */
+    200: {
+        data: BookingList;
+    };
+};
+
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+
+export type CreateBookingData = {
+    body: CreateBooking;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/inn/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Refused by availability (`details.reason`: no_room_free with `details.nights`, room_booked with `details.clash`, room_out_of_order with `details.note`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * The booking, with the guest's phone and ID
+     */
+    201: {
+        data: BookingWithContact;
+    };
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
+
+export type GetInnAvailabilityData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+        roomTypeId?: string;
+    };
+    url: '/inn/availability';
+};
+
+export type GetInnAvailabilityErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetInnAvailabilityError = GetInnAvailabilityErrors[keyof GetInnAvailabilityErrors];
+
+export type GetInnAvailabilityResponses = {
+    /**
+     * Availability for the nights [from, to)
+     */
+    200: {
+        data: Availability;
+    };
+};
+
+export type GetInnAvailabilityResponse = GetInnAvailabilityResponses[keyof GetInnAvailabilityResponses];
+
+export type GetBookingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}';
+};
+
+export type GetBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetBookingError = GetBookingErrors[keyof GetBookingErrors];
+
+export type GetBookingResponses = {
+    /**
+     * The booking, with the guest's phone and ID
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type GetBookingResponse = GetBookingResponses[keyof GetBookingResponses];
+
+export type UpdateBookingData = {
+    body: UpdateBooking;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}';
+};
+
+export type UpdateBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Changed since it was loaded, refused by availability (no_room_free, room_booked, room_out_of_order), or not changeable now (`details.reason`: checked_in, not_live)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateBookingError = UpdateBookingErrors[keyof UpdateBookingErrors];
+
+export type UpdateBookingResponses = {
+    /**
+     * The booking, with the guest's phone and ID
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type UpdateBookingResponse = UpdateBookingResponses[keyof UpdateBookingResponses];
+
+export type CancelBookingData = {
+    body: CancelBooking;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/cancel';
+};
+
+export type CancelBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked booking can be cancelled (`details.reason`: checked_in, not_live)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CancelBookingError = CancelBookingErrors[keyof CancelBookingErrors];
+
+export type CancelBookingResponses = {
+    /**
+     * The booking, with the guest's phone and ID
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type CancelBookingResponse = CancelBookingResponses[keyof CancelBookingResponses];
+
+export type MarkBookingNoShowData = {
+    body?: never;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/no-show';
+};
+
+export type MarkBookingNoShowErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Only a booked booking can be marked no-show (`details.reason`: checked_in, not_live), and only after its check-in date (`not_started`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MarkBookingNoShowError = MarkBookingNoShowErrors[keyof MarkBookingNoShowErrors];
+
+export type MarkBookingNoShowResponses = {
+    /**
+     * The booking, with the guest's phone and ID
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type MarkBookingNoShowResponse = MarkBookingNoShowResponses[keyof MarkBookingNoShowResponses];
+
+export type CheckInBookingData = {
+    body: CheckIn;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/check-in';
+};
+
+export type CheckInBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * Not today (`not_arrived`, `stay_over`), not booked (`checked_in`, `not_live`), the room is not ready (`room_not_ready`) or booked (`room_booked`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CheckInBookingError = CheckInBookingErrors[keyof CheckInBookingErrors];
+
+export type CheckInBookingResponses = {
+    /**
+     * The booking, with the guest's contact, and its folio
+     */
+    200: {
+        data: Stay;
+    };
+};
+
+export type CheckInBookingResponse = CheckInBookingResponses[keyof CheckInBookingResponses];
+
+export type ListCheckInRoomsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/rooms';
+};
+
+export type ListCheckInRoomsErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The booking is checked in (`checked_in`) or has ended (`not_live`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListCheckInRoomsError = ListCheckInRoomsErrors[keyof ListCheckInRoomsErrors];
+
+export type ListCheckInRoomsResponses = {
+    /**
+     * Rooms to check in to
+     */
+    200: {
+        data: Array<CheckInRoom>;
+    };
+};
+
+export type ListCheckInRoomsResponse = ListCheckInRoomsResponses[keyof ListCheckInRoomsResponses];
+
+export type CheckOutBookingData = {
+    body: CheckOut;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/check-out';
+};
+
+export type CheckOutBookingErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The folio has a balance (`balance_due`) or a charge waiting (`charge_pending`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CheckOutBookingError = CheckOutBookingErrors[keyof CheckOutBookingErrors];
+
+export type CheckOutBookingResponses = {
+    /**
+     * The booking, with the guest's contact, and its folio
+     */
+    200: {
+        data: Stay;
+    };
+};
+
+export type CheckOutBookingResponse = CheckOutBookingResponses[keyof CheckOutBookingResponses];
+
+export type ChangeBookingDepartureData = {
+    body: ChangeDeparture;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/departure';
+};
+
+export type ChangeBookingDepartureErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The room is booked on an extra night (`room_booked`, with `moveTo`), the type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChangeBookingDepartureError = ChangeBookingDepartureErrors[keyof ChangeBookingDepartureErrors];
+
+export type ChangeBookingDepartureResponses = {
+    /**
+     * The booking, with the guest's contact
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type ChangeBookingDepartureResponse = ChangeBookingDepartureResponses[keyof ChangeBookingDepartureResponses];
+
+export type MoveBookingRoomData = {
+    body: MoveRoom;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/move';
+};
+
+export type MoveBookingRoomErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking
+     */
+    404: ErrorBody;
+    /**
+     * The room is not ready (`room_not_ready`) or booked (`room_booked`), its type is full (`no_room_free`), the guest is not checked in (`not_checked_in`, `not_live`), or the booking changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type MoveBookingRoomError = MoveBookingRoomErrors[keyof MoveBookingRoomErrors];
+
+export type MoveBookingRoomResponses = {
+    /**
+     * The booking, with the guest's contact
+     */
+    200: {
+        data: BookingWithContact;
+    };
+};
+
+export type MoveBookingRoomResponse = MoveBookingRoomResponses[keyof MoveBookingRoomResponses];
+
+export type GetFolioData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/bookings/{id}/folio';
+};
+
+export type GetFolioErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking, folio or line, or the booking has no folio yet
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetFolioError = GetFolioErrors[keyof GetFolioErrors];
+
+export type GetFolioResponses = {
+    /**
+     * The folio, its lines and balance
+     */
+    200: {
+        data: Folio;
+    };
+};
+
+export type GetFolioResponse = GetFolioResponses[keyof GetFolioResponses];
+
+export type RecordFolioPaymentData = {
+    body: FolioPayment;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/folios/{id}/payments';
+};
+
+export type RecordFolioPaymentErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking, folio or line, or the booking has no folio yet
+     */
+    404: ErrorBody;
+    /**
+     * The folio is closed (`details.reason`: folio_closed), a charge waits on it (`charge_pending`), or the day is not open (`day_not_open`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RecordFolioPaymentError = RecordFolioPaymentErrors[keyof RecordFolioPaymentErrors];
+
+export type RecordFolioPaymentResponses = {
+    /**
+     * The folio after the payment
+     */
+    201: {
+        data: Folio;
+    };
+};
+
+export type RecordFolioPaymentResponse = RecordFolioPaymentResponses[keyof RecordFolioPaymentResponses];
+
+export type StartFolioChargeData = {
+    body: StartFolioCharge;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/folios/{id}/charges';
+};
+
+export type StartFolioChargeErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking, folio or line, or the booking has no folio yet
+     */
+    404: ErrorBody;
+    /**
+     * The folio is closed (`folio_closed`), a charge already waits on it (`charge_pending`), or the day is not open (`day_not_open`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid; an amount above the balance due is refused on `amount` with `details.balance`
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * No provider is switched on for the method (`details.reason`: provider_unavailable): record the payment by hand
+     */
+    503: ErrorBody;
+};
+
+export type StartFolioChargeError = StartFolioChargeErrors[keyof StartFolioChargeErrors];
+
+export type StartFolioChargeResponses = {
+    /**
+     * The charge: `pending` with what the guest must do, or `failed` with the reason when the provider refused or could not be reached
+     */
+    201: {
+        data: Charge;
+    };
+};
+
+export type StartFolioChargeResponse = StartFolioChargeResponses[keyof StartFolioChargeResponses];
+
+export type ReverseFolioLineData = {
+    body: ReverseFolioLine;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+        lineId: string;
+    };
+    query?: never;
+    url: '/inn/folios/{id}/lines/{lineId}/reverse';
+};
+
+export type ReverseFolioLineErrors = {
+    /**
+     * Not allowed, or the inn is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such booking, folio or line, or the booking has no folio yet
+     */
+    404: ErrorBody;
+    /**
+     * Not allowed (`details.reason`): folio_closed, not_reversible (a payment), already_reversed, would_owe_guest (with `details.balance`), or room_not_occupied for `moveTo`
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid; a surname that does not match the guest of `moveTo.roomId` is refused on `moveTo.surname`
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReverseFolioLineError = ReverseFolioLineErrors[keyof ReverseFolioLineErrors];
+
+export type ReverseFolioLineResponses = {
+    /**
+     * The folio with the reversal
+     */
+    201: {
+        data: Folio;
+    };
+};
+
+export type ReverseFolioLineResponse = ReverseFolioLineResponses[keyof ReverseFolioLineResponses];
+
+export type ChangeRoomStatusData = {
+    body: ChangeRoomStatus;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/inn/rooms/{id}/status';
+};
+
+export type ChangeRoomStatusErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such room
+     */
+    404: ErrorBody;
+    /**
+     * Not the room's next step (`details.reason`: not_allowed_now, room_occupied, with `details.status`), or the room changed (`record_changed`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid: out of order needs a note
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ChangeRoomStatusError = ChangeRoomStatusErrors[keyof ChangeRoomStatusErrors];
+
+export type ChangeRoomStatusResponses = {
+    /**
+     * The room with its new status
+     */
+    200: {
+        data: Room;
+    };
+};
+
+export type ChangeRoomStatusResponse = ChangeRoomStatusResponses[keyof ChangeRoomStatusResponses];
+
+export type GetHousekeepingBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/housekeeping';
+};
+
+export type GetHousekeepingBoardErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetHousekeepingBoardError = GetHousekeepingBoardErrors[keyof GetHousekeepingBoardErrors];
+
+export type GetHousekeepingBoardResponses = {
+    /**
+     * The housekeeping board
+     */
+    200: {
+        data: HousekeepingBoard;
+    };
+};
+
+export type GetHousekeepingBoardResponse = GetHousekeepingBoardResponses[keyof GetHousekeepingBoardResponses];
+
+export type GetRoomBoardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/inn/board';
+};
+
+export type GetRoomBoardErrors = {
+    /**
+     * Not allowed, or the inn module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetRoomBoardError = GetRoomBoardErrors[keyof GetRoomBoardErrors];
+
+export type GetRoomBoardResponses = {
+    /**
+     * The room board
+     */
+    200: {
+        data: RoomBoard;
+    };
+};
+
+export type GetRoomBoardResponse = GetRoomBoardResponses[keyof GetRoomBoardResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reports/dashboard';
+};
+
+export type GetDashboardErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The dashboard is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    /**
+     * The dashboard
+     */
+    200: {
+        data: Dashboard;
+    };
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type GetRevenueReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/revenue';
+};
+
+export type GetRevenueReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetRevenueReportError = GetRevenueReportErrors[keyof GetRevenueReportErrors];
+
+export type GetRevenueReportResponses = {
+    /**
+     * The revenue report
+     */
+    200: {
+        data: RevenueReport;
+    };
+};
+
+export type GetRevenueReportResponse = GetRevenueReportResponses[keyof GetRevenueReportResponses];
+
+export type ExportRevenueReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/revenue/export';
+};
+
+export type ExportRevenueReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportRevenueReportError = ExportRevenueReportErrors[keyof ExportRevenueReportErrors];
+
+export type ExportRevenueReportResponses = {
+    /**
+     * The revenue report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportRevenueReportResponse = ExportRevenueReportResponses[keyof ExportRevenueReportResponses];
+
+export type GetTipsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/tips';
+};
+
+export type GetTipsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetTipsReportError = GetTipsReportErrors[keyof GetTipsReportErrors];
+
+export type GetTipsReportResponses = {
+    /**
+     * The tips report
+     */
+    200: {
+        data: TipsReport;
+    };
+};
+
+export type GetTipsReportResponse = GetTipsReportResponses[keyof GetTipsReportResponses];
+
+export type ExportTipsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/reports/tips/export';
+};
+
+export type ExportTipsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportTipsReportError = ExportTipsReportErrors[keyof ExportTipsReportErrors];
+
+export type ExportTipsReportResponses = {
+    /**
+     * The tips report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportTipsReportResponse = ExportTipsReportResponses[keyof ExportTipsReportResponses];
+
+export type GetExceptionsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+        kinds?: string;
+        staffId?: string;
+        cursor?: string;
+    };
+    url: '/reports/exceptions';
+};
+
+export type GetExceptionsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetExceptionsReportError = GetExceptionsReportErrors[keyof GetExceptionsReportErrors];
+
+export type GetExceptionsReportResponses = {
+    /**
+     * The exceptions report
+     */
+    200: {
+        data: ExceptionsReport;
+    };
+};
+
+export type GetExceptionsReportResponse = GetExceptionsReportResponses[keyof GetExceptionsReportResponses];
+
+export type ExportExceptionsReportData = {
+    body?: never;
+    path?: never;
+    query: {
+        from: string;
+        to: string;
+        kinds?: string;
+        staffId?: string;
+    };
+    url: '/reports/exceptions/export';
+};
+
+export type ExportExceptionsReportErrors = {
+    /**
+     * Not allowed, or reports are switched off
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `kinds`, `staffId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The report is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportExceptionsReportError = ExportExceptionsReportErrors[keyof ExportExceptionsReportErrors];
+
+export type ExportExceptionsReportResponses = {
+    /**
+     * The exceptions report as a CSV file
+     */
+    200: string;
+};
+
+export type ExportExceptionsReportResponse = ExportExceptionsReportResponses[keyof ExportExceptionsReportResponses];
+
+export type ListAuditEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        from?: string;
+        to?: string;
+        actorId?: string;
+        group?: AuditActionGroup;
+        actions?: string;
+        entityType?: AuditEntityType;
+        entityId?: string;
+        outcome?: AuditOutcome;
+        category?: AuditCategory;
+        cursor?: string;
+    };
+    url: '/audit';
+};
+
+export type ListAuditEntriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ListAuditEntriesError = ListAuditEntriesErrors[keyof ListAuditEntriesErrors];
+
+export type ListAuditEntriesResponses = {
+    /**
+     * One page of the audit log
+     */
+    200: {
+        data: AuditList;
+    };
+};
+
+export type ListAuditEntriesResponse = ListAuditEntriesResponses[keyof ListAuditEntriesResponses];
+
+export type ListAuditActorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/audit/actors';
+};
+
+export type ListAuditActorsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ListAuditActorsError = ListAuditActorsErrors[keyof ListAuditActorsErrors];
+
+export type ListAuditActorsResponses = {
+    /**
+     * The accounts
+     */
+    200: {
+        data: AuditActors;
+    };
+};
+
+export type ListAuditActorsResponse = ListAuditActorsResponses[keyof ListAuditActorsResponses];
+
+export type ExportAuditEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        from?: string;
+        to?: string;
+        actorId?: string;
+        group?: AuditActionGroup;
+        actions?: string;
+        entityType?: AuditEntityType;
+        entityId?: string;
+        outcome?: AuditOutcome;
+        category?: AuditCategory;
+    };
+    url: '/audit/export';
+};
+
+export type ExportAuditEntriesErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * A filter is not valid (`from`, `to`, `actorId`, `group`, `actions`, `entityId`, `cursor`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type ExportAuditEntriesError = ExportAuditEntriesErrors[keyof ExportAuditEntriesErrors];
+
+export type ExportAuditEntriesResponses = {
+    /**
+     * The audit log as a CSV file
+     */
+    200: string;
+};
+
+export type ExportAuditEntriesResponse = ExportAuditEntriesResponses[keyof ExportAuditEntriesResponses];
+
+export type GetAuditEntryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/audit/{id}';
+};
+
+export type GetAuditEntryErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * No such entry
+     */
+    404: ErrorBody;
+    /**
+     * The id is not an entry's (`id`)
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+    /**
+     * The audit log is not configured, or it took too long
+     */
+    503: ErrorBody;
+};
+
+export type GetAuditEntryError = GetAuditEntryErrors[keyof GetAuditEntryErrors];
+
+export type GetAuditEntryResponses = {
+    /**
+     * The entry
+     */
+    200: {
+        data: AuditEntryDetail;
+    };
+};
+
+export type GetAuditEntryResponse = GetAuditEntryResponses[keyof GetAuditEntryResponses];
+
+export type ListRequestsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: 'open' | 'confirmed' | 'declined';
+        kind?: RequestKind;
+        cursor?: string;
+    };
+    url: '/requests';
+};
+
+export type ListRequestsErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRequestsError = ListRequestsErrors[keyof ListRequestsErrors];
+
+export type ListRequestsResponses = {
+    /**
+     * A page of requests, and the open counts
+     */
+    200: {
+        data: BookingRequestList;
+    };
+};
+
+export type ListRequestsResponse = ListRequestsResponses[keyof ListRequestsResponses];
+
+export type GetRequestData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}';
+};
+
+export type GetRequestErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetRequestError = GetRequestErrors[keyof GetRequestErrors];
+
+export type GetRequestResponses = {
+    /**
+     * The request
+     */
+    200: {
+        data: BookingRequestDetail;
+    };
+};
+
+export type GetRequestResponse = GetRequestResponses[keyof GetRequestResponses];
+
+export type DeclineRequestData = {
+    body: DeclineRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/decline';
+};
+
+export type DeclineRequestErrors = {
+    /**
+     * Not allowed, or requests are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (`details.reason`: not_open), or changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type DeclineRequestError = DeclineRequestErrors[keyof DeclineRequestErrors];
+
+export type DeclineRequestResponses = {
+    /**
+     * The request as declined
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type DeclineRequestResponse = DeclineRequestResponses[keyof DeclineRequestResponses];
+
+export type ConfirmRoomRequestData = {
+    body: ConfirmRoomRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/booking';
+};
+
+export type ConfirmRoomRequestErrors = {
+    /**
+     * Not allowed, or requests, the inn or the lounge are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (not_open), changed since it was loaded, the other kind (wrong_kind), a link that has ended (not_live) or is on another request (already_linked), or the inn's or lounge's own refusal
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or no such booking or reservation to link
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ConfirmRoomRequestError = ConfirmRoomRequestErrors[keyof ConfirmRoomRequestErrors];
+
+export type ConfirmRoomRequestResponses = {
+    /**
+     * The request as confirmed, with its link
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type ConfirmRoomRequestResponse = ConfirmRoomRequestResponses[keyof ConfirmRoomRequestResponses];
+
+export type ConfirmLoungeRequestData = {
+    body: ConfirmLoungeRequest;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/requests/{id}/reservation';
+};
+
+export type ConfirmLoungeRequestErrors = {
+    /**
+     * Not allowed, or requests, the inn or the lounge are switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such request
+     */
+    404: ErrorBody;
+    /**
+     * Already decided (not_open), changed since it was loaded, the other kind (wrong_kind), a link that has ended (not_live) or is on another request (already_linked), or the inn's or lounge's own refusal
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid, or no such booking or reservation to link
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ConfirmLoungeRequestError = ConfirmLoungeRequestErrors[keyof ConfirmLoungeRequestErrors];
+
+export type ConfirmLoungeRequestResponses = {
+    /**
+     * The request as confirmed, with its link
+     */
+    200: {
+        data: BookingRequest;
+    };
+};
+
+export type ConfirmLoungeRequestResponse = ConfirmLoungeRequestResponses[keyof ConfirmLoungeRequestResponses];

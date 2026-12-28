@@ -6,8 +6,26 @@ export {
   resetStaffPassword,
   updateStaff,
   type HashPassword,
-} from "./application/staff-accounts";
-export { createRole, deleteRole, listRoles, updateRole } from "./application/roles";
+} from "./services/staff-accounts";
+export { createRole, deleteRole, listRoles, updateRole } from "./services/roles";
+export {
+  dismissNotification,
+  listNotifications,
+  notifier,
+  type NewNotification,
+  type NotificationMatch,
+  type Notifier,
+} from "./services/notifications";
+export { deleteDismissedNotifications } from "./services/notification-cleanup";
+export {
+  createStaffListeners,
+  onWaiterRoleLost,
+  type StaffListeners,
+  type WaiterRoleLostListener,
+} from "./services/waiters";
+export { WAITER_ROLE } from "./domain/waiters";
+/** For other modules' use cases that assign tables to waiters (`venue`). */
+export { lockActiveWaiter, lockActiveWaiters, type Waiter } from "./repositories/waiters";
 export { ROLE_ACCESS_RULES, roleCheck, type RoleChange, type RoleFacts } from "./domain/role-rules";
 export {
   STAFF_ACCESS_RULES,
@@ -15,4 +33,4 @@ export {
   type StaffChange,
   type StaffFacts,
 } from "./domain/access-rules";
-export type { Ctx, DomainError } from "../context";
+export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

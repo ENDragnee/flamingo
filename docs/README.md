@@ -57,7 +57,7 @@ Write an ID wherever a document depends on another. `pnpm docs:check` fails on a
 | `pnpm docs:check`            | Fails on a missing or duplicate ID, a broken link, a bad heading or frontmatter, a package missing from `mappings/packages.md`, or a stale index |
 | `pnpm docs:graph [ID]`       | Prints every epic and feature with its state, what it needs and what it blocks; with an ID, the chain above and below it                         |
 | `pnpm docs:next [FEATURE]`   | Lists features in progress, ready and blocked; with a feature, prints its brief for a session (exits 2 when blocked)                             |
-| `pnpm docs:board`            | Writes `.board/index.html` (not committed), a page with every epic as a lane of features, arrows and task lists                                  |
+| `pnpm board`                 | Serves a live board on `localhost:9001`: the same documents plus pull requests, branches and what reached `main` (ARCH-010)                      |
 
 ## Tracking features
 
@@ -68,13 +68,14 @@ Dependencies are declared where the work is, and states are worked out from the 
 - **Tracks:** every task names who does it, right after its number: `- [ ] 2.3 [backend] …`, `[frontend]` or `[shared]` (both, such as the final all-green run). Backend is data, use cases, API routes and jobs; frontend is screens, components and browser behaviour. A task that needs both is split in two, the frontend half added at the end of its group with the next number, so backend and frontend can be built side by side.
 - **States:** `done` (every task ticked, or the epic archived), `active` (some ticked), `ready` (none ticked and everything it depends on done), `blocked` (none ticked and something it depends on not done) and `planned` (an epic with no `tasks.md` yet).
 - **A track's view:** `--track backend` or `--track frontend` on `pnpm docs:next` (or `DOCS_TRACK=backend` in your shell) counts and lists only that track's tasks and shared ones. Backend work waits only for the backend tasks of what it depends on; frontend work waits for the backend and frontend tasks of what it depends on, since it uses both. A feature's own backend is not a blocker for its frontend (build against the contract in `@waldo/contracts`); the view shows how far it is. The board has the same switch.
-- **Views:** `pnpm docs:graph`, `pnpm docs:next` and `pnpm docs:board`, plus the generated [FEATURES.md](FEATURES.md) (Mermaid) and the State, Depends on and Blocks columns in [INDEX.md](INDEX.md).
+- **Views:** `pnpm docs:graph`, `pnpm docs:next` and the live `pnpm board` (ARCH-010), plus the generated [FEATURES.md](FEATURES.md) (Mermaid) and the State, Depends on and Blocks columns in [INDEX.md](INDEX.md).
 - **Picking one up:** `pnpm docs:next FEATURE-NNMM` prints the open tasks, what it depends on and blocks, and every ID its tasks cite with file and line; hand that to the session doing the work.
 - `pnpm docs:check` fails on a task without a track, an unknown ID or task number in a dependency, an epic depending on a feature, a feature depending on its own epic, and any cycle.
 
 ## Lifecycle
 
-1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`.
+1. **New epic:** `openspec new change add-<name>`, then give its `README.md` the next `EPIC-NN` in frontmatter and add it to `openspec/roadmap.md`. Work that changes more than one epic or the platform and is bigger than one DEC is an epic too, even when it was built first; then its tasks are ticked as written (DEC-0040, EPIC-10).
 2. **Picked up for build:** write `design.md` (decisions as `### Dn.`) and `tasks.md` (groups as `## n. FEATURE-NNMM · Title`, each with its `Depends on:` line, and each task with its track). A decision that reaches past the epic is written as a DEC instead and linked from the design.
+   Once building starts, a `Dn`'s text is kept as approved: a change goes under it as an **Amendments** list, each item headed with its date and source (DEC, feature, pull request), and the amendment holds where they differ (DEC-0040). Only a change that alters nothing, such as a typo or a link, is edited in place.
 3. **While building:** tick tasks, update `STATUS.md`, correct the ARCH documents the work changes, and add a pattern the second time a kind of change is made.
 4. **Shipped:** `openspec archive add-<name>` moves its requirements into `openspec/specs/`. Write `docs/features/<capability>/README.md` for each capability it shipped, from [`templates/CAPABILITY.md`](templates/CAPABILITY.md).

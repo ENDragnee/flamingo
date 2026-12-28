@@ -111,4 +111,35 @@ describe.skipIf(!url)("against a real Redis", () => {
     expect(health.latencyMs).toBeGreaterThanOrEqual(0);
     expect(health.maxmemoryPolicy).toBeDefined();
   });
+
+  it("lets one of many concurrent requests claim an idempotency key, and replays its answer", async () => {
+    const key = `integration-${Date.now()}`;
+    const now = new Date();
+    const claim = (fingerprint = "f1", at = now) =>
+      redis.idempotency.claim({
+        callerId: "u1",
+        key,
+        fingerprint,
+        now: at,
+        expiresAt: new Date(at.getTime() + 60_000),
+        staleBefore: new Date(at.getTime() - 5_000),
+      });
+
+    const claims = await Promise.all(Array.from({ length: 20 }, () => claim()));
+    expect(claims.filter(({ kind }) => kind === "claimed")).toHaveLength(1);
+    expect(claims.filter(({ kind }) => kind === "in_progress")).toHaveLength(19);
+
+    // Through the real cjson: a slash, non-ASCII text and a null content type.
+    const answer = { status: 201, body: '{"url":"/a/b","name":"ቡና"}', contentType: null };
+    await expect(redis.idempotency.complete({ callerId: "u1", key, answer, now })).resolves.toBe(
+      true,
+    );
+    await expect(redis.idempotency.release({ callerId: "u1", key })).resolves.toBe(false);
+    await expect(claim()).resolves.toEqual({ kind: "replay", answer });
+    await expect(claim("f2")).resolves.toEqual({ kind: "mismatch" });
+    // Past its expiry on the caller's clock, the key is taken over.
+    await expect(claim("f2", new Date(now.getTime() + 60_000))).resolves.toEqual({
+      kind: "claimed",
+    });
+  });
 });

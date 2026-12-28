@@ -7,7 +7,7 @@ How to run Flamingo for real on three kinds of host: a VPS with Docker Compose, 
 - **PostgreSQL 18.** One database. Migrations run before the app starts (see "The database").
 - **A realtime transport** for live updates (ARCH-006 §3), chosen with `REALTIME_DRIVER`:
   - `ably` works on every host, serverless included. It needs `ABLY_API_KEY`.
-  - `redis-sse` suits a VPS. It uses Redis pub/sub and a stream from the app. It needs `REDIS_URL` and a host that keeps a connection open for minutes.
+  - `redis-sse` suits a VPS. It uses Redis pub/sub and a stream from the app. It needs `REDIS_ENABLED=true`, `REDIS_URL` and a host that keeps a connection open for minutes.
   - `memory` works only for tests and a single local process.
 - **Node 22 or newer** wherever the server runs. The Docker image uses Node 24.
 - **HTTPS in front of the app.** Session cookies are secure, and Better Auth accepts requests only from `BETTER_AUTH_URL`.
@@ -24,7 +24,8 @@ The server checks its settings when it starts (`apps/web/src/instrumentation.ts`
 | `BETTER_AUTH_URL`                                            | yes                       | The public URL, for example `https://desk.example.com`.                                                                                           |
 | `REALTIME_DRIVER`                                            | no (`ably`)               | `ably`, `redis-sse` or `memory`.                                                                                                                  |
 | `ABLY_API_KEY`                                               | with `ably`               | Server-only. Browsers get listen-only tokens and never see the key.                                                                               |
-| `REDIS_URL`                                                  | with `redis-sse`          | Also enables the shared rate-limit counters.                                                                                                      |
+| `REDIS_ENABLED`                                              | no (`false`)              | `true` to use Redis (DEC-0037): shared rate limits, caches and `redis-sse`.                                                                       |
+| `REDIS_URL`                                                  | with `REDIS_ENABLED`      | `redis://` or `rediss://`. Ignored while `REDIS_ENABLED` is off.                                                                                  |
 | `REDIS_KEY_PREFIX`                                           | no (`flamingo`)           | Set a different one when two deployments share one Redis.                                                                                         |
 | `FEATURE_FLAGS`                                              | no                        | Modules switched on by default for this deployment, comma-separated (`stock`). Admin's stored setting wins (ARCH-006 §9).                         |
 | `VENUE_TIME_ZONE`                                            | no (`Africa/Addis_Ababa`) |                                                                                                                                                   |

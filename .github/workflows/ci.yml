@@ -1,0 +1,20 @@
+name: CI
+
+# `edited` is for a changed base branch: after the bottom of a stack merges, the
+# next pull request moves to main and needs a run of its own. Any other edit
+# gets a group of its own, so a new title never cancels a run.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: ci-${{ github.ref }}${{ github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    if: github.event.action != 'edited' || github.event.changes.base
+    uses: ./.github/workflows/checks.yml

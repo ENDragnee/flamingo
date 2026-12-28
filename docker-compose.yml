@@ -2,6 +2,9 @@
 #
 #   docker compose up -d          postgres, postgres-test and redis
 #
+# The app uses `redis` only with REDIS_ENABLED=true and
+# REDIS_URL=redis://localhost:6379 in .env (docs/local-development.md).
+#
 # Host ports default away from 5432 and 6379 so they do not collide with other
 # projects' containers; override them in .env (FLAMINGO_*_PORT).
 #

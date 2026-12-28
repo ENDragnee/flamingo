@@ -59,6 +59,13 @@ export function createDisabledRedis(config: Pick<RedisConfig, "keyPrefix" | "env
       read: async () => null,
     },
 
+    // Nowhere to keep a claim: the caller falls back to its durable store.
+    idempotency: {
+      claim: async () => ({ kind: "unavailable" }),
+      complete: async () => false,
+      release: async () => false,
+    },
+
     health: async () => ({
       status: "down",
       latencyMs: 0,

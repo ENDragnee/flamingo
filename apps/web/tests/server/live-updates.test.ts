@@ -117,8 +117,10 @@ describe("GET /api/realtime/token", () => {
 
   it("gives a waiter a listen-only token without the cashier topic", async () => {
     const waiter = await signedInStaff("waiter", "live-waiter@example.et");
+    // `lounge` through `lounge.reservation.view` (EPIC-05/D13).
     expect(await capabilityOf(waiter.cookie)).toEqual({
       floor: ["subscribe"],
+      lounge: ["subscribe"],
       [`user:${waiter.id}`]: ["subscribe"],
     });
   });

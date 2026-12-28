@@ -13,9 +13,12 @@ import { createRoleStore } from "@waldo/db";
 import { newId } from "@waldo/shared";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "@/env";
+import { createAccessCache } from "./access-cache";
 import { audit } from "./audit";
+import { authRateLimitStore } from "./auth-rate-limit";
 import { db } from "./db";
 import { enabledFlags } from "./feature-flags";
+import { redis } from "./redis";
 import { auditRequestFrom } from "./request";
 
 /**
@@ -41,6 +44,9 @@ export const auth = createAuth({
     },
     useSecureCookies: env.NODE_ENV === "production",
   },
+  // Counters shared through Redis when it is on. Sessions stay in Postgres:
+  // no `secondaryStorage` (ARCH-006 §2).
+  rateLimitStore: authRateLimitStore(redis),
   // Staff management always names the role; this applies only if a call leaves it out.
   defaultRole: "waiter",
   generateId: newId,
@@ -75,6 +81,8 @@ export interface StaffPrincipal extends StaffActor {
 }
 
 const roles = createRoleStore(db);
+/** The role and flags the guard reads, cached in Redis; use cases clear them (`Ctx.cache`). */
+export const accessCache = createAccessCache(redis);
 const permissionKeys: ReadonlySet<string> = new Set(PERMISSIONS.map(({ key }) => key));
 const reportedStaleGrants = new Set<string>();
 
@@ -90,8 +98,10 @@ function reportStaleGrants(role: string, grants: readonly { permission: string }
 
 const authenticate = createSessionAuthenticator<StaffPrincipal>(auth, async (account) => {
   const [role, flags] = await Promise.all([
-    roles.find(account.role),
-    enabledFlags({ userId: account.id, roles: [account.role] }),
+    accessCache.role(account.role, () => roles.find(account.role)),
+    accessCache.flags(account.id, account.role, () =>
+      enabledFlags({ userId: account.id, roles: [account.role] }),
+    ),
   ]);
   if (!role) return null;
   reportStaleGrants(role.key, role.grants);
@@ -143,9 +153,11 @@ export function recordDenied({
 
 /**
  * The one authentication and authorization handler (`@waldo/authz`,
- * DEC-0028): on every call it reads the session, the role with its grants and
- * the caller's feature flags from the database, so a change to any of them
- * applies to the next request. Every refusal is written to the audit log.
+ * DEC-0028): on every call it reads the session from the database, and the
+ * role with its grants and the caller's feature flags through the access
+ * cache, which every write to them clears before it answers, so a change to
+ * any of them applies to the next request. Every refusal is written to the
+ * audit log.
  */
 export const guard = createGuard<StaffPrincipal, PermissionKey>({
   authenticate,

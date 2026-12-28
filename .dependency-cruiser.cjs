@@ -39,9 +39,9 @@ module.exports = {
       name: "only-db-imports-prisma",
       severity: "error",
       comment:
-        "Prisma stays behind @waldo/db: only db, core infrastructure/ and auth (its adapter) import it.",
+        "Prisma stays behind @waldo/db: only db and auth (its adapter) import it; core's repositories reach it through @waldo/db (DEC-0044).",
       from: {
-        pathNot: ["^packages/db/", "^packages/core/src/[^/]+/infrastructure/", "^packages/auth/"],
+        pathNot: ["^packages/db/", "^packages/auth/"],
       },
       to: { path: `${npm("@prisma/[^/]+|prisma|\\.prisma")}|^packages/db/src/generated/` },
     },
@@ -49,15 +49,47 @@ module.exports = {
       name: "core-domain-pure",
       severity: "error",
       comment:
-        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, application or infrastructure code.",
+        "core/<module>/domain is pure TypeScript: no database, Redis, payments, realtime, HTTP, services or repositories (DEC-0044).",
       from: { path: "^packages/core/src/[^/]+/domain/" },
       to: {
         path: [
-          "^packages/(db|redis|payments|realtime|audit|auth|api)/",
-          "^packages/core/src/[^/]+/(application|infrastructure)/",
+          "^packages/(db|redis|payments|chapa|yagoutpay|realtime|audit|auth|api)/",
+          "^packages/core/src/[^/]+/(services|repositories)/",
           npm("@prisma/[^/]+|hono|@hono/[^/]+|ioredis"),
         ],
       },
+    },
+    {
+      name: "core-services-db-types-only",
+      severity: "error",
+      comment:
+        "core/<module>/services import @waldo/db for its types only; queries go in repositories/, and withTx and RECORD_CHANGED come from core's transaction.ts (DEC-0044, EPIC-11/D3).",
+      from: { path: "^packages/core/src/[^/]+/services/" },
+      to: { path: "^packages/db/", dependencyTypesNot: ["type-only"] },
+    },
+    {
+      name: "core-repositories-no-services",
+      severity: "error",
+      comment:
+        "core/<module>/repositories hold queries, not use cases: they never import services/ (DEC-0044).",
+      from: { path: "^packages/core/src/[^/]+/repositories/" },
+      to: { path: "^packages/core/src/[^/]+/services/" },
+    },
+    {
+      name: "core-repositories-private",
+      severity: "error",
+      comment:
+        "A module's repositories are its own: another module reaches it through its index.ts (DEC-0044, EPIC-11/D2).",
+      from: { path: "^packages/core/src/([^/]+)/" },
+      to: { path: "^packages/core/src/[^/]+/repositories/", pathNot: "^packages/core/src/$1/" },
+    },
+    {
+      name: "core-repositories-only-in-core",
+      severity: "error",
+      comment:
+        "Nothing outside packages/core reaches a module's repositories (DEC-0044, EPIC-11/D2).",
+      from: { pathNot: "^packages/core/" },
+      to: { path: "^packages/core/(src|dist)/[^/]+/repositories/" },
     },
     {
       name: "core-module-public-api",
@@ -68,6 +100,45 @@ module.exports = {
         path: "^packages/core/src/[^/]+/.+",
         pathNot: ["^packages/core/src/$1/", "^packages/core/src/[^/]+/index\\.ts$"],
       },
+    },
+    {
+      name: "api-module-isolation",
+      severity: "error",
+      comment:
+        "An API module never imports another; shared route helpers are in src/http.ts (EPIC-11/D4).",
+      from: { path: "^packages/api/src/modules/([^/]+)/" },
+      to: { path: "^packages/api/src/modules/", pathNot: "^packages/api/src/modules/$1/" },
+    },
+    {
+      name: "api-platform-no-modules",
+      severity: "error",
+      comment:
+        "The platform routes (health, realtime, public, cron, webhooks) read ApiDeps, never a module's routes (EPIC-11/D4).",
+      from: { path: "^packages/api/src/platform/" },
+      to: { path: "^packages/api/src/modules/" },
+    },
+    {
+      name: "payments-standalone",
+      severity: "error",
+      comment:
+        "@waldo/payments (the provider port, settlement rules, contract tests, simulated provider) imports no other workspace package (EPIC-04/D11).",
+      from: { path: "^packages/payments/" },
+      to: { path: "^packages/", pathNot: "^packages/payments/" },
+    },
+    {
+      name: "provider-adapters-use-only-the-port",
+      severity: "error",
+      comment: "@waldo/chapa and @waldo/yagoutpay import only @waldo/payments (EPIC-04/D11).",
+      from: { path: "^packages/(chapa|yagoutpay)/" },
+      to: { path: "^packages/", pathNot: ["^packages/payments/", "^packages/$1/"] },
+    },
+    {
+      name: "provider-adapters-only-in-the-composition-root",
+      severity: "error",
+      comment:
+        "Only apps/web/src/server builds the Chapa and YagoutPay providers; core and the rest see the port alone (EPIC-04/D11, D12).",
+      from: { pathNot: ["^packages/(chapa|yagoutpay)/", "^apps/web/src/server/"] },
+      to: { path: "^packages/(chapa|yagoutpay)/" },
     },
     {
       name: "hono-only-in-api",
@@ -84,7 +155,7 @@ module.exports = {
       from: { path: ["^apps/web/.*\\.client\\.tsx$", "^packages/ui/"] },
       to: {
         path: [
-          "^packages/(db|core|redis|payments|api|audit)/",
+          "^packages/(db|core|redis|payments|chapa|yagoutpay|api|audit)/",
           "^packages/auth/(src|dist)/server",
           npm("@prisma/[^/]+|ioredis|server-only"),
         ],

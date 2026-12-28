@@ -2,12 +2,12 @@
 id: ARCH-002
 title: Monorepo, layers and tooling
 status: draft
-updated: 2026-12-22
+updated: 2026-12-27
 ---
 
 # ARCH-002 · Monorepo, layers and tooling
 
-How the repository is laid out, which package may import which, and the tools that enforce it. The decisions are DEC-0013, DEC-0022, DEC-0023 and DEC-0024.
+How the repository is laid out, which package may import which, and the tools that enforce it. The decisions are DEC-0013, DEC-0022, DEC-0023 and DEC-0044.
 
 ## 1. Repository layout
 
@@ -51,7 +51,7 @@ The `@waldo/*` scope is deliberately not the project's name: the packages are me
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `typescript-config` | Shared tsconfigs                                                                                                                                                                                       | none                                                                   | maya-flix, copy as is                                                         |
 | `env`               | `serverEnv()` / `clientEnv()`; fails at start-up on a missing or malformed value                                                                                                                       | none                                                                   | maya-flix `@etm/env`, copy; drop `vite.ts`                                    |
-| `shared`            | `Santim` type and helpers (`etb()`, `splitEven()`, `percentOf()`), dates per time zone, `Clock`, `Result`, UUID v7                                                                                     | none                                                                   | maya-flix `@etm/shared`, adapt                                                |
+| `shared`            | `Santim` type and helpers (`etb()`, `parseEtb()`, `splitEven()`, `percentOf()`), dates per time zone, `Clock`, `Result`, UUID v7                                                                       | none                                                                   | maya-flix `@etm/shared`, adapt                                                |
 | `contracts`         | zod schemas for every API body and response, `ErrorCode`, realtime event union, pagination                                                                                                             | shared                                                                 | maya-flix pattern; new content                                                |
 | `capabilities`      | `MODULES`, `PERMISSIONS`, `SYSTEM_ROLES`, the account rules; `can(actor, key)`, `screensFor(actor)`                                                                                                    | contracts, authz                                                       | maya-flix `@etm/capabilities`, extended with role grants (ARCH-005)           |
 | `db`                | Prisma schema and migrations, `createDb()`, `withTx()`, `conditionalUpdate()`, seeders                                                                                                                 | shared                                                                 | new (Prisma). Conventions from adika-candle                                   |
@@ -76,7 +76,7 @@ Build mode: libraries build with `tsdown` to `dist/` (ESM + d.ts), as in maya-fl
 flowchart TB
   web["apps/web<br/>pages, layouts, client components"]
   api["packages/api<br/>HTTP: routing, auth middleware, (de)serialization"]
-  core["packages/core<br/>application → domain"]
+  core["packages/core<br/>services → domain, repositories"]
   infra["db · redis · payments · realtime · audit"]
   base["contracts · capabilities · shared · env"]
   web --> api
@@ -91,20 +91,28 @@ flowchart TB
 
 The arrows show allowed imports. `.dependency-cruiser.cjs` enforces them, with rules adapted from maya-flix's `ARCH-011`:
 
-| Rule                     | From                                                                                 | Forbidden to                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `no-circular`            | anything                                                                             | a runtime cycle (type-only cycles are allowed)                                       |
-| `packages-no-apps`       | `packages/`                                                                          | `apps/`                                                                              |
-| `packages-no-next`       | `packages/` except `ui`                                                              | `next`, `next/*`                                                                     |
-| `only-db-imports-prisma` | anything except `packages/db`, `packages/core/src/*/infrastructure`, `packages/auth` | `@prisma/*`, `packages/db/src/generated`                                             |
-| `core-domain-pure`       | `packages/core/src/*/domain/`                                                        | db, redis, payments, realtime, hono, `@prisma/*`, application or infrastructure code |
-| `core-module-public-api` | `packages/core/src/<m>/`                                                             | another module's internals; only its `index.ts`                                      |
-| `hono-only-in-api`       | anything except `packages/api`                                                       | `hono`, `@hono/*`                                                                    |
-| `client-no-server`       | `apps/web/**/*.client.tsx`, `packages/ui`                                            | db, core, auth/server, redis, payments                                               |
-| `web-feature-isolation`  | `apps/web/src/features/<f>/`                                                         | another feature; shared code goes to `src/shared/`                                   |
-| `web-shared-no-features` | `apps/web/src/shared/`                                                               | `apps/web/src/features/`                                                             |
+| Rule                             | From                                           | Forbidden to                                                                          |
+| -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `no-circular`                    | anything                                       | a runtime cycle (type-only cycles are allowed)                                        |
+| `packages-no-apps`               | `packages/`                                    | `apps/`                                                                               |
+| `packages-no-next`               | `packages/` except `ui`                        | `next`, `next/*`                                                                      |
+| `only-db-imports-prisma`         | anything except `packages/db`, `packages/auth` | `@prisma/*`, `packages/db/src/generated`                                              |
+| `core-domain-pure`               | `packages/core/src/*/domain/`                  | db, redis, payments, realtime, auth, api, hono, `@prisma/*`, services or repositories |
+| `core-services-db-types-only`    | `packages/core/src/*/services/`                | `@waldo/db` except type-only imports                                                  |
+| `core-repositories-no-services`  | `packages/core/src/*/repositories/`            | any module's `services/`                                                              |
+| `core-repositories-private`      | `packages/core/src/<m>/`                       | another module's `repositories/`                                                      |
+| `core-repositories-only-in-core` | anything outside `packages/core`               | a core module's `repositories/`                                                       |
+| `core-module-public-api`         | `packages/core/src/<m>/`                       | another module's internals; only its `index.ts`                                       |
+| `api-module-isolation`           | `packages/api/src/modules/<m>/`                | another API module                                                                    |
+| `api-platform-no-modules`        | `packages/api/src/platform/`                   | any API module                                                                        |
+| `hono-only-in-api`               | anything except `packages/api`                 | `hono`, `@hono/*`                                                                     |
+| `client-no-server`               | `apps/web/**/*.client.tsx`, `packages/ui`      | db, core, auth/server, redis, payments                                                |
+| `web-feature-isolation`          | `apps/web/src/features/<f>/`                   | another feature; shared code goes to `src/shared/`                                    |
+| `web-shared-no-features`         | `apps/web/src/shared/`                         | `apps/web/src/features/`                                                              |
 
 `pnpm lint:depcruise` (`scripts/depcruise.mjs`, from maya-flix) runs these in CI: `apps/web` with its own tsconfig so `@/` aliases resolve, and the packages from their sources. `apps/web` never imports Hono: it mounts the fetch handler `@waldo/api` exports.
+
+`pnpm lint:layers` (`scripts/layers/`, tested with `node:test`) makes the checks dependency-cruiser cannot: in a core module's `services/` it refuses a Prisma model call (`tx.<model>.<method>(…)`, with the model names read from the Prisma schema), a model delegate passed on (`conditionalUpdate(tx.<model>, …)`), `$queryRaw`, `$executeRaw`, their `Unsafe` forms and `$transaction`, and a value import from `@waldo/db`; services take `withTx` and `RECORD_CHANGED` from `packages/core/src/transaction.ts`. It also refuses a module with an `application/` or `infrastructure/` folder, or with no `services/`. The module shape is ARCH-003.
 
 ## 3. Tooling
 
@@ -147,4 +155,14 @@ copies are not interchangeable); Prisma packages move as one; Better Auth packag
 
 ### 3.5 Root scripts
 
-`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`. CI runs format:check, lint, lint:depcruise, syncpack:lint, typecheck, test, api:contract:check and test:e2e.
+`dev`, `build`, `typecheck`, `test`, `test:e2e` (turbo); `lint` (`oxlint`), `format` / `format:check` (`oxfmt`), `lint:depcruise`, `lint:layers`, `syncpack:lint` / `syncpack:fix`, `db:generate` / `db:migrate` / `db:seed` / `seed:admin` (from task 1.2), `api:contract` / `api:contract:check`; `docs`, `docs:new`, `docs:index`, `docs:check`, `docs:graph`, `docs:next` (`scripts/docs`, Node) and `board` / `test:board` (`scripts/board`, Python standard library, ARCH-010). `test` runs turbo's tests, then `test:scripts` (`scripts/**/*.test.mjs`) and `test:board`.
+
+### 3.6 CI
+
+GitHub Actions (DEC-0033). `.github/workflows/checks.yml` holds the checks and is called by `ci.yml` on each pull request (and when its base branch changes) and by `preprod.yml` on each push to `main`. Nothing is deployed yet. Each job sets up through `.github/actions/setup-workspace`: pnpm from `packageManager`, Node 24, a `.env` from `.env.example` with a fresh `BETTER_AUTH_SECRET` and `REALTIME_DRIVER=memory`, and its own Turbo cache.
+
+| Job                      | Runs                                                                                                                                               | Services                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Lint, typecheck and docs | format:check, lint, lint:depcruise, lint:layers, syncpack:lint, docs:check, typecheck, api:contract:check; each runs even when one before it fails | none                                   |
+| Tests                    | `pnpm test`                                                                                                                                        | `postgres-test` on 5435                |
+| End-to-end               | `pnpm test:e2e` with Playwright's Chromium; its report is kept 7 days when it fails                                                                | `postgres-test` on 5435, Redis on 6379 |

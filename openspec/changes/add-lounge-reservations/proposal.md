@@ -24,12 +24,13 @@ The lounge and VIP tables are booked ahead, especially on weekends. Without rese
 
 - `add-menu-and-venue` (sections and tables)
 - `add-table-service` (seating opens a bill)
+- EPIC-11, the module layering (DEC-0044): this epic is built after it, in its layout
 
 ## Impact
 
-- New table for reservations.
+- New columns and rules on the existing `Reservation` table.
 - Reservations screen for front desk and admin; today's reservations on the waiter's table board.
 
 ## Open Questions
 
-- Default length of a reservation used for overlap checks (proposed: 2 hours).
+- Answered: a reservation's default length is 2 hours (Q-04, EPIC-05/D4). The questions left are in `design.md`.

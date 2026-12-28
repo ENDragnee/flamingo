@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN } from "./support/accounts.ts";
+import { ADMIN, FRONT_DESK } from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
@@ -21,6 +21,35 @@ async function addRoleTarget(page: Page, label: string, role: string, value: "On
   await card.getByLabel("Role", { exact: true }).selectOption(role);
   await card.getByLabel("Gets", { exact: true }).selectOption(value);
   await card.getByRole("button", { name: "Add target" }).click();
+}
+
+/**
+ * Front desk in a browser of their own, signed in once for the file: sign-in
+ * is limited to 10 a minute (`apps/web/src/server/auth.ts`). Admin's sidebar
+ * holds only the `/admin` screens (DEC-0031), so the inn's screens are checked
+ * in front desk's.
+ */
+let desk: Page;
+
+test.beforeAll(async ({ browser }) => {
+  const { baseURL } = test.info().project.use;
+  desk = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(desk, FRONT_DESK);
+});
+
+test.afterAll(async () => {
+  await desk.context().close();
+});
+
+/**
+ * The inn's screens in front desk's sidebar, read again from the server. With
+ * the inn off, front desk has no screen of their own, so "My day" holds it.
+ */
+async function expectInnScreens(page: Page, count: 0 | 1) {
+  await page.goto("/my-day");
+  const screens = page.getByRole("navigation", { name: "Screens" });
+  await expect(screens.getByRole("link", { name: "Room board" })).toHaveCount(count);
+  await expect(screens.getByRole("link", { name: "Bookings" })).toHaveCount(count);
 }
 
 async function save(page: Page, label: string) {
@@ -53,31 +82,24 @@ test("a role target can be added and removed", async ({ page }) => {
 });
 
 test("a screen behind a flag that is off is hidden", async ({ page }) => {
-  const screens = page.getByRole("navigation", { name: "Screens" });
-  await expect(screens.getByRole("link", { name: "Room board" })).toBeVisible();
+  await expectInnScreens(desk, 1);
 
-  // Off for admin only: the inn's screens leave admin's navigation at once.
-  await addRoleTarget(page, "Inn", "Admin", "Off");
-  // Saving reloads this browser's flags (the OpenFeature provider).
-  const reloaded = page.waitForResponse(
-    (response) => response.url().endsWith("/api/v1/feature-flags/effective") && response.ok(),
-  );
+  // Off for front desk only: the inn's screens leave their navigation.
+  await addRoleTarget(page, "Inn", "Front desk", "Off");
   await save(page, "Inn");
-  const effective = (await (await reloaded).json()) as {
-    data: { key: string; enabled: boolean }[];
-  };
-  expect(effective.data).toContainEqual({ key: "inn", enabled: false });
-  await expect(screens.getByRole("link", { name: "Room board" })).toHaveCount(0);
-  await expect(screens.getByRole("link", { name: "Room status" })).toHaveCount(0);
+  const effective = await desk.request.get("/api/v1/feature-flags/effective");
+  expect(await effective.json()).toMatchObject({
+    data: expect.arrayContaining([{ key: "inn", enabled: false }]),
+  });
+  await expectInnScreens(desk, 0);
 
-  // The server refuses the screen too, and sends admin to their first one.
-  await page.goto("/rooms");
-  await expect(page).toHaveURL(/\/admin\/staff$/);
+  // The server refuses the screen too; with no screen left, front desk is sent to "/".
+  await desk.goto("/rooms");
+  await expect(desk).not.toHaveURL(/\/rooms$/);
 
-  await page.goto("/admin/flags");
-  await flag(page, "Inn").getByRole("button", { name: "Remove Admin" }).click();
+  await flag(page, "Inn").getByRole("button", { name: "Remove Front desk" }).click();
   await save(page, "Inn");
-  await expect(screens.getByRole("link", { name: "Room board" })).toBeVisible();
+  await expectInnScreens(desk, 1);
 });
 
 test("each switchable module is named, and required modules are listed as always on", async ({
@@ -101,8 +123,7 @@ test("switching a module off hides its screens and refuses its permissions, admi
   const card = flag(page, "Inn");
   await card.getByLabel("Default", { exact: true }).selectOption("Off");
   await save(page, "Inn");
-  const screens = page.getByRole("navigation", { name: "Screens" });
-  await expect(screens.getByRole("link", { name: "Room board" })).toHaveCount(0);
+  await expectInnScreens(desk, 0);
 
   // The API refuses its permission to admin too.
   const effective = await page.request.get("/api/v1/feature-flags/effective");
@@ -115,5 +136,5 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await page.goto("/admin/flags");
   await flag(page, "Inn").getByLabel("Default", { exact: true }).selectOption("On");
   await save(page, "Inn");
-  await expect(screens.getByRole("link", { name: "Room board" })).toBeVisible();
+  await expectInnScreens(desk, 1);
 });
