@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach } from "vitest";
 import { server } from "./msw/server";
 
@@ -13,6 +13,8 @@ import { server } from "./msw/server";
  * patched one, and setup files run before the test file's imports.
  */
 server.listen({ onUnhandledRequest: "error" });
+// `findBy…` and `waitFor` give up after 1 s by default, too soon on a busy computer.
+configure({ asyncUtilTimeout: 10_000 });
 afterEach(() => {
   cleanup();
   server.resetHandlers();

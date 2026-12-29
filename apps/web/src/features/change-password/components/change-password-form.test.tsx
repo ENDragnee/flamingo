@@ -1,6 +1,6 @@
 import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,7 @@ describe("ChangePasswordForm", () => {
 
     await submit("temporary1", "my own password");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/start"));
     expect(refresh).toHaveBeenCalled();
     expect(body).toEqual({
       currentPassword: "temporary1",
@@ -54,7 +54,9 @@ describe("ChangePasswordForm", () => {
 
     await submit("temporary1", "my own password", "my own passwork");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("The new passwords do not match");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("The new passwords do not match"),
+    );
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -72,8 +74,10 @@ describe("ChangePasswordForm", () => {
     // The refusal comes from the server here, as when it compares with the stored password.
     await submit("temporary1", "temporary2");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Choose a password you are not using now",
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Choose a password you are not using now",
+      ),
     );
     expect(screen.getByLabelText("Current password")).toHaveValue("temporary1");
     expect(screen.getByLabelText("New password", { exact: true })).toHaveValue("temporary2");
@@ -94,6 +98,8 @@ describe("ChangePasswordForm", () => {
 
     await submit("not-it-at-all", "my own password");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Current password is incorrect");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Current password is incorrect"),
+    );
   });
 });

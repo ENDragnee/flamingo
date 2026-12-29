@@ -9,8 +9,8 @@ Legend: done (green), active (yellow), ready (blue), blocked (grey), planned (da
 ```mermaid
 flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
-  EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>active 6/9"]:::active
-  EPIC_03["EPIC-03<br/>add-table-service<br/>active 2/9"]:::active
+  EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>done 9/9"]:::done
+  EPIC_03["EPIC-03<br/>add-table-service<br/>active 3/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
@@ -106,11 +106,11 @@ flowchart LR
   FEATURE_0202["FEATURE-0202<br/>Categories (menu-catalog)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0203["FEATURE-0203<br/>Items, serves and prices (menu-catalog)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0204["FEATURE-0204<br/>Sold out, hide and delete (menu-catalog)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
-  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>active 2/3<br/>be 2/2 · fe 0/1"]:::active
+  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>done 3/3<br/>be 2/2 · fe 1/1"]:::done
   FEATURE_0206["FEATURE-0206<br/>Sections and tables (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0207["FEATURE-0207<br/>Waiter assignment (venue-layout)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked 0/3<br/>be 0/0 · fe 0/3"]:::blocked
-  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>active 1/2<br/>be 1/2 · fe 0/1"]:::active
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>done 3/3<br/>be 0/0 · fe 3/3"]:::done
+  FEATURE_0209["FEATURE-0209<br/>Seed data and finish<br/>done 2/2<br/>be 2/2 · fe 1/1"]:::done
   FEATURE_0201 --> FEATURE_0202
   FEATURE_0202 --> FEATURE_0203
   FEATURE_0203 --> FEATURE_0204
@@ -132,7 +132,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0301["FEATURE-0301<br/>Schema, capabilities and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
+  FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>active 4/6<br/>be 4/4 · fe 0/2"]:::active
@@ -331,7 +331,7 @@ flowchart LR
 flowchart LR
   FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked"]:::blocked
   FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active"]:::active
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>done"]:::done
   FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0802["FEATURE-0802<br/>Request forms (booking-requests)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
@@ -385,8 +385,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
-  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>active"]:::active
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>done"]:::done
+  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>done"]:::done
   FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active"]:::active
   FEATURE_0901["FEATURE-0901<br/>Schema, permissions, contracts, the ledger and the hooks<br/>blocked 0/8<br/>be 0/7 · fe 0/1"]:::blocked
   FEATURE_0902["FEATURE-0902<br/>Stock items (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked

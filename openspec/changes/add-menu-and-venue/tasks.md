@@ -38,7 +38,7 @@ Depends on: FEATURE-0204.
 
 - [x] 5.1 [backend] Add `menu.listOrderable(ctx)` (categories in order, nested once, items with live serves, sold out applied, hidden removed) and `GET /api/v1/menu`; verify a waiter's session gets it and a housekeeping session is refused
 - [x] 5.2 [backend] Publish `menu.changed` after every menu write on the topics in design.md D5, and call `revalidateTag("menu")` from the app's event collector (design.md D5); verify with two browser contexts that a sold-out item shows on another screen within 3 seconds
-- [ ] 5.3 [frontend] Add the shared orderable-menu component in `apps/web/src/features/menu/` with serve choice when an item has several serves; verify at phone width (375 px) that a one-serve item adds in one tap and a three-serve item asks for the serve
+- [x] 5.3 [frontend] Add the shared orderable-menu component in `apps/web/src/features/menu/` with serve choice when an item has several serves; verify at phone width (375 px) that a one-serve item adds in one tap and a three-serve item asks for the serve
 
 ## 6. FEATURE-0206 · Sections and tables (venue-layout)
 
@@ -60,16 +60,16 @@ Depends on: FEATURE-0206.
 
 Depends on: FEATURE-0205, FEATURE-0207.
 
-- [ ] 8.1 [frontend] Add `/admin/menu` (categories, item list with search and category chips, item form with serves and prices); verify at desktop width (1280 px) with Playwright that admin adds the Mojito and changes a price
-- [ ] 8.2 [frontend] Add `/admin/tables` (sections with their tables, assigned waiter, "Share evenly", disabled remove for occupied tables); verify at desktop width
-- [ ] 8.3 [frontend] Add the sold-out list to the station screens and the cashier screen, filtered by the role's grants; verify at tablet width (768 px) that kitchen staff see only kitchen items
+- [x] 8.1 [frontend] Add `/admin/menu` (categories, item list with search and category chips, item form with serves and prices); verify at desktop width (1280 px) with Playwright that admin adds the Mojito and changes a price
+- [x] 8.2 [frontend] Add `/admin/tables` (sections with their tables, assigned waiter, "Share evenly", disabled remove for occupied tables); verify at desktop width
+- [x] 8.3 [frontend] Add the sold-out list to the station screens and the cashier screen, filtered by the role's grants; verify at tablet width (768 px) that kitchen staff see only kitchen items
 
 ## 9. FEATURE-0209 · Seed data and finish
 
 Depends on: FEATURE-0208.
 
 - [x] 9.1 [backend] Extend `pnpm db:seed` with the v2 prototype's categories, items, serves, sections and 15 tables (screens follow v4, DEC-0031, but the demo menu is v2's); verify running it twice does not duplicate rows
-- [ ] 9.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
+- [x] 9.2 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up
 

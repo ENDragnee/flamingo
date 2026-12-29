@@ -15,7 +15,7 @@ Depends on: FEATURE-0301.
 - [x] 2.2 [backend] Add open table bill with the table rules from design.md D1 and the race handling from D3; verify the "Table assigned to another waiter", "Table already has a bill" and "First waiter in before the cashier" scenarios, and that two waiters opening one table at once get the same bill
 - [x] 2.3 [backend] Add open tab (waiter, bartender) with a required guest name; verify the "Bartender opens a tab at the counter" scenario
 - [x] 2.4 [backend] Add move tab to table (owner only, free table the owner may use); verify the "Guest moves from the bar to the lounge" scenario and that moving onto a table that just got a bill returns "That table already has a bill"
-- [ ] 2.5 [frontend] Add the cashier's "Open the day" form; verify at tablet width (768 px) that a second open day shows the refusal
+- [x] 2.5 [frontend] Add the cashier's "Open the day" form; verify at tablet width (768 px) that a second open day shows the refusal
 
 ## 3. FEATURE-0303 · Rounds (table-service)
 

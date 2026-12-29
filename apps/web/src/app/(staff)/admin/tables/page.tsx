@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderScreen } from "@/features/staff-shell";
+import { ScreenGuard } from "@/features/staff-shell";
+import { TablesAdmin } from "@/features/tables";
 
 export const metadata: Metadata = { title: "Tables" };
 
-/** Placeholder until FEATURE-0208 (task 8.2). */
+/** Sections, tables and their waiters for admin (FEATURE-0208, task 8.2), on `/api/v1/venue`. */
 export default function Page() {
-  return <PlaceholderScreen path="/admin/tables" task="Built in FEATURE-0208 (task 8.2)." />;
+  return (
+    <ScreenGuard path="/admin/tables">
+      <TablesAdmin />
+    </ScreenGuard>
+  );
 }

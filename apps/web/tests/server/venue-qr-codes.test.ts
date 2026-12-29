@@ -235,17 +235,18 @@ describe("GET /api/v1/venue/tables/qr-codes", () => {
 
   it("Code not from the label: labels one character apart share nothing in their codes", async () => {
     const section = await addSection("QR twins", admin.cookie);
-    const a = await addTable(section.id, "W1", admin.cookie);
-    const b = await addTable(section.id, "W2", admin.cookie);
+    const a = await addTable(section.id, "Terrace-1", admin.cookie);
+    const b = await addTable(section.id, "Terrace-2", admin.cookie);
     const [first, second] = [await entryOf(a.id), await entryOf(b.id)];
     const [codeA, codeB] = [await codeOf(a.id), await codeOf(b.id)];
 
     for (const code of [codeA, codeB]) {
-      // 16 random bytes in base64url, with no trace of the label.
+      // 16 random bytes in base64url, with no trace of the label. The labels are
+      // long, since random codes contain a short one like "W1" now and then.
       expect(code).toMatch(/^[A-Za-z0-9_-]{22}$/);
       expect(Buffer.from(code, "base64url")).toHaveLength(16);
-      expect(code.toLowerCase()).not.toContain("w1");
-      expect(code.toLowerCase()).not.toContain("w2");
+      expect(code.toLowerCase()).not.toContain("terrace-1");
+      expect(code.toLowerCase()).not.toContain("terrace-2");
     }
     expect(codeA).not.toBe(codeB);
     expect(first!.link).not.toBe(second!.link);
