@@ -1,24 +1,48 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, BARTENDER, CASHIER, KITCHEN, type E2eAccount } from "./support/accounts.ts";
+import { expect, type Browser, type Page } from "@playwright/test";
+import {
+  ADMIN,
+  BARTENDER,
+  CASHIER,
+  KITCHEN,
+  OTHER_WAITER,
+  WAITER,
+  type E2eAccount,
+} from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
+import { test } from "./support/tables-lock.ts";
 
 /**
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
- * screens those rounds go to (FEATURE-0305, task 5.6): the venue has one
- * business day at a time, so every test that needs one is here. They run in
- * one project only, one after the other, and each closes the day it opened. Each browser signs in from
+ * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
+ * at phone width (FEATURE-0306): the venue has one business day at a time, so
+ * every test that needs one is here. They run in one project only, one after
+ * the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
  */
 test.describe.configure({ mode: "default" });
+test.skip(
+  ({ viewport }) => viewport?.width !== 768,
+  "Only in the tablet project: the venue has one business day at a time",
+);
+// A table given to a waiter meanwhile would refuse everyone else.
+test.beforeEach(({ tablesHeld }) => tablesHeld);
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-async function tabletFor(browser: Browser, account: E2eAccount, address: string): Promise<Page> {
-  const { baseURL, viewport } = test.info().project.use;
+/** The width waiters' screens are used at. */
+const PHONE = { width: 375, height: 812 };
+
+async function tabletFor(
+  browser: Browser,
+  account: E2eAccount,
+  address: string,
+  size = test.info().project.use.viewport ?? null,
+): Promise<Page> {
+  const { baseURL } = test.info().project.use;
   const context = await browser.newContext({
     baseURL,
-    viewport: viewport ?? null,
+    viewport: size,
     extraHTTPHeaders: { "x-forwarded-for": address },
   });
   const page = await context.newPage();
@@ -26,19 +50,38 @@ async function tabletFor(browser: Browser, account: E2eAccount, address: string)
   return page;
 }
 
+const phoneFor = (browser: Browser, account: E2eAccount, address: string) =>
+  tabletFor(browser, account, address, PHONE);
+
+/** Reads through the API as the signed-in person. */
+const read = <T>(page: Page, path: string): Promise<T> =>
+  page.evaluate(
+    async (url) => ((await (await fetch(url)).json()) as { data: T }).data,
+    `/api/v1/${path}`,
+  );
+
 /** Writes through the API as the signed-in person, and returns the answer's data. */
-async function send<T = { id: string }>(page: Page, path: string, body?: object): Promise<T> {
+async function send<T = { id: string }>(
+  page: Page,
+  path: string,
+  body?: object,
+  method = "POST",
+): Promise<T> {
   return page.evaluate(
-    async ([url, json]) => {
+    async ([url, json, verb]) => {
       const response = await fetch(url, {
-        method: "POST",
+        method: verb,
         headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
         ...(json === null ? {} : { body: json }),
       });
       if (!response.ok) throw new Error(`${url} answered ${response.status}`);
       return ((await response.json()) as { data: T }).data;
     },
-    [`/api/v1/${path}`, body ? JSON.stringify(body) : null] as const,
+    [
+      path.startsWith("/") ? path : `/api/v1/${path}`,
+      body ? JSON.stringify(body) : null,
+      method,
+    ] as const,
   );
 }
 
@@ -47,22 +90,16 @@ async function send<T = { id: string }>(page: Page, path: string, body?: object)
  * Bills still open are voided first, which takes admin.
  */
 async function closeDay(page: Page) {
-  const read = <T>(path: string) =>
-    page.evaluate(
-      async (url) => ((await (await fetch(url)).json()) as { data: T }).data,
-      `/api/v1/${path}`,
-    );
-  if (!(await read("day"))) return;
+  if (!(await read(page, "day"))) return;
   const { openBills, expectedCash } = await read<{
     openBills: { id: string }[];
     expectedCash: number;
-  }>("day/close");
+  }>(page, "day/close");
   for (const { id } of openBills) await send(page, `bills/${id}/void`, { reason: "Test bill" });
   await send(page, "day/close", { countedCash: expectedCash });
 }
 
-test("the cashier opens the day, and a second open day is refused", async ({ browser }, info) => {
-  test.skip(info.project.name !== "tablet", "The cashier's screen is used at tablet width");
+test("the cashier opens the day, and a second open day is refused", async ({ browser }) => {
   const cashier = await tabletFor(browser, CASHIER, "198.51.100.46");
   await closeDay(cashier); // Left open when an earlier try failed.
   await cashier.goto("/cashier");
@@ -132,10 +169,7 @@ async function sendRound(owner: Page, billId: string, lines: [MenuItem, number][
   return id;
 }
 
-test("two rounds wait, the older first, and the cashier decides them", async ({
-  browser,
-}, info) => {
-  test.skip(info.project.name !== "tablet", "The cashier's screen is used at tablet width");
+test("two rounds wait, the older first, and the cashier decides them", async ({ browser }) => {
   // Admin sets up the menu and the table, and owns the two bills.
   const owner = await tabletFor(browser, ADMIN, "198.51.100.48");
   await closeDay(owner); // Left open when an earlier try failed.
@@ -194,8 +228,7 @@ test("two rounds wait, the older first, and the cashier decides them", async ({
   await owner.context().close();
 });
 
-test("the bar and the kitchen each prepare their own tickets", async ({ browser }, info) => {
-  test.skip(info.project.name !== "tablet", "Station screens are used at tablet width");
+test("the bar and the kitchen each prepare their own tickets", async ({ browser }) => {
   // Admin owns the table's bill and approves; the bartender owns the tab.
   const admin = await tabletFor(browser, ADMIN, "198.51.100.54");
   await closeDay(admin); // Left open when an earlier try failed.
@@ -255,4 +288,194 @@ test("the bar and the kitchen each prepare their own tickets", async ({ browser 
 
   await closeDay(admin);
   for (const page of [bartender, kitchen, admin]) await page.context().close();
+});
+
+/** Gives a table to a waiter, by their account. */
+async function assign(admin: Page, tableId: string, { email }: E2eAccount) {
+  const staff = await read<{ id: string; email: string }[]>(admin, "staff");
+  const waiterId = staff.find((one) => one.email === email)!.id;
+  await send(admin, `venue/tables/${tableId}/waiter`, { waiterId, version: 0 }, "PUT");
+}
+
+/** A guest calls a waiter from the table's QR page. */
+async function callFrom(admin: Page, tableId: string) {
+  const codes = await read<{ id: string; link: string }[]>(admin, "venue/tables/qr-codes");
+  const code = codes.find(({ id }) => id === tableId)!.link.split("/t/")[1];
+  await admin.evaluate(async (url) => {
+    const response = await fetch(url, { method: "POST" });
+    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  }, `/api/public/tables/${code}/call`);
+}
+
+const billId = (page: Page) => page.url().split("/").at(-1)!;
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** A table on the board, whether it can be opened or is locked. */
+const tableOn = (page: Page, label: string) =>
+  page
+    .getByRole("region", { name: "Tables", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: label });
+
+test("a table with one ticket ready and one being prepared is ready to serve", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.70");
+  await closeDay(admin); // Left open when an earlier try failed.
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.71");
+  await expect(waiter).toHaveURL(/\/floor$/);
+  await expect(waiter.getByText(/being built/i)).toHaveCount(0);
+  const tile = tableOn(waiter, table.label);
+  await expect(tile).toContainText("Free");
+
+  // "First waiter in before the cashier".
+  await tile.getByRole("button").click();
+  await expect(waiter.getByText("The day has not been opened yet. Ask the cashier.")).toBeVisible();
+  await expect(waiter).toHaveURL(/\/floor$/);
+  await send(admin, "day", { openingFloat: 0 });
+
+  let opened = 0;
+  waiter.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/v1/bills")) opened += 1;
+  });
+  await tile.getByRole("button").dblclick();
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await expect(waiter.getByText("This screen is being built")).toBeVisible();
+  expect(opened).toBe(1);
+
+  const roundId = await sendRound(waiter, billId(waiter), [
+    [beer, 2],
+    [tibs, 1],
+  ]);
+  // Next kept the floor while the bill was open: what it said then is gone.
+  await waiter.getByRole("link", { name: "Floor" }).click();
+  await expect(tile).toContainText("Awaiting cashier");
+  await expect(waiter.getByText(/The day has not been opened/)).toHaveCount(0);
+
+  // No reload from here: the signals bring each change in.
+  await send(admin, `rounds/${roundId}/approve`);
+  await expect(tile).toContainText("Preparing");
+  await expect(tile).toContainText("690.00 ETB");
+  const { queued } = await read<{ queued: { id: string }[] }>(admin, "stations/bar/tickets");
+  await send(admin, `tickets/${queued[0]!.id}/ready`);
+  await expect(tile).toContainText("Ready to serve");
+  await expect(tile).not.toContainText("Preparing");
+  expect(await overflow(waiter)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("a waiter attends a call, and another waiter's table stays locked", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.72");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { table: free } = await addMenuAndTable(admin);
+  const { table: locked } = await addMenuAndTable(admin);
+  await assign(admin, locked.id, OTHER_WAITER);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.73");
+  const other = await phoneFor(browser, OTHER_WAITER, "198.51.100.74");
+  await expect(tableOn(waiter, locked.label)).toContainText("Locked");
+  await expect(tableOn(waiter, locked.label)).toContainText(OTHER_WAITER.name);
+  await tableOn(waiter, locked.label).click();
+  await expect(tableOn(waiter, locked.label).getByRole("button")).toHaveCount(0);
+  await expect(tableOn(other, locked.label)).toContainText("Your table");
+
+  // Every waiter sees the call, without a reload.
+  const call = (page: Page, label: string) =>
+    page.getByRole("region", { name: "Guest calls" }).getByRole("article", { name: label });
+  await callFrom(admin, free.id);
+  await expect(call(waiter, free.label)).toContainText("Unassigned");
+  await expect(call(other, free.label)).toBeVisible();
+  await expect(tableOn(other, free.label)).toContainText("Calling");
+  expect(await overflow(other)).toBe(0);
+
+  await call(waiter, free.label)
+    .getByRole("button", { name: `Attend ${free.label}` })
+    .click();
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await expect(call(other, free.label)).toHaveCount(0);
+  await expect(tableOn(other, free.label)).toContainText("Seated");
+  await expect(tableOn(other, free.label)).not.toContainText("Calling");
+
+  // Any waiter may attend, but not open another waiter's table.
+  await waiter.getByRole("link", { name: "Floor" }).click();
+  await callFrom(admin, locked.id);
+  await call(waiter, locked.label)
+    .getByRole("button", { name: /^Attend/ })
+    .click();
+  await expect(
+    waiter.getByText(`${locked.label} is ${OTHER_WAITER.name}'s table, and has no open bill.`),
+  ).toBeVisible();
+  await expect(waiter).toHaveURL(/\/floor$/);
+
+  await closeDay(admin);
+  for (const page of [waiter, other, admin]) await page.context().close();
+});
+
+test("a guest moves from the bar to the lounge", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.75");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.76");
+  const tabs = waiter.getByRole("region", { name: "Open tabs" });
+  await tabs.getByRole("button", { name: "Open a tab" }).click();
+  await tabs.getByLabel("Guest's name").fill("Yonas");
+  await tabs.getByRole("button", { name: "Open tab" }).click();
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  const id = billId(waiter);
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 2]])}/approve`);
+
+  await waiter.getByRole("link", { name: "Floor" }).click();
+  const tab = tabs.getByRole("article", { name: "Yonas" });
+  await expect(tab).toContainText("Your tab");
+  await expect(tab).toContainText("240.00 ETB");
+  await tab.getByRole("button", { name: "Move to a table" }).click();
+  await tab.getByLabel("Table", { exact: true }).selectOption(table.id);
+  expect(await overflow(waiter)).toBe(0);
+  await tab.getByRole("button", { name: "Move", exact: true }).click();
+
+  await expect(tabs.getByText(`Yonas is now at ${table.label}.`)).toBeVisible();
+  await expect(tab).toHaveCount(0);
+  await expect(tableOn(waiter, table.label)).toContainText("240.00 ETB");
+  // The same bill, with its earlier round.
+  await tableOn(waiter, table.label).getByRole("button").click();
+  await expect(waiter).toHaveURL(new RegExp(`/floor/bills/${id}$`));
+  const { rounds } = await read<Bill>(waiter, `bills/${id}`);
+  expect(rounds).toHaveLength(1);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("a bartender opens a tab at the counter", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.77");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.78");
+  await expect(bartender).toHaveURL(/\/station\/bar$/);
+  const tabs = bartender.getByRole("region", { name: "Open tabs" });
+  await expect(tabs.getByText("No tabs are open.")).toBeVisible();
+  await tabs.getByRole("button", { name: "Open a tab" }).click();
+  await tabs.getByLabel("Guest's name").fill("Yonas");
+  await tabs.getByRole("button", { name: "Open tab" }).click();
+  // Bartenders have no `/floor`, but reach the bill.
+  await expect(bartender).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await expect(bartender.getByText("This screen is being built")).toBeVisible();
+
+  await bartender.getByRole("link", { name: "Bar queue" }).click();
+  const tab = tabs.getByRole("article", { name: "Yonas" });
+  await expect(tab).toContainText("Your tab · just opened");
+  await expect(tab.getByRole("button", { name: "Move to a table" })).toBeVisible();
+  expect(await overflow(bartender)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [bartender, admin]) await page.context().close();
 });

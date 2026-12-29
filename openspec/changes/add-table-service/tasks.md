@@ -55,7 +55,10 @@ Depends on: FEATURE-0305.
 - [x] 6.2 [backend] Add the table board query with the status order from design.md D8; verify the "Ready and preparing at one table" scenario
 - [x] 6.3 [backend] Add the open tabs query with owner, total and age; verify the "Long-running tab" scenario with a fixed clock
 - [ ] 6.4 [frontend] Add `/floor/bills/[id]` with the epic 2 menu, the draft, round statuses, rejection reasons and "Mark served"; verify the whole order flow with Playwright at phone width, from opening a table to serving both tickets
-- [ ] 6.5 [frontend] Add `/floor` at phone width (375 px) with the table board and open tabs; verify the "Ready and preparing at one table" scenario with Playwright
+- [x] 6.5 [frontend] Add `/floor` at phone width (375 px) with the table board and open tabs; verify the "Ready and preparing at one table" scenario with Playwright
+- [x] 6.6 [frontend] Add the open guest calls to `/floor` with "Attend", which opens the call's table; verify the "Waiter attends" scenario with Playwright and that a second waiter attending the same call is told another waiter was first
+- [x] 6.7 [frontend] Add "Move to a table" to the signed-in person's own tabs, with a picker of the free tables they may use; verify the "Guest moves from the bar to the lounge" scenario with Playwright and that losing the table shows "That table already has a bill" and lets them pick another
+- [x] 6.8 [frontend] Add the open tabs, "Open a tab" and "Move to a table" to `/station/bar` for whoever holds `service.bill.open-tab`; verify the "Bartender opens a tab at the counter" scenario with Playwright at tablet width (768 px)
 
 ## 7. FEATURE-0307 · Notifications and customer calls (table-service, customer-calls)
 

@@ -58,6 +58,23 @@ export const FRONT_DESK: E2eAccount = {
   mustChangePassword: false,
 };
 
+/** Two waiters at work, for what one does and the other sees. */
+export const WAITER: E2eAccount = {
+  name: "Bethel Waiter",
+  email: "waiter@e2e.flamingo.test",
+  password: "e2e waiter password",
+  role: "waiter",
+  mustChangePassword: false,
+};
+
+export const OTHER_WAITER: E2eAccount = {
+  name: "Nahom Waiter",
+  email: "other-waiter@e2e.flamingo.test",
+  password: "e2e other waiter password",
+  role: "waiter",
+  mustChangePassword: false,
+};
+
 /** A waiter whose admin has just set a temporary password, one per project. */
 export function temporaryWaiter(project: string): E2eAccount {
   return {
@@ -75,6 +92,8 @@ export const ACCOUNTS: readonly E2eAccount[] = [
   BARTENDER,
   CASHIER,
   FRONT_DESK,
+  WAITER,
+  OTHER_WAITER,
   ...PROJECTS.map(temporaryWaiter),
 ];
 
