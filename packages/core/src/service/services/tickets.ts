@@ -13,12 +13,14 @@ import {
   findTicketRow,
   lateTicketMinutesOf,
   markTicketReady,
+  preparedTicketOf,
   queuedTickets,
   readyTickets,
   serveFrom,
   servedTicketsSince,
   type TicketRow,
 } from "../repositories/tickets";
+import type { ServiceHooks } from "./hooks";
 import { ADVANCE, signals } from "./shared";
 /** The queue shows tickets served in the last two hours (D8). */
 const SERVED_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -99,9 +101,14 @@ async function stationTicket(ctx: Ctx, db: Db | Tx, id: string): Promise<TicketR
  * whoever holds `service.ticket.advance` for its station. It moves to "Ready
  * for pickup", and the bill's owner gets a `ticket_ready` notification
  * unless the owner marked it. Signals `ticket.changed` on the station,
- * `floor` and the owner's topic.
+ * `floor` and the owner's topic. `hooks.ticketPrepared` runs in the same
+ * transaction, right after the update (EPIC-09/D2).
  */
-export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView, DomainError>> {
+export async function markReady(
+  ctx: Ctx,
+  hooks: ServiceHooks,
+  id: string,
+): Promise<Result<TicketView, DomainError>> {
   const notices = notifier(ctx);
   const sent = signals(ctx);
 
@@ -110,7 +117,7 @@ export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView
     if (!ticket) return err(TICKET_NOT_FOUND);
     const changed = await markTicketReady(tx, ticket.id, ctx.clock.now());
     if (!changed.ok) return err(ALREADY_HANDLED);
-    // Stock use (`add-stock`) plugs in here, in this transaction (D6).
+    await prepared(ctx, hooks, tx, ticket.id);
 
     const view = await readTicket(tx, ticket.id);
     const { bill } = ticket.round;
@@ -140,9 +147,14 @@ export async function markReady(ctx: Ctx, id: string): Promise<Result<TicketView
  * from queued or ready straight to served, `readyAt` and `servedAt`
  * together. Refused on anyone else's bill. When it was the round's last
  * unserved ticket, the round is served too. Signals `ticket.changed` on
- * `bar` and `floor`.
+ * `bar` and `floor`. From `queued` it is the ticket's first `readyAt`, so
+ * `hooks.ticketPrepared` runs; from `ready` it already did (EPIC-09/D2).
  */
-export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketView, DomainError>> {
+export async function counterServe(
+  ctx: Ctx,
+  hooks: ServiceHooks,
+  id: string,
+): Promise<Result<TicketView, DomainError>> {
   const sent = signals(ctx);
 
   const result = await withTx(ctx.db, async (tx): Promise<Result<TicketView, DomainError>> => {
@@ -162,7 +174,7 @@ export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketV
       servedById: ctx.actor.id,
     });
     if (!changed.ok) return err(ALREADY_HANDLED);
-    // Stock use (`add-stock`) plugs in here, in this transaction (D6).
+    if (ticket.status === "queued") await prepared(ctx, hooks, tx, ticket.id);
 
     if (await closeRoundIfServed(tx, ticket.roundId)) {
       sent.add(["cashier", "floor"], { type: "round.changed", id: ticket.roundId });
@@ -171,4 +183,10 @@ export async function counterServe(ctx: Ctx, id: string): Promise<Result<TicketV
     return ok(await readTicket(tx, ticket.id));
   });
   return result;
+}
+
+/** Calls `hooks.ticketPrepared` with the ticket's day and lines, when it is wired. */
+async function prepared(ctx: Ctx, hooks: ServiceHooks, tx: Tx, id: string): Promise<void> {
+  if (!hooks.ticketPrepared) return;
+  await hooks.ticketPrepared(ctx, tx, await preparedTicketOf(tx, id));
 }

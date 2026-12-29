@@ -139,6 +139,20 @@ export const PERMISSIONS = [
   },
   // Admin only, through `*`: the public site's facts and the per-phone limit (D17).
   { key: "settings.site.manage", name: "Edit the public site's details" },
+  // Stock (EPIC-09/D10), behind the `stock` flag. The two scoped ones go to
+  // the station that uses the stock; the use case checks the item's own
+  // station. The rest are admin's only, through `*`. The screen (`/stock`,
+  // in each scope) is declared with the screen itself (FEATURE-0901 task 1.8).
+  {
+    key: "stock.item.view",
+    name: "See a station's stock and its history",
+    scopes: ["bar", "kitchen"],
+  },
+  { key: "stock.waste.record", name: "Log waste of a station's stock", scopes: ["bar", "kitchen"] },
+  { key: "stock.delivery.receive", name: "Record stock deliveries" },
+  { key: "stock.count.record", name: "Record stock counts" },
+  { key: "stock.item.manage", name: "Add, edit, archive and restore stock items" },
+  { key: "stock.recipe.manage", name: "Set the stock each serve uses" },
 ] as const satisfies readonly StaffPermission[];
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

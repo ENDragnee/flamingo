@@ -20,30 +20,30 @@ The original brief (`idea-board/requirements.md`) listed "Inventory and stock co
 ## Capabilities
 
 ### New Capabilities
+
 - `stock-control`: stock items, packs and units, deliveries, waste, counts, low-stock alerts and the stock ledger
 - `stock-usage`: recipes per serve, stock used by tickets, servings left, and automatic sold out
 
 ### Modified Capabilities
+
 - None. The automatic sold out adds to the manual sold out in `add-menu-and-venue` (menu-catalog) and never overrides it.
 
 ## Depends On
 
-- `add-staff-access` (roles, audit log, live updates)
-- `add-menu-and-venue` (menu items, serves, sold out)
-- `add-table-service` (tickets reaching ready or served)
-
-It can be built in parallel with `add-bill-payment` and `add-lounge-reservations` once `add-table-service` is done.
+- `add-staff-access` (roles, audit log, live updates, notifications)
+- `add-menu-and-venue` (menu items, serves, sold out, the orderable menu)
+- `add-table-service` (tickets reaching ready or served, drafts and send)
+- `add-bill-payment` (a void cancels ready tickets)
+- `add-reporting` (the audit log's `stock` group) and `add-public-site` (the public menu's cache, cleared with the orderable menu's)
+- `add-module-layering` (the module layout, DEC-0044)
 
 ## Impact
 
-- Uses the `StockItem`, `StockMovement` and `ServeComponent` tables already in the schema. Adds one partial unique index so a ticket uses each stock item only once.
-- New `stock` module in `@waldo/core`. The `service` module calls it when a ticket becomes ready or served.
-- New screens: Stock (admin, bartender, kitchen), and a recipe section on the admin menu item form.
-- The waiter and bartender menus show servings left for tracked serves.
+- Uses the `StockItem`, `StockMovement` and `ServeComponent` tables already in the schema. One migration adds a partial unique index so a ticket uses each stock item only once, CHECKs on movements and items, two columns (`category`, `countedAt`) and an index for the day's figures; another grants the permissions.
+- New `stock` module in `@waldo/core` and `@waldo/api`. `service` reaches it only through hooks that `createCore()` wires, and `menu` gains three exports for recipes and the automatic sold out.
+- A `stock-sync` job every minute keeps the automatic sold out in step with the flag and the menu.
+- New screens: Stock (admin, bartender, kitchen), a recipe section on the admin menu item form, and servings left on the ordering menus.
 
 ## Open Questions
 
-- Is stock part of v1, or switched on after opening? The brief said not in v1; the v2 prototype has it. The `stock` flag lets either answer work.
-- Should cashiers see stock? The v2 prototype shows it only to admin, the bartender and the kitchen.
-- Ticket cancellation and remakes are not in `add-table-service`'s specs yet. When they are added, should a cancelled ticket give its stock back, and should a remake use stock again? The ledger already has a `reverse` movement for this.
-- Should the bar track open and sealed bottles separately, as the v2 prototype did? This epic keeps one running total per stock item (see design.md D6).
+- Is stock part of v1, or switched on after opening (Q-07)? Ticket cancellation and remakes (Q-09)? The design's Open Questions list these and the rest, each with the default the design uses.

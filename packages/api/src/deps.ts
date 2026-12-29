@@ -15,6 +15,7 @@ import type { RequestsModuleDeps } from "./modules/requests/deps";
 import type { ServiceModuleDeps } from "./modules/service/deps";
 import type { SettingsModuleDeps } from "./modules/settings/deps";
 import type { StaffModuleDeps } from "./modules/staff/deps";
+import type { StockModuleDeps } from "./modules/stock/deps";
 import type { VenueModuleDeps } from "./modules/venue/deps";
 
 /** An expected failure from a use case, as the API reports it. */
@@ -56,6 +57,8 @@ export interface ApiModules {
   reporting?: ReportingModuleDeps;
   /** Website requests, one group per feature (`modules/requests`, EPIC-08/D1). */
   requests?: RequestsModuleDeps;
+  /** Bar and kitchen stock, one group per lane (`modules/stock`, EPIC-09/D1). */
+  stock?: StockModuleDeps;
 }
 
 /**

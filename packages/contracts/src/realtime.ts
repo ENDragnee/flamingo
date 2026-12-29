@@ -107,6 +107,14 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
    * `requests`.
    */
   z.object({ type: z.literal("request.changed"), id: z.string() }),
+  // Stock (EPIC-09/D17); no area of its own.
+  /**
+   * A stock item moved (a ticket, a delivery, waste or a count), was added,
+   * edited, archived or restored, or a recipe using it was saved; `id` is
+   * the stock item. On its station (`bar` or `kitchen`), and on `floor` and
+   * `cashier` when the servings left of a serve using it changed.
+   */
+  z.object({ type: z.literal("stock.changed"), id: z.string() }),
   /**
    * One of the listener's notifications was written or dismissed; `id` is
    * it. On `user:{recipient}` only. A new one carries the `notification`, a

@@ -1,4 +1,9 @@
-import type { AddDraftItem, BillView, UpdateDraftItem } from "@waldo/contracts";
+import {
+  fillStockMessage,
+  type AddDraftItem,
+  type BillView,
+  type UpdateDraftItem,
+} from "@waldo/contracts";
 import type { Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
@@ -29,6 +34,7 @@ import {
 import { findServe } from "../repositories/serves";
 import { readBill } from "./bill-view";
 import { isPaying } from "./closing";
+import type { ServiceHooks } from "./hooks";
 import { BILL_CLOSED, BILL_NOT_FOUND, NOT_OWNER, SEND } from "./shared";
 
 const ROUND_NOT_FOUND: DomainError = { code: "not_found", message: "No such round" };
@@ -70,10 +76,13 @@ async function ownOpenBill(ctx: Ctx, tx: Tx, id: string): Promise<DomainError | 
  * sold-out item is refused with its name; a hidden item or retired serve is
  * not on the menu. Once a part is paid or a charge waits, the bill takes no
  * new rounds (`bill_paying`, EPIC-04/D2); before that, a new line drops the
- * bill's parts back to none, since its total changes (EPIC-04/D3).
+ * bill's parts back to none, since its total changes (EPIC-04/D3). A serve
+ * `hooks.servingsLeft` answers 0 for is refused with `none_left`
+ * (EPIC-09/D4); more than are left is allowed.
  */
 export async function addDraftItem(
   ctx: Ctx,
+  hooks: ServiceHooks,
   billId: string,
   input: AddDraftItem,
 ): Promise<Result<BillView, DomainError>> {
@@ -90,6 +99,13 @@ export async function addDraftItem(
     if (!serve || serve.retiredAt !== null || serve.item.hiddenAt !== null) return err(NOT_ON_MENU);
     if (serve.item.soldOutReason !== null) {
       return err({ code: "conflict", message: `${serve.item.name} is sold out` });
+    }
+    if (hooks.servingsLeft && (await hooks.servingsLeft(tx, [serve.id])).get(serve.id) === 0) {
+      return err({
+        code: "conflict",
+        message: fillStockMessage("noneLeft", { item: serve.item.name, serve: serve.name }),
+        details: { reason: "none_left" },
+      });
     }
 
     if (await isPaying(tx, billId)) return err(BILL_PAYING);
@@ -200,9 +216,14 @@ export async function removeDraftItem(
  * the new prices and the send stops with `details.reason = "prices_changed"`
  * and the old and new prices, so the cashier only ever approves current
  * prices. The next send goes through. Signals `round.changed` on `cashier`
- * and `floor`.
+ * and `floor`. A line whose serve `hooks.servingsLeft` answers 0 for is
+ * unavailable too (EPIC-09/D4).
  */
-export async function sendRound(ctx: Ctx, id: string): Promise<Result<BillView, DomainError>> {
+export async function sendRound(
+  ctx: Ctx,
+  hooks: ServiceHooks,
+  id: string,
+): Promise<Result<BillView, DomainError>> {
   ctx.access.assert(ctx.actor, SEND);
   if (!isUuid(id)) return err(ROUND_NOT_FOUND);
 
@@ -217,6 +238,9 @@ export async function sendRound(ctx: Ctx, id: string): Promise<Result<BillView, 
       return err((await isDraftRound(tx, id)) ? EMPTY : RECORD_CHANGED);
     }
 
+    const left = hooks.servingsLeft
+      ? await hooks.servingsLeft(tx, [...new Set(lines.map((line) => line.serve.id))])
+      : new Map<string, number>();
     const check = checkDraft(
       lines.map((line) => ({
         ...line,
@@ -228,6 +252,7 @@ export async function sendRound(ctx: Ctx, id: string): Promise<Result<BillView, 
           soldOut: line.serve.item.soldOutReason !== null,
           hidden: line.serve.item.hiddenAt !== null,
           retired: line.serve.retiredAt !== null,
+          noneLeft: left.get(line.serve.id) === 0,
         },
       })),
     );

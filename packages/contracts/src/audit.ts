@@ -90,8 +90,14 @@ export const AUDIT_ACTIONS = [
   // Website requests (EPIC-08/D16). A received request is not audited.
   "booking-request.confirmed",
   "booking-request.declined",
-  // Stock
+  // Stock (EPIC-09/D18). A ticket's use and a count that matches are not audited.
+  "stock.item-created",
+  "stock.item-changed",
+  "stock.item-archived",
+  "stock.item-restored",
+  "stock.received",
   "stock.wasted",
+  "stock.count-corrected",
   // Settings
   "feature-flag.changed",
   "day.opened",
@@ -231,7 +237,16 @@ export const AUDIT_ACTION_GROUPS = {
     "booking.moved",
     "settings.inn-changed",
   ],
-  stock: ["stock.wasted"],
+  // Stock (EPIC-09/D18). The recipe and the automatic sold out stay in `menu`.
+  stock: [
+    "stock.item-created",
+    "stock.item-changed",
+    "stock.item-archived",
+    "stock.item-restored",
+    "stock.received",
+    "stock.wasted",
+    "stock.count-corrected",
+  ],
   // Website requests (EPIC-08/D16).
   requests: ["booking-request.confirmed", "booking-request.declined"],
 } as const satisfies Record<string, readonly AuditAction[]>;
