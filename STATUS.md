@@ -28,24 +28,24 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **EPIC-06 backend** done: the base (FEATURE-0601: the `inn_stays` and `inn_permissions` migrations, five new `inn.*` permissions, the contracts and signals, and the `inn` module in DEC-0044's layout), and the lanes 0602 (room types, rooms and the inn times), 0603 (bookings with availability by type and room, cancel and no-show), 0604 (check-in, check-out, departure changes, room moves and the hourly `night-audit` job), 0605 (the folio, its payments and gateway charges through `billing`, and corrections), 0606 (charge to room with the wrong-surname limit), 0607 (room status changes, the housekeeping board and the room-ready notice), 0608 (the room board, the booking lists and the `inn` flag on every route) and 0613 (the demo inn in `pnpm db:seed`). The full suite passed at concurrency 1 with Redis off and on; in the e2e tests only the known change-password race failed. Left: the screens (2.6, 7.5, 8.4, FEATURE-0609 to FEATURE-0612) and the full check (14.2). Where the lanes differ from the design is recorded as amendments in its `design.md` (and EPIC-04's, for folio charges).
 - **EPIC-07 backend** done: the base (FEATURE-0701: the two `reporting.*` permissions with no migration, the contracts, the audit action groups, the `reporting` module with its shared money rules, `readReport` and every route behind its permission), and the lanes 0702 (dashboard), 0703 (revenue and money received), 0704 (tips), 0705 (exceptions), 0706 (audit log viewer) and 0710 (28 days of demo history). FEATURE-0711 fixed the money sums to `bigint`, ran the reports over a generated year (revenue 2.3 s, the others under 0.2 s; EPIC-07/D15's amendment), checked that they add up over the demo history, and corrected ARCH-003, ARCH-004, ARCH-005, ARCH-006 and ARCH-009 §6. The screens (0707 Overview, 0708 Reports, 0709 Activity log) and ARCH-007's admin areas are left; Q-15 is the revenue report's speed.
 - **EPIC-08 backend** done: the base (FEATURE-0801: the `public_site` migrations, the three permissions, the `requests` and `site` contracts, the `requests` module, the form token and the address budgets, `guestFlag`, and the `menu` and `site` tags expired from `appCache`), the request forms with the per-phone limit (0802), the queue with its availability hints and decline (0803), confirm by saving or linking a booking or reservation in one transaction (0804), the public reads and the site settings (0805), the tables' QR codes (0806) and the demo requests (0812). Every departure is an amendment in its `design.md`. The screens (0807 to 0811), the ARCH-007 part of 13.1 and the screens' scenarios of 13.2 are left. Q-06 and Q-11 keep the defaults in its `design.md`.
-- **EPIC-09 plan:** design D1–D23 (D1–D10 rewritten before building) and tasks FEATURE-0901 to FEATURE-0912 written for `add-stock`, in the module layout of DEC-0044. Tickets use stock inside their own transaction through service hooks that `createCore()` binds, so `service` never imports `stock`; `applyMovements` is the one writer of `onHand`, and it raises the low-stock alert, signals `stock.changed` and sets the automatic sold out through `menu`. Tracking follows the `stock` flag venue-wide, off by default. FEATURE-0901 is the base; the backend lanes and the seed run in parallel; the screens follow; 0912 finishes. Q-07 and Q-09 keep the defaults in its `design.md`.
+- **EPIC-09 backend** done: the base (FEATURE-0901: the `stock` migrations, the six permissions with `requirePermissionInAnyScope`, the contracts, `venueFlag`, the ledger's one writer `applyMovements`, `menu`'s `setStockSoldOut`, and the service hooks bound by `createCore()`), stock items (0902), recipes (0903), stock use by tickets and servings left (0904), deliveries, waste and counts (0905), an item's history (0906), the `stock-sync` job (0907) and the demo stock (0911). The tracking is read before a transaction opens, never inside it (D2's amendment). Every departure is an amendment in its `design.md`. The screens (0908 to 0910), the ARCH-007 part of 12.1 and the screens' scenarios of 12.2 are left. Q-07 and Q-09 keep the defaults in its `design.md`.
 - **EPIC-03 screens:** 2.5 done: the cashier opens the business day on `/cashier` with the opening float, or sees the day that is open (ARCH-007 §10), with Playwright at 768 px. 4.5 done: under it, the approval queue, where the cashier approves a round in one tap or rejects it with a reason; "Two rounds waiting" is checked with Playwright. FEATURE-0304 is done.
 - **Next:** EPIC-02 is done, and EPIC-03's backend. Left: EPIC-03's screens (5.5, 5.6, 6.4, 6.5, 7.5, 8.3) and EPIC-03's full check (9.3). The `cleanup` job does not yet drop expired sessions and verifications (ARCH-006 §6).
 
 ## Epics
 
-| Epic    | Change                    | State                                                          |
-| ------- | ------------------------- | -------------------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive                      |
-| EPIC-02 | `add-menu-and-venue`      | Done: every task ticked; ready to archive                      |
-| EPIC-03 | `add-table-service`       | In progress: backend done; screens left                        |
-| EPIC-04 | `add-bill-payment`        | In progress: backend and demo seed done; screens left          |
-| EPIC-05 | `add-lounge-reservations` | In progress: backend and demo seed done; screens left          |
-| EPIC-06 | `add-inn-stays`           | In progress: backend and demo seed done; screens left          |
-| EPIC-07 | `add-reporting`           | In progress: backend and demo history done; screens left       |
-| EPIC-08 | `add-public-site`         | In progress: backend and demo requests done; screens left      |
-| EPIC-09 | `add-stock`               | Redesigned (D1–D23) and tasks written; behind the `stock` flag |
-| EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                      |
+| Epic    | Change                    | State                                                                           |
+| ------- | ------------------------- | ------------------------------------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive                                       |
+| EPIC-02 | `add-menu-and-venue`      | Done: every task ticked; ready to archive                                       |
+| EPIC-03 | `add-table-service`       | In progress: backend done; screens left                                         |
+| EPIC-04 | `add-bill-payment`        | In progress: backend and demo seed done; screens left                           |
+| EPIC-05 | `add-lounge-reservations` | In progress: backend and demo seed done; screens left                           |
+| EPIC-06 | `add-inn-stays`           | In progress: backend and demo seed done; screens left                           |
+| EPIC-07 | `add-reporting`           | In progress: backend and demo history done; screens left                        |
+| EPIC-08 | `add-public-site`         | In progress: backend and demo requests done; screens left                       |
+| EPIC-09 | `add-stock`               | In progress: backend and demo stock done; screens left; behind the `stock` flag |
+| EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                                       |
 
 ## Blockers
 

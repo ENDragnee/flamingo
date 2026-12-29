@@ -95,6 +95,7 @@
 
 - *2026-12-26, DEC-0028, FEATURE-0301 (PR #44):* Ready needs `service.ticket.advance` in the ticket's station scope, not `ticket.advance:<station>`.
 - *2026-12-26, FEATURE-0305 (PR #50):* The ready notification reads "Table {label}: B-{n} is ready for pickup" (a tab shows its name). The station scope is checked in the use case, behind `requirePrincipal`, as the menu's sold out is. Counter serve closes the round too when its last ticket is served, like Served, and sends `round.changed` when it does (D9).
+- *2026-12-29, EPIC-09 FEATURE-0901 (PR #125), FEATURE-0904 (PR #131):* the stock hook is not a call to `stock.useForTicket`: `service` never imports `stock`. Ready, counter serve, adding a draft line and sending a round call `ServiceHooks` (`ticketPrepared`, `servingsLeft`, in `service/services/hooks.ts`), which `createCore({ stockTracking })` binds to `stock` (EPIC-09/D2), and the app calls those use cases through `core.service` (`apps/web/src/server/core.ts`). Stock is used at the ticket's first `readyAt`. With the `stock` flag off the hooks do nothing.
 
 ### D7. Notifications and calls
 - `Notification` rows for `round_rejected`, `ticket_ready` and `table_call` (for the assigned waiter), each with an `href` to the bill or table. They stay until dismissed (`dismissedAt`). A signal on `user:{id}` makes the recipient's inbox refetch.

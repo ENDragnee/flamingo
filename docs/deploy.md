@@ -146,6 +146,8 @@ For a host that runs a Node app from a folder, such as cPanel's "Setup Node.js A
 - Sign in as the first admin. You are asked to choose a new password, then land on `/admin/staff`.
 - Open `/admin/staff` in two browsers and add a staff member in one. The other shows the new row within 3 seconds. If it does not, check the realtime settings, and the proxy's buffering under `redis-sse`.
 
+- **Stock (EPIC-09).** The `stock` flag is off by default; leave it off until the stock is entered. Schedule `/api/cron/stock-sync` every minute with the other jobs. Before switching the flag on, add the stock items on `/stock` and record an opening count of each, and give each tracked serve its recipe on the menu item form: once the flag is on, tickets use stock, a serve with none left sells out by itself, and the next `stock-sync` run (within a minute) works out every item's sold out again. Switching it off clears only the automatic sold outs.
+
 ### Checked locally
 
 Before release, `pnpm build` passes and the standalone server starts. `node apps/web/.next/standalone/apps/web/server.js` was started with `PORT=3200`, the end-to-end database and `REALTIME_DRIVER=redis-sse`. On it:

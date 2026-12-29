@@ -6,7 +6,9 @@
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
 // reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
 // (FEATURE-0613, scripts/demo-inn.ts), then the site facts and the booking
-// requests (FEATURE-0812, scripts/demo-requests.ts). Safe to run again: it
+// requests (FEATURE-0812, scripts/demo-requests.ts), and last the stock items,
+// opening counts and recipes (FEATURE-0911, scripts/demo-stock.ts). Safe to
+// run again: it
 // adds only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.
