@@ -6,8 +6,10 @@ import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { lineName } from "@/shared/serves";
+import { waitedFor } from "@/shared/waited";
 import { useDecision, type DecisionOutcome } from "../hooks/use-approvals";
-import { destination, lineName, roundName, waitedFor } from "../view-models/approvals";
+import { destination, roundName } from "../view-models/approvals";
 import { RejectForm } from "./reject-form.client";
 
 interface RoundCardProps {

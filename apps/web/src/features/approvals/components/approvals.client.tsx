@@ -3,8 +3,8 @@
 import { Badge } from "@waldo/ui/components/badge";
 import { useId, useState } from "react";
 import { Outcome } from "@/shared/panel-form.client";
+import { useNow } from "@/shared/use-now.client";
 import { useApprovalQueue, type DecisionOutcome } from "../hooks/use-approvals";
-import { useNow } from "../hooks/use-now";
 import { RoundCard } from "./round-card.client";
 
 /**
