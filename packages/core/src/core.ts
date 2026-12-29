@@ -43,7 +43,16 @@ function stockHooks(stockTracking: StockTracking): ServiceHooks {
 export function createCore({ stockTracking = NOT_TRACKED }: CoreOptions = {}) {
   const staffListeners = createStaffListeners();
   onWaiterRoleLost(staffListeners, unassignWaiter);
-  const hooks = stockHooks(stockTracking);
+  /**
+   * The venue's tracking is read once, before the use case opens its
+   * transaction, and the hooks see that value: a flag read inside the
+   * transaction would wait for a second pooled connection while holding
+   * the first, so concurrent readies could use up the pool.
+   */
+  const hooksNow = async (): Promise<ServiceHooks> => {
+    const tracking = await stockTracking();
+    return stockHooks(() => Promise.resolve(tracking));
+  };
 
   return {
     staff: {
@@ -53,11 +62,11 @@ export function createCore({ stockTracking = NOT_TRACKED }: CoreOptions = {}) {
     },
     /** The ticket and round use cases stock joins (EPIC-09/D2, D4). */
     service: {
-      markReady: (ctx: Ctx, id: string) => markReady(ctx, hooks, id),
-      counterServe: (ctx: Ctx, id: string) => counterServe(ctx, hooks, id),
-      addDraftItem: (ctx: Ctx, billId: string, input: AddDraftItem) =>
-        addDraftItem(ctx, hooks, billId, input),
-      sendRound: (ctx: Ctx, id: string) => sendRound(ctx, hooks, id),
+      markReady: async (ctx: Ctx, id: string) => markReady(ctx, await hooksNow(), id),
+      counterServe: async (ctx: Ctx, id: string) => counterServe(ctx, await hooksNow(), id),
+      addDraftItem: async (ctx: Ctx, billId: string, input: AddDraftItem) =>
+        addDraftItem(ctx, await hooksNow(), billId, input),
+      sendRound: async (ctx: Ctx, id: string) => sendRound(ctx, await hooksNow(), id),
     },
   };
 }

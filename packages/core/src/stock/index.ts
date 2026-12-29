@@ -7,19 +7,30 @@
  * `index.ts`; no module imports `stock`: `service` reaches it only through
  * the hooks `createCore()` wires (D2).
  */
-// FEATURE-0902: stock items (`services/items.ts`)
+/** Stock items (FEATURE-0902; D12, D14): the list, one item, add, edit, archive and restore. */
+export {
+  archiveStockItem,
+  createStockItem,
+  getStockItem,
+  listStockItems,
+  restoreStockItem,
+  updateStockItem,
+} from "./services/items";
 
-// FEATURE-0903: recipes (`services/recipes.ts`)
+export { listRecipes, setRecipe } from "./services/recipes"; // FEATURE-0903: recipes (D9)
 
 /** Stock use by tickets and servings left (FEATURE-0904; D2 to D4): `createCore()` wires them. */
 export { useForTicket, type UseForTicket } from "./services/usage";
-export { servingsLeftHook, type ServingsLeftHook } from "./services/servings";
+export { servingsLeftFor, servingsLeftHook, type ServingsLeftHook } from "./services/servings";
 
-// FEATURE-0905: deliveries, waste and counts (`services/movements.ts`)
+/** Deliveries, waste and counts (FEATURE-0905; D11, D13, D18). */
+export { countStock, receiveStock, wasteStock } from "./services/movements";
 
-// FEATURE-0906: item history (`services/history.ts`)
+/** The item's history (FEATURE-0906; D14). */
+export { stockHistory } from "./services/history";
 
-// FEATURE-0907: the `stock-sync` job (`services/sync.ts`)
+/** The `stock-sync` job (FEATURE-0907; D5, D19): the app registers it with the scheduler. */
+export { syncStock, type StockSyncCtx, type StockSyncResult } from "./services/sync";
 
 /** The ledger, the one writer of `onHand` (D1, D5, D8, D17). */
 export {

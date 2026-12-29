@@ -50,8 +50,16 @@ export interface RecipeServeRow {
   item: { id: string; name: string; station: "bar" | "kitchen" };
 }
 
-/** Locks the serve `FOR UPDATE` and answers it with its item, or `null`. */
+/**
+ * Locks the serve's menu item and then the serve `FOR UPDATE`, the order
+ * `retireServe` and `addServe` take (item, then serve), and answers the
+ * serve with its item, or `null`. A serve never moves to another item, so
+ * its item is read first without a lock.
+ */
 export async function lockServe(tx: Tx, serveId: string): Promise<RecipeServeRow | null> {
+  const owner = await tx.menuServe.findUnique({ where: { id: serveId }, select: { itemId: true } });
+  if (!owner) return null;
+  await tx.$queryRaw`SELECT id FROM "MenuItem" WHERE id = ${owner.itemId}::uuid FOR UPDATE`;
   const [row] = await tx.$queryRaw<
     {
       id: string;

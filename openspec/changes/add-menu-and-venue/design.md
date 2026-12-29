@@ -54,6 +54,10 @@
 - **Hidden** (`hiddenAt`): not listed on any menu. Used when an item was on a bill.
 - **Delete**: a hard delete inside a transaction. `RoundItem → MenuItem` is `Restrict`, so a foreign-key error (Prisma `P2003`) is mapped to a domain error that offers "Hide from menu". There is no separate pre-check query that could race with a round being sent.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, EPIC-09 FEATURE-0901 (PR #125):* sold out has a second writer, `menu.setStockSoldOut`, which sets and clears only `soldOutReason = out_of_stock` with a reason and a cause and never touches a manual sold out; with no actor its `menu.sold-out` and `menu.available` entries are labelled "Stock" (EPIC-09/D5, D18).
+
 ### D5. One orderable-menu read model, refreshed by signals
 - `menu.listOrderable(ctx)` returns categories → items → live serves, with sold out and hidden applied, for the ordering screens of epic 3 and the station sold-out lists. It is not cached: sold out must be current.
 - Every menu write adds a `menu.changed` event. After commit the API publishes it on `floor`, `bar`, `kitchen`, `cashier` and `admin`. Open menus invalidate their query and refetch.

@@ -1,8 +1,9 @@
 import type { FeatureFlagDefinition } from "@waldo/feature-flags";
 import type { Db } from "./client";
+import type { Tx } from "./tx";
 
-/** Reads one stored flag with its targets, or `null` when it has no row. */
-export function createFeatureFlagStore(db: Db): {
+/** Reads one stored flag with its targets, or `null` when it has no row; through `tx` inside a transaction. */
+export function createFeatureFlagStore(db: Db | Tx): {
   find(key: string): Promise<FeatureFlagDefinition | null>;
 } {
   return {

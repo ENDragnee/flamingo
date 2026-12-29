@@ -6,6 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
 import { clock } from "@/server/clock";
 import { db } from "@/server/db";
+import { venueFlag } from "@/server/feature-flags";
 import { signedInStaff } from "./helpers";
 import { menuItem } from "./service-helpers";
 
@@ -118,6 +119,21 @@ describe("applyMovements", () => {
     expect(await onHandOf(first.id)).toBe(300);
     expect(await onHandOf(second.id)).toBe(30);
     for (const item of [first, second]) expect(await sumOf(item.id)).toBe(await onHandOf(item.id));
+  });
+
+  it("reads the venue's tracking flag through its own transaction, so a full pool never stalls it", async () => {
+    // The tests' pool has two connections. Each call holds one and the item's
+    // lock; the second waits on that lock. A flag read needing a third
+    // connection would wait for one while holding the lock, until the
+    // transaction timed out.
+    const keg = await stockItem();
+    const tracked = { ...ctx(), stockTracking: () => venueFlag("stock") };
+    await Promise.all(
+      [10, 20].map((quantity) =>
+        withTx(db, (tx) => applyMovements(tracked, tx, [move(keg.id, "receive", quantity)])),
+      ),
+    );
+    expect(await onHandOf(keg.id)).toBe(30);
   });
 
   it("signals stock.changed once per item on its station", async () => {
