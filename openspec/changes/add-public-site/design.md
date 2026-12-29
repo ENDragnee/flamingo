@@ -34,6 +34,11 @@
 - **Lock order** for confirming (D11, D12): the request row first, `FOR UPDATE`, then the other module's own order (EPIC-06/D1, EPIC-05/D3).
 - `domain/` holds: `normalisePhone` (D4), the request transitions (D2), `datePassed(request, now, timezone)` (D3), `roomPrefill` and `reservationPrefill` (D9), the availability verdicts (D10), the notification title (D15), the cursor codec (D9) and the form-token age rules (D5).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109):* `normalisePhone` lives in `@waldo/contracts`, so the browser's schema normalises a phone the same way; `@waldo/core/requests` re-exports it. `bookingLabel` and `reservationLabel` are in the requests domain (`domain/view.ts`), and `toRequestView` with `REQUEST_VIEW_SELECT` gives 0803 and 0804 one row shape. `holdersOf` is repeated in `requests/repositories/shared.ts`, because a module's repositories are private (DEC-0044). The API module also has `open.ts` (`requestsOpen`, the flag check), which `public.ts` re-exports, to avoid an import cycle.
+- *2026-12-29, FEATURE-0803 (PR #114), FEATURE-0804 (PR #115), FEATURE-0805 (PR #112):* the other modules export, besides what this decision names: `inn.requestRoomAvailability` and `lounge.requestTableAvailability` (D10); `inn.createBookingIn`, `inn.bookingRaceRefusal`, `lounge.createReservationIn` and `lounge.reservationRaceRefusal` (D11), with `createBooking` and `createReservation` now `withTx` over them; `menu.publicMenu`, `venue.publicTable`, `venue.publicSections`, `inn.publicRoomTypes` and `settings.publicSiteSettings`, a guest read of the five site facts (D18).
+
 ### D2. The request and its states
 ```text
 open ──confirm: booking or reservation saved, or linked──▶ confirmed
@@ -80,6 +85,10 @@ Dates are local dates in `VenueSettings.timezone`; `today` is the local calendar
 - The room types and sections are checked against the database in the use case, not only by the schema, so a type removed after the page loaded is refused with the same message.
 - On success both answer 201 `{ message: "Request received. We will call you to confirm." }` (spec "Request sent"), and the form shows it in place of the fields.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0802 (PR #113):* the room schema caps guests at 20 and refuses more with `roomsTooSmall`. A room type is bookable when it has a room that is not removed (out of order still counts), and a section when it is not removed, the same as 0805's `publicRoomTypes` and `publicSections`; with "No preference" the guests are held to the largest bookable type's `maxGuests`, or only to 20 when there is none. The form token and the hidden field are checked before the dates, the room type and the section, so a bot learns nothing from them; every wrong field comes in one `validation`, whose message is the first field's.
+
 ### D5. Spam protection without a CAPTCHA
 Five layers, checked in this order; each is cheap and none sends a guest's data anywhere else:
 
@@ -99,6 +108,10 @@ Five layers, checked in this order; each is cheap and none sends a guest's data 
 
 Submits also accept an `Idempotency-Key` with the caller `ip:{address}`, as the call does (DEC-0038): the form sends one key per filled form, so a retry over weak Wi-Fi sends one request.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0802 (PR #113):* the phone window counts requests with `createdAt` after now − 24 h, and `createdAt` is written from `ctx.clock`, so a request exactly 24 hours old no longer counts. The lock is `pg_advisory_xact_lock(hashtext('flamingo:request-phone:' || phone))`; the 429 carries `details: { reason: "phone_limit", retryAfter }` in seconds to the oldest request's 24 hours, and the route sets `Retry-After` from it.
+
 ### D6. The public API routes
 All under `/api/public` (D1), tag `public`, answering the `{ data }` and `{ error }` envelopes of `/api/v1`:
 
@@ -111,6 +124,10 @@ All under `/api/public` (D1), tag `public`, answering the `{ data }` and `{ erro
 
 - The body is read only after every middleware has passed, so a guest over a limit or with requests closed gets 429 or 403 whatever they sent.
 - The answers carry nothing about the stored request: no id, no reference, no availability, so the routes cannot be used to read the queue or probe for free rooms.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109):* the base declared every route, as EPIC-07's did, each answering `unavailable` until its lane wired it; `GET /api/public/requests/token` is served by the base's `guest` group (`RequestsGuestDeps`), which issues the token, reads its age and gives the closed message, so the route passes `{ tokenAgeMs }` and the use case decides what the age means (`formTokenVerdict`). `rateLimited` moved from `platform/public.ts` to `middleware/rate-limit.ts`, with a `message`, so the forms answer D5's text.
 
 ### D7. Flags on the public site
 - A guest has no user and no role, so a flag answers its own on/off and default (ARCH-006 §9's evaluation with no targets). `guestFlags()` in `apps/web/src/server/feature-flags.ts` evaluates `requests`, `inn` and `lounge` that way for the pages, and `ApiDeps` gains `guestFlag(key)`, built on it, for the `requestsOpen` middleware of `packages/api/src/modules/requests/public.ts`.
@@ -131,6 +148,10 @@ Permissions in DEC-0028's form; the migration `public_site_permissions` grants t
 - Confirming also needs the other module's own permission: `inn.booking.manage` for a room request and `lounge.reservation.book` for a lounge one, so the `inn` and `lounge` flags still decide (spec "Confirm without the inn").
 - **Checked before the body is read.** Every staff route lists its permissions in its `middleware`, before `idempotent` and before zod reads the body or query: `/requests/{id}/booking` lists `requests.request.handle` and `inn.booking.manage`, `/requests/{id}/reservation` lists `requests.request.handle` and `lounge.reservation.book`. A waiter, or a switched-off module, gets 403 even for a bad body (spec "Waiter opens the requests"; the gap EPIC-06/D19's second amendment closed late). The use case checks the same permissions again (DEC-0017).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109):* `settings.site.manage` is in the `settings` module, so no flag switches it off; admin holds it through `*`.
+
 ### D9. The request queue
 - **`GET /requests?view=open|confirmed|declined&kind=room|lounge&cursor=`** (`requests.request.view`; `view` defaults to `open`, `kind` to both). Each entry is the request view: id, kind, status, guest name, phone (front desk calls the guest), party, note, the room fields (dates, nights, the type's id and name or `null`) or the lounge fields (local date and time, `startsAt`, the section's id and name or `null`), `createdAt`, `datePassed` (D3), `version`; for `open`, the availability of D10; for decided ones, who decided and when, the decline reason, and the linked booking or reservation as `{ id, status, label }` (`inn`'s booking label, `lounge`'s reservation label).
 - **Order and paging:** `open` oldest first, by `createdAt` then `id` (spec "Oldest first"); `confirmed` and `declined` newest decision first, by `decidedAt` descending then `id` descending. 50 a page, with no other size. `nextCursor` is opaque (base64url of the view and the last row's sort key) or `null`; one this list did not give is `validation` on `cursor` (422), "This link to a page is no longer valid", as EPIC-06/D21's amendment did. The cursor carries no filter: the screen sends the same `view` and `kind` with it.
@@ -146,6 +167,10 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 - **Date passed** wins over both: `date_passed` with no count (D3; spec "Date passed").
 - The screen shows "Free", "Not available" and "Date passed". Confirming runs the real rules (D11), so a hint that went stale is caught there.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0803 (PR #114):* `requestTableAvailability` takes an optional `minutes`, so the queue reads the default length once per page. With no room type chosen, the best type is the one with the most rooms free on its fullest night, then the fewest full nights, then the name; when no type takes the party, or the chosen type no longer exists, the answer is `not_available` on every night. With a type chosen, the party is not checked against its `maxGuests` (the form already holds it to the type). In the lounge, each section's free tables that seat the party are reduced by its section bookings meeting the window, never below 0. Each open row's hint is worked out on its own, about 2 to 3 queries a row; batching per page is the next step if the queue grows.
+
 ### D11. Confirm by saving the booking or reservation
 - **`POST /requests/{id}/booking { version, booking }`** (`requests.request.handle`, `inn.booking.manage`) for a room request, and **`POST /requests/{id}/reservation { version, reservation }`** (`requests.request.handle`, `lounge.reservation.book`) for a lounge one. `booking` is the inn's `CreateBooking` and `reservation` the lounge's `CreateReservation` (with its `confirmOverCapacity` and `confirmSectionFull`), as the screen's pre-filled form sends them (spec "Confirm a room request", "Confirm a lounge request").
 - **In one transaction:** lock the request; refuse when it is not `open` (`not_open`, D14), when `version` differs (`record_changed`), or when its kind is the other one (`wrong_kind`); then `inn.createBookingIn(ctx, tx, booking)` or `lounge.createReservationIn(ctx, tx, reservation)`, the create use cases' bodies made callable inside a transaction (EPIC-06/D8, EPIC-05/D3), which check their permission, validation, availability and warnings exactly as `POST /inn/bookings` and `POST /reservations` do and write their own row, audit entry and signal; then the conditional update `open → confirmed` with `bookingId` or `reservationId`, `decidedById` and `decidedAt`; the audit entry (D16), the signal and the dismissal of the request's notifications (D15).
@@ -153,10 +178,18 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 - **A lost race** (`booking_room_no_overlap` or `reservation_no_overlap`, SQLSTATE `23P01`) aborts the transaction; the use case catches it outside and maps it with `inn.bookingRaceRefusal` or `lounge.reservationRaceRefusal`, the create use cases' own mapping, to the same `room_booked` or `overlap` answer.
 - The answer is the request view with its booking or reservation. Accepts an `Idempotency-Key`; a replay answers the first result.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0804 (PR #115):* `reservationRaceRefusal(ctx, error, input)` works the window out again from `VenueSettings` after the transaction, instead of capturing it inside. If `decide` were ever refused after the lock, the use case throws, so the new booking or reservation rolls back, and answers `record_changed`.
+
 ### D12. Confirm by linking a booking made by hand
 - Front desk may already have booked the guest on the phone. The same routes take `{ version, bookingId }` or `{ version, reservationId }` instead (spec "Link a booking made by hand").
 - In one transaction: lock the request (as D11); lock the booking or reservation `FOR SHARE`; refuse an unknown id with `validation` on `bookingId` or `reservationId`, "No such booking" or "No such reservation"; one that is not live (a booking not `booked` or `checked_in`, a reservation not `booked` or `seated`) with `conflict`, `details.reason = "not_live"`; and one already linked to another request with `conflict`, `details.reason = "already_linked"` and `details.requestId`, backed by the unique `bookingId` and `reservationId` (spec "Booking already linked"). Then the same update, audit, signal and dismissal as D11.
 - The guest's name and phone need not match: front desk decides. The link writes nothing on the booking or reservation.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0804 (PR #115):* the booking or reservation to link is read `FOR SHARE`. Two requests linked to one booking or reservation at once meet the unique `bookingId` or `reservationId`; the loser is answered `already_linked` with the winner's id, read after the rollback. That path has no test.
 
 ### D13. Decline
 - **`POST /requests/{id}/decline { version, reason }`** (`requests.request.handle`): the reason is trimmed, 1 to 200 characters; blank is `validation` on `reason`, "Enter a reason for declining", longer is "Keep the reason under 200 characters" (spec "Decline without reason"; `booking_request_decline_reason`). The conditional update `open → declined` with `declineReason`, `decidedById` and `decidedAt`, then D15 and D16 (spec "Decline a request").
@@ -182,6 +215,10 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 | The booking or reservation refused | the inn's or lounge's own answer, unchanged (D11) |
 | A blank decline reason | `validation` on `reason` |
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0803 (PR #114), FEATURE-0804 (PR #115):* a staff 403 carries no `details.reason`; the guard's reason (`not-granted`, `module-off`) is on its decision and in the `auth.denied` entry, which is what the tests check, as `inn-off.test.ts` does.
+
 ### D15. Live signals and notifications
 | Action | Signal and topics |
 | --- | --- |
@@ -200,6 +237,10 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 - `venue.table-qr-replaced` (entity `table`; before and after `qrIssuedAt`, never the code itself, so the log cannot be used to rebuild a working link) and `settings.site-changed` (the fields before and after).
 - **A received request is not audited:** the row records it with `createdAt`, as nights are not (EPIC-06/D24), and a guest has no actor. Silent drops (D5) are not recorded anywhere.
 - EPIC-07's `AUDIT_ACTION_GROUPS` (EPIC-07/D13) gains a `requests` group for `booking-request.*`; `venue.table-qr-replaced` is in `menu` through `venue.*`, and `settings.site-changed` is put in `menu` too, beside the venue's setup, so every action is still in exactly one group.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0803 (PR #114), FEATURE-0804 (PR #115):* the `requests` group is the last of `AUDIT_ACTION_GROUPS`; `venue.table-qr-replaced` and `settings.site-changed` are in `menu` (business setup). A decline's `before` is `{ status, kind }` and a confirm's `{ status: "open" }`; a confirm's `after` is `{ status, kind, bookingId | reservationId, how }`.
 
 ### D17. Site content: facts in the settings, copy and photos in the app
 - **The facts admin edits**, v4's "Guest page" card: `VenueSettings` gains `siteHeadline` (at most 120 characters), `siteAddress` (300), `siteHours` (300, free text such as "Bar and lounge 10:00–01:00 · Kitchen 07:00–22:00"), `sitePhone` (40, shown as typed and dialled with its digits) and `siteMapUrl` (an `https://` link, 500), all optional. `GET /settings/site` and `PATCH /settings/site { …, requestsPerPhoneDay, version }` (`settings.site.manage`), version-checked on `VenueSettings` (DEC-0020) and audited as `settings.site-changed` (spec "Admin changes the opening hours"). `requestsPerPhoneDay` (1 to 50) edits `publicRequestsPerPhoneDay`. "Online requests: on" is the `requests` flag in `/admin/flags`, linked from the card.
@@ -222,12 +263,20 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 - `CachedData` gains `{ kind: "site" }`, which the site settings' update passes to `ctx.cache.invalidate` after its commit, and which the app handles with `revalidateTag("site", { expire: 0 })`.
 - **More than one instance:** Next's cache is per instance unless a shared cache handler is set; a second instance may serve a menu up to its `revalidate` (5 minutes) old. One instance is the deployment today (docs/deploy.md); Risks.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0805 (PR #112):* `{ kind: "site" }` reaches only Next's `site` tag; `access-cache` skips it, since nothing else caches the site's facts. In `apps/web/src/server/public-site.ts` the menu is tagged `menu` and the site facts `site`; the room types and sections expire after 5 minutes, and the table read is not cached. Under Vitest `cacheTag` and `cacheLife` throw, so the tests mock `next/cache` and check only that the tags are expired.
+
 ### D19. Table QR codes and the table page
 - **The link** is `{origin}/t/{qrCode}`, where `origin` is `BETTER_AUTH_URL`'s, the address the app is served at (ARCH-006 §8). The code is 16 random bytes in base64url, never derived from the label (EPIC-02/D7; spec "Code not from the label").
 - **Replace:** `POST /venue/tables/{id}/qr-code { version }` (`venue.table.manage`, in middleware) sets a new code and `qrIssuedAt`, version-checked, on a live table (a removed one is `not_found`), audited as `venue.table-qr-replaced` and signalled as `venue.changed` (spec "Old QR after replacement"). A call already open stays open.
 - **Print:** the staff table view (`diningTableSchema`) has no code, and stays so. `GET /venue/tables/qr-codes` (`venue.table.manage`) answers every live table as `{ id, label, section, link, qrIssuedAt }`, ordered as the tables list, and the replace route answers the same entry for its table. The admin screen draws each link as an SVG QR code on the server, one table or a print sheet of all live tables, each with its label and "Scan to see the menu and call a waiter" (spec "Print a table's QR code"). Only holders of `venue.table.manage` ever see a code; waiters do not.
 - **The table page** `/t/[qrCode]`: `venue.publicTable(db, qrCode)` answers `{ label }` for a live table's current code, else `null`. With a table, the page shows "Table V1", the menu and "Call waiter"; pressing it sends the call (with an `Idempotency-Key`) and shows "A waiter is on the way" (spec "Guest calls from the QR page"). With `null` (a replaced code, a removed table or a code never issued) it shows the menu, no call button, and "This QR code is out of date. Please ask a member of staff." (spec "Old QR after replacement"). Old codes are not kept, so a code that never existed reads the same, and the page reveals nothing about which codes were real.
 - **The plain menu** `/menu` never shows a call button, and no public page lists tables (spec "Plain menu page"; DEC-0012). The call route itself answers 404 for any code that is not a live table's (EPIC-03/D7; spec "Call with a made-up code").
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0806 (PR #111):* `tableQrCodeSchema` has `version` and lives in `site.ts`, so the replace button sends `{ version }` from the list. Replacing a code bumps the table's `version`, so the tables screen refetches the table before its next edit (it already does on `venue.changed`). The audit entry records only the old and new issue times. A new code is made by a copy of `tables.ts`'s private `newQrCode()` in `services/qr-codes.ts`; sharing one is a small follow-up.
 
 ### D20. Nothing staff-only in public
 - Each public read answers its own contract, so a field added to a staff view never reaches a guest: `publicMenuSchema` (categories in order with their sub-categories; items with `id`, `name`, `description`, `tags`, `soldOut` and serves with `name` and `price`; no `station`), `publicTableSchema` (`label`), `publicRoomTypeSchema` (`id`, `name`, `maxGuests`, `nightlyRate`, `description`), `publicSectionSchema` (`id`, `name`) and `siteSettingsPublicSchema` (the five facts).
@@ -271,6 +320,10 @@ One migration, `public_site`, made with `--create-only`; `public_site_permission
 - **Declined:** Tewodros Bekele, a Suite in 3 to 5 days, 2 guests, "No Suite free on those dates", decided by Ruth Assefa yesterday.
 - **Notifications:** one `booking_request` per open request, to Ruth Assefa only.
 - **No collision:** requests hold no room or table and the links are unique, so the other seeds' rows are untouched; the new guests' phones are `+251920111001` to `+251920111007`, apart from every other seed's; it writes no booking, reservation, bill or audit entry; it matches requests on kind, guest name and phone and adds only what is missing, so a second run changes nothing; and it refuses to run in production, as the other demo seeds do.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0812 (PR #116):* the two linked requests carry the phone of the booking's or reservation's own guest, so the link screen's phone search finds them; only `+251920111001` to `…005` are used, by the five new guests. Each linked request is sent 30 minutes after its booking or reservation was made and decided 20 minutes later, never later than 2 days ago: Hiwot Lemma's 2 days ago and Nardos Yilma's yesterday, because the demo lounge books her one day back. Nardos Yilma's request takes the section of her table, L6. The site facts are set only while null, and there is no map link.
 
 ## Risks / Trade-offs
 

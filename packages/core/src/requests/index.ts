@@ -7,10 +7,18 @@
  * module imports `requests`.
  */
 // FEATURE-0802: the request forms (`services/submit.ts`)
+export {
+  REQUEST_RECEIVED,
+  submitLoungeRequest,
+  submitRoomRequest,
+  type SubmittedForm,
+} from "./services/submit";
 
-// FEATURE-0803: the queue, one request and decline (`services/queue.ts`, `services/decline.ts`)
+/** The queue, one request and decline (FEATURE-0803; D9, D10, D13). */
+export { getRequest, listRequests } from "./services/queue";
+export { declineRequest } from "./services/decline";
 
-// FEATURE-0804: confirm by saving or linking (`services/confirm.ts`)
+export { confirmLoungeRequest, confirmRoomRequest } from "./services/confirm"; // FEATURE-0804: confirm by saving or linking
 
 /** Shared by the lanes' use cases and by the app's wiring (D8, D14 to D16). */
 export {
