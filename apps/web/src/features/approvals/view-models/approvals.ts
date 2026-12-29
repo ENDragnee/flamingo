@@ -1,10 +1,4 @@
-import {
-  ApiError,
-  type ApprovalQueueEntry,
-  type RejectReason,
-  type RejectRound,
-  type RoundItem,
-} from "@waldo/api-client";
+import type { ApprovalQueueEntry, RejectReason, RejectRound, RoundItem } from "@waldo/api-client";
 import { refusalOf } from "@/shared/api-refusal";
 
 /** The four reasons of the cashier-approval spec, in its order. */
@@ -51,14 +45,6 @@ export function decidedText(entry: ApprovalQueueEntry, decision: Decision): stri
     ? `${roundName(entry)}: approved and sent to ${destination(entry.round.items)}.`
     : `${roundName(entry)}: sent back to ${entry.owner.name}.`;
 }
-
-/** The round is no longer waiting: another cashier was first, or it is gone. */
-export const isGone = (error: unknown): boolean =>
-  error instanceof ApiError && (error.code === "record_changed" || error.code === "not_found");
-
-/** No answer came, so the decision may or may not have been made. */
-export const isUnanswered = (error: unknown): boolean =>
-  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
 
 export const decisionRefusalOf = (error: unknown) =>
   refusalOf(error, {

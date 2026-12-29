@@ -121,6 +121,7 @@
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-26, FEATURE-0306 (PR #51):* The board and the tabs list are readable with `service.bill.open`, `service.bill.open-tab` or `service.round.approve`. The board's "Preparing" counts queued, preparing and on-hold tickets, and ranks above a new draft (Not sent).
+- *2026-12-29, FEATURE-0305, task 5.6:* `@waldo/ui` has no `Kanban` component and the station screens do not add one: at 768 px three columns are too narrow for a ticket, so the three stages are sections one under the other, as in v4.
 
 ### D9. Signals and idempotency
 | Action | Topics |

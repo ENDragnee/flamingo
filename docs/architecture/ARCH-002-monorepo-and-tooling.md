@@ -2,7 +2,7 @@
 id: ARCH-002
 title: Monorepo, layers and tooling
 status: draft
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # ARCH-002 · Monorepo, layers and tooling
@@ -32,7 +32,7 @@ flamingo/
 │   ├── core/                   domain modules (ARCH-003)
 │   ├── api/                    Hono app: routes per module, middleware, openapi.json
 │   ├── api-client/             hey-api generated SDK + TanStack Query options
-│   ├── ui/                     design system: shadcn on Base UI, theme, kanban, floor map
+│   ├── ui/                     design system: shadcn on Base UI, theme, floor map
 │   └── testing/                vitest setup, Postgres harness, factories, msw, render
 ├── tests/                      Playwright e2e (phone 375, tablet 768, desktop 1280)
 ├── docs/  openspec/  idea-board/
@@ -65,7 +65,7 @@ The `@waldo/*` scope is deliberately not the project's name: the packages are me
 | `core`              | Business modules (ARCH-003)                                                                                                                                                                            | db, audit, capabilities, payments, realtime (ports), shared, contracts | new                                                                           |
 | `api`               | Hono + `@hono/zod-openapi` routes, middleware, `spec:generate`                                                                                                                                         | core, auth, contracts, redis                                           | maya-flix API conventions (envelope, errors)                                  |
 | `api-client`        | hey-api output: types, zod validators, SDK, TanStack Query options                                                                                                                                     | contracts                                                              | maya-flix `@etm/api-client`: `openapi-ts.config.ts` and `client.ts` copied    |
-| `ui`                | Components, theme tokens, `Money`, `Kanban`, `FloorMap`, `RoomMap`, forms                                                                                                                              | shared                                                                 | maya-flix `@etm/ui`, a subset; the v2 prototype CSS becomes theme tokens      |
+| `ui`                | Components, theme tokens, `Money`, `FloorMap`, `RoomMap`, forms                                                                                                                                        | shared                                                                 | maya-flix `@etm/ui`, a subset; the v2 prototype CSS becomes theme tokens      |
 | `testing`           | Vitest setup, DB harness, factories, msw server, `renderWithProviders`                                                                                                                                 | db, auth                                                               | maya-flix `@etm/testing-web` plus a new DB harness                            |
 
 Build mode: libraries build with `tsdown` to `dist/` (ESM + d.ts), as in maya-flix. `ui` and `testing` export source, since only the app and tests consume them. Turbopack transpiles workspace packages by itself, so no `transpilePackages` entry is needed. `@prisma/client` and `prisma` are already on Next's default `serverExternalPackages` list.

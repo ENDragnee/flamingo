@@ -18,6 +18,14 @@ export const SERVER_UNREACHABLE = "Can't reach the server. Check the connection,
 export const SIGNED_OUT = "Your session has ended. Sign in again.";
 export const ACTION_FAILED = "Couldn't save. Try again.";
 
+/** The record was already handled by someone else, or is gone. */
+export const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && (error.code === "record_changed" || error.code === "not_found");
+
+/** No answer came, so the write may or may not have been made. */
+export const isUnanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+
 /**
  * The refusal for an admin write that failed. Rules and conflicts carry their
  * own words from the server, so those are shown as sent; field errors

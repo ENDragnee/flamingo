@@ -16,7 +16,7 @@ apps/web/src/
 │   ├── (auth)/              /sign-in, /change-password
 │   ├── (staff)/             layout: role nav from capabilities, inside <Suspense>
 │   │   ├── floor/           waiter: table board, bill, tabs, calls
-│   │   ├── station/[station]/ bar and kitchen kanban
+│   │   ├── station/[station]/ bar and kitchen tickets
 │   │   ├── cashier/         approval queue, payments, day close
 │   │   ├── rooms/  bookings/  housekeeping/
 │   │   └── admin/           today, approvals, menu, stock, staff, flags, reports, audit
@@ -112,7 +112,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - `/admin/tables` (`features/tables/`, opened by `venue.table.manage`) lists every table under its section with its seats and waiter, and "In use" while it can't be removed (`removable`, EPIC-02/D7); Remove is then disabled, with the reason. "Sections" adds, renames, reorders and removes sections (EPIC-02/D8). A waiter is chosen in the table's row and saved at once; "Share evenly" opens a panel that shows who has which tables, and shares only when confirmed, because it replaces every choice (EPIC-02/D9).
 - The waiters come from `GET /api/v1/staff`, which takes `staff.account.manage`; without it the floor still shows and says the waiters can't be changed. Assigning takes `venue.table.assign`; without it the server's refusal is shown.
 - **The menu staff order from:** `OrderableMenu` reads `GET /api/v1/menu` (EPIC-02/D5) and lists tiles by category, with search and category chips. An item with one serve is added in one tap; one with several opens its serves to choose from. A sold-out item stays listed: it can be taken out of the round but not added. The screen that shows it holds the round and passes `quantities`, `onAdd` and `onRemove`.
-- **The sold-out list:** `SoldOutSection` is on the station screens, under the message that the rest is being built, and on `/cashier`, under the approvals (§10). It lists the items of the stations the person may mark (`CurrentStaff.soldOutStations`, from `menu.item.mark-sold-out`'s scopes), on a station's screen only that station's, each with one button. A marked item keeps its place. The server checks the scope again. Playwright: `tests/e2e/sold-out.spec.ts`, at tablet width.
+- **The sold-out list:** `SoldOutSection` is on the station screens, under the tickets (§11), and on `/cashier`, under the approvals (§10). It lists the items of the stations the person may mark (`CurrentStaff.soldOutStations`, from `menu.item.mark-sold-out`'s scopes), on a station's screen only that station's, each with one button. A marked item keeps its place. The server checks the scope again. Playwright: `tests/e2e/sold-out.spec.ts`, at tablet width.
 - **Edits and live updates:** a form follows the saved record until something is typed. From then on it keeps what was typed and the version it started from, so a change made meanwhile (§7) is refused as a lost race, not overwritten (DEC-0020).
 - `shared/panel-form.client.tsx` holds what these screens' panels and forms share. Component tests run against `testing/menu-api.ts` and `testing/venue-api.ts` in each feature, MSW handlers that keep their own state.
 - Playwright (`tests/e2e/menu-admin.spec.ts`, `tables-admin.spec.ts`, desktop) covers both against the real API.
@@ -126,6 +126,11 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 
 ## 11. The station screens
 
-- `/station/bar` and `/station/kitchen` (768 px) show the message that the screen is being built (marking ready and "Ready for pickup", FEATURE-0305, task 5.6), then the tickets to prepare, then the station's sold-out list (§9).
-- **To prepare** (`features/stations/`, EPIC-03/D6, D8): a card per queued ticket from `GET /api/v1/stations/{station}/tickets`, in the server's order (oldest first), with its number, table or tab, owner, time since approval and items.
-- **Late:** a ticket that has waited longer than the queue's `lateTicketMinutes` gets a "Late" badge and the trouble colours. It is worked out on the screen against `useNow` (`shared/use-now.client.ts`), which reads the clock every 30 seconds, so a ticket turns late without a refetch. `/cashier` uses the same clock for how long a round has waited.
+- `/station/bar` and `/station/kitchen` (768 px, `features/stations/`, EPIC-03/D6, D8) show the station's tickets from `GET /api/v1/stations/{station}/tickets`, each list in the server's order, then its sold-out list (§9). The stages are sections one under the other, as in v4, not the `Kanban` D8 first named: three columns are too narrow at 768 px.
+- **To prepare:** a card per queued ticket with its number, table or tab, owner, time since approval and items. "Ready" moves it to "Ready for pickup". There is no "Start preparing" step as in v4 (Q-09).
+- **Ready for pickup:** a card per ready ticket, saying whose it is to pick up and how long it has been ready.
+- **Served in the last two hours:** a line per ticket, newest first; left out while there is none.
+- **Serve:** on a queued or ready bar ticket for a tab the signed-in person owns, one tap serves it. `StationTickets` reads who is signed in on the server (`getStaff`) and gives it to the client screen; the API decides.
+- **Late:** a ticket to prepare that has waited longer than the queue's `lateTicketMinutes` gets a "Late" badge and the trouble colours. It is worked out on the screen against `useNow` (`shared/use-now.client.ts`), which reads the clock every 30 seconds, so a ticket turns late without a refetch. `/cashier` uses the same clock for how long a round has waited.
+- **Acting on a live queue:** approvals (§10) and tickets share `useQueueAction` (`shared/queue-action.client.ts`). It sends an action that got no answer again under the same `Idempotency-Key`, keeps the card pending until the queue is read again, and tells the list what became of a card that has left it, "already handled" included.
+- Playwright: in `tests/e2e/cashier.spec.ts`, with the other tests that need an open day (§10).
