@@ -2,6 +2,7 @@
 import { subject, tabsOf } from "./artifacts.js";
 import { drawLegend } from "./guide.js";
 import { caret, icon, menu, oneAbove, sideBySide } from "./icons.js";
+import { strip, swatch } from "./sides.js";
 import {
   $,
   APPS,
@@ -28,6 +29,7 @@ import {
   plural,
   pr,
   store,
+  toCheck,
   ui,
   yours,
 } from "./store.js";
@@ -35,11 +37,12 @@ import {
 const TITLES = {
   all: "All epics",
   you: "Waiting for you",
+  manual: "Needs manual check",
   next: "Ready to start",
   odd: "Does not add up",
   guide: "How we work",
 };
-const ORDER = { building: 0, built: 1, check: 2, ready: 3, blocked: 4, done: 5 };
+const ORDER = { building: 0, built: 1, check: 2, partly: 3, ready: 4, blocked: 5, done: 6 };
 const byState = (a, b) =>
   (ui.sort === "id" ? 0 : ORDER[a.state] - ORDER[b.state]) ||
   a.id.localeCompare(b.id, "en", { numeric: true });
@@ -66,6 +69,7 @@ const PLACES = [
 function rowsOf() {
   if (ui.view === "you") return yours();
   if (ui.view === "next") return nextUp();
+  if (ui.view === "manual") return toCheck();
   if (ui.view === "all") return items().filter(isFeature);
   if (ui.view === "odd" || ui.view === "guide") return [];
   return items().filter((i) => i.epic === ui.view && ownRow(i));
@@ -80,6 +84,8 @@ function lead() {
   return {
     all: `Every feature, and how the epics build on each other.${filed && unfiled ? ` ${plural(unfiled, "item comes", "items come")} from the project documents and ${unfiled === 1 ? "has" : "have"} no issue yet.` : ""}`,
     you: "Questions, decisions and reviews only you can answer. In each group, the ones that hold up the most work come first.",
+    manual:
+      "Merged features that a person still has to try. They hold up nothing: do them when it suits you.",
     next: "At least one track of each can start. Copy a brief and paste it into a new session.",
     odd: "Places where GitHub, the documents and main disagree.",
     guide: "What each mark means, what to name things, and where to find them.",
@@ -129,7 +135,7 @@ function drawFilters() {
         `data-app="${app}"`,
         ui.apps.has(app),
         inStates.filter((i) => i.apps.includes(app)).length,
-        name,
+        swatch(app) + name,
       ),
     )
     .join("");
@@ -142,7 +148,7 @@ function drawFilters() {
 /** Columns leave as the side gets narrower. board.css hides the same ones. */
 function columns() {
   const width = $("left").clientWidth;
-  if (ui.view === "you") return width <= 640 ? 2 : 3;
+  if (ui.view === "you" || ui.view === "manual") return width <= 640 ? 2 : 3;
   if (ui.view === "next") return width <= 640 ? 3 : 4;
   if (width <= 430) return 2;
   return width <= 540 ? 3 : 4;
@@ -153,10 +159,10 @@ const group = (title, about, rows, view) =>
     ? `<tr class="grp"><td colspan="${columns()}">${view ? `<button type="button" data-view="${view}">${title}</button>` : title}<span>${about}</span></td></tr>${rows}`
     : "";
 
-const appNames = (i) =>
+const appMarks = (i) =>
   APPS.filter(([app]) => i.apps.includes(app))
-    .map(([, name]) => name)
-    .join(", ");
+    .map(([app, name]) => `<span class="app-of">${swatch(app)}${name}</span>`)
+    .join("");
 
 function pullCell(i) {
   const tasks = openParts(i).filter((part) => !part.prs.length).length;
@@ -173,9 +179,12 @@ function row(i) {
   const list = ui.view === "you" || ui.view === "next";
   const code = ui.view === "you" ? "" : `<span class="id">${esc(i.ref || "New")}</span>`;
   const name = `<td><button type="button" class="nm" aria-expanded="${open}">${caret}${code}<span><b>${esc(i.title)}</b>${i.proposed ? '<span class="tag">Proposed</span>' : ""}</span></button></td>`;
-  const rest = list
-    ? `<td class="apps c-ep">${esc(epic(i.epic).name)}</td><td class="num" style="white-space:normal">${i.state === "blocked" ? `${icon("blocked")} not yet` : holds(i)}</td>${ui.view === "next" ? `<td><button type="button" class="btn sm" data-brief="${i.id}">Copy brief</button></td>` : ""}`
-    : `<td><span class="st">${icon(i.state)}${WORD[i.state]}</span></td><td class="apps c-app">${appNames(i)}</td><td class="num c-pr">${pullCell(i)}</td>`;
+  const rest =
+    ui.view === "manual"
+      ? `<td class="apps what">${i.manual.length ? `${esc(i.manual[0].title)}${i.manual.length > 1 ? ` <span class="tag">and ${i.manual.length - 1} more</span>` : ""}` : '<span class="mut">Not written down</span>'}</td><td class="apps c-ep">${esc(i.manual[0]?.where || epic(i.epic).name)}</td>`
+      : list
+        ? `<td class="apps c-ep">${esc(epic(i.epic).name)}</td><td class="num" style="white-space:normal">${i.state === "blocked" ? `${icon("blocked")} not yet` : holds(i)}</td>${ui.view === "next" ? `<td><button type="button" class="btn sm" data-brief="${i.id}">Copy brief</button></td>` : ""}`
+        : `<td><span class="st">${icon(i.state)}${WORD[i.state]}</span></td><td class="apps c-app">${strip(i)}</td><td class="num c-pr">${pullCell(i)}</td>`;
   return `<tr class="row ${ui.selected === i.id ? "sel" : ""}" data-row="${i.id}">${name}${rest}</tr>${open ? `<tr class="det"><td colspan="${columns()}">${detail(i)}</td></tr>` : ""}`;
 }
 
@@ -184,10 +193,12 @@ function header() {
     `<th class="${className}"><button type="button" data-sort="${key}">${title}${ui.sort === key ? " ↓" : ""}</button></th>`;
   if (ui.view === "you")
     return '<th>Item</th><th class="c-ep w-ep">Epic</th><th class="w-hold">Holds up</th>';
+  if (ui.view === "manual")
+    return '<th>Feature</th><th class="w-what">What to check</th><th class="c-ep w-ep">Where</th>';
   if (ui.view === "next") {
     return '<th>Item</th><th class="c-ep w-ep">Epic</th><th class="w-hold">Holds up</th><th class="w-br"><span class="vh">Brief</span></th>';
   }
-  return `${sort("Feature", "id")}${sort("Status", "status", "w-st")}<th class="c-app w-app">Track</th><th class="c-pr w-pr">PRs</th>`;
+  return `${sort("Feature", "id")}${sort("Status", "status", "w-st")}<th class="c-app w-app">Progress by track</th><th class="c-pr w-pr">PRs</th>`;
 }
 
 const empty = (title, about, button) =>
@@ -216,6 +227,9 @@ function nothing() {
         `<button type="button" class="btn" data-view="next">See ${plural(nextUp().length, "item")} ready to start</button>`,
       );
     }
+    if (ui.view === "manual") {
+      return empty("Nothing to check", "Everything on main was tried by a person.", "");
+    }
     if (ui.view === "next") {
       return empty(
         "Nothing is ready to start",
@@ -238,6 +252,22 @@ function nothing() {
 
 function body(rows) {
   if (ui.view === "next") return rows.sort(byWeight).map(row).join("");
+  if (ui.view === "manual") {
+    const part = (title, about, inside) =>
+      group(`${title} <small>${inside.length}</small>`, about, inside.map(row).join(""));
+    return (
+      part(
+        "Try these",
+        "The check is written down.",
+        rows.filter((i) => i.manual.length),
+      ) +
+      part(
+        "No check written down",
+        "On main, and nothing says what to try.",
+        rows.filter((i) => !i.manual.length),
+      )
+    );
+  }
   if (ui.view === "you") {
     return PLACES.map(
       ([place, title, about, test = (i) => i.kind === "check" && i.place === place]) => {
@@ -339,7 +369,7 @@ function nextMove(i, gates) {
       ? `<button type="button" class="btn pri" data-go="${gates[0].id}">See what to check</button>`
       : "";
   }
-  return `<button type="button" class="btn ${i.state === "ready" ? "pri" : ""}" data-brief="${i.id}">Copy brief for a session</button>`;
+  return `<button type="button" class="btn ${["ready", "partly"].includes(i.state) ? "pri" : ""}" data-brief="${i.id}">Copy brief for a session</button>`;
 }
 
 function openLink(i) {
@@ -385,13 +415,22 @@ function taskLine(i) {
         ? "can start"
         : WORD[i.state];
   const more = `<div class="sub">${i.text ? `<p>${esc(i.text)}</p>` : ""}${branchLine(i)}<div class="go">${i.finished ? `<button type="button" class="btn pri" data-close="${i.issue}">Close #${i.issue}</button>` : ""}${i.state === "done" ? "" : `<button type="button" class="btn" data-brief="${i.id}">Copy brief for ${esc(i.ref)}</button>`}${openLink(i)}</div></div>`;
-  const track = i.track ? `<span class="tag">${esc(i.track)}</span> ` : "";
-  return `<button type="button" class="ln" data-task="${i.id}" aria-expanded="${open}">${icon(i.state)}<span><span class="id">${esc(i.ref)}</span> ${track}${esc(i.title)}</span><span class="r">${esc(about)}</span></button>${open ? more : ""}`;
+  return `<button type="button" class="ln" data-task="${i.id}" aria-expanded="${open}">${icon(i.state)}<span><span class="id">${esc(i.ref)}</span> ${esc(i.title)}</span><span class="r">${appMarks(i)}${esc(about)}</span></button>${open ? more : ""}`;
+}
+
+/** A check that holds up nothing, with the place to do it and what is true until then. */
+export function checkLine(check) {
+  const about = [check.where, check.until && `Until then: ${check.until}`].filter(Boolean);
+  const inside = `${icon("look", "check")}<span>${esc(check.title)}${about.length ? `<p>${about.map(esc).join(". ")}</p>` : ""}</span>`;
+  return check.item
+    ? `<button type="button" class="ln" data-go="${check.item}">${inside}<span class="r">Open</span></button>`
+    : `<a class="ln" href="${esc(check.url)}" target="_blank" rel="noopener">${inside}<span class="r">Steps</span></a>`;
 }
 
 function detail(i) {
   const unmet = i.unmet.map(item);
   const gates = [...new Set([...i.gates.map(item), ...unmet.filter(isYours)])];
+  const byHand = i.manual.filter((check) => !i.gates.includes(check.item));
   const needs = unmet.filter((x) => !isYours(x));
   const direct = items().filter(
     (x) => x.state !== "done" && x.needs.includes(i.id) && !i.blocks.includes(x.id),
@@ -427,11 +466,12 @@ function detail(i) {
     i.text ? `<p class="say">${esc(i.text)}</p>` : "",
     i.work ? branchLine(i) : "",
     `<div class="go">${nextMove(i, gates)}${openLink(i)}${tabs.length ? `<button type="button" class="btn" data-tab="${tabs[0].key}" data-n="0" data-of="${i.id}">Read the ${tabs[0].title.toLowerCase()}</button>` : ""}</div>`,
-    i.state === "check" && !gates.length && !i.finished
+    i.state === "check" && !gates.length && !i.manual.length && !i.finished
       ? '<p class="mut">Its code is on main, but nothing says what to check. Write that down as a check issue.</p>'
       : "",
     isGate(i) ? "" : '<p class="wrong" id="failed" role="alert"></p>',
     recordForm(i),
+    section("Check by hand", byHand.length, byHand.map(checkLine).join("")),
     section("Waiting for you", gates.length, gates.map(gateLine).join("")),
     section(
       "Waits for",

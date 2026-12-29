@@ -1,16 +1,31 @@
 // How we work: the legend of the marks on this page, beside docs/README.md.
 import { icon, widen, narrow } from "./icons.js";
 import { renderMarkdown } from "./markdown.js";
-import { $, WORD, esc, ui } from "./store.js";
+import { swatch } from "./sides.js";
+import { $, APPS, WORD, esc, ui } from "./store.js";
 
 const pulls = (...lost) =>
   `<span class="pl">${lost.map((gone, n) => `<span class="${gone ? "lost" : ""}">#${n + 1}</span>`).join("<i></i>")}</span>`;
+
+const SIDES = {
+  backend: "Domain code, the API and the database: packages/ and apps/web/src/server/.",
+  frontend: "The screens: the rest of apps/web/src/ and packages/ui/.",
+  shared: "Tests and work both tracks need.",
+};
+
+const sample = (on, go) =>
+  `<span class="strip s-api"><span class="s-api" style="flex:1"><i class="on" style="width:${on}%"></i><i class="go" style="width:${go}%"></i></span></span>`;
 
 const LEGEND = [
   [
     "States",
     [
       [icon("ready"), WORD.ready, "Nothing blocks it, or one of its tracks. Someone can start."],
+      [
+        icon("partly"),
+        WORD.partly,
+        "Some of its tasks are on main. Someone can start one of the others.",
+      ],
       [icon("blocked"), WORD.blocked, "What its Depends on line names is not done yet."],
       [
         icon("building"),
@@ -20,6 +35,16 @@ const LEGEND = [
       [icon("built"), WORD.built, "Its boxes are ticked on a branch. It still has to reach main."],
       [icon("check"), WORD.check, "All its code is on main. A person has to confirm it."],
       [icon("done"), WORD.done, "Every box is ticked on main, or its issue is closed."],
+    ],
+  ],
+  [
+    "Progress by track",
+    [
+      ...APPS.map(([app, name]) => [swatch(app), name, SIDES[app]]),
+      [sample(100, 0), "Solid", "The task is on main."],
+      [sample(0, 100), "Striped", "Someone works on it, or it waits for its merge."],
+      [sample(0, 0), "Pale", "Nobody works on it yet."],
+      ['<small class="mut">2/3</small>', "Count", "Tasks on main, out of all, for each track."],
     ],
   ],
   [
@@ -74,6 +99,11 @@ const LEGEND = [
   [
     "Attention",
     [
+      [
+        icon("look", "check"),
+        "Manual check",
+        "Merged, but no person has tried it yet. It holds up nothing.",
+      ],
       ['<span class="tag warn">32</span>', "Amber number", "How many things wait for you."],
       [
         icon("wrong", "bad"),

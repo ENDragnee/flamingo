@@ -231,7 +231,7 @@ def plain(text):
 
 def table_rows(text, title):
     """Rows of the first table under a heading, as dicts by column name."""
-    part = re.search(rf"^##+ [\d. ]*{title}.*?$(.*?)(?=^##+ |\Z)", text, re.S | re.M)
+    part = re.search(rf"^#+ [\d. ]*{title}.*?$(.*?)(?=^##+ |\Z)", text, re.S | re.M)
     lines = [line for line in (part[1] if part else "").splitlines() if line.startswith("|")]
     if len(lines) < 3:
         return []
@@ -334,6 +334,9 @@ def build_docs(exported, texts, names):
         "epics": read_epics(entries, nodes, texts, names),
         "features": read_features(entries, nodes, decisions, names),
         "waiting": read_waiting(entries, decisions, texts.get(STATUS_FILE, "")),
+        # Flamingo keeps no list of manual checks; the open checks that name a feature
+        # still count (rules.add_manual_checks).
+        "manual": [],
         "decisions": len(decisions),
         "problems": exported.get("problems", []),
     }
@@ -540,6 +543,7 @@ def read_waiting(entries, decisions, status):
                 }
             )
     return out
+
 
 
 def load_cache(name, fallback):

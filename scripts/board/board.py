@@ -34,6 +34,7 @@ def assemble(issues, prs, details, branches, docs, moment, work=None):
     rules.link_work(items, prs, work or {}, moment)
     rules.add_reviews(items, prs)
     rules.work_out(items, prs)
+    rules.add_manual_checks(items, docs, github.URL)
     for key, item in items.items():
         doc = docs["features"].get(key, {})
         item["text"] = item["text"] or doc.get("outcome", "")
@@ -81,11 +82,17 @@ def epic_list(items, epics, docs):
     return out
 
 
+def saved_board():
+    """The last board, unless a version that did not know the manual checks saved it."""
+    data = repo.load_cache("board.json", None)
+    return data if data and all("manual" in item for item in data["items"].values()) else None
+
+
 class Board:
     """The last good board, kept in memory and on disk, and refreshed only while somebody looks."""
 
     def __init__(self):
-        self.data = repo.load_cache("board.json", None)
+        self.data = saved_board()
         self.error = None
         self.checked = 0.0
         self.reading = threading.Lock()

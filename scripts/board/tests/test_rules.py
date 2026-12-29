@@ -84,6 +84,92 @@ class Items(unittest.TestCase):
         self.assertIn(question["id"], items["1303"]["needs"])
 
 
+
+class Sides(unittest.TestCase):
+    """How far a feature is in each track."""
+
+    TASKS = [
+        issue_of(1, "EPIC-13 · Gift cards", ["epic"]),
+        issue_of(2, "FEATURE-1301 · Buy a gift card", parent=1),
+        issue_of(3, "feat(api): sell a card", ["track:backend"], parent=2, state="CLOSED", reason="COMPLETED"),
+        issue_of(4, "feat(web): buy a card", ["track:frontend"], parent=2),
+        issue_of(5, "test: buy a card end to end", ["track:shared"], parent=2),
+    ]
+
+    def look(self, issues=None, prs=(), key="1301"):
+        item = build(issues or self.TASKS, prs)["items"][key]
+        return item["state"], {side["app"]: (side["main"], side["moving"], side["total"]) for side in item["sides"]}
+
+    def test_a_feature_with_some_tasks_done_is_partly_done_not_ready(self):
+        state, sides = self.look()
+        self.assertEqual(state, "partly")
+        self.assertEqual(sides, {"backend": (1, 0, 1), "frontend": (0, 0, 1), "shared": (0, 0, 1)})
+
+    def test_an_open_pull_request_is_under_way(self):
+        state, sides = self.look(prs=[pull(100, state="open", closes=[4])])
+        self.assertEqual((state, sides["frontend"], sides["shared"]), ("building", (0, 1, 1), (0, 0, 1)))
+
+    def test_a_dropped_task_does_not_count(self):
+        dropped = {**self.TASKS[4], "state": "CLOSED", "stateReason": "NOT_PLANNED"}
+        self.assertNotIn("shared", self.look([*self.TASKS[:4], dropped])[1])
+
+    def test_a_feature_shows_a_track_that_none_of_its_tasks_names(self):
+        feature = issue_of(2, "FEATURE-1301 · Buy a gift card", ["track:shared"], parent=1)
+        self.assertEqual(self.look([self.TASKS[0], feature, *self.TASKS[2:4]])[1]["shared"], (0, 0, 1))
+
+    def test_a_task_without_a_track_still_counts(self):
+        self.assertEqual(self.look([*self.TASKS, issue_of(6, "Remove the old key", parent=2)])[1][""], (0, 0, 1))
+
+    def test_a_feature_without_tasks_counts_as_one(self):
+        self.assertEqual(self.look(ISSUES, PULLS, "1302"), ("blocked", {"frontend": (0, 0, 1)}))
+
+    def test_planned_work_with_no_track_counts_without_one(self):
+        feature = issue_of(2, "FEATURE-0801 · Booking requests", parent=1)
+        epic = issue_of(1, "EPIC-08 · Public site", ["epic"])
+        self.assertEqual(self.look([epic, feature], key="0801")[1], {"": (0, 0, 1)})
+        self.assertEqual(self.look([epic, {**feature, **CLOSED}], key="0801")[1], {"": (1, 0, 1)})
+
+    def test_a_feature_belongs_to_the_tracks_of_its_tasks(self):
+        self.assertEqual(build(self.TASKS, [])["items"]["1301"]["apps"], ["backend", "frontend", "shared"])
+
+
+class ManualChecks(unittest.TestCase):
+    """Work on main that a person still has to try."""
+
+    ROW = {"title": "A real gift card", "link": "../responses/0400-cards.md#manual-checks", "where": "Preprod",
+           "until": "Cards stay off", "features": ["1301"], "numbers": [5]}
+
+    def look(self, issues=ISSUES, prs=PULLS, key="1301", waiting=(), rows=(ROW,)):
+        docs = {**NO_DOCS, "manual": list(rows), "waiting": list(waiting)}
+        item = build(issues, prs, docs=docs)["items"][key]
+        return item["toCheck"], [check["title"] for check in item["manual"]]
+
+    def waiting(self, text, *numbers):
+        return {"text": text, "title": text, "advice": "", "decision": False, "features": ["1301"], "numbers": list(numbers)}
+
+    def test_the_list_and_an_open_check_of_the_same_issue_are_one_check(self):
+        self.assertEqual(self.look(), (True, ["A real gift card"]))
+        self.assertEqual(self.look(rows=[]), (True, ["Buy a gift card at the bar"]))
+
+    def test_a_finished_feature_stays_in_the_list_until_its_row_is_gone(self):
+        issues = [{**issue, **CLOSED} if issue["number"] in (2, 5) else issue for issue in ISSUES]
+        self.assertEqual(self.look(issues), (True, ["A real gift card"]))
+        self.assertEqual(self.look(issues, rows=[]), (False, []))
+
+    def test_an_open_row_of_the_status_file_counts_also_for_a_feature_with_an_issue(self):
+        row = self.waiting("Turn the cards on", 77)
+        self.assertEqual(self.look(waiting=[row])[1], ["A real gift card", "Turn the cards on"])
+        self.assertEqual(self.look(waiting=[self.waiting("Buy one", 5)])[1], ["A real gift card"])
+
+    def test_work_that_is_not_on_main_has_nothing_to_check_yet(self):
+        self.assertEqual(self.look(key="1302", rows=[{**self.ROW, "features": ["1302"]}]), (False, ["A real gift card"]))
+
+    def test_the_steps_open_on_github(self):
+        docs = {**NO_DOCS, "manual": [self.ROW]}
+        url = build(docs=docs)["items"]["1301"]["manual"][0]["url"]
+        self.assertTrue(url.endswith("/blob/main/docs/responses/0400-cards.md#manual-checks"), url)
+
+
 class States(unittest.TestCase):
     def test_the_sample(self):
         self.assertEqual(

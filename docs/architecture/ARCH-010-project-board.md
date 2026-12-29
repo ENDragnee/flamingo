@@ -2,12 +2,12 @@
 id: ARCH-010
 title: Project board
 status: current
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # ARCH-010 · Project board
 
-`pnpm board` serves a live page of the project on `http://localhost:9001`: every epic and feature with its tasks and tracks, the pull requests as stacks, the branches being worked on, the questions and decisions waiting for an answer, and the places where GitHub, the documents and `main` disagree. This document covers where its data comes from, the rules it applies on top of the documents' own (`docs/README.md`, "Tracking features"), and its code. Running it is in [`local-development.md`](../local-development.md). Why it replaced the generated `pnpm docs:board` is DEC-0032.
+`pnpm board` serves a live page of the project on `http://localhost:9001`: every epic and feature with its tasks and its progress in each track, the pull requests as stacks, the branches being worked on, the questions and decisions waiting for an answer, and the places where GitHub, the documents and `main` disagree. This document covers where its data comes from, the rules it applies on top of the documents' own (`docs/README.md`, "Tracking features"), and its code. Running it is in [`local-development.md`](../local-development.md). Why it replaced the generated `pnpm docs:board` is DEC-0032.
 
 The board was copied from another project of the same owner and keeps its pull-request, branch, stack and "is it on main" logic unchanged; only the document reader, the constants and the page's names and colours are Flamingo's (§6).
 
@@ -42,14 +42,18 @@ From the export the board builds:
 
 `rules.py` decides every state, and the first match wins.
 
-| State       | A feature or task is in it when                                                                                  |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| Done        | Every box is ticked on `main`                                                                                    |
-| In progress | Some of its boxes are ticked on `main` and some not, a branch is working on it, or a pull request for it is open |
-| To merge    | Its open boxes are ticked on a branch, or its pull request is complete; it still has to reach `main`             |
-| Blocked     | Something it waits for is not done                                                                               |
-| Ready       | Everything else                                                                                                  |
+| State       | A feature or task is in it when                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Done        | Every box is ticked on `main`                                                                        |
+| In progress | A branch is working on it, or a pull request for it is open                                          |
+| To merge    | Its open boxes are ticked on a branch, or its pull request is complete; it still has to reach `main` |
+| Blocked     | Something it waits for is not done                                                                   |
+| Partly done | Some of its tasks are on `main` and some not, and nobody works on the rest                           |
+| Ready       | Everything else                                                                                      |
 
+- **Partly done is not In progress.** `pnpm docs:next` calls a feature with some boxes ticked active; the board says Partly done until a branch or pull request works on it, so a feature whose backend is on `main` and whose screens nobody has started does not look under way. Ready to start lists it like a ready one.
+- **Progress by track.** Each feature has a bar per track (backend, frontend, shared), counting its tasks: solid on `main`, striped under way, pale still to do (`Rules.sides`). A feature with no tasks counts as one, in the tracks of its pull requests. The table's Progress by track column and the epic summary show them.
+- **Needs manual check.** A view in the sidebar lists the features on `main` that a person still has to try: the ones an open check names (`add_manual_checks`). The original also reads a list of manual checks; Flamingo keeps none, so `docs["manual"]` is empty. A manual check holds up nothing.
 - **Tracks.** A task waits only for the tasks its track builds on, by the rule in `docs/README.md` ("A track's view"). A shared task waits like a frontend one. A feature is ready when one of its tracks can start, so Ready to start can list a feature whose frontend is still blocked; its brief says which track can start.
 - **Work on a branch.** A branch works on a feature when its name carries the feature's four digits as a word (`feature/0208-menu-screens`, `claude/feature-0104-staff`), or when its commits tick a box of it. It counts from its first commit, or as soon as a worktree has it checked out, and stops counting after 7 days without a change or once its pull request is merged or closed.
 - **A ticked box finishes its task**, as `Closes #N` does for an issue: the task is To merge until the tick reaches `main`.
@@ -85,9 +89,61 @@ Constants to change when Flamingo changes:
 ## 6. Differences from the original
 
 - The document reader is new (§2). The original read GitHub issues first and its own status tables second; Flamingo's items all come from the documents.
-- Apps are tracks (`backend`, `frontend`, `shared`), from the task tags and from changed paths.
+- Apps are tracks (`backend`, `frontend`, `shared`), from the task tags and from changed paths, each with its own colour (`--backend`, `--frontend`, `--shared` in `board.css`).
+- A feature with some boxes ticked and nobody on it is Partly done, not In progress (§3).
+- The original's list of manual checks (`docs/plans/manual-checks.md`) has no Flamingo counterpart (§3).
 - Dropped: the places and labels of the original's issues, its records, diagram and prototype tabs, its status tables, and the planned-pull-request graph, which needs issues.
 - The page uses Flamingo's tokens from `packages/ui` (DEC-0030 for the dark theme) and the Flamingo mark; every text pair has a contrast of at least 4.8:1 in both themes.
+
+## 7. For a new session
+
+Read this section and you can use the board, show your work on it and change it.
+
+**Start it.** `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:9001` answers `200` when it runs already: use it, and leave a board you did not start running, because another session or the user looks at it. Otherwise run `pnpm board` in the background (`--port 9100` when 9001 is taken). It needs `gh`, signed in, and nothing to install or build.
+
+**Read it without a browser.** `GET /api/board` answers with everything the page shows; ask `localhost`, since `127.0.0.1` only serves prototypes. This prints what is under way, what can start and what does not add up:
+
+```bash
+curl -s http://localhost:9001/api/board | python3 -c '
+import json, sys
+answer = json.load(sys.stdin)
+board = answer["board"]
+print("read at", board["at"], "error:", answer["error"])
+for item in board["items"].values():
+    if item["kind"] == "feature" and item["state"] in ("building", "built", "partly", "ready"):
+        print(item["state"], item["ref"], item["title"], [(s["app"], s["main"], s["total"]) for s in item["sides"]])
+for fault in board["faults"]:
+    print("!", fault["title"], "->", fault["fix"])'
+```
+
+| Field of an item    | Meaning                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `id`                | `0903` a feature, `0903.4` its task 3.4, `Q-07` an open question, `DEC-…`          |
+| `kind`              | `feature`, `task`, `decision`, `check`, `review`                                   |
+| `state`             | `done`, `building` (In progress), `built` (To merge), `partly`, `ready`, `blocked` |
+| `track`, `apps`     | A task's track, and the tracks a feature touches                                   |
+| `sides`             | Per track: tasks on `main`, under way, and in all                                  |
+| `parent`, `parts`   | The feature of a task, and the tasks of a feature                                  |
+| `unmet`, `held`     | What it waits for, and what waits for it                                           |
+| `prs`, `work`       | Its pull requests, and the branch working on it with its last commit               |
+| `manual`, `toCheck` | What a person still has to try by hand                                             |
+
+The first answer can be old: the board asks GitHub at most once a minute, and only while somebody looks. Compare `board.at` (UTC) with your change and ask again after a few seconds.
+
+**Show your work.** Name the branch with the feature's four digits as a word (`claude/feature-0908-stock-screens`); it counts as soon as a worktree has it checked out (§3). Commit each step: the last commit shows within seconds, before any push. Tick the task's box in `tasks.md` when it is finished and checked; the task is then To merge until the tick reaches `main`. Name the feature in the pull request's title.
+
+**When something looks wrong.**
+
+| You see                                   | Why                                                                      | What to do                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Your work does not show                   | The branch name does not carry the feature's digits, or its PR is closed | Rename the branch, or tick a box of the feature on it     |
+| A document edit does not show             | Documents are read from `origin/main`, not from a checkout (§2)          | Merge it first                                            |
+| A merged pull request is "not on main"    | It went into the branch of another pull request                          | Bring its code to `main`, or label it `recovered`         |
+| A message on top of the page, `error` set | GitHub did not answer, or `gh` is signed out; the last good board stays  | Read `error.text`; the user signs in with `gh auth login` |
+
+**Change it.** States, blockers and faults are `rules.py` with a test in `test_rules.py`; what is read from git or the documents is `repo.py` with `test_repo.py` or `test_docs.py`; what is asked of GitHub is `github.py` (delete `.cache/` for a new field); the page is `page/`. Restart the server after a Python change, reload the page after a page change, and run `pnpm test:board`. Keep to the Python standard library and plain JavaScript, and correct this document when a rule changes.
+
+**Do not** post to the server: its buttons close issues under the user's name. Do not hold up a task for a check by hand, and do not build a second tracker: `tasks.md`, branches and pull requests are enough.
 
 ## Decisions
 

@@ -200,7 +200,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-29 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-29 |
-| [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-26 |
+| [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-29 |
 
 ## Epic design decisions (EPIC-NN/Dn)
 

@@ -87,7 +87,8 @@ class States(unittest.TestCase):
 
     def test_from_the_boxes_and_the_dependencies(self):
         data = build()
-        self.assertEqual(states(data, "0101", "0102", "0103", "0201"), ("done", "building", "ready", "blocked"))
+        # pnpm docs:next calls 0102 active; with nobody on it, the board says it is partly done.
+        self.assertEqual(states(data, "0101", "0102", "0103", "0201"), ("done", "partly", "ready", "blocked"))
         self.assertEqual(states(data, "0102.1", "0102.2", "0103.1", "0201.1"), ("done", "ready", "ready", "blocked"))
         self.assertEqual(data["items"]["0201"]["unmet"], ["0103", "0102"])  # Named by feature, not by task.
         self.assertEqual(data["items"]["0201.1"]["unmet"], ["0103"])

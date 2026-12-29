@@ -14,7 +14,7 @@ from fake_gh import issue_of  # noqa: E402
 
 import repo  # noqa: E402
 
-NO_DOCS = {"epics": {}, "features": {}, "waiting": [], "decisions": 0}
+NO_DOCS = {"epics": {}, "features": {}, "waiting": [], "manual": [], "decisions": 0}
 
 
 def pull(number, **more):
