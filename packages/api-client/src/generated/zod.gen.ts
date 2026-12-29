@@ -1907,7 +1907,13 @@ export const zAuditAction = z.enum([
     'venue.table-qr-replaced',
     'booking-request.confirmed',
     'booking-request.declined',
+    'stock.item-created',
+    'stock.item-changed',
+    'stock.item-archived',
+    'stock.item-restored',
+    'stock.received',
     'stock.wasted',
+    'stock.count-corrected',
     'feature-flag.changed',
     'day.opened',
     'day.closed',
@@ -2213,6 +2219,167 @@ export const zConfirmLoungeRequest = z.object({
     version: z.int().gte(0),
     reservation: zCreateReservation.optional(),
     reservationId: z.uuid().optional()
+});
+
+export const zStockDay = z.object({
+    businessDate: z.iso.date(),
+    open: z.boolean()
+}).nullable();
+
+export const zStockUnit = z.enum([
+    'ml',
+    'g',
+    'piece'
+]);
+
+export const zStockPacks = z.object({
+    whole: z.int(),
+    rest: z.int()
+}).nullable();
+
+export const zStockItem = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    station: zStation,
+    category: z.string().nullable(),
+    unit: zStockUnit,
+    packSize: z.int().nullable(),
+    packLabel: z.string().nullable(),
+    onHand: z.int(),
+    packs: zStockPacks,
+    lowAt: z.int(),
+    lossPercent: z.number(),
+    low: z.boolean(),
+    countNeeded: z.boolean(),
+    countedAt: z.iso.datetime().nullable(),
+    usedToday: z.int(),
+    wasteToday: z.int(),
+    recipeCount: z.int(),
+    archivedAt: z.iso.datetime().nullable(),
+    version: z.int()
+});
+
+export const zStockItemList = z.object({
+    day: zStockDay,
+    neverCounted: z.int(),
+    items: z.array(zStockItem)
+});
+
+export const zCreateStockItem = z.object({
+    name: z.string().min(1).max(80),
+    station: z.enum(['bar', 'kitchen']),
+    category: z.string().max(40).nullish(),
+    unit: zStockUnit,
+    packSize: z.number().nullish(),
+    packLabel: z.string().max(30).nullish(),
+    lowAt: z.number().optional().default(0),
+    lossPercent: z.number().optional().default(0)
+});
+
+export const zUpdateStockItem = z.object({
+    version: z.int().gte(0),
+    name: z.string().min(1).max(80).optional(),
+    station: z.enum(['bar', 'kitchen']).optional(),
+    category: z.string().max(40).nullish(),
+    unit: zStockUnit.optional(),
+    packSize: z.number().nullish(),
+    packLabel: z.string().max(30).nullish(),
+    lowAt: z.number().optional(),
+    lossPercent: z.number().optional()
+});
+
+export const zStockItemVersion = z.object({
+    version: z.int().gte(0)
+});
+
+export const zRecipeComponent = z.object({
+    stockItemId: z.uuid(),
+    name: z.string(),
+    unit: zStockUnit,
+    archived: z.boolean(),
+    quantity: z.int()
+});
+
+export const zServeRecipe = z.object({
+    serveId: z.uuid(),
+    name: z.string(),
+    components: z.array(zRecipeComponent),
+    left: z.int().nullable(),
+    version: z.int()
+});
+
+export const zRecipeList = z.object({
+    item: z.object({
+        id: z.uuid(),
+        name: z.string(),
+        station: zStation
+    }),
+    serves: z.array(zServeRecipe)
+});
+
+export const zSetRecipe = z.object({
+    version: z.int().gte(0),
+    components: z.array(z.object({
+        stockItemId: z.uuid(),
+        quantity: z.int().gte(1).lte(100000)
+    })).max(20)
+});
+
+export const zServingsLeft = z.object({
+    tracking: z.boolean(),
+    serves: z.array(z.object({
+        serveId: z.uuid(),
+        left: z.int()
+    }))
+});
+
+export const zReceiveStock = z.object({
+    quantity: z.number(),
+    in: z.enum(['units', 'packs']),
+    note: z.string().max(200).optional()
+});
+
+export const zWasteStock = z.object({
+    quantity: z.number(),
+    in: z.enum(['units', 'packs']),
+    reason: z.string().min(1).max(200)
+});
+
+export const zCountStock = z.object({
+    counted: z.int().gte(0).lte(100000000),
+    onHandSeen: z.int(),
+    reason: z.string().max(200).optional()
+});
+
+export const zStockMovementKind = z.enum([
+    'receive',
+    'consume',
+    'waste',
+    'count_adjust',
+    'reverse'
+]);
+
+export const zStockMovement = z.object({
+    id: z.string(),
+    at: z.iso.datetime(),
+    kind: zStockMovementKind,
+    quantity: z.int(),
+    balanceAfter: z.int(),
+    reason: z.string().nullable(),
+    ticket: z.object({
+        id: z.uuid(),
+        label: z.string()
+    }).nullable(),
+    actor: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    businessDate: z.iso.date().nullable()
+});
+
+export const zStockMovementPage = z.object({
+    movements: z.array(zStockMovement),
+    nextCursor: z.string().nullable()
 });
 
 /**
@@ -3901,4 +4068,193 @@ export const zConfirmLoungeRequestPath = z.object({
  */
 export const zConfirmLoungeRequestResponse = z.object({
     data: zBookingRequest
+});
+
+export const zListStockItemsQuery = z.object({
+    station: z.enum(['bar', 'kitchen']).optional(),
+    archived: z.enum(['true', 'false']).optional().default('false')
+});
+
+/**
+ * The items, with the day and how many were never counted
+ */
+export const zListStockItemsResponse = z.object({
+    data: zStockItemList
+});
+
+export const zCreateStockItemBody = zCreateStockItem;
+
+export const zCreateStockItemHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+/**
+ * The new item
+ */
+export const zCreateStockItemResponse = z.object({
+    data: zStockItem
+});
+
+export const zGetStockItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item
+ */
+export const zGetStockItemResponse = z.object({
+    data: zStockItem
+});
+
+export const zUpdateStockItemBody = zUpdateStockItem;
+
+export const zUpdateStockItemHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zUpdateStockItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as edited
+ */
+export const zUpdateStockItemResponse = z.object({
+    data: zStockItem
+});
+
+export const zArchiveStockItemBody = zStockItemVersion;
+
+export const zArchiveStockItemHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zArchiveStockItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as archived
+ */
+export const zArchiveStockItemResponse = z.object({
+    data: zStockItem
+});
+
+export const zRestoreStockItemBody = zStockItemVersion;
+
+export const zRestoreStockItemHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zRestoreStockItemPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item as restored
+ */
+export const zRestoreStockItemResponse = z.object({
+    data: zStockItem
+});
+
+export const zListRecipesQuery = z.object({
+    itemId: z.uuid()
+});
+
+/**
+ * The item's serves and recipes
+ */
+export const zListRecipesResponse = z.object({
+    data: zRecipeList
+});
+
+export const zSetRecipeBody = zSetRecipe;
+
+export const zSetRecipeHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zSetRecipePath = z.object({
+    serveId: z.string().min(1)
+});
+
+/**
+ * The item's serves and recipes, saved
+ */
+export const zSetRecipeResponse = z.object({
+    data: zRecipeList
+});
+
+/**
+ * Servings left, or tracking off
+ */
+export const zGetServingsLeftResponse = z.object({
+    data: zServingsLeft
+});
+
+export const zReceiveStockBody = zReceiveStock;
+
+export const zReceiveStockHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zReceiveStockPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item after the delivery
+ */
+export const zReceiveStockResponse = z.object({
+    data: zStockItem
+});
+
+export const zWasteStockBody = zWasteStock;
+
+export const zWasteStockHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zWasteStockPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item after the waste
+ */
+export const zWasteStockResponse = z.object({
+    data: zStockItem
+});
+
+export const zCountStockBody = zCountStock;
+
+export const zCountStockHeaders = z.object({
+    'idempotency-key': z.string().regex(/^[\x21-\x7e]{1,255}$/).optional()
+});
+
+export const zCountStockPath = z.object({
+    id: z.string().min(1)
+});
+
+/**
+ * The item after the count
+ */
+export const zCountStockResponse = z.object({
+    data: zStockItem
+});
+
+export const zListStockMovementsPath = z.object({
+    id: z.string().min(1)
+});
+
+export const zListStockMovementsQuery = z.object({
+    kinds: z.string().max(200).optional(),
+    cursor: z.string().min(1).max(200).optional()
+});
+
+/**
+ * A page of movements
+ */
+export const zListStockMovementsResponse = z.object({
+    data: zStockMovementPage
 });

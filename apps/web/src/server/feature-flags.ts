@@ -55,12 +55,21 @@ export const GUEST_FLAG_KEYS = ["requests", "inn", "lounge"] as const satisfies 
 export type GuestFlagKey = (typeof GUEST_FLAG_KEYS)[number];
 
 /**
- * A flag for a guest, who has no user and no role (EPIC-08/D7): evaluated
- * with no subject, so no target matches and the flag answers its own
- * on/off and default (ARCH-006 §9). `ApiDeps.guestFlag`.
+ * A flag for the venue as a whole (EPIC-09/D10): evaluated with no subject,
+ * so no role or person target matches and the flag answers its own on/off,
+ * window and default (ARCH-006 §9). Stock tracking follows it, so it never
+ * depends on who marked a ticket ready.
+ */
+export function venueFlag(key: FeatureFlagKey): Promise<boolean> {
+  return isFlagEnabled(key, {});
+}
+
+/**
+ * A flag for a guest, who has no user and no role (EPIC-08/D7): the venue's
+ * value (`venueFlag`). `ApiDeps.guestFlag`.
  */
 export function guestFlag(key: FeatureFlagKey): Promise<boolean> {
-  return isFlagEnabled(key, {});
+  return venueFlag(key);
 }
 
 /** `requests`, `inn` and `lounge` as a guest sees them, for the public pages. */

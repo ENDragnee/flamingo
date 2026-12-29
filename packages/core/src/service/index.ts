@@ -10,6 +10,8 @@ export {
   updateDraftItem,
 } from "./services/rounds";
 export { counterServe, markReady, stationQueue, ticketView } from "./services/tickets";
+/** Where `stock` joins tickets and rounds, bound by `createCore()` (EPIC-09/D2). */
+export { NO_HOOKS, type PreparedTicket, type ServiceHooks } from "./services/hooks";
 /** For `billing`'s use cases, inside their transaction (ARCH-003). */
 export { closeRoundIfServed } from "./repositories/tickets";
 export { closeBill, isPaying, stopBillWork, type StoppedWork } from "./services/closing";

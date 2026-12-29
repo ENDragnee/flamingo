@@ -54,6 +54,8 @@ export const SYSTEM_ROLES = {
       { permission: "service.ticket.advance", scope: "kitchen" },
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "kitchen" },
+      { permission: "stock.item.view", scope: "kitchen" },
+      { permission: "stock.waste.record", scope: "kitchen" },
     ],
   },
   bartender: {
@@ -68,6 +70,8 @@ export const SYSTEM_ROLES = {
       { permission: "menu.item.view" },
       { permission: "menu.item.mark-sold-out", scope: "bar" },
       { permission: "inn.folio.charge" },
+      { permission: "stock.item.view", scope: "bar" },
+      { permission: "stock.waste.record", scope: "bar" },
     ],
   },
   front_desk: {

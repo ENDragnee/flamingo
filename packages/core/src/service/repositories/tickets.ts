@@ -198,3 +198,33 @@ export function cancelTickets(
     select: { id: true, station: true },
   });
 }
+
+/**
+ * What a ticket's `ticketPrepared` hook is given (EPIC-09/D2): its day and
+ * its lines' serves and quantities. Read only when a hook is wired.
+ */
+export async function preparedTicketOf(
+  tx: Tx,
+  id: string,
+): Promise<{
+  id: string;
+  station: Station;
+  businessDayId: string;
+  lines: { serveId: string; quantity: number }[];
+}> {
+  const ticket = await tx.ticket.findUniqueOrThrow({
+    where: { id },
+    select: {
+      id: true,
+      station: true,
+      businessDayId: true,
+      items: { select: { serveId: true, quantity: true }, orderBy: { id: "asc" } },
+    },
+  });
+  return {
+    id: ticket.id,
+    station: ticket.station,
+    businessDayId: ticket.businessDayId,
+    lines: ticket.items.map(({ serveId, quantity }) => ({ serveId, quantity })),
+  };
+}

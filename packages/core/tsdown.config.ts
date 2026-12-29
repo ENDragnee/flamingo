@@ -12,6 +12,7 @@ export default defineConfig({
     "service/index": "./src/service/index.ts",
     "settings/index": "./src/settings/index.ts",
     "staff/index": "./src/staff/index.ts",
+    "stock/index": "./src/stock/index.ts",
     "venue/index": "./src/venue/index.ts",
   },
   format: "esm",

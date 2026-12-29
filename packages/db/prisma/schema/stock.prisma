@@ -16,6 +16,8 @@ model StockItem {
   packSize   Int?
   /// "bottle", "keg", "jerrycan", "sack".
   packLabel  String?
+  /// A free grouping on the stock screen: "Spirits", "Draft", "Meat" (EPIC-09/D12).
+  category   String?
   /// Running balance in base units. Kept equal to the sum of its movements,
   /// updated in the same transaction as each movement.
   onHand     Int       @default(0)
@@ -25,6 +27,8 @@ model StockItem {
   /// on draft beer.
   lossBp     Int       @default(0)
   archivedAt DateTime? @db.Timestamptz(3)
+  /// The last count, matching or not; `null` until the first (EPIC-09/D13).
+  countedAt  DateTime? @db.Timestamptz(3)
   version    Int       @default(0)
 
   components ServeComponent[]
@@ -64,4 +68,21 @@ model StockMovement {
 
   @@index([stockItemId, at])
   @@index([ticketId])
+  /// "Used today" and "waste today" on the stock list (EPIC-09/D20).
+  @@index([businessDayId, stockItemId])
+}
+
+/// Recipe line: selling one of this serve uses `quantity` base units of a
+/// stock item. A single whisky is 40 ml of the bottle; Firfir is 2 injera,
+/// 10 g berbere and 20 g niter kibbeh. Owned by `stock` (EPIC-09/D1).
+model ServeComponent {
+  serveId     String @db.Uuid
+  stockItemId String @db.Uuid
+  quantity    Int
+
+  serve     MenuServe @relation(fields: [serveId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+
+  @@id([serveId, stockItemId])
+  @@index([stockItemId])
 }

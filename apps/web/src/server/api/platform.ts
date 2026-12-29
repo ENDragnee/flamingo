@@ -5,6 +5,7 @@ import { auth, guard } from "@/server/auth";
 import { cleanup } from "@/server/cleanup";
 import { clock } from "@/server/clock";
 import { nightAudit } from "@/server/api/inn/night-audit";
+import { stockSync } from "@/server/api/stock/sync";
 import { gatewayContext } from "@/server/context";
 import { guestFlag } from "@/server/feature-flags";
 import { idempotency } from "@/server/idempotency";
@@ -42,6 +43,8 @@ export const platform: Omit<ApiDeps, "modules"> = {
       "charges-sweep": () => sweepCharges(gatewayContext()),
       // Every hour (FEATURE-0604, EPIC-06/D12), wired in `inn/night-audit.ts`.
       ...(nightAudit ? { "night-audit": nightAudit } : {}),
+      // Every minute (FEATURE-0907, EPIC-09/D19), wired in `stock/sync.ts`.
+      ...(stockSync ? { "stock-sync": stockSync } : {}),
     },
   },
 };

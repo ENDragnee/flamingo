@@ -14,6 +14,7 @@ import { requestsModule, requestsPublicRoutes } from "./modules/requests";
 import { serviceModule } from "./modules/service";
 import { settingsModule } from "./modules/settings";
 import { staffModule } from "./modules/staff";
+import { stockModule } from "./modules/stock";
 import { venueModule } from "./modules/venue";
 import { cronRoutes } from "./platform/cron";
 import { healthRoutes } from "./platform/health";
@@ -39,6 +40,7 @@ const MODULES = {
   inn: innModule,
   reporting: reportingModule,
   requests: requestsModule,
+  stock: stockModule,
 } satisfies Record<keyof ApiModules, (deps: ApiDeps) => OpenAPIHono>;
 
 /** The `info` block of the OpenAPI document; the caller names its own API. */

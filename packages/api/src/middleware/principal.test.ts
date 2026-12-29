@@ -1,9 +1,12 @@
+import { createGuard } from "@waldo/authz";
+import { createStaffAccess, type PermissionKey, type StaffActor } from "@waldo/capabilities";
+import { FEATURE_FLAG_KEYS } from "@waldo/contracts";
 import { fixedClock } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
 import { createApp, handleError } from "../app";
 import { actor, guardFor, signedInAs } from "../testing";
-import { requirePermission, requirePrincipal } from "./principal";
+import { requirePermission, requirePermissionInAnyScope, requirePrincipal } from "./principal";
 
 const guard = guardFor(
   actor("c1", "cashier", [{ permission: "service.round.approve" }]),
@@ -79,5 +82,53 @@ describe("authHandler", () => {
 
     const { app: without } = createApp({ clock: fixedClock("2026-12-19T08:00:00Z") });
     expect((await without.request("/api/auth/get-session")).status).toBe(404);
+  });
+});
+
+describe("requirePermissionInAnyScope", () => {
+  const on = new Set<string>(FEATURE_FLAG_KEYS);
+  const off = new Set<string>(FEATURE_FLAG_KEYS.filter((key) => key !== "stock"));
+  const staff: StaffActor[] = [
+    { ...actor("b1", "bartender", [{ permission: "stock.item.view", scope: "bar" }]), flags: on },
+    { ...actor("k1", "kitchen", [{ permission: "stock.item.view", scope: "kitchen" }]), flags: on },
+    { ...actor("a1", "admin", "*"), flags: on },
+    { ...actor("a0", "admin", "*"), flags: off },
+    { ...actor("w1", "waiter", [{ permission: "menu.item.view" }]), flags: on },
+  ];
+  const denied: string[] = [];
+  const stockGuard = createGuard<StaffActor, PermissionKey>({
+    access: createStaffAccess(),
+    authenticate: async (headers) =>
+      staff.find(({ id }) => headers.get("cookie") === `session=${id}`) ?? null,
+    onDenied: ({ principal, decision }) => {
+      denied.push(`${principal.id} ${decision.scope} ${decision.reason}`);
+    },
+  });
+  const scoped = new Hono()
+    .basePath("/api/v1")
+    .get(
+      "/stock",
+      requirePermissionInAnyScope(stockGuard, "stock.item.view", ["bar", "kitchen"]),
+      (c) => c.json({ data: { by: c.var.principal.id } }),
+    );
+  scoped.onError(handleError);
+  const get = (id: string) => scoped.request("/api/v1/stock", { headers: signedInAs(id) });
+
+  it("lets through whoever holds it in one of the scopes, recording no refusal", async () => {
+    for (const id of ["b1", "k1", "a1"]) {
+      const res = await get(id);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ data: { by: id } });
+    }
+    expect(denied).toEqual([]);
+  });
+
+  it("refuses everyone else once, with the guard's own reason", async () => {
+    const waiter = await get("w1");
+    expect(waiter.status).toBe(403);
+    const admin = await get("a0");
+    expect(admin.status).toBe(403);
+    expect(denied).toEqual(["w1 bar not-granted", "a0 bar module-off"]);
+    expect((await scoped.request("/api/v1/stock")).status).toBe(401);
   });
 });
