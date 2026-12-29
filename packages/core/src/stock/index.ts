@@ -7,7 +7,15 @@
  * `index.ts`; no module imports `stock`: `service` reaches it only through
  * the hooks `createCore()` wires (D2).
  */
-// FEATURE-0902: stock items (`services/items.ts`)
+/** Stock items (FEATURE-0902; D12, D14): the list, one item, add, edit, archive and restore. */
+export {
+  archiveStockItem,
+  createStockItem,
+  getStockItem,
+  listStockItems,
+  restoreStockItem,
+  updateStockItem,
+} from "./services/items";
 
 // FEATURE-0903: recipes (`services/recipes.ts`)
 
