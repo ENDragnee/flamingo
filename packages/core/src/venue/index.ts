@@ -11,6 +11,6 @@ export { compareLabels } from "./domain/labels";
 
 // FEATURE-0805: `publicTable` and `publicSections`, the guest's reads (`services/public-reads.ts`)
 
-// FEATURE-0806: `listTableQrCodes` and `replaceTableQrCode` (`services/qr-codes.ts`)
+export { listTableQrCodes, replaceTableQrCode } from "./services/qr-codes";
 
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";
