@@ -37,16 +37,28 @@ import {
 type Answer = Result<StockItemView, DomainError>;
 
 /**
+ * Reads the venue's tracking once, before the transaction opens, and hands
+ * `applyMovements` that value. Reading the flag inside the transaction needs
+ * a second pool connection while the first is held, which waits until the
+ * transaction times out once the pool is full (EPIC-09/D2's amendment).
+ */
+async function trackingReadFirst(ctx: StockCtx): Promise<StockCtx> {
+  const tracking = await ctx.stockTracking();
+  return { ...ctx, stockTracking: () => Promise.resolve(tracking) };
+}
+
+/**
  * Records a delivery (D13): one `receive` row of `+units`, the note as its
  * reason, and `stock.received`. `stock.delivery.receive`, admin's.
  */
 export async function receiveStock(
-  ctx: StockCtx,
+  caller: StockCtx,
   id: string,
   input: ReceiveStock,
 ): Promise<Answer> {
-  ctx.access.assert(ctx.actor, RECEIVE_STOCK);
+  caller.access.assert(caller.actor, RECEIVE_STOCK);
   if (!isUuid(id)) return err(STOCK_ITEM_NOT_FOUND);
+  const ctx = await trackingReadFirst(caller);
 
   return withTx(ctx.db, async (tx): Promise<Answer> => {
     const item = await lockedItem(tx, id);
@@ -85,9 +97,10 @@ export async function receiveStock(
  * holds it in no station is refused before the item is read, someone of
  * the other station once it is (`out-of-scope`).
  */
-export async function wasteStock(ctx: StockCtx, id: string, input: WasteStock): Promise<Answer> {
-  assertAnyStation(ctx, RECORD_WASTE);
+export async function wasteStock(caller: StockCtx, id: string, input: WasteStock): Promise<Answer> {
+  assertAnyStation(caller, RECORD_WASTE);
   if (!isUuid(id)) return err(STOCK_ITEM_NOT_FOUND);
+  const ctx = await trackingReadFirst(caller);
 
   return withTx(ctx.db, async (tx): Promise<Answer> => {
     const item = await lockedItem(tx, id);
@@ -128,9 +141,10 @@ export async function wasteStock(ctx: StockCtx, id: string, input: WasteStock): 
  * when it matches, no row and no audit entry. Every count sets `countedAt`
  * and bumps `version`. `stock.count.record`, admin's.
  */
-export async function countStock(ctx: StockCtx, id: string, input: CountStock): Promise<Answer> {
-  ctx.access.assert(ctx.actor, RECORD_COUNT);
+export async function countStock(caller: StockCtx, id: string, input: CountStock): Promise<Answer> {
+  caller.access.assert(caller.actor, RECORD_COUNT);
   if (!isUuid(id)) return err(STOCK_ITEM_NOT_FOUND);
+  const ctx = await trackingReadFirst(caller);
 
   return withTx(ctx.db, async (tx): Promise<Answer> => {
     const item = await lockedItem(tx, id);
