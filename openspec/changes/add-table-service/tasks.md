@@ -44,7 +44,7 @@ Depends on: FEATURE-0304.
 - [x] 5.2 [backend] Verify ticket numbering: the first mixed round of a business day gets B-1 and K-1, numbers count up per station with no gaps after a failed approval, and the next business day starts again at B-1 and K-1 (DEC-0034)
 - [x] 5.3 [backend] Add mark ready (station role only) with the owner notification; verify the "Kitchen marks ready" scenario and that a bartender cannot mark a kitchen ticket ready
 - [x] 5.4 [backend] Add counter serve for a bartender's own tab; verify the "Drink handed over at the counter" scenario and that it is refused on a waiter's bill
-- [ ] 5.5 [frontend] Add the late highlight from design.md D6 using `VenueSettings.lateTicketMinutes`; verify the "Slow ticket" scenario with a fixed clock
+- [x] 5.5 [frontend] Add the late highlight from design.md D6 using `VenueSettings.lateTicketMinutes`; verify the "Slow ticket" scenario with a fixed clock
 - [ ] 5.6 [frontend] Add `/station/bar` and `/station/kitchen` at tablet width with mark ready; verify the "Bartender opens the bar queue" scenario with Playwright
 
 ## 6. FEATURE-0306 · Serving and the floor (table-service)
