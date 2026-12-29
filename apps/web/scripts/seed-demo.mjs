@@ -23,6 +23,7 @@ import { demoHistory } from "./demo-history.ts";
 import { seedDemoInn } from "./demo-inn.ts";
 import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
+import { seedDemoRequests } from "./demo-requests.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,6 +70,7 @@ async function main() {
       await seedDemoPayments(db, { generateId: newId }),
       await seedDemoLounge(db),
       await seedDemoInn(db),
+      await seedDemoRequests(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }

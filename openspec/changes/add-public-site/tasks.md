@@ -104,7 +104,7 @@ Depends on: FEATURE-0805, FEATURE-0806, FEATURE-0208 (8.2).
 
 Depends on: FEATURE-0801.
 
-- [ ] 12.1 [backend] Add the demo site facts and requests of design.md D23 in `apps/web/scripts/demo-requests.ts`, after the lounge and inn steps; verify on a fresh database that every CHECK of design.md D21 holds, the open, confirmed and declined requests and the four notifications exist, the other seeds' rows are what they were without it (bookings, reservations, bills, notifications), a set site fact is not overwritten, a missing linked booking skips its request, a second run changes nothing, and it refuses to run in production
+- [x] 12.1 [backend] Add the demo site facts and requests of design.md D23 in `apps/web/scripts/demo-requests.ts`, after the lounge and inn steps; verify on a fresh database that every CHECK of design.md D21 holds, the open, confirmed and declined requests and the four notifications exist, the other seeds' rows are what they were without it (bookings, reservations, bills, notifications), a set site fact is not overwritten, a missing linked booking skips its request, a second run changes nothing, and it refuses to run in production
 
 ## 13. FEATURE-0813 · Finish and full check
 
