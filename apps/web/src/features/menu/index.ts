@@ -4,3 +4,4 @@
  */
 export { MenuAdmin } from "./components/menu-admin.client";
 export { OrderableMenu } from "./components/orderable-menu.client";
+export { SoldOutSection } from "./components/sold-out-section";

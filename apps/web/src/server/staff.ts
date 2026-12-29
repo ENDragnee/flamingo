@@ -5,13 +5,14 @@ import {
   type AccessOptions,
 } from "@waldo/authz";
 import {
+  can,
   CHANGE_PASSWORD_PATH,
   permissionForScreen,
   screensFor,
   topicsFor,
   type PermissionKey,
 } from "@waldo/capabilities";
-import type { RealtimeTopic } from "@waldo/contracts";
+import { stationSchema, type RealtimeTopic, type Station } from "@waldo/contracts";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
@@ -31,6 +32,8 @@ export interface CurrentStaff {
   screens: string[];
   /** The live-update topics their role may listen to (`topicsFor`). */
   topics: RealtimeTopic[];
+  /** The stations whose items they may mark sold out (EPIC-02/D1). */
+  soldOutStations: Station[];
 }
 
 /**
@@ -54,6 +57,12 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     mustChangePassword,
     screens: screensFor(principal),
     topics: topicsFor(principal),
+    // The list is read from the menu, so marking takes seeing it as well.
+    soldOutStations: can(principal, "menu.item.view")
+      ? stationSchema.options.filter((scope) =>
+          can(principal, "menu.item.mark-sold-out", { scope }),
+        )
+      : [],
   };
 }
 

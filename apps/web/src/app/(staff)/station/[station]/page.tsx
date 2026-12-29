@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SoldOutSection } from "@/features/menu";
 import { PlaceholderScreen } from "@/features/staff-shell";
 
 const STATIONS = { bar: "Bar queue", kitchen: "Kitchen queue" } as const;
@@ -21,7 +22,7 @@ export async function generateMetadata({
   return { title: isStation(station) ? STATIONS[station] : "Station" };
 }
 
-/** Placeholder until FEATURE-0305 (task 5.6) adds the bar and kitchen queues. */
+/** The sold-out list (FEATURE-0208, task 8.3); the queues come with FEATURE-0305 (task 5.6). */
 export default function StationPage({ params }: PageProps<"/station/[station]">) {
   return (
     <Suspense fallback={null}>
@@ -34,6 +35,8 @@ async function Station({ params }: Pick<PageProps<"/station/[station]">, "params
   const { station } = await params;
   if (!isStation(station)) notFound();
   return (
-    <PlaceholderScreen path={`/station/${station}`} task="Built in FEATURE-0305 (task 5.6)." />
+    <PlaceholderScreen path={`/station/${station}`} task="Built in FEATURE-0305 (task 5.6).">
+      <SoldOutSection station={station} />
+    </PlaceholderScreen>
   );
 }
