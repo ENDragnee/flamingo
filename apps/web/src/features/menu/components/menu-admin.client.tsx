@@ -8,7 +8,7 @@ import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useState } from "react";
 import { SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
-import type { MenuCategory, MenuItem } from "@waldo/api-client";
+import type { MenuItem } from "@waldo/api-client";
 import { useMenuAdmin } from "../hooks/use-menu-admin";
 import {
   itemStatus,
@@ -17,6 +17,7 @@ import {
   servePrices,
   type MenuSection,
 } from "../view-models/menu-admin";
+import { CategoryChips } from "./category-chips.client";
 import { CategoryPanel } from "./category-panel.client";
 import { AddItemPanel, EditItemPanel } from "./item-panel.client";
 
@@ -73,7 +74,12 @@ export function MenuAdmin() {
           </Button>
         </div>
       </div>
-      <CategoryChips categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+      <CategoryChips
+        categories={categories}
+        selectedId={categoryId}
+        onSelect={setCategoryId}
+        selectedClassName="border-role-stock bg-role-stock text-on-tone"
+      />
       <div
         className={cn(
           "grid items-start gap-4",
@@ -99,36 +105,6 @@ export function MenuAdmin() {
         )}
       </div>
     </div>
-  );
-}
-
-interface CategoryChipsProps {
-  categories: readonly MenuCategory[];
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-}
-
-function CategoryChips({ categories, selectedId, onSelect }: CategoryChipsProps) {
-  return (
-    <fieldset className="flex flex-wrap gap-2">
-      <legend className="sr-only">Category</legend>
-      {[{ id: null, name: "All" }, ...categories].map(({ id, name }) => (
-        <button
-          key={id ?? "all"}
-          type="button"
-          aria-pressed={id === selectedId}
-          onClick={() => onSelect(id)}
-          className={cn(
-            "min-h-10 rounded-md border px-3.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            id === selectedId
-              ? "border-role-stock bg-role-stock text-on-tone"
-              : "bg-card text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {name}
-        </button>
-      ))}
-    </fieldset>
   );
 }
 

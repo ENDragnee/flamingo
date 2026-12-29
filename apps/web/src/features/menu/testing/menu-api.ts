@@ -7,6 +7,8 @@ import {
   type MenuItem,
   type MenuServe,
   type MenuServeInput,
+  type OrderableItem,
+  type OrderableMenu,
   type Station,
   type UpdateMenuCategory,
   type UpdateMenuItem,
@@ -236,7 +238,38 @@ export function createMenuHandlers() {
       : null;
   };
 
+  /** A category's items as ordering screens get them: no hidden ones, live serves only. */
+  const orderable = (inCategory: string): OrderableItem[] =>
+    items
+      .filter((item) => item.categoryId === inCategory && item.hiddenAt === null)
+      .map(({ id, name, description, station, tags, soldOutReason, serves }) => ({
+        id,
+        name,
+        description,
+        station,
+        tags,
+        soldOut: soldOutReason !== null,
+        serves: serves
+          .filter(({ retiredAt }) => retiredAt === null)
+          .map((serve) => ({ id: serve.id, name: serve.name, price: serve.price })),
+      }));
+
+  const orderableMenu = (): OrderableMenu => {
+    const inside = (parentId: string | null) =>
+      categories
+        .filter((category) => category.parentId === parentId)
+        .map(({ id, name }) => ({ id, name, items: orderable(id) }));
+    return {
+      categories: inside(null).map((category) => ({
+        ...category,
+        children: inside(category.id),
+      })),
+    };
+  };
+
   return [
+    http.get("*/api/v1/menu", () => HttpResponse.json({ data: orderableMenu() })),
+
     http.get("*/api/v1/menu/categories", () => HttpResponse.json({ data: categories })),
 
     http.post("*/api/v1/menu/categories", async ({ request }) => {

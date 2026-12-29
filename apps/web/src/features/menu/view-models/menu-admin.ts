@@ -29,6 +29,18 @@ export interface MenuFilter {
   categoryId: string | null;
 }
 
+/** Whether an item's name, description or tags hold every word searched for. */
+export function itemMatches(
+  { name, description, tags }: Pick<MenuItem, "name" | "description" | "tags">,
+  search: string,
+): boolean {
+  const text = [name, description, ...tags].join(" ").toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 export interface MenuSection {
   id: string;
   name: string;
@@ -43,11 +55,7 @@ export function menuSections(
   items: readonly MenuItem[],
   { search, categoryId }: MenuFilter,
 ): MenuSection[] {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = items.filter((item) => {
-    const text = [item.name, item.description, ...item.tags].join(" ").toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  const found = items.filter((item) => itemMatches(item, search));
   return orderCategories(categories)
     .filter(({ id, parentId }) => !categoryId || id === categoryId || parentId === categoryId)
     .map((category) => ({
