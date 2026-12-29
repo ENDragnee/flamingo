@@ -109,7 +109,12 @@ export {
   type RoomRecord,
 } from "./domain/view";
 
-// FEATURE-0803: `requestRoomAvailability`, a room request's verdict for front desk (`services/request-availability.ts`)
+/** A website room request's availability hint for front desk (FEATURE-0803, EPIC-08/D10). */
+export {
+  requestRoomAvailability,
+  type RoomRequestQuery,
+  type RoomRequestVerdict,
+} from "./services/request-availability";
 
 // FEATURE-0804: `createBookingIn` and `bookingRaceRefusal`, `createBooking`'s body inside a caller's transaction (`services/bookings.ts`)
 

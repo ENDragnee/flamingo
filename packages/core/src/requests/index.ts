@@ -8,7 +8,9 @@
  */
 // FEATURE-0802: the request forms (`services/submit.ts`)
 
-// FEATURE-0803: the queue, one request and decline (`services/queue.ts`, `services/decline.ts`)
+/** The queue, one request and decline (FEATURE-0803; D9, D10, D13). */
+export { getRequest, listRequests } from "./services/queue";
+export { declineRequest } from "./services/decline";
 
 // FEATURE-0804: confirm by saving or linking (`services/confirm.ts`)
 

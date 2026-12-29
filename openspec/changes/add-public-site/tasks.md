@@ -37,10 +37,10 @@ Depends on: FEATURE-0801.
 
 Depends on: FEATURE-0801.
 
-- [ ] 3.1 [backend] Add the queue and one request with the views, order, paging, counts and prefill of design.md D9; verify the "Oldest first" and "Long queue" scenarios (120 open requests, three pages, none twice, none missed when several share one `createdAt`), that decided views list the newest decision first with who and when, that a foreign cursor is 422 on `cursor`, and the prefill of a room and a lounge request
-- [ ] 3.2 [backend] Add `inn.requestRoomAvailability` and `lounge.requestTableAvailability` and the verdicts of design.md D10; verify the "No room free", "Table free" and "Date passed" scenarios, that an out-of-order room lowers the free count, that a section booking takes a table of its section, and that with no room type the best type that takes the party decides
-- [ ] 3.3 [backend] Add decline with its audit entry, signal and the dismissal of the request's notifications (design.md D13, D15, D16); verify the "Decline without reason", "Decline a request" and "Decided request" scenarios, and the "Request decided elsewhere" scenario for a decline
-- [ ] 3.4 [backend] Add `GET /requests`, `GET /requests/{id}` and `POST /requests/{id}/decline` (design.md D8, D9, D13); verify the "Waiter opens the requests" scenario, that each answers 403 `module-off` while `requests` is off, an unknown id is `not_found`, and a replayed decline answers its first result
+- [x] 3.1 [backend] Add the queue and one request with the views, order, paging, counts and prefill of design.md D9; verify the "Oldest first" and "Long queue" scenarios (120 open requests, three pages, none twice, none missed when several share one `createdAt`), that decided views list the newest decision first with who and when, that a foreign cursor is 422 on `cursor`, and the prefill of a room and a lounge request
+- [x] 3.2 [backend] Add `inn.requestRoomAvailability` and `lounge.requestTableAvailability` and the verdicts of design.md D10; verify the "No room free", "Table free" and "Date passed" scenarios, that an out-of-order room lowers the free count, that a section booking takes a table of its section, and that with no room type the best type that takes the party decides
+- [x] 3.3 [backend] Add decline with its audit entry, signal and the dismissal of the request's notifications (design.md D13, D15, D16); verify the "Decline without reason", "Decline a request" and "Decided request" scenarios, and the "Request decided elsewhere" scenario for a decline
+- [x] 3.4 [backend] Add `GET /requests`, `GET /requests/{id}` and `POST /requests/{id}/decline` (design.md D8, D9, D13); verify the "Waiter opens the requests" scenario, that each answers 403 `module-off` while `requests` is off, an unknown id is `not_found`, and a replayed decline answers its first result
 
 ## 4. FEATURE-0804 · Confirm and link (booking-requests)
 
