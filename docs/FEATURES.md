@@ -16,7 +16,7 @@ flowchart LR
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>active 6/13"]:::active
-  EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/9"]:::blocked
+  EPIC_09["EPIC-09<br/>add-stock<br/>blocked 0/12"]:::blocked
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
   EPIC_01 --> EPIC_02
@@ -42,6 +42,10 @@ flowchart LR
   EPIC_01 --> EPIC_09
   EPIC_02 --> EPIC_09
   EPIC_03 --> EPIC_09
+  EPIC_04 --> EPIC_09
+  EPIC_07 --> EPIC_09
+  EPIC_08 --> EPIC_09
+  EPIC_11 --> EPIC_09
   EPIC_01 --> EPIC_10
   EPIC_02 --> EPIC_10
   EPIC_03 --> EPIC_10
@@ -381,24 +385,46 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0901["FEATURE-0901<br/>Schema and flag<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
-  FEATURE_0902["FEATURE-0902<br/>Stock ledger (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
-  FEATURE_0903["FEATURE-0903<br/>Stock items (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
-  FEATURE_0904["FEATURE-0904<br/>Recipes (stock-usage)<br/>blocked 0/3<br/>be 0/2 · fe 0/1"]:::blocked
-  FEATURE_0905["FEATURE-0905<br/>Stock use by tickets (stock-usage)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0906["FEATURE-0906<br/>Servings left and sold out (stock-usage)<br/>blocked 0/4<br/>be 0/3 · fe 0/1"]:::blocked
-  FEATURE_0907["FEATURE-0907<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/5<br/>be 0/4 · fe 0/1"]:::blocked
-  FEATURE_0908["FEATURE-0908<br/>Stock screen<br/>blocked 0/4<br/>be 0/1 · fe 0/3"]:::blocked
-  FEATURE_0909["FEATURE-0909<br/>Seed data and finish<br/>blocked 0/3<br/>be 0/3 · fe 0/1"]:::blocked
+  FEATURE_0208["FEATURE-0208<br/>Screens<br/>done"]:::done
+  FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>done"]:::done
+  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active"]:::active
+  FEATURE_0901["FEATURE-0901<br/>Schema, permissions, contracts, the ledger and the hooks<br/>blocked 0/8<br/>be 0/7 · fe 0/1"]:::blocked
+  FEATURE_0902["FEATURE-0902<br/>Stock items (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0903["FEATURE-0903<br/>Recipes (stock-usage)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0904["FEATURE-0904<br/>Stock use by tickets and servings left (stock-usage)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0905["FEATURE-0905<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0906["FEATURE-0906<br/>Item history (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0907["FEATURE-0907<br/>The `stock-sync` job (stock-usage)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
+  FEATURE_0908["FEATURE-0908<br/>The stock screen (stock-control)<br/>blocked 0/4<br/>be 0/0 · fe 0/4"]:::blocked
+  FEATURE_0909["FEATURE-0909<br/>Recipes on the menu item form (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0910["FEATURE-0910<br/>Servings left on the ordering menus (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0911["FEATURE-0911<br/>Demo stock<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0912["FEATURE-0912<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
   FEATURE_0901 --> FEATURE_0902
-  FEATURE_0902 --> FEATURE_0903
-  FEATURE_0903 --> FEATURE_0904
-  FEATURE_0904 --> FEATURE_0905
-  FEATURE_0905 --> FEATURE_0906
-  FEATURE_0903 --> FEATURE_0907
+  FEATURE_0901 --> FEATURE_0903
+  FEATURE_0901 --> FEATURE_0904
+  FEATURE_0901 --> FEATURE_0905
+  FEATURE_0901 --> FEATURE_0906
+  FEATURE_0901 --> FEATURE_0907
+  FEATURE_0902 --> FEATURE_0908
+  FEATURE_0905 --> FEATURE_0908
   FEATURE_0906 --> FEATURE_0908
-  FEATURE_0907 --> FEATURE_0908
-  FEATURE_0908 --> FEATURE_0909
+  FEATURE_0903 --> FEATURE_0909
+  FEATURE_0208 -->|8.1| FEATURE_0909
+  FEATURE_0904 --> FEATURE_0910
+  FEATURE_0205 -->|5.3| FEATURE_0910
+  FEATURE_0306 -->|6.4| FEATURE_0910
+  FEATURE_0901 --> FEATURE_0911
+  FEATURE_0902 --> FEATURE_0912
+  FEATURE_0903 --> FEATURE_0912
+  FEATURE_0904 --> FEATURE_0912
+  FEATURE_0905 --> FEATURE_0912
+  FEATURE_0906 --> FEATURE_0912
+  FEATURE_0907 --> FEATURE_0912
+  FEATURE_0908 --> FEATURE_0912
+  FEATURE_0909 --> FEATURE_0912
+  FEATURE_0910 --> FEATURE_0912
+  FEATURE_0911 --> FEATURE_0912
   classDef done fill:#d3f9d8,stroke:#2b8a3e
   classDef active fill:#fff3bf,stroke:#e67700
   classDef ready fill:#d0ebff,stroke:#1971c2
