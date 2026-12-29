@@ -322,7 +322,7 @@ Transactional entries (ARCH-006 §7), entity type `stock-item` unless said:
 
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
-- *2026-12-29, FEATURE-0904 (PR #131):* on a 10-line kitchen ticket stock use adds 15.3 ms at p95 with Redis off and 16.3 ms with it on, against the 50 ms mark (about 137 ms before the tracking was read outside the transaction).
+- *2026-12-29, FEATURE-0904 (PR #131):* on a 10-line kitchen ticket stock use adds 15.3 ms at p95 with Redis off and 16.3 ms with it on, against the 50 ms mark (about 137 ms before the tracking was read outside the transaction). On a shared CI runner the same test measured 36.6 ms at the median and 72.2 ms at p95, so it holds the mark only off CI or with `STOCK_TIMING=1`, and CI only logs the timing (integration, PR #134).
 
 ### D21. Database rules
 
