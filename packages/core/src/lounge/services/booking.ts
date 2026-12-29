@@ -109,34 +109,64 @@ export async function createReservation(
   input: CreateReservation,
 ): Promise<Result<ReservationView, DomainError>> {
   ctx.access.assert(ctx.actor, BOOK);
-  let slot: ReservationWindow | undefined;
   try {
-    return await withTx(ctx.db, async (tx): Promise<Result<ReservationView, DomainError>> => {
-      const settings = await loungeSettings(tx);
-      const minutes = input.minutes ?? settings.reservationDefaultMinutes;
-      slot = reservationWindow(input.date, input.time, minutes, settings.timezone);
-      if (startsTooLongAgo(slot.startsAt, ctx.clock.now())) return err(STARTS_TOO_LONG_AGO);
-
-      const checked = await check(ctx, tx, { ...input, minutes }, slot, settings.timezone);
-      if (!checked.ok) return checked;
-      const { data, sectionFullConfirmed } = checked.value;
-
-      const created = await insertReservation(tx, {
-        ...data,
-        createdById: ctx.actor.id,
-      });
-      await recordReservation(ctx, tx, "reservation.created", created, null, {
-        ...snapshot(created),
-        sectionFullConfirmed,
-      });
-      reservationChanged(ctx, created.id);
-      return ok(reservationViewFor(ctx, created));
-    });
+    return await withTx(ctx.db, (tx) => createReservationIn(ctx, tx, input));
   } catch (error) {
-    const lost = await lostRace(ctx, error, input.tableId, slot);
+    const lost = await reservationRaceRefusal(ctx, error, input);
     if (lost) return err(lost);
     throw error;
   }
+}
+
+/**
+ * `createReservation`'s body inside a caller's transaction, for confirming
+ * a website request (EPIC-08/D11): the same permission, checks, warnings,
+ * row, audit entry and signal. A refusal writes nothing, because every check
+ * runs before the insert. A lost race on the table throws out of `tx`; the
+ * caller maps it with `reservationRaceRefusal` once the transaction has ended.
+ */
+export async function createReservationIn(
+  ctx: Ctx,
+  tx: Tx,
+  input: CreateReservation,
+): Promise<Result<ReservationView, DomainError>> {
+  ctx.access.assert(ctx.actor, BOOK);
+  const settings = await loungeSettings(tx);
+  const minutes = input.minutes ?? settings.reservationDefaultMinutes;
+  const slot = reservationWindow(input.date, input.time, minutes, settings.timezone);
+  if (startsTooLongAgo(slot.startsAt, ctx.clock.now())) return err(STARTS_TOO_LONG_AGO);
+
+  const checked = await check(ctx, tx, { ...input, minutes }, slot, settings.timezone);
+  if (!checked.ok) return checked;
+  const { data, sectionFullConfirmed } = checked.value;
+
+  const created = await insertReservation(tx, {
+    ...data,
+    createdById: ctx.actor.id,
+  });
+  await recordReservation(ctx, tx, "reservation.created", created, null, {
+    ...snapshot(created),
+    sectionFullConfirmed,
+  });
+  reservationChanged(ctx, created.id);
+  return ok(reservationViewFor(ctx, created));
+}
+
+/**
+ * The answer to a create that lost the race for its table (D5): `overlap`
+ * with the booking the database kept, read once the aborted transaction has
+ * ended. `null` for any other error, which the caller throws again.
+ */
+export async function reservationRaceRefusal(
+  ctx: Pick<Ctx, "db">,
+  error: unknown,
+  input: CreateReservation,
+): Promise<DomainError | null> {
+  if (!isOverlapViolation(error) || input.tableId === undefined) return null;
+  const settings = await loungeSettings(ctx.db);
+  const minutes = input.minutes ?? settings.reservationDefaultMinutes;
+  const slot = reservationWindow(input.date, input.time, minutes, settings.timezone);
+  return lostRace(ctx, error, input.tableId, slot);
 }
 
 /**
@@ -318,7 +348,7 @@ function overlap(label: string, clash: ClashRow, timeZone: string): DomainError 
  * and give the same `overlap` answer. `null` for any other error.
  */
 async function lostRace(
-  ctx: Ctx,
+  ctx: Pick<Ctx, "db">,
   error: unknown,
   tableId: string | undefined,
   slot: ReservationWindow | undefined,

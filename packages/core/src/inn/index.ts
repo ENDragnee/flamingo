@@ -111,7 +111,7 @@ export {
 
 // FEATURE-0803: `requestRoomAvailability`, a room request's verdict for front desk (`services/request-availability.ts`)
 
-// FEATURE-0804: `createBookingIn` and `bookingRaceRefusal`, `createBooking`'s body inside a caller's transaction (`services/bookings.ts`)
+export { bookingRaceRefusal, createBookingIn } from "./services/bookings"; // FEATURE-0804: for confirming a request (EPIC-08/D11)
 
 // FEATURE-0805: `publicRoomTypes`, the room types a guest may ask for (`services/public-room-types.ts`)
 
