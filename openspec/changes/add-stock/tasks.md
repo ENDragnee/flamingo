@@ -29,53 +29,53 @@ The base leaves one `// FEATURE-09NN` comment line per lane in `packages/core/sr
 
 Depends on: FEATURE-0901.
 
-- [ ] 2.1 [backend] Add add and edit with the fields of design.md D12 and the version check; verify the "Add a spirit", "Draft beer with line loss", "Duplicate name", "Duplicate of an archived item", "Station change once in use" and "Loss change audited" scenarios, and that an edit signals `stock.changed` on the item's station
-- [ ] 2.2 [backend] Add archive and restore (design.md D12); verify the "Archive a discontinued spirit", "Archive an item still in a recipe" and "Restore an archived item" scenarios, that a retired serve's recipe does not block archiving, and that each is audited
-- [ ] 2.3 [backend] Add the list and one item with the view of design.md D14 (the day and used and waste today of D11, `neverCounted`, the order); verify the "Kitchen opens stock", "Spirit on hand", "Low list first", "Bartender checks a bottle" and "Pour after midnight" scenarios with a fixed clock, that with no day open the last closed day is shown with its date, and that a bartender asking for `station=kitchen` gets 403 `out-of-scope`
-- [ ] 2.4 [backend] Wire `GET /stock/items`, `GET /stock/items/{id}`, `POST /stock/items`, `PATCH /stock/items/{id}` and the archive and restore routes (design.md D16) with `Idempotency-Key` on the writes; verify the "Waiter tries the stock screen" scenario, that an unknown id is `not_found`, and that a replayed add answers its first result
+- [x] 2.1 [backend] Add add and edit with the fields of design.md D12 and the version check; verify the "Add a spirit", "Draft beer with line loss", "Duplicate name", "Duplicate of an archived item", "Station change once in use" and "Loss change audited" scenarios, and that an edit signals `stock.changed` on the item's station
+- [x] 2.2 [backend] Add archive and restore (design.md D12); verify the "Archive a discontinued spirit", "Archive an item still in a recipe" and "Restore an archived item" scenarios, that a retired serve's recipe does not block archiving, and that each is audited
+- [x] 2.3 [backend] Add the list and one item with the view of design.md D14 (the day and used and waste today of D11, `neverCounted`, the order); verify the "Kitchen opens stock", "Spirit on hand", "Low list first", "Bartender checks a bottle" and "Pour after midnight" scenarios with a fixed clock, that with no day open the last closed day is shown with its date, and that a bartender asking for `station=kitchen` gets 403 `out-of-scope`
+- [x] 2.4 [backend] Wire `GET /stock/items`, `GET /stock/items/{id}`, `POST /stock/items`, `PATCH /stock/items/{id}` and the archive and restore routes (design.md D16) with `Idempotency-Key` on the writes; verify the "Waiter tries the stock screen" scenario, that an unknown id is `not_found`, and that a replayed add answers its first result
 
 ## 3. FEATURE-0903 · Recipes (stock-usage)
 
 Depends on: FEATURE-0901.
 
-- [ ] 3.1 [backend] Add the recipe read of an item's serves with their components, servings left and versions (design.md D9); verify the "Single and double whisky" and "Dish with several ingredients" scenarios' read half
-- [ ] 3.2 [backend] Add the recipe write with its rules, the serve's version bumped through `menu`, the audit entry and the signal (design.md D9, D17, D18); verify the "Single and double whisky", "Dish with several ingredients", "Station mismatch", "Archived stock item in a recipe" and "Pour size changed mid-shift" scenarios, a stock item twice, `serve_retired`, and `record_changed` for an old version
-- [ ] 3.3 [backend] Work the item's sold out out again after a save (design.md D5); verify that giving the last untracked serve of an empty item a recipe sells it out, and that emptying a recipe makes the item available (the "Item with an untracked serve" scenario)
-- [ ] 3.4 [backend] Wire `GET /stock/recipes` and `PUT /stock/recipes/{serveId}` (design.md D16); verify that a bartender gets 403 for a bad body, and that a replayed save answers its first result
+- [x] 3.1 [backend] Add the recipe read of an item's serves with their components, servings left and versions (design.md D9); verify the "Single and double whisky" and "Dish with several ingredients" scenarios' read half
+- [x] 3.2 [backend] Add the recipe write with its rules, the serve's version bumped through `menu`, the audit entry and the signal (design.md D9, D17, D18); verify the "Single and double whisky", "Dish with several ingredients", "Station mismatch", "Archived stock item in a recipe" and "Pour size changed mid-shift" scenarios, a stock item twice, `serve_retired`, and `record_changed` for an old version
+- [x] 3.3 [backend] Work the item's sold out out again after a save (design.md D5); verify that giving the last untracked serve of an empty item a recipe sells it out, and that emptying a recipe makes the item available (the "Item with an untracked serve" scenario)
+- [x] 3.4 [backend] Wire `GET /stock/recipes` and `PUT /stock/recipes/{serveId}` (design.md D16); verify that a bartender gets 403 for a bad body, and that a replayed save answers its first result
 
 ## 4. FEATURE-0904 · Stock use by tickets and servings left (stock-usage)
 
 Depends on: FEATURE-0901.
 
-- [ ] 4.1 [backend] Add `useForTicket` in `services/usage.ts`, the `ticketPrepared` hook (design.md D2, D3), with one `consume` row per stock item on the ticket's business day; verify the "Pint of draft with line loss", "Mixed kitchen ticket", "Untracked serve", "Bottle not entered as received" and "Venue opens without stock" scenarios through `core.service.markReady`, and that a pour after midnight belongs to the day still open
-- [ ] 4.2 [backend] Verify the "Ready then served", "Two devices mark the same ticket ready", "Counter serve" and "Bill voided after the drink was ready" scenarios with DB tests, two concurrent ready actions giving one success, one `record_changed` and one set of `consume` rows
-- [ ] 4.3 [backend] Add the `servingsLeft` hook and `servingsLeftFor` in `services/servings.ts` (design.md D4); verify the "Serve with none left" and "None left at send" scenarios' server half by calling the API with a stale screen's request, that 3 doubles with 2 left are added, and that with tracking off nothing is refused
-- [ ] 4.4 [backend] Wire `GET /stock/servings-left` on `menu.item.view` (design.md D4, D16); verify the "Last singles in the bottle" scenario as a waiter, that it answers `tracking: false` and no serves while tracking is off, that hidden items and retired serves are left out, and the "Last pour empties the bottle" and "Servings left update live" scenarios' server half (`stock.changed` on `floor` and `cashier` only when servings left changed, `menu.changed` on the sold out)
-- [ ] 4.5 [backend] Measure `markReady` for a 10-line kitchen ticket with and without the hook against the test database (design.md D20); verify the "Ready stays fast" scenario and record the times in the pull request
+- [x] 4.1 [backend] Add `useForTicket` in `services/usage.ts`, the `ticketPrepared` hook (design.md D2, D3), with one `consume` row per stock item on the ticket's business day; verify the "Pint of draft with line loss", "Mixed kitchen ticket", "Untracked serve", "Bottle not entered as received" and "Venue opens without stock" scenarios through `core.service.markReady`, and that a pour after midnight belongs to the day still open
+- [x] 4.2 [backend] Verify the "Ready then served", "Two devices mark the same ticket ready", "Counter serve" and "Bill voided after the drink was ready" scenarios with DB tests, two concurrent ready actions giving one success, one `record_changed` and one set of `consume` rows
+- [x] 4.3 [backend] Add the `servingsLeft` hook and `servingsLeftFor` in `services/servings.ts` (design.md D4); verify the "Serve with none left" and "None left at send" scenarios' server half by calling the API with a stale screen's request, that 3 doubles with 2 left are added, and that with tracking off nothing is refused
+- [x] 4.4 [backend] Wire `GET /stock/servings-left` on `menu.item.view` (design.md D4, D16); verify the "Last singles in the bottle" scenario as a waiter, that it answers `tracking: false` and no serves while tracking is off, that hidden items and retired serves are left out, and the "Last pour empties the bottle" and "Servings left update live" scenarios' server half (`stock.changed` on `floor` and `cashier` only when servings left changed, `menu.changed` on the sold out)
+- [x] 4.5 [backend] Measure `markReady` for a 10-line kitchen ticket with and without the hook against the test database (design.md D20); verify the "Ready stays fast" scenario and record the times in the pull request
 
 ## 5. FEATURE-0905 · Deliveries, waste and counts (stock-control)
 
 Depends on: FEATURE-0901.
 
-- [ ] 5.1 [backend] Add receive in packs or units with its note (design.md D13); verify the "Case of beer delivered", "Delivery in base units" and "Delivery after an automatic sold out" scenarios, packs on an item with no pack size, an archived item, and the `stock.received` entry
-- [ ] 5.2 [backend] Add waste in the item's scope with its reason (design.md D13); verify the "Dropped glass", "Waste without a reason" and "Bartender logs kitchen waste" scenarios, and that waste below the low level notifies once
-- [ ] 5.3 [backend] Add count with `onHandSeen` (design.md D13); verify the "Count finds less than expected", "Count matches", "Count during service", "Wrong delivery entered" and "Count correction audited" scenarios, and that every count sets `countedAt`
-- [ ] 5.4 [backend] Wire the receipts, waste and counts routes with `Idempotency-Key` (design.md D16); verify that a replayed delivery is recorded once, and that kitchen staff get 403 `out-of-scope` for bar waste after the body is read and 403 for receive before it
+- [x] 5.1 [backend] Add receive in packs or units with its note (design.md D13); verify the "Case of beer delivered", "Delivery in base units" and "Delivery after an automatic sold out" scenarios, packs on an item with no pack size, an archived item, and the `stock.received` entry
+- [x] 5.2 [backend] Add waste in the item's scope with its reason (design.md D13); verify the "Dropped glass", "Waste without a reason" and "Bartender logs kitchen waste" scenarios, and that waste below the low level notifies once
+- [x] 5.3 [backend] Add count with `onHandSeen` (design.md D13); verify the "Count finds less than expected", "Count matches", "Count during service", "Wrong delivery entered" and "Count correction audited" scenarios, and that every count sets `countedAt`
+- [x] 5.4 [backend] Wire the receipts, waste and counts routes with `Idempotency-Key` (design.md D16); verify that a replayed delivery is recorded once, and that kitchen staff get 403 `out-of-scope` for bar waste after the body is read and 403 for receive before it
 
 ## 6. FEATURE-0906 · Item history (stock-control)
 
 Depends on: FEATURE-0901.
 
-- [ ] 6.1 [backend] Add the history with `balanceAfter`, the ticket's label, the actor and the business date, filtered by `kinds` (design.md D14); verify the "Ledger always matches on hand" scenario and that a `consume` row names its ticket
-- [ ] 6.2 [backend] Add the paging of design.md D14; verify the "History pages" scenario (120 movements, three pages, none twice, none missed when several share one `at`), that `balanceAfter` is right on every page, and that a foreign cursor is 422 on `cursor`
-- [ ] 6.3 [backend] Wire `GET /stock/items/{id}/movements` (design.md D16); verify that a bartender reading a kitchen item gets 403 `out-of-scope` and an unknown id is `not_found`
+- [x] 6.1 [backend] Add the history with `balanceAfter`, the ticket's label, the actor and the business date, filtered by `kinds` (design.md D14); verify the "Ledger always matches on hand" scenario and that a `consume` row names its ticket
+- [x] 6.2 [backend] Add the paging of design.md D14; verify the "History pages" scenario (120 movements, three pages, none twice, none missed when several share one `at`), that `balanceAfter` is right on every page, and that a foreign cursor is 422 on `cursor`
+- [x] 6.3 [backend] Wire `GET /stock/items/{id}/movements` (design.md D16); verify that a bartender reading a kitchen item gets 403 `out-of-scope` and an unknown id is `not_found`
 
 ## 7. FEATURE-0907 · The `stock-sync` job (stock-usage)
 
 Depends on: FEATURE-0901.
 
-- [ ] 7.1 [backend] Add the sync of design.md D19 under its advisory lock; verify the "Stock tracking switched off" and "New serve on a sold-out item" scenarios, that switching tracking on sells out an item with nothing left, that a second run changes nothing, that a `manual` reason is never touched, and that two overlapping runs make one change
-- [ ] 7.2 [backend] Register `stock-sync` from `apps/web/src/server/api/stock/sync.ts` with `venueFlag("stock")` (design.md D10, D19); verify through `/api/cron/stock-sync` that it answers its counts and writes `menu.available` entries with `actorLabel` "Stock"
+- [x] 7.1 [backend] Add the sync of design.md D19 under its advisory lock; verify the "Stock tracking switched off" and "New serve on a sold-out item" scenarios, that switching tracking on sells out an item with nothing left, that a second run changes nothing, that a `manual` reason is never touched, and that two overlapping runs make one change
+- [x] 7.2 [backend] Register `stock-sync` from `apps/web/src/server/api/stock/sync.ts` with `venueFlag("stock")` (design.md D10, D19); verify through `/api/cron/stock-sync` that it answers its counts and writes `menu.available` entries with `actorLabel` "Stock"
 
 ## 8. FEATURE-0908 · The stock screen (stock-control)
 
@@ -102,7 +102,7 @@ Depends on: FEATURE-0904, FEATURE-0205 (5.3), FEATURE-0306 (6.4).
 
 Depends on: FEATURE-0901.
 
-- [ ] 11.1 [backend] Add the demo stock items, opening counts and recipes of design.md D23 in `apps/web/scripts/demo-stock.ts`, after every other step; verify on a fresh database that every CHECK of design.md D21 holds, each item's `onHand` equals its movements, Campari gives 4 Negronis and Johnnie Walker Black its singles, doubles and bottles, the other seeds' rows are what they were without it (menu items' sold out, tickets, bills, notifications, audit entries), a recipe an admin already set is not overwritten, a second run changes nothing, and it refuses to run in production
+- [x] 11.1 [backend] Add the demo stock items, opening counts and recipes of design.md D23 in `apps/web/scripts/demo-stock.ts`, after every other step; verify on a fresh database that every CHECK of design.md D21 holds, each item's `onHand` equals its movements, Campari gives 4 Negronis and Johnnie Walker Black its singles, doubles and bottles, the other seeds' rows are what they were without it (menu items' sold out, tickets, bills, notifications, audit entries), a recipe an admin already set is not overwritten, a second run changes nothing, and it refuses to run in production
 
 ## 12. FEATURE-0912 · Finish and full check
 

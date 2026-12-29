@@ -6,7 +6,9 @@
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
 // reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
 // (FEATURE-0613, scripts/demo-inn.ts), then the site facts and the booking
-// requests (FEATURE-0812, scripts/demo-requests.ts). Safe to run again: it
+// requests (FEATURE-0812, scripts/demo-requests.ts), and last the stock items,
+// opening counts and recipes (FEATURE-0911, scripts/demo-stock.ts). Safe to
+// run again: it
 // adds only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.
@@ -26,6 +28,7 @@ import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
 import { seedDemoRequests } from "./demo-requests.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
+import { seedDemoStock } from "./demo-stock.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -72,6 +75,7 @@ async function main() {
       await seedDemoLounge(db),
       await seedDemoInn(db),
       await seedDemoRequests(db),
+      await seedDemoStock(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }

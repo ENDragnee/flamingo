@@ -38,6 +38,11 @@
 - `domain/` holds: the amounts (D3), servings left (D4), the sold-out verdict (D5), packs and the remainder (D6), the low-stock crossing (D8), the recipe rules (D9), the item rules (D12), the quantity input (D13), the history cursor (D14) and the notification title (D17).
 - *Changed from the first design:* the layout is DEC-0044's; `recordMovement` became `applyMovements`, which takes several items at once and owns the follow-up; `ServeComponent` moves from `menu` to `stock`; the nightly consistency check is dropped, since the database refuses every edit of a movement and the DB test covers the sum.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0901 (PR #125):* `ServeComponent` is declared in `stock.prisma` (no SQL change). `setStockSoldOut` takes each change's `reason` (the audit entry's, such as "Stock ran out: Campari") and a `cause` (`movement`, `recipe` or `sync`, in `metadata.cause`). `applyMovements` reads the tracking itself through `LedgerCtx.stockTracking`: while it is off a movement still moves `onHand` and raises or dismisses low stock, but works out no sold out and signals neither `floor` nor `cashier`. No movement bumps the item's `version`; a count does (D13). `soldOutRows` and `servingRows` now combine their scope with their own filter, which they had replaced.
+- *2026-12-29, FEATURE-0903 (PR #130):* the lock order is stock items, then the menu item, then the serve, the order of the ticket ledger and `menu.retireServe`: `lockServeForRecipe` now locks the menu item before the serve, and a recipe save reads the serve's recipe unlocked, locks its stock items and the new ones, then the serve, and answers `record_changed` if the recipe changed in between. A recipe save and a retire of another serve of the same item no longer deadlock.
+
 ### D2. Stock use joins the ticket's transaction through hooks
 
 - **When:** a ticket uses its stock on the transition that first sets its `readyAt`: `markReady` (`queued → ready`) and `counterServe` from `queued` (`queued → served`). `counterServe` from `ready` uses nothing, because the ticket already did when it became ready; a later `served` uses nothing (spec "Ready then served"). This is EPIC-03/D6's ready, and any ticket state added later (Q-09) that reaches ready goes through the same hook.
@@ -67,6 +72,10 @@
 - **Once per ticket** is a database rule as well as the transition's: the partial unique index `stock_movement_consume_once` on `("ticketId", "stockItemId") WHERE kind = 'consume'` (D21). The ticket's conditional update already lets one of two concurrent ready actions through (spec "Two devices mark the same ticket ready"); the index is the backstop for a future path that forgets it, and makes that path fail loudly.
 - **No stock given back** (Q-09's proposed default): a ticket cancelled after it was ready (a voided bill cancels ready tickets, EPIC-04/D6) keeps its `consume` rows, because the drink was poured or the dish cooked (spec "Bill voided after the drink was ready"). A ticket cancelled before it was ready never used any. The `reverse` kind stays unused until remakes and cancels are specified.
 - *Changed from the first design:* `service` no longer calls `stock.useForTicket` through `stock/index.ts`; the hook is wired by `createCore()`, so neither module imports the other. Counter serve from `ready` is spelled out. Cancellation is decided.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0904 (PR #131), FEATURE-0903 (PR #130), FEATURE-0907 (PR #132), integration (PR #134):* the tracking is read once, before the use case's transaction opens, never inside it: reading the flag inside needs a second pool connection while the transaction holds the first, so under a full pool the request waited until the 5-second transaction timeout. `createCore()` reads `stockTracking()` before the ticket use case and hands its hooks that value; the recipe save, the `stock-sync` job and delivery, waste and count (`trackingReadFirst` in `services/movements.ts`) do the same. The hook types are declared in `stock`, and `createCore()` adapts them, so `service`'s `ServiceHooks` names no stock type.
 
 ### D3. Amount used, in integers (kept)
 
@@ -115,6 +124,10 @@
 - The admin menu item form shows a recipe section per serve while the actor holds `stock.recipe.manage` (FEATURE-0909).
 - *Changed from the first design:* the route moves from `/menu/serves/{id}/recipe` to `/stock/recipes/{serveId}` under the new `stock.recipe.manage` (in the `stock` module, so the flag switches it off), and the serve's version is bumped through `menu`'s export.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0903 (PR #130):* the save compares the locked serve's version before it writes, then bumps it through `menu.bumpServeVersion`, and throws if the bump is refused, so the replaced rows roll back (a refusal returned from `withTx` would commit them). A save that changes nothing still bumps the version but writes no audit entry. `GET /stock/recipes?itemId=` gives each live serve of a menu item with its components, servings left (`null` for an untracked serve, whatever the tracking) and version; the components are listed by name.
+
 ### D10. Permissions and the `stock` flag
 
 Permissions in DEC-0028's form; the migration `stock_permissions` grants them (a test compares the rows with `SYSTEM_ROLES`); admin holds all through `*`:
@@ -133,6 +146,10 @@ Permissions in DEC-0028's form; the migration `stock_permissions` grants them (a
 - **The flag decides two things.** For a person, as every switchable module: while `stock` is off for them every `stock.*` permission is refused with `module-off` and `/stock` is hidden (ARCH-005 §2). For the venue, **tracking**: whether tickets use stock, servings left are answered and items go sold out for stock, is the flag evaluated with no subject (its own on/off, window and default, ignoring role and person targets), as a guest's flag is (EPIC-08/D7). The app passes it as `stockTracking: () => venueFlag("stock")` (`venueFlag` in `apps/web/src/server/feature-flags.ts`, the same evaluation as `guestFlag`) to `createCore()`, to the servings-left wiring and to the job. So a flag targeted at admin only lets admin try the screens while the ledger stays off for the venue, and the ledger never depends on who marked the ticket ready (Open Questions).
 - **Tracking off** (spec "Venue opens without stock"): no movement is written by tickets, servings left answers `tracking: false`, nothing goes sold out for stock, and the job clears every `out_of_stock` within a minute (D19). The ledger and the recipes stay.
 - *Changed from the first design:* keys follow DEC-0028 (`stock.item.view` with scopes instead of `stock.view:bar`), recipes get their own permission in `stock`, the migration and the middleware rule are added, and tracking follows the venue's flag value.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0901 (PR #125):* the `/stock` screen is not yet declared on the permissions: declaring it breaks the navigation test until FEATURE-0908 adds its `STAFF_SCREENS` entry, as EPIC-07 and EPIC-08 did. `permissionForScreen` gives only a permission's first scope, so FEATURE-0908's `requireScreen("/stock")` must accept either station. The bartender's role now has 11 grants.
 
 ### D11. Dates and "today"
 
@@ -171,6 +188,10 @@ Dates are local dates in `VenueSettings.timezone`; instants are written from `ct
 - **No delete:** a stock item is never deleted, so its history never loses a row (spec "Archive a discontinued spirit").
 - Every write is audited (D18) and signalled (D17).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0902 (PR #129):* the list puts low items first, then category (none last), then name, and carries the screen's day, used and wasted today, the recipe count and `neverCounted`. An item's station and unit stay fixed once any recipe uses it, a retired serve's included, but a retired serve's recipe does not block archiving. An edit that changes nothing, archiving an archived item and restoring a live one answer the item unchanged, with no audit entry or signal; editing an archived item is refused with `archived`. `name_taken` carries `details.archived`.
+
 ### D13. Deliveries, waste and counts
 
 - **Amounts** are `{ quantity, in }`: `in = "units"` (base units) or `"packs"` (× `packSize`; an item with no pack size is `validation` on `in`, "This item has no pack size: enter the amount in {unit}"). `quantity` is a whole number from 1 to 100,000 packs or 1 to 100,000,000 units (`toUnits` in `domain/quantity.ts`).
@@ -180,6 +201,10 @@ Dates are local dates in `VenueSettings.timezone`; instants are written from `ct
 - Counts are allowed at any time, during service too (Open Questions). There is no "undo": a mistake is corrected by a count (spec "Wrong delivery entered").
 - Each accepts an `Idempotency-Key` (DEC-0038); a replay answers the first result. Each answers the item view (D14).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0905 (PR #126):* each movement locks the item and makes every check before it writes. A delivery and waste do not bump the item's `version`. A count of an archived item is refused with `archived`, even when it matches; a matching count writes no row but sets `countedAt`, bumps `version` and signals `stock.changed` itself. Waste is refused before the item is read for someone with `stock.waste.record` in no station, and with `out-of-scope` once it is read for someone of the other station.
+
 ### D14. Reading stock: the list, one item, the history and paging
 
 - **The item view** (`stockItemSchema`): `id`, `name`, `station`, `category`, `unit`, `packSize`, `packLabel`, `onHand`, `packs` (`{ whole, rest }` or `null`, D6), `lowAt`, `lossPercent`, `low` (D8), `countNeeded` (D7), `countedAt`, `usedToday`, `wasteToday` (D11), `recipeCount` (live serves using it), `archivedAt`, `version`.
@@ -187,6 +212,10 @@ Dates are local dates in `VenueSettings.timezone`; instants are written from `ct
 - **`GET /stock/items/{id}`** (`stock.item.view` in the item's scope): the view; an unknown id is `not_found`, "No such stock item", and an item of another station is 403 `out-of-scope`.
 - **`GET /stock/items/{id}/movements?kinds=&cursor=`** (`stock.item.view` in the item's scope): the history, newest first by `at` then `id`, **50 a page** with no other size, on the `(stockItemId, at)` index. Each row: `id` (the `BigInt` as a string), `at`, `kind`, `quantity`, `balanceAfter`, `reason`, the ticket's label (`B-12`, through the row's `ticketId`), the actor's name, and the business date. `balanceAfter` is `onHand` less the sum of every newer movement, worked out in the query, so the rows always add up to the amount on hand (spec "Ledger always matches on hand"). `kinds` is any of the five kinds (an unknown one is `validation` on `kinds`). `nextCursor` is opaque (base64url of the last row's `at` and `id`) or `null`; one this list did not give is `validation` on `cursor`, "This link to a page is no longer valid" (as EPIC-06/D21's amendment); the cursor carries no filter.
 - **Servings left** (D4) is not paged: one row per tracked serve.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0906 (PR #127):* `GET /stock/items/{id}/movements` works out `balanceAfter` in the query that reads `onHand`, so its first row always matches it; `kinds` filters the rows and never a balance. Each row's ticket is labelled with `service`'s `ticketLabel`, which `stock` imports from `service`'s `index.ts`. Times are UTC ISO; the screen shows them in the venue's time zone.
 
 ### D15. Contracts, validation and refusals
 
@@ -234,6 +263,10 @@ All under `/api/v1/stock`, tag `stock`, declared by the base (FEATURE-0901) with
 - The body and query are read only after every middleware has passed. The use case checks the same permission again, with the item's scope where it has one (DEC-0017).
 - The job is `/api/cron/stock-sync` (D19), registered beside the others in `apps/web/src/server/api/platform.ts`.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0901 (PR #125):* the movement posts and the item create answer 201. The base worded the messages this decision leaves out (amounts, a component listed twice, a retired serve, too many components, `onHandSeen`, `archived`, `kinds`, and the pack label, note and reason lengths); the recipe query's unknown item is "No such menu item".
+
 ### D17. Signals and notifications
 
 | Action | Signal and topics |
@@ -266,11 +299,19 @@ Transactional entries (ARCH-006 §7), entity type `stock-item` unless said:
 - **Not audited:** a ticket's `consume` rows (the ledger records them, with the actor and the ticket, as nights are not audited, EPIC-06/D24) and a count that matches (it sets only `countedAt`).
 - `AUDIT_ACTION_GROUPS`' `stock` group (EPIC-07/D13) gains the new `stock.*` actions; `menu.recipe-changed`, `menu.sold-out` and `menu.available` stay in `menu`, so every action is still in exactly one group.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0905 (PR #126):* in `stock.received` and `stock.wasted`, `after.quantity` is the signed amount, so waste is negative.
+
 ### D19. The `stock-sync` job
 
 - `/api/cron/stock-sync`, **every minute**, under the transaction advisory lock `hashtext('flamingo:cron:stock-sync')`, with a job context without an actor (as `night-audit`'s, ARCH-006 §6). It reads `stockTracking()` once, works out the verdict of D5 for every menu item with a live serve (one query, the same rule as `applyMovements` uses), and passes the items whose stored `out_of_stock` differs to `menu.setStockSoldOut` in one transaction: with tracking off, every `out_of_stock` item becomes available.
 - It is idempotent: with nothing to change it writes nothing and signals nothing. It answers `{ soldOut, available }` counts for the scheduler's log.
 - It runs whatever the `stock` flag says, so switching the flag off clears automatic sold outs within a minute (spec "Stock tracking switched off"), switching it on applies them within a minute, and a serve added to or retired from a sold-out item is caught within a minute (spec "New serve on a sold-out item").
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0907 (PR #132):* the job runs in one transaction under `hashtext('flamingo:cron:stock-sync')` and answers `{ ran, tracking, soldOut, available }`; an overlapping call answers `ran: false`. With tracking off it reads the items sold out for stock and makes them available with the reason "Stock tracking switched off". A delivery that commits between the job's read and its lock can be sold out again until the next run or movement, within a minute; the two cannot deadlock.
 
 ### D20. Speed
 
@@ -278,6 +319,10 @@ Transactional entries (ARCH-006 §7), entity type `stock-item` unless said:
 - **The ready hook** adds, inside the ticket's transaction: one read of the lines' components, one `SELECT … FOR UPDATE` of the touched items in `id` order, one multi-row `INSERT` of movements, one `UPDATE … FROM (VALUES …) RETURNING` for before and after, one read of the affected menu items' serves, and a notification or sold-out write only on a crossing. A 10-line ticket touches at most about 20 items by primary key. FEATURE-0904 measures `markReady` for a 10-line kitchen ticket against the test database and records it in its pull request; the hook must add under 50 ms at p95, far inside the 3-second live budget (spec "Ready stays fast").
 - **Servings left** is one query over `ServeComponent` joined to `StockItem` and the live serves, a few milliseconds at this size, so it is **not cached** in Redis or Next: it changes on every pour, and a cache would be cleared as often as it is read. No `CachedData` kind is added; nothing changes with `REDIS_ENABLED` (DEC-0037). The orderable menu's cache stays as it is, cleared only when an item's sold out changes (D5).
 - **New index** `StockMovement(businessDayId, stockItemId)` for "used today" and "waste today" over the list (D11). The history uses `(stockItemId, at)`; the hook's lookups use the primary keys and `ServeComponent(stockItemId)`.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0904 (PR #131):* on a 10-line kitchen ticket stock use adds 15.3 ms at p95 with Redis off and 16.3 ms with it on, against the 50 ms mark (about 137 ms before the tracking was read outside the transaction). On a shared CI runner the same test measured 36.6 ms at the median and 72.2 ms at p95, so it holds the mark only off CI or with `STOCK_TIMING=1`, and CI only logs the timing (integration, PR #134).
 
 ### D21. Database rules
 
@@ -316,6 +361,10 @@ One migration, `stock`, made with `--create-only`; `stock_permissions` grants D1
 - **Opening counts:** one `count_adjust` row per item of that `onHand`, reason "Opening count", `businessDayId` null, `at` the seed's time, by the oldest active admin account, else the station's demo staff (Liya Mekonnen for the bar, Meron Alemu for the kitchen); `countedAt` set. Campari therefore starts at 120 ml (4 Negronis), Aperol at 790 ml and the cheesecake at 2 pieces, so the screen has low items to show.
 - **Recipes:** v2's `KRX` for the kitchen dishes, the cocktails' `rx`, and each spirit's, wine's, tej's and draft's serves (`sv`: Single 40 ml, Double 80 ml, Bottle 750 ml; Glass 330 ml, Pint 500 ml, Jug 1,500 ml), and one piece per bottled beer and soft drink, matched to the demo menu's items and serves by name.
 - **No collision:** it matches stock items by name, writes recipes only for serves with none and opening counts only for items with no movement, so a second run changes nothing; it writes no `consume` row, notification, audit entry or `soldOutReason` (the job applies D5 once tracking is switched on), and touches no ticket, bill or other seed's row; the demo day's past tickets used no stock. It refuses to run in production, as the other demo seeds do.
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, FEATURE-0911 (PR #133):* serve amounts, pack sizes and categories follow v2 exactly (Hennessy VS and Jägermeister bottles 700 ml, a 40 ml Jägermeister shot, 150 ml wine and 125 ml prosecco glasses, tej as a 330 ml berele or a 750 ml bottle, a 30,000 ml St. George keg, tilapia by the delivery of 10, buns by the bag of 24, Coca-Cola and Ambo water under "Soft"); 46 items and 61 recipes, with one piece per bottled beer and soft drink. The opening counts are taken by the oldest active admin, else Liya Mekonnen (bar) and Meron Alemu (kitchen). It skips an existing item whose station or unit differs, writes a recipe only when all its stock items are in the serve's station, matches a menu item only when exactly one shown item has the name, and keeps a recipe admin already set. `seed-demo.mjs` gains two lines, the import and the call.
 
 ## Risks / Trade-offs
 

@@ -84,7 +84,11 @@ export async function setStockSoldOut(
 
 /**
  * Locks a serve for a recipe save (EPIC-09/D9) and answers it with its
- * item's id, name and station, or `null` for an unknown id.
+ * item's id, name and station, or `null` for an unknown id. It locks the
+ * menu item first, then the serve, as `retireServe` does; the caller locks
+ * the recipe's stock items before it (D1: stock items, then menu items), so
+ * a recipe save, a retire and a ticket's sold out never wait on each other
+ * in a circle.
  */
 export function lockServeForRecipe(tx: Tx, serveId: string): Promise<RecipeServeRow | null> {
   if (!isUuid(serveId)) return Promise.resolve(null);
