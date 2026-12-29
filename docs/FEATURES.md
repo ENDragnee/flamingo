@@ -135,7 +135,7 @@ flowchart LR
   FEATURE_0302["FEATURE-0302<br/>Business day and bills (table-service)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
-  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>active 4/6<br/>be 4/4 · fe 0/2"]:::active
+  FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>active 5/6<br/>be 4/4 · fe 1/2"]:::active
   FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active 3/5<br/>be 3/3 · fe 0/2"]:::active
   FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0308["FEATURE-0308<br/>Live updates<br/>active 2/3<br/>be 2/2 · fe 0/1"]:::active

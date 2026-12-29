@@ -6,7 +6,6 @@ import {
   type RoundItem,
 } from "@waldo/api-client";
 import { refusalOf } from "@/shared/api-refusal";
-import { ONLY_SERVE } from "@/shared/serves";
 
 /** The four reasons of the cashier-approval spec, in its order. */
 export const REJECT_REASONS: readonly { reason: RejectReason; label: string }[] = [
@@ -34,10 +33,6 @@ export function readRejection(
   const said = note.trim();
   return said ? { body: { reason, note: said } } : { problems: { note: "Say what is wrong" } };
 }
-
-/** "St. George", or "Tej, Bottle" for an item with more than one serve. */
-export const lineName = ({ itemName, serveName }: RoundItem): string =>
-  serveName === ONLY_SERVE ? itemName : `${itemName}, ${serveName}`;
 
 /** Where the round goes once approved: "the bar", "the kitchen" or both. */
 export function destination(items: readonly RoundItem[]): string {
@@ -70,13 +65,3 @@ export const decisionRefusalOf = (error: unknown) =>
     changedElsewhere: "This round was already handled.",
     notFound: "This round is no longer waiting.",
   });
-
-/** How long a round has waited: "just now", "5 min ago", "1 h 20 min ago". */
-export function waitedFor(sentAt: string, now: number): string {
-  // The device's clock may be behind the server's.
-  const minutes = Math.max(0, Math.floor((now - Date.parse(sentAt)) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const rest = minutes % 60;
-  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""} ago`;
-}
