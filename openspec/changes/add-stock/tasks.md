@@ -38,10 +38,10 @@ Depends on: FEATURE-0901.
 
 Depends on: FEATURE-0901.
 
-- [ ] 3.1 [backend] Add the recipe read of an item's serves with their components, servings left and versions (design.md D9); verify the "Single and double whisky" and "Dish with several ingredients" scenarios' read half
-- [ ] 3.2 [backend] Add the recipe write with its rules, the serve's version bumped through `menu`, the audit entry and the signal (design.md D9, D17, D18); verify the "Single and double whisky", "Dish with several ingredients", "Station mismatch", "Archived stock item in a recipe" and "Pour size changed mid-shift" scenarios, a stock item twice, `serve_retired`, and `record_changed` for an old version
-- [ ] 3.3 [backend] Work the item's sold out out again after a save (design.md D5); verify that giving the last untracked serve of an empty item a recipe sells it out, and that emptying a recipe makes the item available (the "Item with an untracked serve" scenario)
-- [ ] 3.4 [backend] Wire `GET /stock/recipes` and `PUT /stock/recipes/{serveId}` (design.md D16); verify that a bartender gets 403 for a bad body, and that a replayed save answers its first result
+- [x] 3.1 [backend] Add the recipe read of an item's serves with their components, servings left and versions (design.md D9); verify the "Single and double whisky" and "Dish with several ingredients" scenarios' read half
+- [x] 3.2 [backend] Add the recipe write with its rules, the serve's version bumped through `menu`, the audit entry and the signal (design.md D9, D17, D18); verify the "Single and double whisky", "Dish with several ingredients", "Station mismatch", "Archived stock item in a recipe" and "Pour size changed mid-shift" scenarios, a stock item twice, `serve_retired`, and `record_changed` for an old version
+- [x] 3.3 [backend] Work the item's sold out out again after a save (design.md D5); verify that giving the last untracked serve of an empty item a recipe sells it out, and that emptying a recipe makes the item available (the "Item with an untracked serve" scenario)
+- [x] 3.4 [backend] Wire `GET /stock/recipes` and `PUT /stock/recipes/{serveId}` (design.md D16); verify that a bartender gets 403 for a bad body, and that a replayed save answers its first result
 
 ## 4. FEATURE-0904 · Stock use by tickets and servings left (stock-usage)
 

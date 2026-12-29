@@ -9,7 +9,7 @@
  */
 // FEATURE-0902: stock items (`services/items.ts`)
 
-// FEATURE-0903: recipes (`services/recipes.ts`)
+export { listRecipes, setRecipe } from "./services/recipes"; // FEATURE-0903: recipes (D9)
 
 /** Stock use by tickets and servings left (FEATURE-0904; D2 to D4): `createCore()` wires them. */
 export { useForTicket, type UseForTicket } from "./services/usage";
