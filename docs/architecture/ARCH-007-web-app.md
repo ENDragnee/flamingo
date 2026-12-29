@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ARCH-007 · The web app
@@ -111,6 +111,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Saving serves:** the form shows an item's live serves as one list, and the API changes one serve per call. `saveServes` (`view-models/save-serves.ts`) sends only what differs, adds before it retires when every serve is replaced, and reorders last. The calls are not one transaction: when one is refused after others were saved, the form says so and starts again from what was saved. A retired serve's name stays taken on its item, so the form asks for another.
 - `/admin/tables` (`features/tables/`, opened by `venue.table.manage`) lists every table under its section with its seats and waiter, and "In use" while it can't be removed (`removable`, EPIC-02/D7); Remove is then disabled, with the reason. "Sections" adds, renames, reorders and removes sections (EPIC-02/D8). A waiter is chosen in the table's row and saved at once; "Share evenly" opens a panel that shows who has which tables, and shares only when confirmed, because it replaces every choice (EPIC-02/D9).
 - The waiters come from `GET /api/v1/staff`, which takes `staff.account.manage`; without it the floor still shows and says the waiters can't be changed. Assigning takes `venue.table.assign`; without it the server's refusal is shown.
+- **The menu staff order from:** `OrderableMenu` reads `GET /api/v1/menu` (EPIC-02/D5) and lists tiles by category, with search and category chips. An item with one serve is added in one tap; one with several opens its serves to choose from. A sold-out item stays listed: it can be taken out of the round but not added. The screen that shows it holds the round and passes `quantities`, `onAdd` and `onRemove`.
 - **Edits and live updates:** a form follows the saved record until something is typed. From then on it keeps what was typed and the version it started from, so a change made meanwhile (§7) is refused as a lost race, not overwritten (DEC-0020).
 - `shared/panel-form.client.tsx` holds what these screens' panels and forms share. Component tests run against `testing/menu-api.ts` and `testing/venue-api.ts` in each feature, MSW handlers that keep their own state.
 - Playwright (`tests/e2e/menu-admin.spec.ts`, `tables-admin.spec.ts`, desktop) covers both against the real API.

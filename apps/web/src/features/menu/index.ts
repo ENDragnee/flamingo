@@ -3,3 +3,4 @@
  * hooks and view models stay internal (ARCH-007 §1).
  */
 export { MenuAdmin } from "./components/menu-admin.client";
+export { OrderableMenu } from "./components/orderable-menu.client";
