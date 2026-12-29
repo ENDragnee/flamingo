@@ -29,10 +29,10 @@ The base leaves one `// FEATURE-09NN` comment line per lane in `packages/core/sr
 
 Depends on: FEATURE-0901.
 
-- [ ] 2.1 [backend] Add add and edit with the fields of design.md D12 and the version check; verify the "Add a spirit", "Draft beer with line loss", "Duplicate name", "Duplicate of an archived item", "Station change once in use" and "Loss change audited" scenarios, and that an edit signals `stock.changed` on the item's station
-- [ ] 2.2 [backend] Add archive and restore (design.md D12); verify the "Archive a discontinued spirit", "Archive an item still in a recipe" and "Restore an archived item" scenarios, that a retired serve's recipe does not block archiving, and that each is audited
-- [ ] 2.3 [backend] Add the list and one item with the view of design.md D14 (the day and used and waste today of D11, `neverCounted`, the order); verify the "Kitchen opens stock", "Spirit on hand", "Low list first", "Bartender checks a bottle" and "Pour after midnight" scenarios with a fixed clock, that with no day open the last closed day is shown with its date, and that a bartender asking for `station=kitchen` gets 403 `out-of-scope`
-- [ ] 2.4 [backend] Wire `GET /stock/items`, `GET /stock/items/{id}`, `POST /stock/items`, `PATCH /stock/items/{id}` and the archive and restore routes (design.md D16) with `Idempotency-Key` on the writes; verify the "Waiter tries the stock screen" scenario, that an unknown id is `not_found`, and that a replayed add answers its first result
+- [x] 2.1 [backend] Add add and edit with the fields of design.md D12 and the version check; verify the "Add a spirit", "Draft beer with line loss", "Duplicate name", "Duplicate of an archived item", "Station change once in use" and "Loss change audited" scenarios, and that an edit signals `stock.changed` on the item's station
+- [x] 2.2 [backend] Add archive and restore (design.md D12); verify the "Archive a discontinued spirit", "Archive an item still in a recipe" and "Restore an archived item" scenarios, that a retired serve's recipe does not block archiving, and that each is audited
+- [x] 2.3 [backend] Add the list and one item with the view of design.md D14 (the day and used and waste today of D11, `neverCounted`, the order); verify the "Kitchen opens stock", "Spirit on hand", "Low list first", "Bartender checks a bottle" and "Pour after midnight" scenarios with a fixed clock, that with no day open the last closed day is shown with its date, and that a bartender asking for `station=kitchen` gets 403 `out-of-scope`
+- [x] 2.4 [backend] Wire `GET /stock/items`, `GET /stock/items/{id}`, `POST /stock/items`, `PATCH /stock/items/{id}` and the archive and restore routes (design.md D16) with `Idempotency-Key` on the writes; verify the "Waiter tries the stock screen" scenario, that an unknown id is `not_found`, and that a replayed add answers its first result
 
 ## 3. FEATURE-0903 · Recipes (stock-usage)
 
