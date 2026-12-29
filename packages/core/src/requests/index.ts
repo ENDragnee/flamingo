@@ -7,6 +7,12 @@
  * module imports `requests`.
  */
 // FEATURE-0802: the request forms (`services/submit.ts`)
+export {
+  REQUEST_RECEIVED,
+  submitLoungeRequest,
+  submitRoomRequest,
+  type SubmittedForm,
+} from "./services/submit";
 
 // FEATURE-0803: the queue, one request and decline (`services/queue.ts`, `services/decline.ts`)
 
