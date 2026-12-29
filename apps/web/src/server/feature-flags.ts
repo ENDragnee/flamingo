@@ -1,5 +1,5 @@
 import { FEATURE_FLAG_KEYS, FEATURE_FLAGS, type FeatureFlagKey } from "@waldo/contracts";
-import { createFeatureFlagStore } from "@waldo/db";
+import { createFeatureFlagStore, currentTx } from "@waldo/db";
 import {
   createDefinitionResolver,
   type EffectiveFlag,
@@ -26,7 +26,10 @@ const globalForFlags = globalThis as unknown as {
 const runtime = (globalForFlags.flamingoFlags ??= createFeatureFlagRuntime({
   domain: "flamingo",
   resolver: createDefinitionResolver({
-    find: createFeatureFlagStore(db).find,
+    // Inside a transaction, through it: a flag read there (stock tracking in
+    // the ledger, EPIC-09/D10) must not wait for a second connection while
+    // the transaction holds locks others wait on.
+    find: (key) => createFeatureFlagStore(currentTx()?.tx ?? db).find(key),
     now: () => systemClock.now(),
   }),
 }));
