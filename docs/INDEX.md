@@ -16,7 +16,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | active | EPIC-01, EPIC-04, EPIC-11 |
 | [EPIC-07](../openspec/changes/add-reporting/README.md) | Admin dashboard, reports and audit log view | `add-reporting` | active | EPIC-01, EPIC-04, EPIC-05, EPIC-06, EPIC-11 |
 | [EPIC-08](../openspec/changes/add-public-site/README.md) | Public Flamingo site, menu and call-a-waiter | `add-public-site` | active | EPIC-02, EPIC-03, EPIC-05, EPIC-06, EPIC-11 |
-| [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03 |
+| [EPIC-09](../openspec/changes/add-stock/README.md) | Bar and kitchen stock, recipes per serve, stock used by tickets, automatic sold out | `add-stock` | blocked | EPIC-01, EPIC-02, EPIC-03, EPIC-04, EPIC-07, EPIC-08, EPIC-11 |
 | [EPIC-10](../openspec/changes/add-redis-infrastructure/README.md) | Optional Redis for limits, caches, idempotency and pub/sub; signals through an outbox | `add-redis-infrastructure` | done | EPIC-01, EPIC-02, EPIC-03 |
 | [EPIC-11](../openspec/changes/add-module-layering/README.md) | Module layering: domain, services and repositories in core, modules in the API | `add-module-layering` | done | EPIC-04 |
 
@@ -40,17 +40,17 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0202](../openspec/changes/add-menu-and-venue/tasks.md#2-feature-0202--categories-menu-catalog) | Categories (menu-catalog) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0201 | FEATURE-0203 |
 | [FEATURE-0203](../openspec/changes/add-menu-and-venue/tasks.md#3-feature-0203--items-serves-and-prices-menu-catalog) | Items, serves and prices (menu-catalog) | EPIC-02 | done | be 4/4 · fe 0/0 | done | FEATURE-0202 | FEATURE-0204 |
 | [FEATURE-0204](../openspec/changes/add-menu-and-venue/tasks.md#4-feature-0204--sold-out-hide-and-delete-menu-catalog) | Sold out, hide and delete (menu-catalog) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0203 | FEATURE-0205 |
-| [FEATURE-0205](../openspec/changes/add-menu-and-venue/tasks.md#5-feature-0205--orderable-menu-and-live-updates) | Orderable menu and live updates | EPIC-02 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0204 | FEATURE-0208 |
+| [FEATURE-0205](../openspec/changes/add-menu-and-venue/tasks.md#5-feature-0205--orderable-menu-and-live-updates) | Orderable menu and live updates | EPIC-02 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0204 | FEATURE-0208, FEATURE-0910 |
 | [FEATURE-0206](../openspec/changes/add-menu-and-venue/tasks.md#6-feature-0206--sections-and-tables-venue-layout) | Sections and tables (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0201 | FEATURE-0207 |
 | [FEATURE-0207](../openspec/changes/add-menu-and-venue/tasks.md#7-feature-0207--waiter-assignment-venue-layout) | Waiter assignment (venue-layout) | EPIC-02 | done | be 3/3 · fe 0/0 | done | FEATURE-0206 | FEATURE-0208 |
-| [FEATURE-0208](../openspec/changes/add-menu-and-venue/tasks.md#8-feature-0208--screens) | Screens | EPIC-02 | todo | be 0/0 · fe 0/3 | blocked | FEATURE-0205, FEATURE-0207 | FEATURE-0209, FEATURE-0811 |
+| [FEATURE-0208](../openspec/changes/add-menu-and-venue/tasks.md#8-feature-0208--screens) | Screens | EPIC-02 | todo | be 0/0 · fe 0/3 | blocked | FEATURE-0205, FEATURE-0207 | FEATURE-0209, FEATURE-0811, FEATURE-0909 |
 | [FEATURE-0209](../openspec/changes/add-menu-and-venue/tasks.md#9-feature-0209--seed-data-and-finish) | Seed data and finish | EPIC-02 | 1/2 | be 1/2 · fe 0/1 | active | FEATURE-0208 | — |
 | [FEATURE-0301](../openspec/changes/add-table-service/tasks.md#1-feature-0301--schema-capabilities-and-contracts) | Schema, capabilities and contracts | EPIC-03 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0302 |
 | [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0301 | FEATURE-0303 |
 | [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | done | be 4/4 · fe 0/0 | done | FEATURE-0302 | FEATURE-0304 |
 | [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0303 | FEATURE-0305 |
 | [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | 4/6 | be 4/4 · fe 0/2 | active | FEATURE-0304 | FEATURE-0306 |
-| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 3/5 | be 3/3 · fe 0/2 | active | FEATURE-0305 | FEATURE-0307 |
+| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 3/5 | be 3/3 · fe 0/2 | active | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0306 | FEATURE-0308 |
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
@@ -112,15 +112,18 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0811](../openspec/changes/add-public-site/tasks.md#11-feature-0811--guest-page-settings-and-qr-codes-public-site) | Guest page settings and QR codes (public-site) | EPIC-08 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0805, FEATURE-0806, FEATURE-0208 (8.2) | FEATURE-0813 |
 | [FEATURE-0812](../openspec/changes/add-public-site/tasks.md#12-feature-0812--demo-seed) | Demo seed | EPIC-08 | done | be 1/1 · fe 0/0 | done | FEATURE-0801 | FEATURE-0813 |
 | [FEATURE-0813](../openspec/changes/add-public-site/tasks.md#13-feature-0813--finish-and-full-check) | Finish and full check | EPIC-08 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0802, FEATURE-0803, FEATURE-0804, FEATURE-0805, FEATURE-0806, FEATURE-0807, FEATURE-0808, FEATURE-0809, FEATURE-0810, FEATURE-0811, FEATURE-0812 | — |
-| [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
-| [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
-| [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0902 | FEATURE-0904, FEATURE-0907 |
-| [FEATURE-0904](../openspec/changes/add-stock/tasks.md#4-feature-0904--recipes-stock-usage) | Recipes (stock-usage) | EPIC-09 | todo | be 0/2 · fe 0/1 | blocked | FEATURE-0903 | FEATURE-0905 |
-| [FEATURE-0905](../openspec/changes/add-stock/tasks.md#5-feature-0905--stock-use-by-tickets-stock-usage) | Stock use by tickets (stock-usage) | EPIC-09 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0904 | FEATURE-0906 |
-| [FEATURE-0906](../openspec/changes/add-stock/tasks.md#6-feature-0906--servings-left-and-sold-out-stock-usage) | Servings left and sold out (stock-usage) | EPIC-09 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0905 | FEATURE-0908 |
-| [FEATURE-0907](../openspec/changes/add-stock/tasks.md#7-feature-0907--deliveries-waste-and-counts-stock-control) | Deliveries, waste and counts (stock-control) | EPIC-09 | todo | be 0/4 · fe 0/1 | blocked | FEATURE-0903 | FEATURE-0908 |
-| [FEATURE-0908](../openspec/changes/add-stock/tasks.md#8-feature-0908--stock-screen) | Stock screen | EPIC-09 | todo | be 0/1 · fe 0/3 | blocked | FEATURE-0906, FEATURE-0907 | FEATURE-0909 |
-| [FEATURE-0909](../openspec/changes/add-stock/tasks.md#9-feature-0909--seed-data-and-finish) | Seed data and finish | EPIC-09 | todo | be 0/3 · fe 0/1 | blocked | FEATURE-0908 | — |
+| [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-permissions-contracts-the-ledger-and-the-hooks) | Schema, permissions, contracts, the ledger and the hooks | EPIC-09 | todo | be 0/7 · fe 0/1 | blocked | — | FEATURE-0902, FEATURE-0903, FEATURE-0904, FEATURE-0905, FEATURE-0906, FEATURE-0907, FEATURE-0911 |
+| [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-items-stock-control) | Stock items (stock-control) | EPIC-09 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0908, FEATURE-0912 |
+| [FEATURE-0903](../openspec/changes/add-stock/tasks.md#3-feature-0903--recipes-stock-usage) | Recipes (stock-usage) | EPIC-09 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0909, FEATURE-0912 |
+| [FEATURE-0904](../openspec/changes/add-stock/tasks.md#4-feature-0904--stock-use-by-tickets-and-servings-left-stock-usage) | Stock use by tickets and servings left (stock-usage) | EPIC-09 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0910, FEATURE-0912 |
+| [FEATURE-0905](../openspec/changes/add-stock/tasks.md#5-feature-0905--deliveries-waste-and-counts-stock-control) | Deliveries, waste and counts (stock-control) | EPIC-09 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0908, FEATURE-0912 |
+| [FEATURE-0906](../openspec/changes/add-stock/tasks.md#6-feature-0906--item-history-stock-control) | Item history (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0908, FEATURE-0912 |
+| [FEATURE-0907](../openspec/changes/add-stock/tasks.md#7-feature-0907--the-stock-sync-job-stock-usage) | The `stock-sync` job (stock-usage) | EPIC-09 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0912 |
+| [FEATURE-0908](../openspec/changes/add-stock/tasks.md#8-feature-0908--the-stock-screen-stock-control) | The stock screen (stock-control) | EPIC-09 | todo | be 0/0 · fe 0/4 | blocked | FEATURE-0902, FEATURE-0905, FEATURE-0906 | FEATURE-0912 |
+| [FEATURE-0909](../openspec/changes/add-stock/tasks.md#9-feature-0909--recipes-on-the-menu-item-form-stock-usage) | Recipes on the menu item form (stock-usage) | EPIC-09 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0903, FEATURE-0208 (8.1) | FEATURE-0912 |
+| [FEATURE-0910](../openspec/changes/add-stock/tasks.md#10-feature-0910--servings-left-on-the-ordering-menus-stock-usage) | Servings left on the ordering menus (stock-usage) | EPIC-09 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0904, FEATURE-0205 (5.3), FEATURE-0306 (6.4) | FEATURE-0912 |
+| [FEATURE-0911](../openspec/changes/add-stock/tasks.md#11-feature-0911--demo-stock) | Demo stock | EPIC-09 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0912 |
+| [FEATURE-0912](../openspec/changes/add-stock/tasks.md#12-feature-0912--finish-and-full-check) | Finish and full check | EPIC-09 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0902, FEATURE-0903, FEATURE-0904, FEATURE-0905, FEATURE-0906, FEATURE-0907, FEATURE-0908, FEATURE-0909, FEATURE-0910, FEATURE-0911 | — |
 | [FEATURE-1001](../openspec/changes/add-redis-infrastructure/tasks.md#1-feature-1001--the-switch-the-client-limits-and-the-access-cache) | The switch, the client, limits and the access cache | EPIC-10 | done | be 4/4 · fe 1/1 | done | — | FEATURE-1002, FEATURE-1003, FEATURE-1004 |
 | [FEATURE-1002](../openspec/changes/add-redis-infrastructure/tasks.md#2-feature-1002--the-orderable-menu-in-redis) | The orderable menu in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
 | [FEATURE-1003](../openspec/changes/add-redis-infrastructure/tasks.md#3-feature-1003--idempotency-in-redis) | Idempotency in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
@@ -336,16 +339,29 @@ Choices that matter inside one epic. They live in that epic's `design.md`; anyth
 | [EPIC-08/D21](../openspec/changes/add-public-site/design.md#d21-database-rules) | Database rules | `add-public-site` |
 | [EPIC-08/D22](../openspec/changes/add-public-site/design.md#d22-screens) | Screens | `add-public-site` |
 | [EPIC-08/D23](../openspec/changes/add-public-site/design.md#d23-demo-seed) | Demo seed | `add-public-site` |
-| [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-one-stock-module-that-owns-the-ledger) | One `stock` module that owns the ledger | `add-stock` |
-| [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-use-stock-inside-the-tickets-transaction) | Use stock inside the ticket's transaction | `add-stock` |
-| [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers) | Amount used, in integers | `add-stock` |
-| [EPIC-09/D4](../openspec/changes/add-stock/design.md#d4-servings-left-computed-on-read) | Servings left, computed on read | `add-stock` |
-| [EPIC-09/D5](../openspec/changes/add-stock/design.md#d5-automatic-sold-out-next-to-the-manual-one) | Automatic sold out next to the manual one | `add-stock` |
-| [EPIC-09/D6](../openspec/changes/add-stock/design.md#d6-one-running-total-per-stock-item) | One running total per stock item | `add-stock` |
-| [EPIC-09/D7](../openspec/changes/add-stock/design.md#d7-below-zero-is-allowed-and-flagged) | Below zero is allowed and flagged | `add-stock` |
-| [EPIC-09/D8](../openspec/changes/add-stock/design.md#d8-low-stock-alerts-on-the-crossing-only) | Low-stock alerts on the crossing only | `add-stock` |
-| [EPIC-09/D9](../openspec/changes/add-stock/design.md#d9-recipes-on-the-serve-form) | Recipes on the serve form | `add-stock` |
-| [EPIC-09/D10](../openspec/changes/add-stock/design.md#d10-capabilities-and-screens) | Capabilities and screens | `add-stock` |
+| [EPIC-09/D1](../openspec/changes/add-stock/design.md#d1-the-stock-module-and-its-layout) | The `stock` module and its layout | `add-stock` |
+| [EPIC-09/D2](../openspec/changes/add-stock/design.md#d2-stock-use-joins-the-tickets-transaction-through-hooks) | Stock use joins the ticket's transaction through hooks | `add-stock` |
+| [EPIC-09/D3](../openspec/changes/add-stock/design.md#d3-amount-used-in-integers-kept) | Amount used, in integers (kept) | `add-stock` |
+| [EPIC-09/D4](../openspec/changes/add-stock/design.md#d4-servings-left-read-on-its-own) | Servings left, read on its own | `add-stock` |
+| [EPIC-09/D5](../openspec/changes/add-stock/design.md#d5-automatic-sold-out-beside-the-manual-one) | Automatic sold out beside the manual one | `add-stock` |
+| [EPIC-09/D6](../openspec/changes/add-stock/design.md#d6-one-running-total-per-stock-item-kept) | One running total per stock item (kept) | `add-stock` |
+| [EPIC-09/D7](../openspec/changes/add-stock/design.md#d7-below-zero-is-allowed-and-flagged-kept) | Below zero is allowed and flagged (kept) | `add-stock` |
+| [EPIC-09/D8](../openspec/changes/add-stock/design.md#d8-low-stock-on-the-crossing-only) | Low stock on the crossing only | `add-stock` |
+| [EPIC-09/D9](../openspec/changes/add-stock/design.md#d9-recipes-per-serve) | Recipes per serve | `add-stock` |
+| [EPIC-09/D10](../openspec/changes/add-stock/design.md#d10-permissions-and-the-stock-flag) | Permissions and the `stock` flag | `add-stock` |
+| [EPIC-09/D11](../openspec/changes/add-stock/design.md#d11-dates-and-today) | Dates and "today" | `add-stock` |
+| [EPIC-09/D12](../openspec/changes/add-stock/design.md#d12-stock-items) | Stock items | `add-stock` |
+| [EPIC-09/D13](../openspec/changes/add-stock/design.md#d13-deliveries-waste-and-counts) | Deliveries, waste and counts | `add-stock` |
+| [EPIC-09/D14](../openspec/changes/add-stock/design.md#d14-reading-stock-the-list-one-item-the-history-and-paging) | Reading stock: the list, one item, the history and paging | `add-stock` |
+| [EPIC-09/D15](../openspec/changes/add-stock/design.md#d15-contracts-validation-and-refusals) | Contracts, validation and refusals | `add-stock` |
+| [EPIC-09/D16](../openspec/changes/add-stock/design.md#d16-routes) | Routes | `add-stock` |
+| [EPIC-09/D17](../openspec/changes/add-stock/design.md#d17-signals-and-notifications) | Signals and notifications | `add-stock` |
+| [EPIC-09/D18](../openspec/changes/add-stock/design.md#d18-audit) | Audit | `add-stock` |
+| [EPIC-09/D19](../openspec/changes/add-stock/design.md#d19-the-stock-sync-job) | The `stock-sync` job | `add-stock` |
+| [EPIC-09/D20](../openspec/changes/add-stock/design.md#d20-speed) | Speed | `add-stock` |
+| [EPIC-09/D21](../openspec/changes/add-stock/design.md#d21-database-rules) | Database rules | `add-stock` |
+| [EPIC-09/D22](../openspec/changes/add-stock/design.md#d22-screens) | Screens | `add-stock` |
+| [EPIC-09/D23](../openspec/changes/add-stock/design.md#d23-demo-seed) | Demo seed | `add-stock` |
 | [EPIC-10/D1](../openspec/changes/add-redis-infrastructure/design.md#d1-two-lanes-on-one-base) | Two lanes on one base | `add-redis-infrastructure` |
 | [EPIC-11/D1](../openspec/changes/add-module-layering/design.md#d1-three-layers-in-a-core-module) | Three layers in a core module | `add-module-layering` |
 | [EPIC-11/D2](../openspec/changes/add-module-layering/design.md#d2-repositories) | Repositories | `add-module-layering` |
