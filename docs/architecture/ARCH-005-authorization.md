@@ -2,7 +2,7 @@
 id: ARCH-005
 title: Authorization: modules, permissions, roles and rules
 status: draft
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # ARCH-005 · Authorization: modules, permissions, roles and rules
@@ -60,6 +60,8 @@ Lounge reservations (EPIC-05/D12, migration `lounge_permissions`) add five permi
 Inn stays (EPIC-06/D22, migration `inn_permissions`) keep `inn.room.view`, `inn.booking.manage` and `inn.room.clean` and add five, all behind the `inn` flag: `inn.room.out-of-order` (housekeeping and front desk: out of order and fixed), `inn.folio.manage` (front desk: the folio, its payments, charges and corrections), `inn.folio.charge` (waiter, bartender and cashier: the chargeable rooms and charge to room), `inn.room.manage` and `inn.settings.manage` (admin only: room types, rooms and the inn times). A room status change needs `inn.room.clean` for the cleaning steps and `inn.room.out-of-order` for out of order and fixed, so its route checks either and the use case checks the one its target status needs; the housekeeping board takes `inn.room.clean` or `inn.room.view`. Charge to room checks `inn.folio.charge` first and billing's take rule after it, so the inn flag decides it; front desk, without `inn.folio.charge`, is refused. A folio charge on `/charges/{id}` needs `inn.folio.manage`, with no requester exception. The guest's phone and ID are in answers only through `inn.booking.manage`'s routes, and the board shows a folio's balance only to `inn.folio.manage`. The night-audit job checks no permission. No screen is declared for the new permissions yet: `/admin/rooms` comes with its frontend (FEATURE-0602, 2.6), with its `STAFF_SCREENS` entry.
 
 Reporting (EPIC-07/D2) adds two permissions behind the `reporting` flag, with no migration: `reporting.dashboard.view` (the dashboard) and `reporting.report.view` (the revenue, tips and exceptions reports and their exports). No system role but admin holds them, through `*`; admin may give them to a custom role. The audit log viewer and its export stay on `staff.audit.view`, in the required `staff` module, so they still answer while `reporting` is off. Each route checks its permission in its middleware before the query is read.
+
+Booking requests (EPIC-08/D8, migration `public_site_permissions`) add `requests.request.view` and `requests.request.handle`, behind the `requests` flag, granted to front desk (admin holds them through `*`), and `settings.site.manage` in the `settings` module, which no flag switches off and only admin holds. Replacing a table's QR code uses the existing `venue.table.manage`. Guests have no actor: the public routes read flags with `guestFlag` (`ApiDeps`), which evaluates a flag with no subject, so a guest gets the flag's default whatever its user or role targets (`guestFlags()` in `apps/web/src/server/feature-flags.ts`).
 
 ## 3. The guard
 

@@ -41,8 +41,13 @@ export {
 export { localTimeOf, zonedInstant } from "./domain/local-time";
 export { toReservationView, type ReservationRecord } from "./domain/view";
 
-// FEATURE-0803: `requestTableAvailability`, a lounge request's verdict for front desk (`services/request-availability.ts`)
+/** A website lounge request's availability hint for front desk (FEATURE-0803, EPIC-08/D10). */
+export {
+  requestTableAvailability,
+  type TableRequestQuery,
+  type TableRequestVerdict,
+} from "./services/request-availability";
 
-// FEATURE-0804: `createReservationIn` and `reservationRaceRefusal`, `createReservation`'s body inside a caller's transaction (`services/booking.ts`)
+export { createReservationIn, reservationRaceRefusal } from "./services/booking"; // FEATURE-0804: for confirming a request (EPIC-08/D11)
 
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

@@ -100,17 +100,17 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0710](../openspec/changes/add-reporting/tasks.md#10-feature-0710--demo-history) | Demo history | EPIC-07 | done | be 1/1 · fe 0/0 | done | FEATURE-0701 | FEATURE-0711 |
 | [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | 1/3 | be 1/3 · fe 1/3 | active | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
 | [FEATURE-0801](../openspec/changes/add-public-site/tasks.md#1-feature-0801--schema-permissions-contracts-and-the-modules) | Schema, permissions, contracts and the modules | EPIC-08 | 6/7 | be 6/6 · fe 0/1 | active | — | FEATURE-0802, FEATURE-0803, FEATURE-0804, FEATURE-0805, FEATURE-0806, FEATURE-0812 |
-| [FEATURE-0802](../openspec/changes/add-public-site/tasks.md#2-feature-0802--request-forms-booking-requests) | Request forms (booking-requests) | EPIC-08 | todo | be 0/5 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0809, FEATURE-0813 |
-| [FEATURE-0803](../openspec/changes/add-public-site/tasks.md#3-feature-0803--the-request-queue-and-decline-booking-requests) | The request queue and decline (booking-requests) | EPIC-08 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
-| [FEATURE-0804](../openspec/changes/add-public-site/tasks.md#4-feature-0804--confirm-and-link-booking-requests) | Confirm and link (booking-requests) | EPIC-08 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
-| [FEATURE-0805](../openspec/changes/add-public-site/tasks.md#5-feature-0805--public-reads-and-site-settings-public-site) | Public reads and site settings (public-site) | EPIC-08 | todo | be 0/4 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0807, FEATURE-0808, FEATURE-0809, FEATURE-0811, FEATURE-0813 |
-| [FEATURE-0806](../openspec/changes/add-public-site/tasks.md#6-feature-0806--table-qr-codes-public-site) | Table QR codes (public-site) | EPIC-08 | todo | be 0/2 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0808, FEATURE-0811, FEATURE-0813 |
+| [FEATURE-0802](../openspec/changes/add-public-site/tasks.md#2-feature-0802--request-forms-booking-requests) | Request forms (booking-requests) | EPIC-08 | done | be 5/5 · fe 0/0 | done | FEATURE-0801 | FEATURE-0809, FEATURE-0813 |
+| [FEATURE-0803](../openspec/changes/add-public-site/tasks.md#3-feature-0803--the-request-queue-and-decline-booking-requests) | The request queue and decline (booking-requests) | EPIC-08 | done | be 4/4 · fe 0/0 | done | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
+| [FEATURE-0804](../openspec/changes/add-public-site/tasks.md#4-feature-0804--confirm-and-link-booking-requests) | Confirm and link (booking-requests) | EPIC-08 | done | be 4/4 · fe 0/0 | done | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
+| [FEATURE-0805](../openspec/changes/add-public-site/tasks.md#5-feature-0805--public-reads-and-site-settings-public-site) | Public reads and site settings (public-site) | EPIC-08 | done | be 4/4 · fe 0/0 | done | FEATURE-0801 | FEATURE-0807, FEATURE-0808, FEATURE-0809, FEATURE-0811, FEATURE-0813 |
+| [FEATURE-0806](../openspec/changes/add-public-site/tasks.md#6-feature-0806--table-qr-codes-public-site) | Table QR codes (public-site) | EPIC-08 | done | be 2/2 · fe 0/0 | done | FEATURE-0801 | FEATURE-0808, FEATURE-0811, FEATURE-0813 |
 | [FEATURE-0807](../openspec/changes/add-public-site/tasks.md#7-feature-0807--the-public-layout-and-home-page-public-site) | The public layout and home page (public-site) | EPIC-08 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0805 | FEATURE-0813 |
 | [FEATURE-0808](../openspec/changes/add-public-site/tasks.md#8-feature-0808--the-public-menu-and-the-table-page-public-site) | The public menu and the table page (public-site) | EPIC-08 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0805, FEATURE-0806 | FEATURE-0813 |
 | [FEATURE-0809](../openspec/changes/add-public-site/tasks.md#9-feature-0809--the-request-forms-booking-requests) | The request forms (booking-requests) | EPIC-08 | todo | be 0/0 · fe 0/1 | blocked | FEATURE-0802, FEATURE-0805 | FEATURE-0813 |
 | [FEATURE-0810](../openspec/changes/add-public-site/tasks.md#10-feature-0810--the-requests-screen-booking-requests) | The requests screen (booking-requests) | EPIC-08 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0803, FEATURE-0804, FEATURE-0609, FEATURE-0502 (2.8) | FEATURE-0813 |
 | [FEATURE-0811](../openspec/changes/add-public-site/tasks.md#11-feature-0811--guest-page-settings-and-qr-codes-public-site) | Guest page settings and QR codes (public-site) | EPIC-08 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0805, FEATURE-0806, FEATURE-0208 (8.2) | FEATURE-0813 |
-| [FEATURE-0812](../openspec/changes/add-public-site/tasks.md#12-feature-0812--demo-seed) | Demo seed | EPIC-08 | todo | be 0/1 · fe 0/0 | blocked | FEATURE-0801 | FEATURE-0813 |
+| [FEATURE-0812](../openspec/changes/add-public-site/tasks.md#12-feature-0812--demo-seed) | Demo seed | EPIC-08 | done | be 1/1 · fe 0/0 | done | FEATURE-0801 | FEATURE-0813 |
 | [FEATURE-0813](../openspec/changes/add-public-site/tasks.md#13-feature-0813--finish-and-full-check) | Finish and full check | EPIC-08 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0802, FEATURE-0803, FEATURE-0804, FEATURE-0805, FEATURE-0806, FEATURE-0807, FEATURE-0808, FEATURE-0809, FEATURE-0810, FEATURE-0811, FEATURE-0812 | — |
 | [FEATURE-0901](../openspec/changes/add-stock/tasks.md#1-feature-0901--schema-and-flag) | Schema and flag | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | — | FEATURE-0902 |
 | [FEATURE-0902](../openspec/changes/add-stock/tasks.md#2-feature-0902--stock-ledger-stock-control) | Stock ledger (stock-control) | EPIC-09 | todo | be 0/3 · fe 0/0 | blocked | FEATURE-0901 | FEATURE-0903 |
@@ -190,13 +190,13 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-28 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-28 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-28 |
-| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-28 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-29 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-29 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-29 |
+| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-28 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-26 |
-| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-28 |
+| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-29 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-26 |
 
 ## Epic design decisions (EPIC-NN/Dn)

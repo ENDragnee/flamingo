@@ -5,7 +5,8 @@
 // `simulated` payment provider and the demo day's paid, split and discounted
 // bills (FEATURE-0412, scripts/demo-payments.ts), then the lounge's
 // reservations (FEATURE-0507, scripts/demo-lounge.ts), then the demo inn
-// (FEATURE-0613, scripts/demo-inn.ts). Safe to run again: it
+// (FEATURE-0613, scripts/demo-inn.ts), then the site facts and the booking
+// requests (FEATURE-0812, scripts/demo-requests.ts). Safe to run again: it
 // adds only what is missing. It checks only DATABASE_URL, the one
 // setting it uses. The demo accounts share one known password, so it refuses
 // to run when NODE_ENV is production.
@@ -23,6 +24,7 @@ import { demoHistory } from "./demo-history.ts";
 import { seedDemoInn } from "./demo-inn.ts";
 import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
+import { seedDemoRequests } from "./demo-requests.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,6 +71,7 @@ async function main() {
       await seedDemoPayments(db, { generateId: newId }),
       await seedDemoLounge(db),
       await seedDemoInn(db),
+      await seedDemoRequests(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }
