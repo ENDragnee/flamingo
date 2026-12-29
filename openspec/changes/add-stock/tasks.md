@@ -57,10 +57,10 @@ Depends on: FEATURE-0901.
 
 Depends on: FEATURE-0901.
 
-- [ ] 5.1 [backend] Add receive in packs or units with its note (design.md D13); verify the "Case of beer delivered", "Delivery in base units" and "Delivery after an automatic sold out" scenarios, packs on an item with no pack size, an archived item, and the `stock.received` entry
-- [ ] 5.2 [backend] Add waste in the item's scope with its reason (design.md D13); verify the "Dropped glass", "Waste without a reason" and "Bartender logs kitchen waste" scenarios, and that waste below the low level notifies once
-- [ ] 5.3 [backend] Add count with `onHandSeen` (design.md D13); verify the "Count finds less than expected", "Count matches", "Count during service", "Wrong delivery entered" and "Count correction audited" scenarios, and that every count sets `countedAt`
-- [ ] 5.4 [backend] Wire the receipts, waste and counts routes with `Idempotency-Key` (design.md D16); verify that a replayed delivery is recorded once, and that kitchen staff get 403 `out-of-scope` for bar waste after the body is read and 403 for receive before it
+- [x] 5.1 [backend] Add receive in packs or units with its note (design.md D13); verify the "Case of beer delivered", "Delivery in base units" and "Delivery after an automatic sold out" scenarios, packs on an item with no pack size, an archived item, and the `stock.received` entry
+- [x] 5.2 [backend] Add waste in the item's scope with its reason (design.md D13); verify the "Dropped glass", "Waste without a reason" and "Bartender logs kitchen waste" scenarios, and that waste below the low level notifies once
+- [x] 5.3 [backend] Add count with `onHandSeen` (design.md D13); verify the "Count finds less than expected", "Count matches", "Count during service", "Wrong delivery entered" and "Count correction audited" scenarios, and that every count sets `countedAt`
+- [x] 5.4 [backend] Wire the receipts, waste and counts routes with `Idempotency-Key` (design.md D16); verify that a replayed delivery is recorded once, and that kitchen staff get 403 `out-of-scope` for bar waste after the body is read and 403 for receive before it
 
 ## 6. FEATURE-0906 · Item history (stock-control)
 

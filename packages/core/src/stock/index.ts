@@ -23,7 +23,8 @@ export { listRecipes, setRecipe } from "./services/recipes"; // FEATURE-0903: re
 export { useForTicket, type UseForTicket } from "./services/usage";
 export { servingsLeftFor, servingsLeftHook, type ServingsLeftHook } from "./services/servings";
 
-// FEATURE-0905: deliveries, waste and counts (`services/movements.ts`)
+/** Deliveries, waste and counts (FEATURE-0905; D11, D13, D18). */
+export { countStock, receiveStock, wasteStock } from "./services/movements";
 
 // FEATURE-0906: item history (`services/history.ts`)
 
