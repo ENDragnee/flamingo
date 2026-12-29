@@ -1,6 +1,5 @@
 import type { StaffModuleDeps } from "@waldo/api";
 import { hashPassword } from "@waldo/auth/server";
-import { createCore } from "@waldo/core";
 import {
   addStaff,
   createRole,
@@ -12,11 +11,12 @@ import {
   updateRole,
 } from "@waldo/core/staff";
 import { contextFor } from "@/server/context";
+import { core } from "@/server/core";
 
-/** Wires the listeners between modules once (EPIC-02/D10); `update` and `deactivate` run them. */
-const core = createCore();
-
-/** The staff module's use cases for `@waldo/api` (EPIC-11/D5): accounts and roles. */
+/**
+ * The staff module's use cases for `@waldo/api` (EPIC-11/D5): accounts and
+ * roles. `update` and `deactivate` run the listeners `core` wires (EPIC-02/D10).
+ */
 export const staff: StaffModuleDeps = {
   staff: {
     list: (actor) => listStaff(contextFor(actor)),

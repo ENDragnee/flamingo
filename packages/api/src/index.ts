@@ -46,10 +46,19 @@ export type {
 export type { ServiceModuleDeps } from "./modules/service";
 export type { FeatureFlagDeps, SettingsModuleDeps, SiteSettingsDeps } from "./modules/settings";
 export type { RoleDeps, StaffAccountDeps, StaffModuleDeps } from "./modules/staff";
+export type {
+  StockHistoryDeps,
+  StockItemDeps,
+  StockModuleDeps,
+  StockMovementDeps,
+  StockRecipeDeps,
+  StockServingsDeps,
+} from "./modules/stock";
 export type { VenueModuleDeps, VenueQrCodeDeps } from "./modules/venue";
 export { ApiProblem } from "./errors";
 export {
   requirePermission,
+  requirePermissionInAnyScope,
   requirePrincipal,
   type PrincipalVariables,
 } from "./middleware/principal";

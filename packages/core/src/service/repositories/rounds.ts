@@ -228,6 +228,7 @@ export async function draftLinesWithMenu(tx: Tx, roundId: string) {
       unitPrice: true,
       serve: {
         select: {
+          id: true,
           name: true,
           price: true,
           retiredAt: true,

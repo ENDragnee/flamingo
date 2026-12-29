@@ -304,6 +304,65 @@ describe("SYSTEM_ROLES", () => {
     }
   });
 
+  it("gives bar stock to the bartender, kitchen stock to the kitchen, the rest to admin (EPIC-09/D10)", () => {
+    const stock: PermissionKey[] = PERMISSIONS.map(({ key }) => key).filter((key) =>
+      key.startsWith("stock."),
+    );
+    expect(stock).toEqual([
+      "stock.item.view",
+      "stock.waste.record",
+      "stock.delivery.receive",
+      "stock.count.record",
+      "stock.item.manage",
+      "stock.recipe.manage",
+    ]);
+    const scoped = ["stock.item.view", "stock.waste.record"] as const;
+    const heldIn = (role: SystemRoleKey, scope: string) =>
+      scoped.filter((key) => can(as(role), key, { scope }));
+    expect(heldIn("bartender", "bar")).toEqual(scoped);
+    expect(heldIn("bartender", "kitchen")).toEqual([]);
+    expect(heldIn("kitchen", "kitchen")).toEqual(scoped);
+    expect(heldIn("kitchen", "bar")).toEqual([]);
+    expect(heldIn("admin", "bar")).toEqual(scoped);
+    expect(heldIn("admin", "kitchen")).toEqual(scoped);
+    // Cashier tries the stock list: the waiter, cashier, front desk and housekeeping hold none.
+    for (const role of ["waiter", "cashier", "front_desk", "housekeeping"] as const) {
+      for (const scope of ["bar", "kitchen"]) expect(heldIn(role, scope)).toEqual([]);
+      expect(stock.filter((key) => !scoped.includes(key as never) && can(as(role), key))).toEqual(
+        [],
+      );
+    }
+    const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
+    for (const key of [
+      "stock.delivery.receive",
+      "stock.count.record",
+      "stock.item.manage",
+      "stock.recipe.manage",
+    ] as const) {
+      expect(holders(key)).toEqual(["admin"]);
+    }
+  });
+
+  it("refuses every stock permission with module-off while the stock flag is off", () => {
+    const access = createStaffAccess();
+    const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "stock"));
+    const stock = PERMISSIONS.filter((p) => p.key.startsWith("stock."));
+    expect(stock).toHaveLength(6);
+    for (const role of ["admin", "bartender", "kitchen"] as const) {
+      for (const { key } of stock) {
+        const scopes = (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)
+          ?.scopes ?? [undefined];
+        for (const scope of scopes) {
+          expect(
+            access.check(as(role, { flags: off }), key, scope === undefined ? {} : { scope }),
+          ).toMatchObject({ allowed: false, reason: "module-off" });
+        }
+      }
+    }
+    // The menu's view, which servings left needs (D4), is not switched off.
+    expect(can(as("waiter", { flags: off }), "menu.item.view")).toBe(true);
+  });
+
   it("grants only scopes the permission declares", () => {
     const scopesOf = (key: string) =>
       (PERMISSIONS as readonly StaffPermission[]).find((p) => p.key === key)?.scopes ?? [];
@@ -327,7 +386,6 @@ describe("screensFor", () => {
   });
 
   it("refuses every permission and screen of each switched-off module, admin included", () => {
-    // `stock` has no permissions until EPIC-09; this covers them when they arrive.
     for (const [module, definition] of Object.entries(MODULES)) {
       if (!("flag" in definition)) continue;
       const off = new Set(FEATURE_FLAG_KEYS.filter((key) => key !== definition.flag));

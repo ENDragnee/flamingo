@@ -12,6 +12,7 @@ import { requests } from "@/server/api/requests";
 import { service } from "@/server/api/service";
 import { settings } from "@/server/api/settings";
 import { staff } from "@/server/api/staff";
+import { stock } from "@/server/api/stock";
 import { venue } from "@/server/api/venue";
 import { audit } from "@/server/audit";
 
@@ -36,6 +37,7 @@ const api = createApiHandler({
     inn,
     reporting,
     requests,
+    stock,
   },
 });
 

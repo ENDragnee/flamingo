@@ -1670,7 +1670,7 @@ export type AuditEntry = {
     severity: AuditSeverity;
 };
 
-export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'venue.table-qr-replaced' | 'booking-request.confirmed' | 'booking-request.declined' | 'stock.wasted' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'settings.site-changed' | 'report.exported';
+export type AuditAction = 'auth.sign-in-failed' | 'auth.denied' | 'staff.created' | 'staff.updated' | 'staff.role-changed' | 'staff.deactivated' | 'staff.reactivated' | 'staff.password-reset' | 'role.created' | 'role.updated' | 'role.deleted' | 'round.rejected' | 'bill.voided' | 'adjustment.requested' | 'adjustment.applied' | 'adjustment.approved' | 'adjustment.declined' | 'adjustment.removed' | 'payment.recorded' | 'payment.manual' | 'payment.reviewed' | 'payment.refunded' | 'reservation.created' | 'reservation.changed' | 'reservation.seated' | 'reservation.cancelled' | 'reservation.no-show' | 'reservation.left' | 'room-type.created' | 'room-type.changed' | 'room.created' | 'room.changed' | 'room.removed' | 'booking.created' | 'booking.changed' | 'booking.cancelled' | 'booking.no-show' | 'booking.checked-in' | 'booking.checked-out' | 'booking.departure-changed' | 'booking.moved' | 'folio.posted' | 'folio.reversed' | 'menu.category-created' | 'menu.category-updated' | 'menu.categories-reordered' | 'menu.item-created' | 'menu.item-updated' | 'menu.item-hidden' | 'menu.item-shown' | 'menu.item-deleted' | 'menu.serve-added' | 'menu.serve-renamed' | 'menu.serves-reordered' | 'menu.serve-retired' | 'menu.price-changed' | 'menu.sold-out' | 'menu.available' | 'menu.recipe-changed' | 'venue.section-created' | 'venue.section-renamed' | 'venue.sections-reordered' | 'venue.section-removed' | 'venue.table-created' | 'venue.table-updated' | 'venue.table-removed' | 'venue.waiter-assigned' | 'venue.waiter-unassigned' | 'venue.tables-shared' | 'venue.table-qr-replaced' | 'booking-request.confirmed' | 'booking-request.declined' | 'stock.item-created' | 'stock.item-changed' | 'stock.item-archived' | 'stock.item-restored' | 'stock.received' | 'stock.wasted' | 'stock.count-corrected' | 'feature-flag.changed' | 'day.opened' | 'day.closed' | 'settings.payments-changed' | 'settings.lounge-changed' | 'settings.inn-changed' | 'settings.site-changed' | 'report.exported';
 
 export type AuditEntityType = 'staff' | 'role' | 'session' | 'bill' | 'round' | 'payment' | 'adjustment' | 'charge' | 'reservation' | 'room-type' | 'room' | 'booking' | 'folio' | 'menu-category' | 'menu-item' | 'venue' | 'section' | 'table' | 'stock-item' | 'feature-flag' | 'business-day' | 'settings' | 'booking-request' | 'report' | 'request';
 
@@ -1882,6 +1882,157 @@ export type ConfirmLoungeRequest = {
     reservation?: CreateReservation;
     reservationId?: string;
 };
+
+export type StockItemList = {
+    day: StockDay;
+    neverCounted: number;
+    items: Array<StockItem>;
+};
+
+export type StockDay = {
+    businessDate: string;
+    open: boolean;
+} | null;
+
+export type StockItem = {
+    id: string;
+    name: string;
+    station: Station;
+    category: string | null;
+    unit: StockUnit;
+    packSize: number | null;
+    packLabel: string | null;
+    onHand: number;
+    packs: StockPacks;
+    lowAt: number;
+    lossPercent: number;
+    low: boolean;
+    countNeeded: boolean;
+    countedAt: string | null;
+    usedToday: number;
+    wasteToday: number;
+    recipeCount: number;
+    archivedAt: string | null;
+    version: number;
+};
+
+export type StockUnit = 'ml' | 'g' | 'piece';
+
+export type StockPacks = {
+    whole: number;
+    rest: number;
+} | null;
+
+export type CreateStockItem = {
+    name: string;
+    station: 'bar' | 'kitchen';
+    category?: string | null;
+    unit: StockUnit;
+    packSize?: number | null;
+    packLabel?: string | null;
+    lowAt?: number;
+    lossPercent?: number;
+};
+
+export type UpdateStockItem = {
+    version: number;
+    name?: string;
+    station?: 'bar' | 'kitchen';
+    category?: string | null;
+    unit?: StockUnit;
+    packSize?: number | null;
+    packLabel?: string | null;
+    lowAt?: number;
+    lossPercent?: number;
+};
+
+export type StockItemVersion = {
+    version: number;
+};
+
+export type RecipeList = {
+    item: {
+        id: string;
+        name: string;
+        station: Station;
+    };
+    serves: Array<ServeRecipe>;
+};
+
+export type ServeRecipe = {
+    serveId: string;
+    name: string;
+    components: Array<RecipeComponent>;
+    left: number | null;
+    version: number;
+};
+
+export type RecipeComponent = {
+    stockItemId: string;
+    name: string;
+    unit: StockUnit;
+    archived: boolean;
+    quantity: number;
+};
+
+export type SetRecipe = {
+    version: number;
+    components: Array<{
+        stockItemId: string;
+        quantity: number;
+    }>;
+};
+
+export type ServingsLeft = {
+    tracking: boolean;
+    serves: Array<{
+        serveId: string;
+        left: number;
+    }>;
+};
+
+export type ReceiveStock = {
+    quantity: number;
+    in: 'units' | 'packs';
+    note?: string;
+};
+
+export type WasteStock = {
+    quantity: number;
+    in: 'units' | 'packs';
+    reason: string;
+};
+
+export type CountStock = {
+    counted: number;
+    onHandSeen: number;
+    reason?: string;
+};
+
+export type StockMovementPage = {
+    movements: Array<StockMovement>;
+    nextCursor: string | null;
+};
+
+export type StockMovement = {
+    id: string;
+    at: string;
+    kind: StockMovementKind;
+    quantity: number;
+    balanceAfter: number;
+    reason: string | null;
+    ticket: {
+        id: string;
+        label: string;
+    } | null;
+    actor: {
+        id: string;
+        name: string;
+    };
+    businessDate: string | null;
+};
+
+export type StockMovementKind = 'receive' | 'consume' | 'waste' | 'count_adjust' | 'reverse';
 
 export type GetHealthData = {
     body?: never;
@@ -7984,3 +8135,616 @@ export type ConfirmLoungeRequestResponses = {
 };
 
 export type ConfirmLoungeRequestResponse = ConfirmLoungeRequestResponses[keyof ConfirmLoungeRequestResponses];
+
+export type ListStockItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        station?: 'bar' | 'kitchen';
+        archived?: 'true' | 'false';
+    };
+    url: '/stock/items';
+};
+
+export type ListStockItemsErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListStockItemsError = ListStockItemsErrors[keyof ListStockItemsErrors];
+
+export type ListStockItemsResponses = {
+    /**
+     * The items, with the day and how many were never counted
+     */
+    200: {
+        data: StockItemList;
+    };
+};
+
+export type ListStockItemsResponse = ListStockItemsResponses[keyof ListStockItemsResponses];
+
+export type CreateStockItemData = {
+    body: CreateStockItem;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/stock/items';
+};
+
+export type CreateStockItemErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The name is taken (`details.reason`: name_taken), the item is in use (in_use), in a recipe (in_recipes) or archived (archived), or it changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CreateStockItemError = CreateStockItemErrors[keyof CreateStockItemErrors];
+
+export type CreateStockItemResponses = {
+    /**
+     * The new item
+     */
+    201: {
+        data: StockItem;
+    };
+};
+
+export type CreateStockItemResponse = CreateStockItemResponses[keyof CreateStockItemResponses];
+
+export type GetStockItemData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}';
+};
+
+export type GetStockItemErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetStockItemError = GetStockItemErrors[keyof GetStockItemErrors];
+
+export type GetStockItemResponses = {
+    /**
+     * The item
+     */
+    200: {
+        data: StockItem;
+    };
+};
+
+export type GetStockItemResponse = GetStockItemResponses[keyof GetStockItemResponses];
+
+export type UpdateStockItemData = {
+    body: UpdateStockItem;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}';
+};
+
+export type UpdateStockItemErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The name is taken (`details.reason`: name_taken), the item is in use (in_use), in a recipe (in_recipes) or archived (archived), or it changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type UpdateStockItemError = UpdateStockItemErrors[keyof UpdateStockItemErrors];
+
+export type UpdateStockItemResponses = {
+    /**
+     * The item as edited
+     */
+    200: {
+        data: StockItem;
+    };
+};
+
+export type UpdateStockItemResponse = UpdateStockItemResponses[keyof UpdateStockItemResponses];
+
+export type ArchiveStockItemData = {
+    body: StockItemVersion;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}/archive';
+};
+
+export type ArchiveStockItemErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The name is taken (`details.reason`: name_taken), the item is in use (in_use), in a recipe (in_recipes) or archived (archived), or it changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ArchiveStockItemError = ArchiveStockItemErrors[keyof ArchiveStockItemErrors];
+
+export type ArchiveStockItemResponses = {
+    /**
+     * The item as archived
+     */
+    200: {
+        data: StockItem;
+    };
+};
+
+export type ArchiveStockItemResponse = ArchiveStockItemResponses[keyof ArchiveStockItemResponses];
+
+export type RestoreStockItemData = {
+    body: StockItemVersion;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}/restore';
+};
+
+export type RestoreStockItemErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The name is taken (`details.reason`: name_taken), the item is in use (in_use), in a recipe (in_recipes) or archived (archived), or it changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type RestoreStockItemError = RestoreStockItemErrors[keyof RestoreStockItemErrors];
+
+export type RestoreStockItemResponses = {
+    /**
+     * The item as restored
+     */
+    200: {
+        data: StockItem;
+    };
+};
+
+export type RestoreStockItemResponse = RestoreStockItemResponses[keyof RestoreStockItemResponses];
+
+export type ListRecipesData = {
+    body?: never;
+    path?: never;
+    query: {
+        itemId: string;
+    };
+    url: '/stock/recipes';
+};
+
+export type ListRecipesErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListRecipesError = ListRecipesErrors[keyof ListRecipesErrors];
+
+export type ListRecipesResponses = {
+    /**
+     * The item's serves and recipes
+     */
+    200: {
+        data: RecipeList;
+    };
+};
+
+export type ListRecipesResponse = ListRecipesResponses[keyof ListRecipesResponses];
+
+export type SetRecipeData = {
+    body: SetRecipe;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        serveId: string;
+    };
+    query?: never;
+    url: '/stock/recipes/{serveId}';
+};
+
+export type SetRecipeErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The serve is retired (`details.reason`: serve_retired), or it changed since it was loaded
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type SetRecipeError = SetRecipeErrors[keyof SetRecipeErrors];
+
+export type SetRecipeResponses = {
+    /**
+     * The item's serves and recipes, saved
+     */
+    200: {
+        data: RecipeList;
+    };
+};
+
+export type SetRecipeResponse = SetRecipeResponses[keyof SetRecipeResponses];
+
+export type GetServingsLeftData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/stock/servings-left';
+};
+
+export type GetServingsLeftErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type GetServingsLeftError = GetServingsLeftErrors[keyof GetServingsLeftErrors];
+
+export type GetServingsLeftResponses = {
+    /**
+     * Servings left, or tracking off
+     */
+    200: {
+        data: ServingsLeft;
+    };
+};
+
+export type GetServingsLeftResponse = GetServingsLeftResponses[keyof GetServingsLeftResponses];
+
+export type ReceiveStockData = {
+    body: ReceiveStock;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}/receipts';
+};
+
+export type ReceiveStockErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The item is archived (`details.reason`: archived), or it moved since the count started (moved_since_read, with `details.onHand`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ReceiveStockError = ReceiveStockErrors[keyof ReceiveStockErrors];
+
+export type ReceiveStockResponses = {
+    /**
+     * The item after the delivery
+     */
+    201: {
+        data: StockItem;
+    };
+};
+
+export type ReceiveStockResponse = ReceiveStockResponses[keyof ReceiveStockResponses];
+
+export type WasteStockData = {
+    body: WasteStock;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}/waste';
+};
+
+export type WasteStockErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The item is archived (`details.reason`: archived), or it moved since the count started (moved_since_read, with `details.onHand`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type WasteStockError = WasteStockErrors[keyof WasteStockErrors];
+
+export type WasteStockResponses = {
+    /**
+     * The item after the waste
+     */
+    201: {
+        data: StockItem;
+    };
+};
+
+export type WasteStockResponse = WasteStockResponses[keyof WasteStockResponses];
+
+export type CountStockData = {
+    body: CountStock;
+    headers?: {
+        /**
+         * Any unique string, such as a UUID, sent again unchanged with each retry of this request. A repeat within 24 hours gets the first answer back, with `Idempotent-Replayed: true`.
+         */
+        'idempotency-key'?: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/stock/items/{id}/counts';
+};
+
+export type CountStockErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * The item is archived (`details.reason`: archived), or it moved since the count started (moved_since_read, with `details.onHand`)
+     */
+    409: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type CountStockError = CountStockErrors[keyof CountStockErrors];
+
+export type CountStockResponses = {
+    /**
+     * The item after the count
+     */
+    201: {
+        data: StockItem;
+    };
+};
+
+export type CountStockResponse = CountStockResponses[keyof CountStockResponses];
+
+export type ListStockMovementsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        kinds?: string;
+        cursor?: string;
+    };
+    url: '/stock/items/{id}/movements';
+};
+
+export type ListStockMovementsErrors = {
+    /**
+     * Not allowed, out of the item's station, or stock is switched off
+     */
+    403: ErrorBody;
+    /**
+     * No such stock item or serve
+     */
+    404: ErrorBody;
+    /**
+     * Some fields are not valid
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListStockMovementsError = ListStockMovementsErrors[keyof ListStockMovementsErrors];
+
+export type ListStockMovementsResponses = {
+    /**
+     * A page of movements
+     */
+    200: {
+        data: StockMovementPage;
+    };
+};
+
+export type ListStockMovementsResponse = ListStockMovementsResponses[keyof ListStockMovementsResponses];

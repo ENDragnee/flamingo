@@ -54,13 +54,18 @@ export function can(
   return access.can(actor, permission, options);
 }
 
-/** The paths of the staff screens this staff member may open. */
+/**
+ * The paths of the staff screens this staff member may open, each once: a
+ * screen one permission opens in several scopes (`/stock` in `bar` and
+ * `kitchen`, EPIC-09/D10) is listed when any of them is held.
+ */
 export function screensFor(actor: StaffActor): string[] {
-  return screens()
+  const paths = screens()
     .filter(({ permission, scope }) =>
       access.can(actor, permission, scope === undefined ? {} : { scope }),
     )
     .map(({ path }) => path);
+  return [...new Set(paths)];
 }
 
 /** What opening the screen at `path` takes, or `undefined` when no permission names it. */

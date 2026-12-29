@@ -71,18 +71,3 @@ model MenuServe {
 
   @@unique([itemId, name])
 }
-
-/// Recipe line: selling one of this serve uses `quantity` base units of a
-/// stock item. A single whisky is 40 ml of the bottle; Firfir is 2 injera,
-/// 10 g berbere and 20 g niter kibbeh.
-model ServeComponent {
-  serveId     String @db.Uuid
-  stockItemId String @db.Uuid
-  quantity    Int
-
-  serve     MenuServe @relation(fields: [serveId], references: [id], onDelete: Cascade)
-  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
-
-  @@id([serveId, stockItemId])
-  @@index([stockItemId])
-}
