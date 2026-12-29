@@ -116,3 +116,9 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Edits and live updates:** a form follows the saved record until something is typed. From then on it keeps what was typed and the version it started from, so a change made meanwhile (§7) is refused as a lost race, not overwritten (DEC-0020).
 - `shared/panel-form.client.tsx` holds what these screens' panels and forms share. Component tests run against `testing/menu-api.ts` and `testing/venue-api.ts` in each feature, MSW handlers that keep their own state.
 - Playwright (`tests/e2e/menu-admin.spec.ts`, `tables-admin.spec.ts`, desktop) covers both against the real API.
+
+## 10. The cashier's screen
+
+- `/cashier` (opened by `service.round.approve`, 768 px) shows the business day, then the message that the approvals are being built (FEATURE-0304), then the sold-out list (§9).
+- **Business day** (`features/business-day/`, EPIC-03/D2): while no day is open, a form takes the cash counted into the drawer, 0 included, and opens the day (`settings.day.open`). Once it is open, the form's place shows its date, who opened it, when, and the float. When another cashier was first, the form gives way to their day, with a message that the float just typed was not saved.
+- Playwright: `tests/e2e/open-day.spec.ts`, at tablet width. The venue has one open day at a time, so a spec that opens one closes it again.

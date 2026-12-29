@@ -34,6 +34,14 @@ export const KITCHEN: E2eAccount = {
   mustChangePassword: false,
 };
 
+export const CASHIER: E2eAccount = {
+  name: "Meron Cashier",
+  email: "cashier@e2e.flamingo.test",
+  password: "e2e cashier password",
+  role: "cashier",
+  mustChangePassword: false,
+};
+
 export const FRONT_DESK: E2eAccount = {
   name: "Hana Front Desk",
   email: "front-desk@e2e.flamingo.test",
@@ -56,6 +64,7 @@ export function temporaryWaiter(project: string): E2eAccount {
 export const ACCOUNTS: readonly E2eAccount[] = [
   ADMIN,
   KITCHEN,
+  CASHIER,
   FRONT_DESK,
   ...PROJECTS.map(temporaryWaiter),
 ];
