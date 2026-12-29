@@ -66,9 +66,9 @@ Depends on: FEATURE-0901.
 
 Depends on: FEATURE-0901.
 
-- [ ] 6.1 [backend] Add the history with `balanceAfter`, the ticket's label, the actor and the business date, filtered by `kinds` (design.md D14); verify the "Ledger always matches on hand" scenario and that a `consume` row names its ticket
-- [ ] 6.2 [backend] Add the paging of design.md D14; verify the "History pages" scenario (120 movements, three pages, none twice, none missed when several share one `at`), that `balanceAfter` is right on every page, and that a foreign cursor is 422 on `cursor`
-- [ ] 6.3 [backend] Wire `GET /stock/items/{id}/movements` (design.md D16); verify that a bartender reading a kitchen item gets 403 `out-of-scope` and an unknown id is `not_found`
+- [x] 6.1 [backend] Add the history with `balanceAfter`, the ticket's label, the actor and the business date, filtered by `kinds` (design.md D14); verify the "Ledger always matches on hand" scenario and that a `consume` row names its ticket
+- [x] 6.2 [backend] Add the paging of design.md D14; verify the "History pages" scenario (120 movements, three pages, none twice, none missed when several share one `at`), that `balanceAfter` is right on every page, and that a foreign cursor is 422 on `cursor`
+- [x] 6.3 [backend] Wire `GET /stock/items/{id}/movements` (design.md D16); verify that a bartender reading a kitchen item gets 403 `out-of-scope` and an unknown id is `not_found`
 
 ## 7. FEATURE-0907 · The `stock-sync` job (stock-usage)
 

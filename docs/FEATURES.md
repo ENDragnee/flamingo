@@ -392,8 +392,8 @@ flowchart LR
   FEATURE_0902["FEATURE-0902<br/>Stock items (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0903["FEATURE-0903<br/>Recipes (stock-usage)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0904["FEATURE-0904<br/>Stock use by tickets and servings left (stock-usage)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
-  FEATURE_0905["FEATURE-0905<br/>Deliveries, waste and counts (stock-control)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0906["FEATURE-0906<br/>Item history (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
+  FEATURE_0905["FEATURE-0905<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0906["FEATURE-0906<br/>Item history (stock-control)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0907["FEATURE-0907<br/>The `stock-sync` job (stock-usage)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
   FEATURE_0908["FEATURE-0908<br/>The stock screen (stock-control)<br/>blocked 0/4<br/>be 0/0 · fe 0/4"]:::blocked
   FEATURE_0909["FEATURE-0909<br/>Recipes on the menu item form (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked

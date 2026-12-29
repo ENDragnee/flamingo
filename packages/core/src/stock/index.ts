@@ -26,7 +26,8 @@ export { servingsLeftFor, servingsLeftHook, type ServingsLeftHook } from "./serv
 /** Deliveries, waste and counts (FEATURE-0905; D11, D13, D18). */
 export { countStock, receiveStock, wasteStock } from "./services/movements";
 
-// FEATURE-0906: item history (`services/history.ts`)
+/** The item's history (FEATURE-0906; D14). */
+export { stockHistory } from "./services/history";
 
 // FEATURE-0907: the `stock-sync` job (`services/sync.ts`)
 
