@@ -34,6 +34,10 @@ export interface CurrentStaff {
   topics: RealtimeTopic[];
   /** The stations whose items they may mark sold out (EPIC-02/D1). */
   soldOutStations: Station[];
+  /** They may open tabs and move their own to a table (EPIC-03/D1). */
+  opensTabs: boolean;
+  /** They may see and attend guest calls (EPIC-03/D1). */
+  attendsCalls: boolean;
 }
 
 /**
@@ -63,6 +67,8 @@ export async function getStaff(): Promise<CurrentStaff | null> {
           can(principal, "menu.item.mark-sold-out", { scope }),
         )
       : [],
+    opensTabs: can(principal, "service.bill.open-tab"),
+    attendsCalls: can(principal, "service.call.attend"),
   };
 }
 

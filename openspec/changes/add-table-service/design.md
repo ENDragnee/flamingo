@@ -149,6 +149,10 @@
 - `/cashier` (768 px): "Open the day" when no day is open, then the approval queue with approve and reject (reason chips, note for "Other").
 - `/station/bar` and `/station/kitchen` (768 px): the queue with the late highlight and "Ready", the "Ready for pickup" list, "Serve" for the bartender's own tabs, and the sold-out list from epic 2.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-29, the user's decision, FEATURE-0306 (tasks 6.6 to 6.8):* `/station/bar` also has the open tabs, with "Open a tab" and "Move to a table" on the person's own, between the tickets and the sold-out list, for whoever holds `service.bill.open-tab`: bartenders have no `/floor`, and the "Bartender opens a tab at the counter" scenario needs a screen. The `bar` topic carries no `bill.changed` (D9), so a tab someone else opens or moves shows there only at the next read; the bartender's own actions show at once.
+
 ## Risks / Trade-offs
 
 - **[The cashier gate slows service at peak]** → It is a product decision (v0, kept by the client). The queue is one tap per round, and signals reach the cashier within 3 seconds. Reporting can show time from send to approval later.

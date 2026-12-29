@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderScreen } from "@/features/staff-shell";
+import { FloorScreen } from "@/features/floor";
+import { ScreenGuard } from "@/features/staff-shell";
 
 export const metadata: Metadata = { title: "Floor" };
 
-/** Placeholder until FEATURE-0306 (task 6.5). */
+/** The waiter's screen: guest calls, the table board and the open tabs (FEATURE-0306). */
 export default function Page() {
-  return <PlaceholderScreen path="/floor" task="Built in FEATURE-0306 (task 6.5)." />;
+  return (
+    <ScreenGuard path="/floor">
+      <FloorScreen />
+    </ScreenGuard>
+  );
 }

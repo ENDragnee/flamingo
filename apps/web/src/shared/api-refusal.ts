@@ -26,6 +26,14 @@ export const isGone = (error: unknown): boolean =>
 export const isUnanswered = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
 
+/** Which rule refused the write, for a screen that does more than show the message. */
+export function refusalReason(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const { details } = error;
+  if (typeof details !== "object" || details === null || !("reason" in details)) return undefined;
+  return typeof details.reason === "string" ? details.reason : undefined;
+}
+
 /**
  * The refusal for an admin write that failed. Rules and conflicts carry their
  * own words from the server, so those are shown as sent; field errors

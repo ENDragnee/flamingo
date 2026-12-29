@@ -1,3 +1,4 @@
+import type { SystemRoleKey } from "@waldo/capabilities";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -40,6 +41,18 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
       roleName: "Kitchen",
       screens: ["/station/kitchen"],
     });
+  });
+
+  it("says who opens tabs and who attends calls (EPIC-03/D1)", async () => {
+    const may = async (role: SystemRoleKey) => {
+      visitAs((await signedInStaff(role, `${role}-may@test.example`)).cookie);
+      const { opensTabs, attendsCalls } = await requireStaff();
+      return { opensTabs, attendsCalls };
+    };
+    expect(await may("waiter")).toEqual({ opensTabs: true, attendsCalls: true });
+    expect(await may("bartender")).toEqual({ opensTabs: true, attendsCalls: false });
+    expect(await may("kitchen")).toEqual({ opensTabs: false, attendsCalls: false });
+    expect(await may("cashier")).toEqual({ opensTabs: false, attendsCalls: false });
   });
 
   it("refuses a missing permission, and records it", async () => {

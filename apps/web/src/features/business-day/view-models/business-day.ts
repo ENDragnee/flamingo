@@ -1,6 +1,5 @@
-import { ApiError } from "@waldo/api-client";
 import { parseEtb, type Santim } from "@waldo/shared";
-import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
+import { refusalOf as sharedRefusalOf, refusalReason, type Refusal } from "@/shared/api-refusal";
 
 /** The cash counted into the drawer, as typed in birr. An empty drawer is 0, typed on purpose. */
 export function readFloat(typed: string): { float: Santim } | { problem: string } {
@@ -11,7 +10,7 @@ export function readFloat(typed: string): { float: Santim } | { problem: string 
 
 /** Why the day was not opened. */
 export function openDayRefusalOf(error: unknown): Refusal {
-  if (isAlreadyOpen(error)) {
+  if (refusalReason(error) === "day_already_open") {
     return {
       message: "The day is already open. The float you entered was not saved.",
       fields: {},
@@ -19,17 +18,6 @@ export function openDayRefusalOf(error: unknown): Refusal {
   }
   const changed = "Someone else just changed the day. Check it, then try again.";
   return sharedRefusalOf(error, { changedElsewhere: changed, notFound: changed });
-}
-
-function isAlreadyOpen(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return false;
-  const { details } = error;
-  return (
-    typeof details === "object" &&
-    details !== null &&
-    "reason" in details &&
-    details.reason === "day_already_open"
-  );
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", {

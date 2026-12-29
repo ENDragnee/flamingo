@@ -33,7 +33,10 @@ export function StaffShell({ children }: { children: ReactNode }) {
 
       <main className="min-w-0">
         <header className="sticky top-0 z-[5] flex items-center justify-between gap-3 border-b bg-card px-4 py-2.5 min-[860px]:px-7 min-[860px]:py-3.5">
-          <ScreenTitle />
+          {/* It reads the path, which a screen such as `/floor/bills/[id]` has only per request. */}
+          <Suspense fallback={<div />}>
+            <ScreenTitle />
+          </Suspense>
           <div className="flex items-center gap-2.5">
             {/* Only the name reads the session; the controls show at once. */}
             <Suspense fallback={null}>

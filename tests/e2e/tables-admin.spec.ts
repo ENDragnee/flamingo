@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ADMIN, temporaryWaiter } from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
+import { test } from "./support/tables-lock.ts";
 
 /**
  * The admin tables screen (FEATURE-0208, task 8.2) at desktop width, in the
@@ -58,23 +59,28 @@ test("admin adds a section with a table, and removes both", async ({ page }) => 
   await expect(page.getByRole("rowheader", { name: garden })).toBeHidden();
 });
 
-test("admin chooses a waiter for a table, then shares every table evenly", async ({ page }) => {
-  const id = unique();
-  const [first, second] = [`S${id}`, `S${id}b`];
-  await addSection(page, `Terrace ${id}`, [first, second]);
+test.describe(() => {
+  // It gives every table a waiter, those of other specs too.
+  test.beforeEach(({ tablesHeld }) => tablesHeld);
 
-  const waiter = page.getByLabel(`Waiter for ${first}`, { exact: true });
-  await waiter.selectOption(temporaryWaiter("phone").name);
-  await page.getByRole("button", { name: "Share evenly" }).click();
-  const share = page.getByRole("region", { name: "Share evenly" });
-  // Read from the saved tables, so the choice was saved.
-  await expect(
-    share.getByText(temporaryWaiter("phone").name).locator("xpath=ancestor::div[1]"),
-  ).toContainText(first);
+  test("admin chooses a waiter for a table, then shares every table evenly", async ({ page }) => {
+    const id = unique();
+    const [first, second] = [`S${id}`, `S${id}b`];
+    await addSection(page, `Terrace ${id}`, [first, second]);
 
-  await share.getByRole("button", { name: "Share tables" }).click();
-  await expect(share.getByText("Tables shared")).toBeVisible();
-  await page.reload();
-  await expect(waiter).not.toHaveValue("");
-  await expect(page.getByLabel(`Waiter for ${second}`)).not.toHaveValue("");
+    const waiter = page.getByLabel(`Waiter for ${first}`, { exact: true });
+    await waiter.selectOption(temporaryWaiter("phone").name);
+    await page.getByRole("button", { name: "Share evenly" }).click();
+    const share = page.getByRole("region", { name: "Share evenly" });
+    // Read from the saved tables, so the choice was saved.
+    await expect(
+      share.getByText(temporaryWaiter("phone").name).locator("xpath=ancestor::div[1]"),
+    ).toContainText(first);
+
+    await share.getByRole("button", { name: "Share tables" }).click();
+    await expect(share.getByText("Tables shared")).toBeVisible();
+    await page.reload();
+    await expect(waiter).not.toHaveValue("");
+    await expect(page.getByLabel(`Waiter for ${second}`)).not.toHaveValue("");
+  });
 });
