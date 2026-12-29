@@ -6,16 +6,17 @@ import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { QueueOutcome } from "@/shared/queue-action.client";
 import { lineName } from "@/shared/serves";
 import { waitedFor } from "@/shared/waited";
-import { useDecision, type DecisionOutcome } from "../hooks/use-approvals";
+import { useDecision } from "../hooks/use-approvals";
 import { destination, roundName } from "../view-models/approvals";
 import { RejectForm } from "./reject-form.client";
 
 interface RoundCardProps {
   entry: ApprovalQueueEntry;
   now: number;
-  onOutcome: (outcome: DecisionOutcome) => void;
+  onOutcome: (outcome: QueueOutcome) => void;
 }
 
 /** One round: whose it is, what is in it, and the two decisions. */

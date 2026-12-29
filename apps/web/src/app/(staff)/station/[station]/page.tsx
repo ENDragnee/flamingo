@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SoldOutSection } from "@/features/menu";
-import { PlaceholderScreen } from "@/features/staff-shell";
-import { TicketQueue } from "@/features/stations";
+import { ScreenGuard } from "@/features/staff-shell";
+import { StationTickets } from "@/features/stations";
 
 const STATIONS = { bar: "Bar queue", kitchen: "Kitchen queue" } as const;
 type Station = keyof typeof STATIONS;
@@ -24,9 +24,8 @@ export async function generateMetadata({
 }
 
 /**
- * The tickets to prepare, with the late highlight (FEATURE-0305, task 5.5),
- * and the sold-out list (FEATURE-0208, task 8.3). Marking tickets ready and
- * "Ready for pickup" come with task 5.6.
+ * A station's tickets: to prepare, ready for pickup and served (FEATURE-0305),
+ * then its sold-out list (FEATURE-0208, task 8.3).
  */
 export default function StationPage({ params }: PageProps<"/station/[station]">) {
   return (
@@ -40,9 +39,9 @@ async function Station({ params }: Pick<PageProps<"/station/[station]">, "params
   const { station } = await params;
   if (!isStation(station)) notFound();
   return (
-    <PlaceholderScreen path={`/station/${station}`} task="Built in FEATURE-0305 (task 5.6).">
-      <TicketQueue station={station} />
+    <ScreenGuard path={`/station/${station}`}>
+      <StationTickets station={station} />
       <SoldOutSection station={station} />
-    </PlaceholderScreen>
+    </ScreenGuard>
   );
 }

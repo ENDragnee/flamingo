@@ -49,7 +49,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0302](../openspec/changes/add-table-service/tasks.md#2-feature-0302--business-day-and-bills-table-service) | Business day and bills (table-service) | EPIC-03 | done | be 4/4 · fe 1/1 | done | FEATURE-0301 | FEATURE-0303 |
 | [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | done | be 4/4 · fe 0/0 | done | FEATURE-0302 | FEATURE-0304 |
 | [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | done | be 4/4 · fe 1/1 | done | FEATURE-0303 | FEATURE-0305 |
-| [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | 5/6 | be 4/4 · fe 1/2 | active | FEATURE-0304 | FEATURE-0306 |
+| [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | done | be 4/4 · fe 2/2 | done | FEATURE-0304 | FEATURE-0306 |
 | [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 3/5 | be 3/3 · fe 0/2 | active | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0306 | FEATURE-0308 |
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
@@ -192,7 +192,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | ID | Title | Status | Updated |
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
-| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-27 |
+| [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-29 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-29 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-29 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-29 |

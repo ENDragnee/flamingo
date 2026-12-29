@@ -1,12 +1,13 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN, CASHIER, type E2eAccount } from "./support/accounts.ts";
+import { ADMIN, BARTENDER, CASHIER, KITCHEN, type E2eAccount } from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
- * 2.5) and the approval queue (FEATURE-0304, task 4.5). The venue has one
- * business day at a time, so the tests run in one project only, one after
- * the other, and each closes the day it opened. Each browser signs in from
+ * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
+ * screens those rounds go to (FEATURE-0305, task 5.6): the venue has one
+ * business day at a time, so every test that needs one is here. They run in
+ * one project only, one after the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
  */
 test.describe.configure({ mode: "default" });
@@ -98,39 +99,49 @@ interface Bill {
   rounds: { id: string; status: string; rejectReason: string | null; rejectNote: string | null }[];
 }
 
+interface MenuItem {
+  id: string;
+  serves: { id: string }[];
+}
+
+/** Adds a category with a beer for the bar and tibs for the kitchen, and a table. */
+async function addMenuAndTable(admin: Page) {
+  const id = unique();
+  const categoryId = (await send(admin, "menu/categories", { name: `Specials ${id}` })).id;
+  const item = (name: string, station: string, price: number) =>
+    send<MenuItem>(admin, "menu/items", { categoryId, name: `${name} ${id}`, station, price });
+  const beer = await item("Beer", "bar", 12_000);
+  const tibs = await item("Tibs", "kitchen", 45_000);
+  const sectionId = (await send(admin, "venue/sections", { name: `Lounge ${id}` })).id;
+  const label = `T2-${id.slice(-6)}`;
+  const table = await send(admin, "venue/tables", { sectionId, label, seats: 4 });
+  return { beer, tibs, table: { id: table.id, label } };
+}
+
+/** Sends a round of `lines` to the cashier, as the bill's owner, and returns its id. */
+async function sendRound(owner: Page, billId: string, lines: [MenuItem, number][]) {
+  let bill: Bill | undefined;
+  for (const [{ serves }, quantity] of lines) {
+    bill = await send<Bill>(owner, `bills/${billId}/draft/items`, {
+      serveId: serves[0]!.id,
+      quantity,
+    });
+  }
+  const { id } = bill!.rounds[0]!;
+  await send(owner, `rounds/${id}/send`);
+  return id;
+}
+
 test("two rounds wait, the older first, and the cashier decides them", async ({
   browser,
 }, info) => {
   test.skip(info.project.name !== "tablet", "The cashier's screen is used at tablet width");
-  const id = unique();
   // Admin sets up the menu and the table, and owns the two bills.
   const owner = await tabletFor(browser, ADMIN, "198.51.100.48");
   await closeDay(owner); // Left open when an earlier try failed.
   await send(owner, "day", { openingFloat: 0 });
-  const categoryId = (await send(owner, "menu/categories", { name: `Specials ${id}` })).id;
-  const item = (name: string, station: string, price: number) =>
-    send<{ id: string; serves: { id: string }[] }>(owner, "menu/items", {
-      categoryId,
-      name: `${name} ${id}`,
-      station,
-      price,
-    });
-  const beer = await item("Beer", "bar", 12_000);
-  const tibs = await item("Tibs", "kitchen", 45_000);
-  const sectionId = (await send(owner, "venue/sections", { name: `Lounge ${id}` })).id;
-  const label = `T2-${id.slice(-6)}`;
-  const table = await send(owner, "venue/tables", { sectionId, label, seats: 4 });
-
-  const sendRound = async (billId: string, lines: [{ serves: { id: string }[] }, number][]) => {
-    let bill: Bill | undefined;
-    for (const [{ serves }, quantity] of lines) {
-      bill = await send<Bill>(owner, `bills/${billId}/draft/items`, {
-        serveId: serves[0]!.id,
-        quantity,
-      });
-    }
-    await send(owner, `rounds/${bill!.rounds[0]!.id}/send`);
-  };
+  const { beer, tibs, table } = await addMenuAndTable(owner);
+  const { label } = table;
   const tableBill = await send(owner, "bills", { tableId: table.id });
   const tab = await send(owner, "tabs", { tabName: "Yonas" });
 
@@ -140,13 +151,13 @@ test("two rounds wait, the older first, and the cashier decides them", async ({
   await expect(queue.getByText("No rounds are waiting for approval.")).toBeVisible();
 
   // No reload: the `round.changed` signal brings each round in.
-  await sendRound(tableBill.id, [
+  await sendRound(owner, tableBill.id, [
     [beer, 2],
     [tibs, 1],
   ]);
   const cards = queue.getByRole("article");
   await expect(cards).toHaveCount(1);
-  await sendRound(tab.id, [[beer, 1]]);
+  await sendRound(owner, tab.id, [[beer, 1]]);
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText(label);
   await expect(cards.nth(0)).toContainText(ADMIN.name);
@@ -181,4 +192,67 @@ test("two rounds wait, the older first, and the cashier decides them", async ({
   await closeDay(owner);
   await cashier.context().close();
   await owner.context().close();
+});
+
+test("the bar and the kitchen each prepare their own tickets", async ({ browser }, info) => {
+  test.skip(info.project.name !== "tablet", "Station screens are used at tablet width");
+  // Admin owns the table's bill and approves; the bartender owns the tab.
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.54");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.55");
+  await expect(bartender).toHaveURL(/\/station\/bar$/);
+  const kitchen = await tabletFor(browser, KITCHEN, "198.51.100.56");
+  await expect(kitchen).toHaveURL(/\/station\/kitchen$/);
+  const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+  const tickets = (page: Page, name: string) => section(page, name).getByRole("article");
+  await expect(section(bartender, "To prepare")).toContainText("No tickets to prepare.");
+  await expect(bartender.getByText(/being built/i)).toHaveCount(0);
+
+  // No reload: the `ticket.changed` signal brings each ticket in.
+  const approve = async (owner: Page, billId: string, lines: [MenuItem, number][]) =>
+    send(admin, `rounds/${await sendRound(owner, billId, lines)}/approve`);
+  const tableBill = await send(admin, "bills", { tableId: table.id });
+  await approve(admin, tableBill.id, [
+    [beer, 2],
+    [tibs, 1],
+  ]);
+  const tab = await send(bartender, "tabs", { tabName: "Yonas" });
+  await approve(bartender, tab.id, [[beer, 1]]);
+
+  // "Bartender opens the bar queue": no kitchen tickets are shown.
+  await expect(tickets(bartender, "To prepare")).toHaveCount(2);
+  await expect(tickets(bartender, "To prepare").nth(0)).toContainText("B-1");
+  await expect(tickets(bartender, "To prepare").nth(0)).toContainText(table.label);
+  await expect(tickets(bartender, "To prepare").nth(1)).toContainText("B-2");
+  await expect(bartender.getByText("K-1", { exact: true })).toHaveCount(0);
+  await expect(tickets(kitchen, "To prepare")).toHaveCount(1);
+  await expect(tickets(kitchen, "To prepare")).toContainText("K-1");
+
+  await kitchen.getByRole("button", { name: "Ready K-1" }).click();
+  await expect(kitchen.getByText("K-1 is ready for pickup.")).toBeVisible();
+  await expect(tickets(kitchen, "Ready for pickup")).toContainText(
+    `Waiting for ${ADMIN.name} to pick up.`,
+  );
+  await expect(tickets(kitchen, "To prepare")).toHaveCount(0);
+
+  await bartender.getByRole("button", { name: "Ready B-1" }).click();
+  await expect(tickets(bartender, "Ready for pickup")).toContainText("B-1");
+  // Counter serve is one tap, and only on the bartender's own tab.
+  await expect(bartender.getByRole("button", { name: "Serve B-1" })).toHaveCount(0);
+  await bartender.getByRole("button", { name: "Serve B-2" }).click();
+  await expect(bartender.getByText("B-2 is served.")).toBeVisible();
+  await expect(tickets(bartender, "To prepare")).toHaveCount(0);
+  await expect(section(bartender, "Served in the last two hours")).toContainText("B-2 · Yonas");
+
+  // Nothing runs off the side at 768 px.
+  const overflow = await bartender.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [bartender, kitchen, admin]) await page.context().close();
 });

@@ -49,7 +49,7 @@ sequenceDiagram
 ## 2. Reads
 
 - **Server Components** call `core` queries directly, with `ctx.actor` from `getActor()` (Better Auth session, deduplicated per request with React `cache`). There is no HTTP hop to itself. Following the Cache Components rule, session reads sit inside `<Suspense>`.
-- **Live boards** (cashier queue, bar and kitchen kanban, table board, room board) are client components. They use hey-api's TanStack Query options (`listTicketsOptions({ query: { station: "bar" } })`) and invalidate those queries when a realtime signal arrives.
+- **Live boards** (cashier queue, bar and kitchen queues, table board, room board) are client components. They use hey-api's TanStack Query options (`listTicketsOptions({ query: { station: "bar" } })`) and invalidate those queries when a realtime signal arrives.
 - **Public pages** (home, menu, rooms, lounge, the table QR page) call the cached reads in `apps/web/src/server/public-site.ts` (`use cache`): the menu tagged `menu` and the site facts tagged `site`, both expired by `appCache.invalidate` after a write; the room types and sections for 5 minutes; the table's label uncached. They never expose staff or guest data (separate `public*` contracts, strict, EPIC-08/D18, D20).
 
 ## 3. API surface

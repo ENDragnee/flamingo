@@ -3,8 +3,9 @@
 import { Badge } from "@waldo/ui/components/badge";
 import { useId, useState } from "react";
 import { Outcome } from "@/shared/panel-form.client";
+import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useNow } from "@/shared/use-now.client";
-import { useApprovalQueue, type DecisionOutcome } from "../hooks/use-approvals";
+import { useApprovalQueue } from "../hooks/use-approvals";
 import { RoundCard } from "./round-card.client";
 
 /**
@@ -13,7 +14,7 @@ import { RoundCard } from "./round-card.client";
  */
 export function Approvals() {
   const { queue, error } = useApprovalQueue();
-  const [outcome, setOutcome] = useState<DecisionOutcome>({ done: null, refusal: null });
+  const [outcome, setOutcome] = useState<QueueOutcome>({ done: null, refusal: null });
   const now = useNow();
   const headingId = useId();
 
