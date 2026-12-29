@@ -60,8 +60,8 @@ Depends on: FEATURE-0206.
 
 Depends on: FEATURE-0205, FEATURE-0207.
 
-- [ ] 8.1 [frontend] Add `/admin/menu` (categories, item list with search and category chips, item form with serves and prices); verify at desktop width (1280 px) with Playwright that admin adds the Mojito and changes a price
-- [ ] 8.2 [frontend] Add `/admin/tables` (sections with their tables, assigned waiter, "Share evenly", disabled remove for occupied tables); verify at desktop width
+- [x] 8.1 [frontend] Add `/admin/menu` (categories, item list with search and category chips, item form with serves and prices); verify at desktop width (1280 px) with Playwright that admin adds the Mojito and changes a price
+- [x] 8.2 [frontend] Add `/admin/tables` (sections with their tables, assigned waiter, "Share evenly", disabled remove for occupied tables); verify at desktop width
 - [ ] 8.3 [frontend] Add the sold-out list to the station screens and the cashier screen, filtered by the role's grants; verify at tablet width (768 px) that kitchen staff see only kitchen items
 
 ## 9. FEATURE-0209 · Seed data and finish
