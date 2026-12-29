@@ -16,7 +16,7 @@ flowchart LR
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>active 6/13"]:::active
-  EPIC_09["EPIC-09<br/>add-stock<br/>active 0/12"]:::active
+  EPIC_09["EPIC-09<br/>add-stock<br/>active 1/12"]:::active
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
   EPIC_01 --> EPIC_02
@@ -391,7 +391,7 @@ flowchart LR
   FEATURE_0901["FEATURE-0901<br/>Schema, permissions, contracts, the ledger and the hooks<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
   FEATURE_0902["FEATURE-0902<br/>Stock items (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0903["FEATURE-0903<br/>Recipes (stock-usage)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
-  FEATURE_0904["FEATURE-0904<br/>Stock use by tickets and servings left (stock-usage)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
+  FEATURE_0904["FEATURE-0904<br/>Stock use by tickets and servings left (stock-usage)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0905["FEATURE-0905<br/>Deliveries, waste and counts (stock-control)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0906["FEATURE-0906<br/>Item history (stock-control)<br/>blocked 0/3<br/>be 0/3 · fe 0/0"]:::blocked
   FEATURE_0907["FEATURE-0907<br/>The `stock-sync` job (stock-usage)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
