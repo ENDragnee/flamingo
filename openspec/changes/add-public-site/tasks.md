@@ -64,8 +64,8 @@ Depends on: FEATURE-0801.
 
 Depends on: FEATURE-0801.
 
-- [ ] 6.1 [backend] Add `POST /venue/tables/{id}/qr-code` (design.md D19); verify the "Old QR after replacement" scenario's server half (the old code's call is 404, the new code's is answered), the "Waiter replaces a code" and "Call with a made-up code" scenarios, the version check, a removed table as `not_found`, the audit entry without the code, and `venue.changed`
-- [ ] 6.2 [backend] Add `GET /venue/tables/qr-codes` (design.md D19); verify the links' origin and order, that only `venue.table.manage` reads it, and the "Code not from the label" scenario
+- [x] 6.1 [backend] Add `POST /venue/tables/{id}/qr-code` (design.md D19); verify the "Old QR after replacement" scenario's server half (the old code's call is 404, the new code's is answered), the "Waiter replaces a code" and "Call with a made-up code" scenarios, the version check, a removed table as `not_found`, the audit entry without the code, and `venue.changed`
+- [x] 6.2 [backend] Add `GET /venue/tables/qr-codes` (design.md D19); verify the links' origin and order, that only `venue.table.manage` reads it, and the "Code not from the label" scenario
 
 ## 7. FEATURE-0807 · The public layout and home page (public-site)
 
