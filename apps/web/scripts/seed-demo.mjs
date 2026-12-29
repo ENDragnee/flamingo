@@ -26,6 +26,7 @@ import { seedDemoLounge } from "./demo-lounge.ts";
 import { seedDemoPayments } from "./demo-payments.ts";
 import { seedDemoRequests } from "./demo-requests.ts";
 import { DEMO_PASSWORD, seedDemoService } from "./demo-service.ts";
+import { seedDemoStock } from "./demo-stock.ts";
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -72,6 +73,7 @@ async function main() {
       await seedDemoLounge(db),
       await seedDemoInn(db),
       await seedDemoRequests(db),
+      await seedDemoStock(db),
     ]) {
       for (const [kind, count] of Object.entries(step)) added[kind] = (added[kind] ?? 0) + count;
     }

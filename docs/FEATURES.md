@@ -398,7 +398,7 @@ flowchart LR
   FEATURE_0908["FEATURE-0908<br/>The stock screen (stock-control)<br/>blocked 0/4<br/>be 0/0 · fe 0/4"]:::blocked
   FEATURE_0909["FEATURE-0909<br/>Recipes on the menu item form (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0910["FEATURE-0910<br/>Servings left on the ordering menus (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
-  FEATURE_0911["FEATURE-0911<br/>Demo stock<br/>blocked 0/1<br/>be 0/1 · fe 0/0"]:::blocked
+  FEATURE_0911["FEATURE-0911<br/>Demo stock<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0912["FEATURE-0912<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
   FEATURE_0901 --> FEATURE_0902
   FEATURE_0901 --> FEATURE_0903
