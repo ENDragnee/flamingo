@@ -29,7 +29,8 @@ export { countStock, receiveStock, wasteStock } from "./services/movements";
 /** The item's history (FEATURE-0906; D14). */
 export { stockHistory } from "./services/history";
 
-// FEATURE-0907: the `stock-sync` job (`services/sync.ts`)
+/** The `stock-sync` job (FEATURE-0907; D5, D19): the app registers it with the scheduler. */
+export { syncStock, type StockSyncCtx, type StockSyncResult } from "./services/sync";
 
 /** The ledger, the one writer of `onHand` (D1, D5, D8, D17). */
 export {

@@ -74,8 +74,8 @@ Depends on: FEATURE-0901.
 
 Depends on: FEATURE-0901.
 
-- [ ] 7.1 [backend] Add the sync of design.md D19 under its advisory lock; verify the "Stock tracking switched off" and "New serve on a sold-out item" scenarios, that switching tracking on sells out an item with nothing left, that a second run changes nothing, that a `manual` reason is never touched, and that two overlapping runs make one change
-- [ ] 7.2 [backend] Register `stock-sync` from `apps/web/src/server/api/stock/sync.ts` with `venueFlag("stock")` (design.md D10, D19); verify through `/api/cron/stock-sync` that it answers its counts and writes `menu.available` entries with `actorLabel` "Stock"
+- [x] 7.1 [backend] Add the sync of design.md D19 under its advisory lock; verify the "Stock tracking switched off" and "New serve on a sold-out item" scenarios, that switching tracking on sells out an item with nothing left, that a second run changes nothing, that a `manual` reason is never touched, and that two overlapping runs make one change
+- [x] 7.2 [backend] Register `stock-sync` from `apps/web/src/server/api/stock/sync.ts` with `venueFlag("stock")` (design.md D10, D19); verify through `/api/cron/stock-sync` that it answers its counts and writes `menu.available` entries with `actorLabel` "Stock"
 
 ## 8. FEATURE-0908 · The stock screen (stock-control)
 
