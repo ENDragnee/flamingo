@@ -55,10 +55,10 @@ Depends on: FEATURE-0801.
 
 Depends on: FEATURE-0801.
 
-- [ ] 5.1 [backend] Add `menu.publicMenu` over `menuCache` (design.md D18, D20); verify the "Hidden item" scenario's server half, that a sold-out item is listed and marked, and that the answer parses with the strict schema and has no `station`
-- [ ] 5.2 [backend] Add `venue.publicTable`, `venue.publicSections` and `inn.publicRoomTypes` (design.md D19, D4); verify that a removed table's code and a code never issued both answer `null` (the "Removed table" scenario's server half), that removed sections are left out, and that a room type with no live room is left out
-- [ ] 5.3 [backend] Add `GET` and `PATCH /settings/site` (design.md D17); verify the "Admin changes the opening hours" scenario's server half (version-checked, audited as `settings.site-changed`, `{ kind: "site" }` cleared after commit), the "Front desk edits the site" scenario, and the length and `https://` refusals
-- [ ] 5.4 [backend] Add the cached reads of design.md D18 in `apps/web/src/server/public-site.ts` (the menu, the site facts, the room types and the sections); verify with a server test, Redis off and on, that a sold-out write followed by a read gives the new menu (the "Item sold out" scenario's server half) and a site edit followed by a read the new hours
+- [x] 5.1 [backend] Add `menu.publicMenu` over `menuCache` (design.md D18, D20); verify the "Hidden item" scenario's server half, that a sold-out item is listed and marked, and that the answer parses with the strict schema and has no `station`
+- [x] 5.2 [backend] Add `venue.publicTable`, `venue.publicSections` and `inn.publicRoomTypes` (design.md D19, D4); verify that a removed table's code and a code never issued both answer `null` (the "Removed table" scenario's server half), that removed sections are left out, and that a room type with no live room is left out
+- [x] 5.3 [backend] Add `GET` and `PATCH /settings/site` (design.md D17); verify the "Admin changes the opening hours" scenario's server half (version-checked, audited as `settings.site-changed`, `{ kind: "site" }` cleared after commit), the "Front desk edits the site" scenario, and the length and `https://` refusals
+- [x] 5.4 [backend] Add the cached reads of design.md D18 in `apps/web/src/server/public-site.ts` (the menu, the site facts, the room types and the sections); verify with a server test, Redis off and on, that a sold-out write followed by a read gives the new menu (the "Item sold out" scenario's server half) and a site edit followed by a read the new hours
 
 ## 6. FEATURE-0806 · Table QR codes (public-site)
 

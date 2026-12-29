@@ -9,7 +9,7 @@ export { createTable, listTables, removeTable, updateTable } from "./services/ta
 export { assignWaiter, shareTablesEvenly, unassignWaiter } from "./services/waiters";
 export { compareLabels } from "./domain/labels";
 
-// FEATURE-0805: `publicTable` and `publicSections`, the guest's reads (`services/public-reads.ts`)
+export { publicSections, publicTable } from "./services/public-reads";
 
 export { listTableQrCodes, replaceTableQrCode } from "./services/qr-codes";
 

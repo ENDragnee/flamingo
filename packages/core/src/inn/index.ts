@@ -113,6 +113,6 @@ export {
 
 // FEATURE-0804: `createBookingIn` and `bookingRaceRefusal`, `createBooking`'s body inside a caller's transaction (`services/bookings.ts`)
 
-// FEATURE-0805: `publicRoomTypes`, the room types a guest may ask for (`services/public-room-types.ts`)
+export { publicRoomTypes } from "./services/public-room-types";
 
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";
