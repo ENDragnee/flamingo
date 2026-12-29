@@ -71,8 +71,7 @@ export async function setRecipe(
 ): Promise<Result<RecipeList, DomainError>> {
   ctx.access.assert(ctx.actor, MANAGE_RECIPES);
   if (!isUuid(serveId)) return err(SERVE_NOT_FOUND);
-  // Read before the transaction: the flag may need a connection of its own,
-  // which must not be waited for while the stock items are locked.
+  // Read once, before the transaction and its locks.
   const tracking = await ctx.stockTracking();
 
   return withTx(ctx.db, async (tx): Promise<Result<RecipeList, DomainError>> => {
