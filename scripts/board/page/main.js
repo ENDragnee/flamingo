@@ -22,7 +22,7 @@ import {
 } from "./store.js";
 import { drawHead, drawTable } from "./table.js";
 
-const LISTS = ["you", "next", "odd", "guide"];
+const LISTS = ["you", "manual", "next", "odd", "guide"];
 const OLD_MINUTES = 10;
 const POLL_MS = 3000;
 const narrowWindow = () => innerWidth <= 760;

@@ -3,6 +3,8 @@ import { drawArtifact, subject, tabsOf } from "./artifacts.js";
 import { drawGraph } from "./graph.js";
 import { drawGuide } from "./guide.js";
 import { icon, narrow, widen } from "./icons.js";
+import { lanes, together } from "./sides.js";
+import { checkLine } from "./table.js";
 import {
   $,
   KIND,
@@ -30,13 +32,14 @@ import {
   pulls,
   store,
   stage,
+  toCheck,
   ui,
   underWay,
   when,
   yours,
 } from "./store.js";
 
-const ORDER = ["done", "check", "built", "building", "ready", "blocked"];
+const ORDER = ["done", "check", "built", "building", "partly", "ready", "blocked"];
 const block = (title, body) => `<div class="blk"><h2>${title}</h2>${body}</div>`;
 
 export function drawRight() {
@@ -63,11 +66,12 @@ export function drawRight() {
 function drawLive(box) {
   if (ui.view === "odd") return drawFault(box);
   if (ui.view === "you" || ui.view === "next") return drawList(box);
+  if (ui.view === "manual") return drawChecks(box);
   if (ui.view === "all") return drawAll(box);
   return drawEpic(box);
 }
 
-// ---------------------------------------------------------------- the four views
+// ---------------------------------------------------------------- the views
 
 function drawFault(box) {
   const { faults } = store.board;
@@ -119,11 +123,39 @@ function drawList(box) {
   }
 }
 
+/** What to try by hand: every check that is written down, or those of one feature with its merges. */
+function drawChecks(box) {
+  const chosen = ui.selected && item(ui.selected);
+  const back = '<button type="button" data-view="manual">Back to the list</button>';
+  if (chosen) {
+    const about = chosen.manual.length
+      ? chosen.manual.map(checkLine).join("")
+      : "<p>Nothing says what to try. The specification says how it should work.</p>";
+    box.innerHTML = [
+      block(`<span>What to check in “${esc(chosen.title)}”</span>${back}`, about),
+      byApp(chosen.sides),
+      latest(chosen.prs.map(pr)),
+    ].join("");
+    return;
+  }
+  const list = toCheck().filter((i) => i.manual.length);
+  box.innerHTML =
+    list
+      .map((i) =>
+        block(
+          `<span><span class="id">${esc(i.ref)}</span> ${esc(i.title)}</span>`,
+          i.manual.map(checkLine).join(""),
+        ),
+      )
+      .join("") || latest(pulls());
+}
+
 function drawAll(box) {
   const open = pulls()
     .filter((p) => p.state === "open")
     .map((p) => p.n);
   box.innerHTML = [
+    byApp(together(items().filter((i) => isFeature(i) && !i.proposed))),
     working(items()),
     open.length
       ? block(
@@ -280,6 +312,12 @@ function plannedTasks(id) {
   return [...seen].map(item);
 }
 
+const byApp = (sides) =>
+  block(
+    "Progress by app",
+    `<p>Solid is on main, striped is under way, pale is still to do.</p>${lanes(sides)}`,
+  );
+
 function progress(chosen, own, proposed) {
   const states = ORDER.filter((state) => count(own, state)).map(
     (state) => `<span>${icon(state)} ${count(own, state)} ${WORD[state].toLowerCase()}</span>`,
@@ -300,9 +338,10 @@ function progress(chosen, own, proposed) {
   const state = chosen
     ? `<p style="margin:2px 0 0">${icon(chosen.state)} ${WORD[chosen.state]}${chosen.proposed ? ", proposed" : ""}</p>`
     : "";
+  const sides = chosen ? chosen.sides : together(own);
   return block(
     title,
-    `${state}${own.length ? `<div class="seg">${bar}</div><div class="leg">${states.join("")}</div>` : ""}`,
+    `${state}${lanes(sides)}${own.length ? `<div class="seg">${bar}</div><div class="leg">${states.join("")}</div>` : ""}`,
   );
 }
 

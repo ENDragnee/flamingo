@@ -38,6 +38,7 @@ export const WORD = {
   building: "In progress",
   built: "To merge",
   check: "Needs a check",
+  partly: "Partly done",
   ready: "Ready",
   blocked: "Blocked",
   done: "Done",
@@ -70,13 +71,21 @@ export const pulls = () => Object.values(store.board.prs);
 export const isFeature = (i) => i.kind === "feature";
 export const isGate = (i) => i.kind === "check" || i.kind === "decision";
 export const isYours = (i) => isGate(i) || i.kind === "review";
-export const isEpicView = () => !["all", "you", "next", "odd", "guide"].includes(ui.view);
+export const isEpicView = () => !["all", "you", "manual", "next", "odd", "guide"].includes(ui.view);
 
 export const featuresOf = (id) => items().filter((i) => i.epic === id && isFeature(i));
 export const agreed = (id) => featuresOf(id).filter((f) => !f.proposed);
 export const count = (list, state) => list.filter((i) => i.state === state).length;
 export const openParts = (i) => i.parts.map(item).filter((p) => p.state !== "done");
 export const yours = () => items().filter((i) => isYours(i) && i.state !== "done");
+/** Features on main that a person still has to try. The ones that say what to try come first. */
+export const toCheck = () =>
+  items()
+    .filter((i) => i.toCheck)
+    .sort(
+      (a, b) =>
+        !a.manual.length - !b.manual.length || a.id.localeCompare(b.id, "en", { numeric: true }),
+    );
 const busy = (i) => i.work || i.prs.some((n) => pr(n).state === "open");
 /**
  * What can start. A feature from the documents is listed whole, and its tasks are not: it is ready

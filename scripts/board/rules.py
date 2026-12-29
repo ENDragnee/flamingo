@@ -5,6 +5,7 @@ docs/architecture/ARCH-010-project-board.md describes the same rules in words.
 """
 
 import hashlib
+import posixpath
 import re
 
 # The documents know no state between "every box ticked" and done.
@@ -15,6 +16,8 @@ PLACES = {}
 APP_LABELS = {"track:backend": "backend", "track:frontend": "frontend", "track:shared": "shared"}
 APPS = ["backend", "frontend", "shared"]
 STATUS_FILE = "STATUS.md"
+# Planned work with no task and no pull request yet takes no track from its epic.
+EPIC_APPS = {}
 TYPES = "feat|fix|docs|refactor|chore|perf|test|ci|build|style|revert|tracker"
 PASSING = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 # CI cancels the runs in the middle of a stack, because the run of the top covers them.
@@ -310,6 +313,7 @@ def add_items_from_docs(items, docs, url):
             text=row["text"] + (f" {row['advice']}" if row["advice"] else ""),
             numbers=row["numbers"],
             decisions=row.get("decisions", []),
+            about=features,
         )
         for code in features:
             if not items[code]["issue"] and not items[code]["closed"]:
@@ -359,7 +363,12 @@ def link_prs(items, prs, docs):
         item["prs"].sort()
     for item in items.values():
         if not item["apps"]:
-            item["apps"] = apps_of(item, prs)
+            item["apps"] = apps_of(item, prs) or ([] if item["closed"] else EPIC_APPS.get(item["epic"], []))
+    for item in items.values():
+        parts = [items[part] for part in item["parts"] if items[part]["closed"] != "dropped"]
+        touched = {app for part in [item, *parts] for app in part["apps"]}
+        item["apps"] = [app for app in APPS if app in touched]
+    for item in items.values():
         for number in item["prs"]:
             if item["epic"] != "00" and item["epic"] not in prs[number]["epics"]:
                 prs[number]["epics"].append(item["epic"])
@@ -508,8 +517,9 @@ class Rules:
             return "built"
         moving = [n for n in item["prs"] if carrier(self.prs[n], self.prs)]
         if left:
-            # Some boxes ticked on main and some not is under way, as pnpm docs:next says.
-            return "building" if any(steps) or moving or item["work"] or item["started"] else None
+            # Some boxes ticked on main and some not, with nobody on it, is "partly" (state), not
+            # under way: pnpm docs:next calls it active, but nothing moves.
+            return "building" if any(steps) or moving or item["work"] else None
         if moving:
             whole = [self.prs[n] for n in moving if n in item["closing"]]
             return "built" if any(complete(pr) and complete(carrier(pr, self.prs)) for pr in whole) else "building"
@@ -530,7 +540,41 @@ class Rules:
                 return "check"
         if item["outside"] or self.unmet(item, cleared):
             return "blocked"
-        return "ready"
+        steps = [self.on_main(part, cleared) for part in self.tasks(item)]
+        return "partly" if any(steps) and not all(steps) else "ready"
+
+    def tasks(self, item):
+        """The tasks of a feature that count: not the ones that were dropped."""
+        parts = [self.items[part] for part in item["parts"]]
+        return [part for part in parts if part["kind"] in ("task", "bug") and part["closed"] != "dropped"]
+
+    def on_main(self, item, cleared=frozenset()):
+        return self.done(item, cleared) or self.code_on_main(item, cleared)
+
+    def sides(self, item):
+        """How far the item is in each app: its tasks on main, the ones that move, and all of them.
+
+        A task for two apps counts in both. An item without tasks counts as one, and so does it for
+        an app that none of its tasks names. The app is empty for a task that names none.
+        """
+        found = {}
+
+        def add(apps, part, moving):
+            for app in apps:
+                side = found.setdefault(app, {"app": app, "main": 0, "moving": 0, "total": 0})
+                side["total"] += 1
+                if self.on_main(part):
+                    side["main"] += 1
+                elif moving:
+                    side["moving"] += 1
+
+        tasks = self.tasks(item)
+        for part in tasks:
+            add(part["apps"] or [""], part, self.progress(part))
+        rest = [app for app in item["apps"] if app not in found]
+        if rest or not tasks:
+            add(rest or [""], item, not tasks and self.progress(item))
+        return [found[app] for app in [*APPS, ""] if app in found]
 
     def held_by(self, item):
         """Everything open that cannot start, or cannot finish, before this item is closed."""
@@ -565,7 +609,7 @@ class Rules:
         out = []
         for other in (self.items[key] for key in item["held"]):
             after = "done" if self.finished(other, cleared) else self.state(other, cleared)
-            if after != before[other["id"]] and after in ("ready", "done"):
+            if after != before[other["id"]] and after in ("ready", "partly", "done"):
                 out.append(other["id"])
         return out
 
@@ -598,10 +642,37 @@ def work_out(items, prs):
         item["held"] = rules.held_by(item) if opened else []
         item["frees"] = rules.frees(item, before) if opened and item["held"] else []
         item["finished"] = rules.finished(item)
+        item["sides"] = [] if gate or item["kind"] == "review" else rules.sides(item)
         item["blocks"] = rules.gates.get(key, []) if gate else []
         item["finishes"] = rules.finishes(item) if gate and opened else []
         item["stays"] = rules.stays_open(item) if gate and opened else []
     return rules
+
+
+def add_manual_checks(items, docs, url):
+    """What a person still has to try on work that is on main. It holds up nothing.
+
+    The checks come from the list of manual checks, and from the open checks that name a feature.
+    An open check about an issue that the list has as well is the same check.
+    """
+    open_checks = [item for item in items.values() if item["kind"] == "check" and item["state"] != "done"]
+    for key, item in items.items():
+        item["manual"], item["toCheck"] = [], False
+        if item["kind"] != "feature":
+            continue
+        listed = [row for row in docs["manual"] if key in row["features"]]
+        known = {number for row in listed for number in row["numbers"]}
+        for row in listed:
+            link = row["link"]
+            if link and "://" not in link:
+                link = f"{url}blob/main/{posixpath.normpath('docs/plans/' + link)}"
+            item["manual"].append({"title": row["title"], "where": row["where"], "until": row["until"], "url": link, "item": None})
+        for check in open_checks:
+            named = key in check["blocks"] or key in check.get("about", [])
+            if named and not known & {check["issue"], *check.get("numbers", [])}:
+                item["manual"].append({"title": check["title"], "where": "", "until": "", "url": check["url"], "item": check["id"]})
+        merged = item["state"] in ("check", "done") or any(side["main"] for side in item["sides"])
+        item["toCheck"] = merged and (item["state"] == "check" or bool(item["manual"]))
 
 
 # ---------------------------------------------------------------- what does not add up

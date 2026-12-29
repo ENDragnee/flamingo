@@ -1,4 +1,4 @@
-// The left column: search, the four views and the epics.
+// The left column: search, the views and the epics.
 import { icon } from "./icons.js";
 import {
   $,
@@ -15,6 +15,7 @@ import {
   pulls,
   stage,
   store,
+  toCheck,
   ui,
   yours,
 } from "./store.js";
@@ -57,6 +58,7 @@ function overview() {
   const views =
     viewButton("all", icon("plan", "mut"), "All epics", "") +
     viewButton("you", icon("check", ""), "Waiting for you", waiting, waiting ? "badge" : "") +
+    viewButton("manual", icon("look", "check"), "Needs manual check", toCheck().length) +
     viewButton("next", icon("ready", ""), "Ready to start", nextUp().length) +
     viewButton("odd", icon("wrong", faults ? "bad" : "mut"), "Does not add up", faults) +
     viewButton("guide", icon("guide", "mut"), "How we work", "");
