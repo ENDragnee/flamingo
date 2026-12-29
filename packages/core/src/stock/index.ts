@@ -21,7 +21,7 @@ export { listRecipes, setRecipe } from "./services/recipes"; // FEATURE-0903: re
 
 /** Stock use by tickets and servings left (FEATURE-0904; D2 to D4): `createCore()` wires them. */
 export { useForTicket, type UseForTicket } from "./services/usage";
-export { servingsLeftHook, type ServingsLeftHook } from "./services/servings";
+export { servingsLeftFor, servingsLeftHook, type ServingsLeftHook } from "./services/servings";
 
 // FEATURE-0905: deliveries, waste and counts (`services/movements.ts`)
 
