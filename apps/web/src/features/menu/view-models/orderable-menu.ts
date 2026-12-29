@@ -1,5 +1,6 @@
 import type { OrderableItem, OrderableMenu, OrderableServe } from "@waldo/api-client";
-import { itemMatches, ONLY_SERVE, type MenuFilter } from "./menu-admin";
+import { ONLY_SERVE } from "@/shared/serves";
+import { itemMatches, type MenuFilter } from "./menu-admin";
 
 export interface OrderableSection {
   id: string;
