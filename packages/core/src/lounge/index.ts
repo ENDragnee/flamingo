@@ -48,6 +48,6 @@ export {
   type TableRequestVerdict,
 } from "./services/request-availability";
 
-// FEATURE-0804: `createReservationIn` and `reservationRaceRefusal`, `createReservation`'s body inside a caller's transaction (`services/booking.ts`)
+export { createReservationIn, reservationRaceRefusal } from "./services/booking"; // FEATURE-0804: for confirming a request (EPIC-08/D11)
 
 export type { CacheInvalidation, CachedData, Ctx, DomainError } from "../context";

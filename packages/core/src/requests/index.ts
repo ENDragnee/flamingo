@@ -18,7 +18,7 @@ export {
 export { getRequest, listRequests } from "./services/queue";
 export { declineRequest } from "./services/decline";
 
-// FEATURE-0804: confirm by saving or linking (`services/confirm.ts`)
+export { confirmLoungeRequest, confirmRoomRequest } from "./services/confirm"; // FEATURE-0804: confirm by saving or linking
 
 /** Shared by the lanes' use cases and by the app's wiring (D8, D14 to D16). */
 export {

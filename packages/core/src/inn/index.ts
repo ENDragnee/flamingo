@@ -116,7 +116,7 @@ export {
   type RoomRequestVerdict,
 } from "./services/request-availability";
 
-// FEATURE-0804: `createBookingIn` and `bookingRaceRefusal`, `createBooking`'s body inside a caller's transaction (`services/bookings.ts`)
+export { bookingRaceRefusal, createBookingIn } from "./services/bookings"; // FEATURE-0804: for confirming a request (EPIC-08/D11)
 
 export { publicRoomTypes } from "./services/public-room-types";
 

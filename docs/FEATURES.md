@@ -330,8 +330,8 @@ flowchart LR
   FEATURE_0208["FEATURE-0208<br/>Screens<br/>blocked"]:::blocked
   FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active
   FEATURE_0802["FEATURE-0802<br/>Request forms (booking-requests)<br/>blocked 0/5<br/>be 0/5 · fe 0/0"]:::blocked
-  FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0804["FEATURE-0804<br/>Confirm and link (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0803["FEATURE-0803<br/>The request queue and decline (booking-requests)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
+  FEATURE_0804["FEATURE-0804<br/>Confirm and link (booking-requests)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0805["FEATURE-0805<br/>Public reads and site settings (public-site)<br/>blocked 0/4<br/>be 0/4 · fe 0/0"]:::blocked
   FEATURE_0806["FEATURE-0806<br/>Table QR codes (public-site)<br/>blocked 0/2<br/>be 0/2 · fe 0/0"]:::blocked
   FEATURE_0807["FEATURE-0807<br/>The public layout and home page (public-site)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked

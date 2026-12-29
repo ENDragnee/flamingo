@@ -118,42 +118,59 @@ export async function createBooking(
 ): Promise<Result<BookingWithContactView, DomainError>> {
   ctx.access.assert(ctx.actor, MANAGE_BOOKINGS);
   try {
-    return await withTx(
-      ctx.db,
-      async (tx): Promise<Result<BookingWithContactView, DomainError>> => {
-        const { day } = await innDayOf(ctx, tx);
-        const dates = dateRefusal(input, day, true);
-        if (dates) return err(dates);
-
-        const target = await targetOf(tx, input);
-        if (!target.ok) return target;
-        const placement = await lockPlacement(tx, target.value);
-        if (!placement.ok) return placement;
-        const refused = await stayRefusal(tx, input, placement.value);
-        if (refused) return err(refused);
-
-        const created = await insertBooking(tx, {
-          guest: guestOf(input),
-          stay: stayOf(input, placement.value),
-          createdById: ctx.actor.id,
-        });
-        await recordBooking(
-          ctx,
-          tx,
-          "booking.created",
-          bookingLabel(created),
-          null,
-          snapshot(created),
-        );
-        bookingChanged(ctx, created.id);
-        return ok(bookingWithContact(created));
-      },
-    );
+    return await withTx(ctx.db, (tx) => createBookingIn(ctx, tx, input));
   } catch (error) {
-    const lost = await lostRace(ctx, error, input);
+    const lost = await bookingRaceRefusal(ctx, error, input);
     if (lost) return err(lost);
     throw error;
   }
+}
+
+/**
+ * `createBooking`'s body inside a caller's transaction, for confirming a
+ * website request (EPIC-08/D11): the same permission, checks, row, audit
+ * entry and signal. A refusal writes nothing, because every check runs
+ * before the insert. A lost race on the room throws out of `tx`; the caller
+ * maps it with `bookingRaceRefusal` once the transaction has ended.
+ */
+export async function createBookingIn(
+  ctx: Ctx,
+  tx: Tx,
+  input: CreateBooking,
+): Promise<Result<BookingWithContactView, DomainError>> {
+  ctx.access.assert(ctx.actor, MANAGE_BOOKINGS);
+  const { day } = await innDayOf(ctx, tx);
+  const dates = dateRefusal(input, day, true);
+  if (dates) return err(dates);
+
+  const target = await targetOf(tx, input);
+  if (!target.ok) return target;
+  const placement = await lockPlacement(tx, target.value);
+  if (!placement.ok) return placement;
+  const refused = await stayRefusal(tx, input, placement.value);
+  if (refused) return err(refused);
+
+  const created = await insertBooking(tx, {
+    guest: guestOf(input),
+    stay: stayOf(input, placement.value),
+    createdById: ctx.actor.id,
+  });
+  await recordBooking(ctx, tx, "booking.created", bookingLabel(created), null, snapshot(created));
+  bookingChanged(ctx, created.id);
+  return ok(bookingWithContact(created));
+}
+
+/**
+ * The answer to a create that lost the race for its room (D7): `room_booked`
+ * with the booking the database kept, read once the aborted transaction has
+ * ended. `null` for any other error, which the caller throws again.
+ */
+export function bookingRaceRefusal(
+  ctx: Pick<Ctx, "db">,
+  error: unknown,
+  input: CreateBooking,
+): Promise<DomainError | null> {
+  return lostRace(ctx, error, input);
 }
 
 // ── Read (D21) ────────────────────────────────────────────────────────────
@@ -530,7 +547,7 @@ function roomBooked(number: string, clash: BookingClash): DomainError {
  * other error.
  */
 async function lostRace(
-  ctx: Ctx,
+  ctx: Pick<Ctx, "db">,
   error: unknown,
   stay: StayInput,
   excludeBookingId?: string,
