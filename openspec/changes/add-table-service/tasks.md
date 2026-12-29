@@ -34,7 +34,7 @@ Depends on: FEATURE-0303.
 - [x] 4.2 [backend] Add approve as in design.md D5 (conditional update, counter, one ticket per station, line links); verify the "Mixed round" and "Drinks only" scenarios and that two cashiers approving at once give one set of tickets and one "This round was already handled"
 - [x] 4.3 [backend] Add reject with the four reasons, a required note for "Other", an audit entry and an owner notification; verify the "Reject with other" scenario and the audit entry
 - [x] 4.4 [backend] Verify "Rounds never skip the cashier": a bartender's round on their own tab waits in the queue, and no API route creates a ticket for a round that is not approved
-- [ ] 4.5 [frontend] Add `/cashier` at tablet width (768 px) with approve and reject; verify the "Two rounds waiting" scenario with Playwright
+- [x] 4.5 [frontend] Add `/cashier` at tablet width (768 px) with approve and reject; verify the "Two rounds waiting" scenario with Playwright
 
 ## 5. FEATURE-0305 · Station tickets (station-tickets)
 

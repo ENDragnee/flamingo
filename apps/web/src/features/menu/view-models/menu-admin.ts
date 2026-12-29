@@ -1,7 +1,5 @@
 import type { MenuCategory, MenuItem, MenuServe } from "@waldo/api-client";
-
-/** What an item's one serve is called when admin gave only a price (EPIC-02/D2). */
-export const ONLY_SERVE = "Regular";
+import { ONLY_SERVE } from "@/shared/serves";
 
 const byOrder = <T extends { sortOrder: number; name: string }>(a: T, b: T) =>
   a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);

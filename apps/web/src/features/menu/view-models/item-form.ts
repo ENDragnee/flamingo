@@ -1,7 +1,8 @@
 import { santim, type Santim } from "@waldo/shared";
 import { refusalOf as sharedRefusalOf, type Refusal } from "@/shared/api-refusal";
 import { ApiError, type MenuItem } from "@waldo/api-client";
-import { ONLY_SERVE, servePrices } from "./menu-admin";
+import { ONLY_SERVE } from "@/shared/serves";
+import { servePrices } from "./menu-admin";
 
 export const CHANGED_ELSEWHERE =
   "Someone else changed this item since the page loaded. Reload the page to see it.";
