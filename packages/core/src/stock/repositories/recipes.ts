@@ -86,8 +86,8 @@ export async function recipeItem(db: Db | Tx, itemId: string): Promise<RecipeIte
 }
 
 /** The serve's recipe now, for the audit entry's `before`. */
-export async function serveComponents(tx: Tx, serveId: string): Promise<RecipeComponentRow[]> {
-  const rows = await tx.serveComponent.findMany({
+export async function serveComponents(db: Db | Tx, serveId: string): Promise<RecipeComponentRow[]> {
+  const rows = await db.serveComponent.findMany({
     where: { serveId },
     ...COMPONENTS,
   });

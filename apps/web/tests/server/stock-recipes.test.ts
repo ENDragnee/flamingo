@@ -109,6 +109,51 @@ const componentsOf = (serveId: string) =>
 const reasonOf = async (itemId: string) =>
   (await db.menuItem.findUniqueOrThrow({ where: { id: itemId } })).soldOutReason;
 
+/**
+ * A stand-in for FEATURE-0904's `useForTicket`, built from the base's
+ * pieces: the ticket's recipes as they are when it becomes ready, through
+ * `ticketUse` and `applyMovements`.
+ */
+const hooks: ServiceHooks = {
+  ticketPrepared: async (ctx, tx, ticket) => {
+    const components = await tx.serveComponent.findMany({
+      where: { serveId: { in: ticket.lines.map((line) => line.serveId) } },
+      select: { serveId: true, stockItemId: true, quantity: true, stockItem: true },
+    });
+    const used = ticketUse(
+      ticket.lines,
+      components.map((component) => ({ ...component, lossBp: component.stockItem.lossBp })),
+    );
+    const ledger: LedgerCtx = { ...ctx, stockTracking: async () => true };
+    await applyMovements(
+      ledger,
+      tx,
+      used.map(({ stockItemId, amount }) => ({
+        stockItemId,
+        kind: "consume",
+        quantity: -amount,
+        ticketId: ticket.id,
+        actorId: ctx.actor.id,
+        businessDayId: ticket.businessDayId,
+      })),
+    );
+  },
+};
+
+await openDay(cashier.cookie);
+const bartenderCtx = contextFor(await guard.requirePrincipal(bartender.headers));
+
+/** A bar ticket for `quantity` of the serve on the bartender's own tab, approved and queued. */
+async function queuedTicket(serveId: string, quantity: number): Promise<string> {
+  const tab = await openTab(`Recipes tab ${randomUUID().slice(0, 6)}`, bartender.cookie);
+  const roundId = await sendRound(tab.id, [[serveId, quantity]], bartender.cookie);
+  await approve(roundId, cashier.cookie);
+  return (await db.ticket.findFirstOrThrow({ where: { roundId, station: "bar" } })).id;
+}
+/** Serves the ticket at the counter from `queued`, which uses its stock through `hooks`. */
+const serveAtCounter = async (ticketId: string) =>
+  (await counterServe(bartenderCtx, hooks, ticketId)).ok;
+
 describe("the recipe read and save (D9)", () => {
   it("sets a single and a double of whisky and reads each serve's recipe (spec 'Single and double whisky')", async () => {
     const jw = await stockItem("Johnnie Walker Black", { onHand: 200 });
@@ -392,39 +437,7 @@ describe("the recipe read and save (D9)", () => {
 });
 
 describe("a recipe change applies forward (spec 'Pour size changed mid-shift')", () => {
-  /**
-   * A stand-in for FEATURE-0904's `useForTicket`, built from the base's
-   * pieces: the ticket's recipes as they are when it becomes ready, through
-   * `ticketUse` and `applyMovements`.
-   */
-  const hooks: ServiceHooks = {
-    ticketPrepared: async (ctx, tx, ticket) => {
-      const components = await tx.serveComponent.findMany({
-        where: { serveId: { in: ticket.lines.map((line) => line.serveId) } },
-        select: { serveId: true, stockItemId: true, quantity: true, stockItem: true },
-      });
-      const used = ticketUse(
-        ticket.lines,
-        components.map((component) => ({ ...component, lossBp: component.stockItem.lossBp })),
-      );
-      const ledger: LedgerCtx = { ...ctx, stockTracking: async () => true };
-      await applyMovements(
-        ledger,
-        tx,
-        used.map(({ stockItemId, amount }) => ({
-          stockItemId,
-          kind: "consume",
-          quantity: -amount,
-          ticketId: ticket.id,
-          actorId: ctx.actor.id,
-          businessDayId: ticket.businessDayId,
-        })),
-      );
-    },
-  };
-
   it("keeps the ten singles poured at 40 ml and pours later ones at 35 ml", async () => {
-    await openDay(cashier.cookie);
     const jameson = await stockItem("Jameson", { onHand: 2_000 });
     const whiskey = await item("Jameson", "bar", ["Single"]);
     const single = serveOf(whiskey, "Single");
@@ -432,21 +445,13 @@ describe("a recipe change applies forward (spec 'Pour size changed mid-shift')",
       (await saveRecipe(single.id, 0, [{ stockItemId: jameson.id, quantity: 40 }])).status,
     ).toBe(200);
 
-    const ctx = contextFor(await guard.requirePrincipal(bartender.headers));
-    async function pour(quantity: number) {
-      const tab = await openTab(`Recipes tab ${randomUUID().slice(0, 6)}`, bartender.cookie);
-      const roundId = await sendRound(tab.id, [[single.id, quantity]], bartender.cookie);
-      await approve(roundId, cashier.cookie);
-      const ticket = await db.ticket.findFirstOrThrow({ where: { roundId, station: "bar" } });
-      expect((await counterServe(ctx, hooks, ticket.id)).ok).toBe(true);
-      return ticket.id;
-    }
-
-    const earlier = await pour(10);
+    const earlier = await queuedTicket(single.id, 10);
+    expect(await serveAtCounter(earlier)).toBe(true);
     expect(
       (await saveRecipe(single.id, 1, [{ stockItemId: jameson.id, quantity: 35 }])).status,
     ).toBe(200);
-    const later = await pour(2);
+    const later = await queuedTicket(single.id, 2);
+    expect(await serveAtCounter(later)).toBe(true);
 
     const used = await db.stockMovement.findMany({
       where: { stockItemId: jameson.id, kind: "consume" },
@@ -458,6 +463,53 @@ describe("a recipe change applies forward (spec 'Pour size changed mid-shift')",
     expect((await db.stockItem.findUniqueOrThrow({ where: { id: jameson.id } })).onHand).toBe(
       2_000 - 400 - 70,
     );
+  });
+});
+
+describe("the lock order (D1)", () => {
+  // Stock items, then the menu item, then the serve: as the ledger and
+  // `retireServe` take them, so none of these races can deadlock.
+  it("saves a recipe while another serve of the item is retired", async () => {
+    const vermouth = await stockItem("Recipes vermouth", { onHand: 5_000 });
+    for (let round = 0; round < 5; round += 1) {
+      const martini = await item(`Martini ${round}`, "bar", ["Regular", "Large", "Small"]);
+      const [saved, retired] = await Promise.all([
+        saveRecipe(serveOf(martini, "Regular").id, 0, [{ stockItemId: vermouth.id, quantity: 20 }]),
+        call(
+          "POST",
+          `/api/v1/menu/items/${martini.id}/serves/${serveOf(martini, "Large").id}/retire`,
+          admin.cookie,
+          {},
+        ),
+      ]);
+      expect([saved.status, retired.status]).toEqual([200, 200]);
+    }
+  });
+
+  it("saves a recipe while a pour of its stock sells the item out", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const campari = await stockItem(`Recipes race Campari ${round}`, { onHand: 30 });
+      const negroni = await item(`Race Negroni ${round}`, "bar", ["Regular", "Large"]);
+      const regular = serveOf(negroni, "Regular");
+      const large = serveOf(negroni, "Large");
+      expect(
+        (await saveRecipe(regular.id, 0, [{ stockItemId: campari.id, quantity: 30 }])).status,
+      ).toBe(200);
+      expect(
+        (await saveRecipe(large.id, 0, [{ stockItemId: campari.id, quantity: 45 }])).status,
+      ).toBe(200);
+      const ticket = await queuedTicket(regular.id, 1);
+
+      // The pour empties Campari, which sells Negroni out (stock, then item);
+      // the save locks Campari, then Negroni, then its serve.
+      const [poured, saved] = await Promise.all([
+        serveAtCounter(ticket),
+        saveRecipe(large.id, 1, [{ stockItemId: campari.id, quantity: 40 }]),
+      ]);
+      expect(poured).toBe(true);
+      expect(saved.status).toBe(200);
+      expect(await reasonOf(negroni.id)).toBe("out_of_stock");
+    }
   });
 });
 

@@ -52,10 +52,10 @@ export async function listRecipes(
 
 /**
  * Replaces the serve's recipe (D9); an empty list makes it untracked. In
- * one transaction: locks the serve through `menu`; refuses an unknown serve
- * (`not_found`), a retired one (`serve_retired`) and an old version
- * (`record_changed`); locks the stock items named, before and after, in
- * `id` order; refuses a component that is unknown, archived, of the other
+ * one transaction: locks the stock items named, before and after, in `id`
+ * order, then the serve through `menu` (its item, then it: D1's order);
+ * refuses an unknown serve (`not_found`), a retired one (`serve_retired`)
+ * and an old version (`record_changed`); refuses a component that is unknown, archived, of the other
  * station or there twice (`validation` on `components.{n}.stockItemId`).
  * Then replaces the rows, bumps the serve's version through `menu`, writes
  * `menu.recipe-changed` when the recipe changed (D18), works the item's
@@ -71,19 +71,27 @@ export async function setRecipe(
 ): Promise<Result<RecipeList, DomainError>> {
   ctx.access.assert(ctx.actor, MANAGE_RECIPES);
   if (!isUuid(serveId)) return err(SERVE_NOT_FOUND);
+  // Read before the transaction: the flag may need a connection of its own,
+  // which must not be waited for while the stock items are locked.
+  const tracking = await ctx.stockTracking();
 
   return withTx(ctx.db, async (tx): Promise<Result<RecipeList, DomainError>> => {
+    // D1's lock order, the ledger's and `retireServe`'s too: the stock items
+    // (named before and after), then the menu item, then the serve. The
+    // recipe is read before the serve is locked; a save that changed it in
+    // between also changed the version, and is refused as such.
+    const seen = await serveComponents(tx, serveId);
+    const items = await lockItems(tx, [
+      ...seen.map((component) => component.stockItemId),
+      ...input.components.map((component) => component.stockItemId),
+    ]);
     const serve = await lockServeForRecipe(tx, serveId);
     if (!serve) return err(SERVE_NOT_FOUND);
     if (serve.retiredAt !== null) return err(SERVE_RETIRED);
     if (serve.version !== input.version) return err(RECORD_CHANGED);
-
     const before = await serveComponents(tx, serveId);
-    const named = [
-      ...before.map((component) => component.stockItemId),
-      ...input.components.map((component) => component.stockItemId),
-    ];
-    const items = await lockItems(tx, named);
+    if (!sameRecipe(seen, before)) return err(RECORD_CHANGED);
+
     const found = new Map<string, RecipeStockItem>(items.map((item) => [item.id, item]));
     const errors = recipeErrors(serve.item.station, input.components, found);
     if (errors.length > 0) return err(fieldsRefusal(errors));
@@ -107,7 +115,7 @@ export async function setRecipe(
       });
     }
 
-    if (await ctx.stockTracking()) {
+    if (tracking) {
       await workOutSoldOut(ctx, tx, { menuItemIds: [serve.item.id] }, "recipe");
     }
     for (const item of items) stockChanged(ctx, item, true);
