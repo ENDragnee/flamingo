@@ -102,7 +102,7 @@ Depends on: FEATURE-0904, FEATURE-0205 (5.3), FEATURE-0306 (6.4).
 
 Depends on: FEATURE-0901.
 
-- [ ] 11.1 [backend] Add the demo stock items, opening counts and recipes of design.md D23 in `apps/web/scripts/demo-stock.ts`, after every other step; verify on a fresh database that every CHECK of design.md D21 holds, each item's `onHand` equals its movements, Campari gives 4 Negronis and Johnnie Walker Black its singles, doubles and bottles, the other seeds' rows are what they were without it (menu items' sold out, tickets, bills, notifications, audit entries), a recipe an admin already set is not overwritten, a second run changes nothing, and it refuses to run in production
+- [x] 11.1 [backend] Add the demo stock items, opening counts and recipes of design.md D23 in `apps/web/scripts/demo-stock.ts`, after every other step; verify on a fresh database that every CHECK of design.md D21 holds, each item's `onHand` equals its movements, Campari gives 4 Negronis and Johnnie Walker Black its singles, doubles and bottles, the other seeds' rows are what they were without it (menu items' sold out, tickets, bills, notifications, audit entries), a recipe an admin already set is not overwritten, a second run changes nothing, and it refuses to run in production
 
 ## 12. FEATURE-0912 · Finish and full check
 
