@@ -19,7 +19,7 @@ import {
   type DraftLine,
   type DraftStep,
 } from "../view-models/draft";
-import { useBillCache } from "./use-bill";
+import { useBillCache, useLatestBill } from "./use-bill";
 
 /** Why a change to one serve was undone; said until that serve is changed again. */
 export interface ServeRefusal {
@@ -47,6 +47,8 @@ async function make(billId: string, step: DraftStep): Promise<Bill> {
  */
 export function useDraft(bill: Bill) {
   const { current, save, read, refresh } = useBillCache(bill.id);
+  // Drawn together with `edits`: a count that fell back for a frame would lose a tap.
+  const drawn = useLatestBill(bill);
   const [edits, setEdits] = useState<readonly DraftLine[]>([]);
   // What the taps before this one changed, which React may not have drawn yet.
   const latest = useRef<readonly DraftLine[]>([]);
@@ -77,14 +79,14 @@ export function useDraft(bill: Bill) {
     let clean = true;
     let wrote = false;
     setUnsaved(null);
-    if (unanswered.current) {
+    const missed = unanswered.current;
+    if (missed) {
       try {
-        await read();
+        await read(() => stepped(missed.key, missed.step));
       } catch (error) {
         setUnsaved(isUnanswered(error) ? SERVER_UNREACHABLE : roundRefusalOf(error).message);
         return false;
       }
-      stepped(unanswered.current.key, unanswered.current.step);
       unanswered.current = null;
     }
     for (let edit = latest.current[0]; edit; edit = latest.current[0]) {
@@ -98,8 +100,7 @@ export function useDraft(bill: Bill) {
       try {
         // One at a time: each step depends on what the one before it left.
         // oxlint-disable-next-line no-await-in-loop
-        await save(await make(bill.id, step));
-        stepped(key, step);
+        await save(await make(bill.id, step), () => stepped(key, step));
         const after = latest.current.find((other) => other.key === key);
         // Nothing more was asked of it, so an answer that differs is how it is now.
         if (after === edit && nextStep(edit, saved())) drop(key);
@@ -145,7 +146,7 @@ export function useDraft(bill: Bill) {
   };
 
   return {
-    lines: wantedLines(draftOf(bill)?.items ?? [], edits).filter(({ quantity }) => quantity > 0),
+    lines: wantedLines(draftOf(drawn)?.items ?? [], edits).filter(({ quantity }) => quantity > 0),
     change,
     /** Tries again to save what got no answer, or waits for what is being saved. */
     flush,

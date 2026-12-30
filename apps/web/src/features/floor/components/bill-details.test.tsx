@@ -173,6 +173,29 @@ describe("the draft", () => {
     expect(received.length).toBeLessThanOrEqual(4);
   });
 
+  it("never shows a count that was not asked for while the taps are saved", async () => {
+    const { draftLines, handlers } = show();
+    server.use(
+      http.all("*/api/v1/bills/*", async () => {
+        await delay(20);
+      }),
+      ...handlers,
+    );
+    const add = await button("Add one Mojito");
+    const count = screen.getByRole("status", { name: "Mojito in the round" });
+    // At 0 the minus is off, so a count that falls back for a moment loses a tap.
+    const shown: string[] = [];
+    const watcher = new MutationObserver(() => shown.push(count.textContent));
+    watcher.observe(count, { characterData: true, childList: true, subtree: true });
+
+    for (let tap = 0; tap < 3; tap += 1) add.click();
+    await waitFor(() => expect(draftLines()).toEqual(["3× Mojito"]));
+    // The answer is drawn, and the bill read again after it.
+    await delay(150);
+    watcher.disconnect();
+    expect(new Set(shown)).toEqual(new Set(["3"]));
+  });
+
   it("removes the draft with its last line", async () => {
     const { user, bill } = show({ rounds: [roundOf(1, "draft", [lineOf(MOJITO)])] });
     await user.click(await button("One fewer Mojito"));

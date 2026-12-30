@@ -15,7 +15,7 @@ import {
   type Round,
   type RoundTicket,
 } from "@waldo/api-client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isGone, isUnanswered } from "@/shared/api-refusal";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
 import { draftOf, roundRefusalOf, serveRefusalOf } from "../view-models/bills";
@@ -33,23 +33,42 @@ export function useBill(id: string) {
   return { bill: data?.data, error: data ? null : error };
 }
 
+/**
+ * The bill as it is at every draw. `useQuery` hands new data on a moment later,
+ * so what is drawn from it with this screen's own state can disagree for a frame.
+ */
+export function useLatestBill(bill: Bill): Bill {
+  const queryClient = useQueryClient();
+  const queryKey = getBillQueryKey(pathOf(bill.id));
+  const subscribe = useCallback(
+    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+    [queryClient],
+  );
+  const read = () => queryClient.getQueryData<GetBillResponse>(queryKey)?.data ?? bill;
+  return useSyncExternalStore(subscribe, read, read);
+}
+
 /** The bill as this screen last got it, for what must not wait until React draws. */
 export function useBillCache(id: string) {
   const queryClient = useQueryClient();
   const queryKey = getBillQueryKey(pathOf(id));
 
-  /** Draws a bill a write answered with. A read already under way may be older, so it is dropped. */
-  const save = async (bill: Bill) => {
+  /**
+   * Draws a bill a write answered with. A read already under way may be older,
+   * so it is dropped. `along` is what changes with the bill, in the same draw.
+   */
+  const save = async (bill: Bill, along?: () => void) => {
     await queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData<GetBillResponse>(queryKey, { data: bill });
+    along?.();
   };
   return {
     current: () => queryClient.getQueryData<GetBillResponse>(queryKey)?.data,
     save,
     /** Reads the bill now. Throws when it can't. */
-    read: async (): Promise<Bill> => {
+    read: async (along?: () => void): Promise<Bill> => {
       const bill = (await getBill(pathOf(id))).data.data;
-      await save(bill);
+      await save(bill, along);
       return bill;
     },
     /** After the last write: reads the bill again, and the lists it is on when they are next shown. */
