@@ -16,8 +16,8 @@ import { test } from "./support/tables-lock.ts";
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
- * task 2.8) with its split step (FEATURE-0403, task 3.4): the venue has one
- * business day at a time, so every test that needs one is here. They run in one project only, one after
+ * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
+ * (FEATURE-0404, task 4.5): the venue has one business day at a time, so every test that needs one is here. They run in one project only, one after
  * the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
  */
@@ -1078,4 +1078,66 @@ test("Item left unassigned: payment is blocked until the Mojito is in a part", a
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Over the limit: a discount waits, and applies once admin approves it from the notification", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.131");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.132");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 1],
+    [tibs, 1],
+  ]);
+  await send(admin, `rounds/${round}/approve`);
+  await serveAll(admin, waiter, id);
+
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.133");
+  await cashier.goto("/cashier");
+  await cashier.getByRole("button", { name: `Take payment ${table.label}` }).click();
+  const sheet = paymentSheet(cashier, table.label);
+  await sheet.getByRole("button", { name: "Discount" }).click();
+  await sheet.getByText("Birr", { exact: true }).click();
+  await sheet.getByLabel("Amount off (ETB)").fill("300");
+  await sheet.getByRole("button", { name: "Apply discount" }).click();
+  await expect(sheet.getByLabel("Reason", { exact: true })).toBeFocused();
+  // Nothing was sent without a reason.
+  expect(await read(admin, `bills/${id}/payment`)).toMatchObject({ adjustments: [] });
+  await sheet.getByLabel("Reason", { exact: true }).selectOption("Group booking");
+  await sheet.getByRole("button", { name: "Apply discount" }).click();
+
+  // The limit is 200 ETB.
+  await expect(sheet.getByText("Sent to admin.")).toBeVisible();
+  const discount = sheet.getByRole("list", { name: "On this bill" }).getByRole("listitem");
+  await expect(discount).toContainText("300.00 ETB off the whole bill");
+  await expect(discount).toContainText("Waiting for admin approval");
+  await expect(sheet).toContainText("Total570.00 ETB");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toBeDisabled();
+  expect(await overflow(cashier)).toBe(0);
+
+  await admin.goto("/admin/menu");
+  const title = `${table.label}: 300.00 ETB discount waits for approval`;
+  await noticeOf(admin, title).getByRole("link").click();
+  await expect(admin).toHaveURL(new RegExp(`/floor/bills/${id}$`));
+  const waiting = admin.getByRole("region", { name: "Discounts to approve" });
+  await expect(waiting.getByRole("listitem")).toContainText(`Group booking · ${CASHIER.name}`);
+  await waiting.getByRole("button", { name: "Approve" }).click();
+  await expect(waiting).toContainText("Approved: 300.00 ETB taken off.");
+  await expect(waiting).toContainText("The total is now 270.00 ETB.");
+  await expect(noticeOf(admin, title)).toHaveCount(0);
+
+  // No reload: the signal opens payment at the new total. Nothing is paid here,
+  // so a failed try leaves a bill the next test can void.
+  await expect(sheet).toContainText(`${ADMIN.name} approved the discount: 300.00 ETB taken off.`);
+  await expect(discount).toContainText("Applied");
+  await expect(sheet).toContainText("Total270.00 ETB");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toBeEnabled();
+  expect(await overflow(cashier)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [cashier, waiter, admin]) await page.context().close();
 });

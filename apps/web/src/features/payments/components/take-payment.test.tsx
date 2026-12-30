@@ -10,7 +10,9 @@ import { TakePayment } from "./take-payment.client";
 async function open(payment: Parameters<typeof billOf>[0] = {}) {
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
-  const { queryClient } = renderWithProviders(<TakePayment billId="bill-1" payable />);
+  const { queryClient } = renderWithProviders(
+    <TakePayment billId="bill-1" approves={false} payable />,
+  );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Take payment" }));
   const sheet = await screen.findByRole("dialog", { name: "Take payment, Table 4" });
@@ -204,13 +206,13 @@ describe("TakePayment", () => {
     server.use(
       http.get("*/api/v1/bills/:id/payment", () => HttpResponse.json(null, { status: 500 })),
     );
-    renderWithProviders(<TakePayment billId="bill-1" payable />);
+    renderWithProviders(<TakePayment billId="bill-1" approves={false} payable />);
     await userEvent.click(screen.getByRole("button", { name: "Take payment" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load what is owed.");
   });
 
   it("has no button once there is nothing to pay on the bill", () => {
-    renderWithProviders(<TakePayment billId="bill-1" payable={false} />);
+    renderWithProviders(<TakePayment billId="bill-1" approves={false} payable={false} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

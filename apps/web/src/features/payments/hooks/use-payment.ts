@@ -2,6 +2,9 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  applyAdjustment,
+  approveAdjustment,
+  declineAdjustment,
   getBillOptions,
   getBillPaymentOptions,
   getBillPaymentQueryKey,
@@ -10,12 +13,21 @@ import {
   getTableBoardQueryKey,
   listOpenTabsQueryKey,
   recordPayment,
+  removeAdjustment,
   splitBill,
   type BillPayment,
   type GetBillPaymentResponse,
 } from "@waldo/api-client";
 import { useLayoutEffect, useRef } from "react";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
+import {
+  adjustedText,
+  adjustmentRefusalOf,
+  decidedText,
+  decisionRefusalOf,
+  type SentAdjustment,
+  type SentDecision,
+} from "../view-models/adjustments";
 import { linesOf, splitRefusalOf, splitText, type SentSplit } from "../view-models/split";
 import { paidText, paymentRefusalOf, type SentPayment } from "../view-models/payments";
 
@@ -32,7 +44,7 @@ export function useBillPayment(billId: string, enabled: boolean) {
   return { payment: data?.data, error: data ? null : error };
 }
 
-/** The bill's lines, for a split by item; `undefined` until they are known. */
+/** The bill's lines, to split by item or to name what a discount is on; `undefined` until they are known. */
 export function useBillLines(billId: string, enabled: boolean) {
   const { data, error } = useQuery({ ...getBillOptions(pathOf(billId)), enabled, staleTime: 0 });
   return { lines: data && linesOf(data.data), error: data ? null : error };
@@ -108,5 +120,56 @@ export function useSplitBill(billId: string, onOutcome: (outcome: QueueOutcome) 
     onOutcome,
     onDone: (payment) =>
       queryClient.setQueryData<GetBillPaymentResponse>(queryKey, { data: payment }),
+  });
+}
+
+/**
+ * What follows a change of the discounts: the bill as answered, and the
+ * cashier's list of open bills, whose totals are after discounts. A discount
+ * drops the bill's parts, and only reading the bill makes new ones.
+ */
+function useShowAdjusted(billId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = getBillPaymentQueryKey(pathOf(billId));
+  return {
+    queryKey,
+    onDone: (payment: BillPayment) => {
+      queryClient.setQueryData<GetBillPaymentResponse>(queryKey, { data: payment });
+      void queryClient.invalidateQueries({ queryKey: getDayClosePreviewQueryKey() });
+    },
+  };
+}
+
+/** Applies a discount or a free item, or removes one (EPIC-04/D5). It belongs beside `useRecordPayment`. */
+export function useAdjustBill(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
+  return useSheetAction<SentAdjustment>({
+    name: "Not changed",
+    send: async (sent, headers) =>
+      (sent.type === "apply"
+        ? await applyAdjustment({ ...pathOf(billId), body: sent.body, headers })
+        : await removeAdjustment({ ...pathOf(sent.id), headers })
+      ).data.data,
+    doneText: adjustedText,
+    refusalOf: adjustmentRefusalOf,
+    onOutcome,
+    ...useShowAdjusted(billId),
+  });
+}
+
+/** Admin's decision on a discount above the limit (EPIC-04/D5). */
+export function useDecideAdjustment(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
+  return useSheetAction<SentDecision>({
+    name: "Not saved",
+    send: async ({ id, decision }, headers) =>
+      (
+        await (decision === "approve" ? approveAdjustment : declineAdjustment)({
+          ...pathOf(id),
+          headers,
+        })
+      ).data.data,
+    doneText: decidedText,
+    refusalOf: decisionRefusalOf,
+    onOutcome,
+    ...useShowAdjusted(billId),
   });
 }

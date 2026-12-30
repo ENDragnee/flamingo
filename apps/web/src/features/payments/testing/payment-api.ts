@@ -1,5 +1,7 @@
 import {
   configureApiClient,
+  type Adjustment,
+  type ApplyAdjustment,
   type Bill,
   type BillPart,
   type BillPayment,
@@ -12,6 +14,7 @@ import {
 import { http, HttpResponse } from "msw";
 import { refuse, refuseFields } from "@/shared/testing/refusals";
 
+export const ADMIN = { id: "staff-sara", name: "Sara Admin" };
 const CASHIER = { id: "staff-meron", name: "Meron Cashier" };
 export const OWNER = { id: "staff-hana", name: "Hana Girma" };
 
@@ -93,6 +96,22 @@ export const LINES = [
   lineOf("line-tibs", "Tibs", 1, 40_000),
 ];
 
+/** 300 ETB off the whole bill, asked for by the cashier and waiting for admin. */
+export const waitingOf = (adjustment: Partial<Adjustment> = {}): Adjustment => ({
+  id: "adjustment-waiting",
+  kind: "discount_amount",
+  value: 30_000,
+  amount: 0,
+  roundItemId: null,
+  reason: "Group booking",
+  status: "pending_approval",
+  requestedBy: CASHIER,
+  requestedAt: "2026-12-30T09:00:00.000Z",
+  decidedBy: null,
+  decidedAt: null,
+  ...adjustment,
+});
+
 /** The bill as its own route sends it, with one round that was served. */
 const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPayment): Bill => ({
   ...bill,
@@ -124,7 +143,7 @@ const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPaym
 
 /**
  * The payment routes for component tests, with the server's rules (EPIC-04/D2
- * to D4). `next` changes how the next payment or split goes: `lost` makes it and loses the
+ * to D5). `next` changes how the next write goes: `lost` makes it and loses the
  * answer, `unmade` never reaches the server.
  */
 export function createPaymentHandlers(...start: BillPayment[]) {
@@ -132,9 +151,15 @@ export function createPaymentHandlers(...start: BillPayment[]) {
   const bills = structuredClone(start.length > 0 ? start : [billOf()]);
   const received: { partId: string; body: RecordPayment; key: string | null }[] = [];
   const splits: { body: SplitBill; key: string | null }[] = [];
+  const adjustments: {
+    write: "apply" | "approve" | "decline" | "remove";
+    id: string;
+    body: ApplyAdjustment | null;
+    key: string | null;
+  }[] = [];
   const answers = new Map<string, () => Response>();
   const next: { answer: "lost" | "unmade" | null } = { answer: null };
-  const venue = { dayOpen: true, cardProvider: false };
+  const venue = { dayOpen: true, cardProvider: false, discountLimit: 20_000 };
 
   const pay = (partId: string, body: RecordPayment): Response => {
     const view = bills.find(({ parts }) => parts.some(({ id }) => id === partId));
@@ -221,6 +246,117 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     return HttpResponse.json({ data: view });
   };
 
+  /** The bill after its discounts changed: worked out again, and with no parts until it is read. */
+  const adjusted = (view: BillPayment, status: number): Response => {
+    let left = view.subtotal;
+    for (const adjustment of view.adjustments) {
+      if (adjustment.status !== "applied") continue;
+      const line = LINES.find(({ id }) => id === adjustment.roundItemId);
+      const base = line ? line.unitPrice * line.quantity : left;
+      const amount = {
+        comp: base,
+        discount_amount: adjustment.value,
+        discount_percent: Math.round((base * adjustment.value) / 10_000),
+      }[adjustment.kind];
+      adjustment.amount = Math.min(amount, base);
+      left -= adjustment.amount;
+    }
+    view.total = left;
+    view.due = left;
+    view.discountTotal = view.subtotal - left;
+    view.parts = [];
+    const waits = view.adjustments.some((one) => one.status === "pending_approval");
+    if (view.lock === null || view.lock === "adjustment_pending") {
+      view.lock = waits ? "adjustment_pending" : null;
+    }
+    return HttpResponse.json({ data: view }, { status });
+  };
+
+  /** Why the bill's discounts can't change, if they can't. */
+  const fixed = (view: BillPayment): Response | null => {
+    if (view.bill.status !== "open") {
+      return refuse(409, "conflict", "This bill is closed", { reason: "closed" });
+    }
+    return view.parts.some(({ status }) => status === "paid")
+      ? refuse(409, "conflict", "Part of this bill is paid", { reason: "bill_paying" })
+      : null;
+  };
+
+  let asked = 0;
+  const apply = (billId: string, body: ApplyAdjustment): Response => {
+    const view = bills.find(({ bill }) => bill.id === billId);
+    if (!view) return refuse(404, "not_found", "No such bill");
+    const refused = fixed(view);
+    if (refused) return refused;
+    const roundItemId = body.roundItemId ?? null;
+    if (roundItemId && view.adjustments.some((one) => one.roundItemId === roundItemId)) {
+      return refuse(409, "conflict", "This item already has a discount or comp. Remove it first", {
+        reason: "line_adjusted",
+      });
+    }
+    asked += 1;
+    const adjustment = waitingOf({
+      id: `adjustment-${asked}`,
+      kind: body.kind,
+      value:
+        body.kind === "discount_percent"
+          ? body.percent
+          : body.kind === "discount_amount"
+            ? body.amount
+            : 0,
+      roundItemId,
+      reason: body.reason,
+      status: "applied",
+    });
+    view.adjustments.push(adjustment);
+    adjusted(view, 201);
+    if (view.discountTotal > venue.discountLimit) {
+      Object.assign(adjustment, { status: "pending_approval", amount: 0 });
+    }
+    return adjusted(view, 201);
+  };
+
+  const change = (id: string, write: "approve" | "decline" | "remove"): Response => {
+    const view = bills.find((one) => one.adjustments.some((adjustment) => adjustment.id === id));
+    const adjustment = view?.adjustments.find((one) => one.id === id);
+    if (!view || !adjustment || (write !== "remove" && adjustment.status === "applied")) {
+      return refuse(409, "record_changed", "This discount was already handled");
+    }
+    const refused = fixed(view);
+    if (refused) return refused;
+    if (write === "approve") {
+      Object.assign(adjustment, { status: "applied", decidedBy: ADMIN });
+    } else {
+      view.adjustments = view.adjustments.filter((one) => one !== adjustment);
+    }
+    return adjusted(view, 200);
+  };
+
+  /** Reading an open bill makes its one part when it has none (EPIC-04/D3). */
+  const read = (view: BillPayment): Response => {
+    if (view.parts.length === 0 && view.lock === null) {
+      made += 1;
+      view.parts = [partOf(1, view.total, { id: `whole-${made}` })];
+    }
+    return HttpResponse.json({ data: view });
+  };
+
+  const decisions = (["approve", "decline", "remove"] as const).map((write) => {
+    const answerTo = ({ request, id }: { request: Request; id: string }) => {
+      const key = request.headers.get("idempotency-key");
+      adjustments.push({ write, id, body: null, key });
+      return answer(key, () => change(id, write));
+    };
+    return write === "remove"
+      ? http.delete<{ id: string }>("*/api/v1/adjustments/:id", ({ request, params: { id } }) =>
+          answerTo({ request, id }),
+        )
+      : http.post<{ id: string }>(
+          `*/api/v1/adjustments/:id/${write}`,
+          ({ request, params: { id } }) => answerTo({ request, id }),
+        );
+  });
+
   /** Answers a write under its key: the first answer to a key is every later one's too. */
   const answer = (key: string | null, write: () => Response): Response => {
     const { answer: fate } = next;
@@ -236,6 +372,9 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     bills,
     received,
     splits,
+    adjustments,
+    /** Another person's change of the discounts, which no request of the screen makes. */
+    change,
     next,
     venue,
     handlers: [
@@ -263,8 +402,18 @@ export function createPaymentHandlers(...start: BillPayment[]) {
       ),
       http.get<{ id: string }>("*/api/v1/bills/:id/payment", ({ params: { id } }) => {
         const view = bills.find(({ bill }) => bill.id === id);
-        return view ? HttpResponse.json({ data: view }) : refuse(404, "not_found", "No such bill");
+        return view ? read(view) : refuse(404, "not_found", "No such bill");
       }),
+      http.post<{ id: string }, ApplyAdjustment>(
+        "*/api/v1/bills/:id/adjustments",
+        async ({ request, params: { id } }) => {
+          const key = request.headers.get("idempotency-key");
+          const body = await request.json();
+          adjustments.push({ write: "apply", id, body, key });
+          return answer(key, () => apply(id, body));
+        },
+      ),
+      ...decisions,
       http.post<{ id: string }, RecordPayment>(
         "*/api/v1/bill-parts/:id/payments",
         async ({ request, params: { id } }) => {

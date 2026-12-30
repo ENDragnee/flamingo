@@ -10,7 +10,9 @@ import { TakePayment } from "./take-payment.client";
 async function open(payment: Parameters<typeof billOf>[0] = {}) {
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
-  const { queryClient } = renderWithProviders(<TakePayment billId="bill-1" payable />);
+  const { queryClient } = renderWithProviders(
+    <TakePayment billId="bill-1" approves={false} payable />,
+  );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Take payment" }));
   const sheet = await screen.findByRole("dialog", { name: "Take payment, Table 4" });

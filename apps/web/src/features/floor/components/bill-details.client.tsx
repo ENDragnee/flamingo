@@ -20,10 +20,11 @@ export interface Ordering {
   onRemove: (serve: OrderableServe, item: OrderableItem) => void;
 }
 
-/** What taking payment needs: the bill, and whether there is something to pay on it. */
+/** What taking payment needs: the bill, whether there is something to pay on it, and who looks. */
 export interface Paying {
   billId: string;
   payable: boolean;
+  approves: boolean;
 }
 
 interface BillDetailsProps {
@@ -31,6 +32,8 @@ interface BillDetailsProps {
   staffId: string;
   /** Whose bills they may take payment on (EPIC-04/D1); the API decides. */
   takesPayment: "any" | "own" | null;
+  /** They decide on discounts above the limit (EPIC-04/D5). */
+  approvesDiscounts: boolean;
   /** The screen the bill was opened from. */
   back: { path: string; label: string };
   Menu: ComponentType<Ordering>;
@@ -47,6 +50,7 @@ export function BillDetails({
   billId,
   staffId,
   takesPayment,
+  approvesDiscounts,
   back,
   Menu,
   Payment,
@@ -77,6 +81,7 @@ export function BillDetails({
               <Payment
                 billId={bill.id}
                 payable={bill.status === "open" && bill.rounds.length > 0}
+                approves={approvesDiscounts}
               />
             )}
           </BillHeader>
