@@ -109,7 +109,8 @@ describe("TakePayment", () => {
   it("enters a payment by hand with a method, a reference and a reason", async () => {
     const { view, received, record, user } = await open();
     await user.click(view.getByRole("radio", { name: "Enter by hand" }));
-    await user.click(view.getByRole("radio", { name: "CBE Birr" }));
+    const methods = within(view.getByRole("group", { name: "Method" }));
+    await user.click(methods.getByRole("radio", { name: "CBE Birr" }));
     await record();
     expect(view.getByText("Enter the reference")).toBeVisible();
     expect(view.getByText("Say why it is entered by hand")).toBeVisible();

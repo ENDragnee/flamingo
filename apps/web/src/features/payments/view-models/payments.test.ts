@@ -1,18 +1,14 @@
 import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
 import { billOf, partOf } from "../testing/payment-api";
-import {
-  blockedText,
-  paidText,
-  partToPay,
-  paymentRefusalOf,
-  readPayment,
-  type TypedPayment,
-} from "./payments";
+import { blockedText, paidText, partToPay, paymentRefusalOf, readPayment } from "./payments";
 
-const typed = (change: Partial<TypedPayment> = {}): TypedPayment => ({
+type Taken = Parameters<typeof readPayment>[0];
+
+const typed = (change: Partial<Taken> = {}): Taken => ({
   entry: "counter",
   method: "telebirr",
+  phone: "",
   tip: "",
   reference: "",
   reason: "",
@@ -72,12 +68,11 @@ describe("what can be paid", () => {
     const waiting = partOf(2, 100, { pendingCharge });
     const parts = [partOf(1, 100, { status: "paid" }), waiting, partOf(3, 100)];
     expect(partToPay({ parts })?.index).toBe(3);
-    // One that can't be paid is not chosen.
-    expect(partToPay({ parts }, "part-2")?.index).toBe(3);
+    // It can be chosen, to follow its charge; one that is paid can't.
+    expect(partToPay({ parts }, "part-2")?.index).toBe(2);
+    expect(partToPay({ parts }, "part-1")?.index).toBe(3);
     expect(partToPay({ parts: [partOf(1, 100), partOf(2, 100)] }, "part-2")?.index).toBe(2);
-    expect(blockedText(billOf({ parts }))).toBeNull();
     expect(partToPay({ parts: [waiting] })?.index).toBe(2);
-    expect(blockedText(billOf({ parts: [waiting] }))).toMatch(/charge is waiting/);
   });
 
   it("is nothing while the bill is locked or once it is closed", () => {

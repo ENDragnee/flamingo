@@ -6,12 +6,11 @@ import { Badge } from "@waldo/ui/components/badge";
 import { Money } from "@waldo/ui/components/money";
 import { useId } from "react";
 import { useBillLines } from "../hooks/use-payment";
-import { isPayable } from "../view-models/payments";
 import { partItems } from "../view-models/split";
 
 interface BillPartsProps {
   payment: BillPayment;
-  /** The part being paid; `null` while none can be. */
+  /** The part being paid, or whose charge is shown; `null` while none can be. */
   chosen: string | null;
   onChoose: (partId: string) => void;
 }
@@ -59,7 +58,7 @@ export function BillParts({ payment, chosen, onChoose }: BillPartsProps) {
       <ul aria-labelledby={id} className="flex flex-col gap-2">
         {parts.map((part) => (
           <li key={part.id}>
-            {chosen !== null && isPayable(part) ? (
+            {chosen !== null && part.status === "due" ? (
               <label
                 className={`${row} cursor-pointer bg-card has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-2 has-focus-visible:ring-ring`}
               >

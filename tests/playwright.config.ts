@@ -103,6 +103,8 @@ export default defineConfig({
       REDIS_ENABLED: "true",
       REDIS_URL: process.env.REDIS_URL ?? "redis://localhost:6379",
       REDIS_KEY_PREFIX: "flamingo-e2e",
+      // Off in production mode by default; charges need a provider (EPIC-04/D12).
+      PAYMENTS_SIMULATED_ENABLED: "true",
     },
     // Never a server already running: it may use another database, and the
     // password-change specs need the accounts as the reset leaves them.

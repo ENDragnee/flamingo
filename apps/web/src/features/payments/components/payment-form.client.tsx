@@ -6,19 +6,26 @@ import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
 import { useId, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid } from "@/shared/panel-form.client";
+import type { Charging } from "../hooks/use-charge";
+import { readCharge, type SentCharge } from "../view-models/charges";
 import {
   ENTRIES,
+  isCharged,
   MANUAL_METHODS,
   METHOD_LABEL,
   readPayment,
   readTip,
+  type ManualMethod,
   type PaymentField,
   type PaymentProblems,
   type SentPayment,
   type TypedPayment,
 } from "../view-models/payments";
+import { ChargeFailed } from "./charge-failed.client";
+import { ChargeWaiting } from "./charge-waiting.client";
 import { Choice, FormAlert } from "./form-parts.client";
 
 interface PaymentFormProps {
@@ -29,36 +36,52 @@ interface PaymentFormProps {
   owner: string;
   pending: boolean;
   refusal: Refusal | null;
+  charging: Charging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
+  onCharge: (charge: Omit<SentCharge, "after">) => void;
 }
 
-const FIELDS: readonly PaymentField[] = ["reference", "reason", "tip"];
+const FIELDS: readonly PaymentField[] = ["phone", "reference", "reason", "tip"];
 
-/** How one part is paid: cash, card with its POS reference, or by hand, with an optional tip. */
+/**
+ * How one part is paid: cash, a charge to the guest's phone, card with its POS
+ * reference, or by hand, with an optional tip. While a charge waits that is
+ * shown instead, and what was typed stays for another try.
+ */
 export function PaymentForm({
   part,
   isSplit,
   owner,
   pending,
-  refusal,
+  refusal: paymentRefusal,
+  charging,
   onEdit,
   onPay,
+  onCharge,
 }: PaymentFormProps) {
-  const [typed, setTyped] = useState<TypedPayment>({
-    entry: "counter",
-    method: "telebirr",
-    tip: "",
-    reference: "",
-    reason: "",
+  const { shown: charge, unread } = charging.of(part);
+  const [typed, setTyped] = useState<TypedPayment>(() => {
+    // The sheet was opened on a charge: another try is by the same method.
+    const last = charge?.state === "ended" ? charge.charge.method : part.pendingCharge?.method;
+    const method = last && isCharged(last) ? last : null;
+    return {
+      entry: method ?? "counter",
+      method: method ?? "telebirr",
+      phone: "",
+      tip: "",
+      reference: "",
+      reason: "",
+    };
   });
   const [problems, setProblems] = useState<PaymentProblems>({});
   // Only the API knows that a provider is set for Card; once it says so, the
   // reason stays asked for.
   const [cardReason, setCardReason] = useState(false);
-  if (typed.entry === "pos" && refusal?.fields["reason"] && !cardReason) setCardReason(true);
+  if (typed.entry === "pos" && paymentRefusal?.fields["reason"] && !cardReason) setCardReason(true);
   const id = useId();
   const { entry } = typed;
+  const refusal = charging.startRefusal ?? paymentRefusal;
   const { id: partId, amountDue } = part;
   const tip = readTip(typed.tip) ?? 0;
 
@@ -73,14 +96,32 @@ export function PaymentForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
-    const read = readPayment(typed, cardReason);
-    if ("body" in read) {
-      onPay({ partId, amountDue, body: read.body });
-      return;
+    let read: { problems: PaymentProblems };
+    if (isCharged(entry)) {
+      const charged = readCharge(typed, entry);
+      if ("body" in charged) {
+        onCharge({ partId, body: charged.body });
+        return;
+      }
+      read = charged;
+    } else {
+      const taken = readPayment({ ...typed, entry }, cardReason);
+      if ("body" in taken) {
+        onPay({ partId, amountDue, body: taken.body });
+        return;
+      }
+      read = taken;
     }
     setProblems(read.problems);
     const first = FIELDS.find((field) => read.problems[field]);
     if (first) document.getElementById(`${id}-${first}`)?.focus();
+  };
+
+  const enterByHand = (method: ManualMethod) => {
+    if (pending) return;
+    // The button that was tapped goes.
+    flushSync(() => edit({ entry: "manual", method }));
+    document.getElementById(`${id}-reference`)?.focus();
   };
 
   const input = (field: PaymentField, label: string, maxLength: number, hint?: string) => {
@@ -91,7 +132,7 @@ export function PaymentForm({
         <Input
           id={inputId}
           autoComplete="off"
-          inputMode={field === "tip" ? "decimal" : undefined}
+          inputMode={field === "tip" ? "decimal" : field === "phone" ? "tel" : undefined}
           maxLength={maxLength}
           value={typed[field]}
           onChange={(event) => edit({ [field]: event.target.value })}
@@ -106,10 +147,36 @@ export function PaymentForm({
   const shown = FIELDS.filter(
     (field) =>
       field === "tip" ||
-      (field === "reference" && entry !== "counter") ||
+      (field === "phone" && isCharged(entry)) ||
+      (field === "reference" && (entry === "manual" || entry === "pos")) ||
       (field === "reason" && (entry === "manual" || (entry === "pos" && cardReason))),
   );
   const message = refusal && !shown.some((field) => refusal.fields[field]) ? refusal.message : null;
+
+  if (charge?.state === "waiting") {
+    return (
+      <ChargeWaiting
+        key={charge.id}
+        shown={charge}
+        unread={unread}
+        refusal={refusal}
+        charging={charging}
+        pending={pending}
+        onEdit={onEdit}
+      />
+    );
+  }
+  if (charge?.state === "confirmed") {
+    return <p className="font-semibold">{METHOD_LABEL[charge.method]} confirmed the payment.</p>;
+  }
+  const failed = charge?.state === "ended" ? charge.charge : null;
+  // The method that can't be charged now, whichever way the API said so.
+  const down =
+    failed?.failure === "provider_unavailable"
+      ? failed.method
+      : charging.unavailable && isCharged(entry)
+        ? entry
+        : null;
 
   if (amountDue === 0) {
     return (
@@ -134,12 +201,13 @@ export function PaymentForm({
 
   return (
     <form aria-label="Payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {failed && <ChargeFailed key={failed.id} charge={failed} isSplit={isSplit} />}
       <Choice
         legend="How does the guest pay?"
         name={`${id}-entry`}
         options={ENTRIES.map((one) => ({ value: one.entry, label: one.label }))}
         chosen={entry}
-        onChoose={(next) => edit({ entry: next })}
+        onChoose={(next) => edit({ entry: next, ...(isCharged(next) && { method: next }) })}
       />
       {entry === "manual" && (
         <>
@@ -158,6 +226,13 @@ export function PaymentForm({
           />
         </>
       )}
+      {isCharged(entry) &&
+        input(
+          "phone",
+          "Guest's phone number",
+          20,
+          `${METHOD_LABEL[entry]} asks the guest to approve the payment on this phone.`,
+        )}
       {shown.includes("reference") &&
         input("reference", entry === "pos" ? "POS approval reference" : "Reference", 100)}
       {shown.includes("reason") &&
@@ -174,9 +249,27 @@ export function PaymentForm({
         // Not `disabled`, which would drop the keyboard's focus.
         aria-disabled={pending}
       >
-        {pending ? "Recording…" : "Record payment"}
+        {isCharged(entry)
+          ? pending
+            ? "Sending…"
+            : failed?.method === entry
+              ? "Try again"
+              : "Charge"
+          : pending
+            ? "Recording…"
+            : "Record payment"}
       </Button>
       <FormAlert>{message}</FormAlert>
+      {down && entry !== "manual" && isCharged(down) && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-disabled={pending}
+          onClick={() => enterByHand(down)}
+        >
+          Enter {METHOD_LABEL[down]} by hand
+        </Button>
+      )}
     </form>
   );
 }

@@ -34,7 +34,15 @@ import { linesOf, splitRefusalOf, splitText, type SentSplit } from "../view-mode
 import { paidText, paymentRefusalOf, type SentPayment } from "../view-models/payments";
 import { voidRefusalOf } from "../view-models/void";
 
-const pathOf = (id: string) => ({ path: { id } });
+export const pathOf = (id: string) => ({ path: { id } });
+
+/** The other lists a bill is on, once a part of it is paid. A bartender does not hear `floor`. */
+export const paidBillKeys = (billId: string) => [
+  getBillQueryKey(pathOf(billId)),
+  getDayClosePreviewQueryKey(),
+  getTableBoardQueryKey(),
+  listOpenTabsQueryKey(),
+];
 
 /** What the bill owes and how it is being paid; `undefined` until it is known. */
 export function useBillPayment(billId: string, enabled: boolean) {
@@ -54,12 +62,12 @@ export function useBillLines(billId: string, enabled: boolean) {
 }
 
 /** `useQueueAction` for the sheet: one request at a time, and nothing said once the screen is left. */
-function useSheetAction<Action>(
-  options: Parameters<typeof useQueueAction<Action, BillPayment>>[0],
+export function useSheetAction<Action, Answer = BillPayment>(
+  options: Parameters<typeof useQueueAction<Action, Answer>>[0],
 ) {
   // Taps come faster than React draws the button as pending.
   const sending = useRef(false);
-  const { act, clear, pending, refusal } = useQueueAction(options);
+  const { act, clear, pending, refusal, error } = useQueueAction(options);
 
   // Next keeps this screen when it is left; what it said is old by then.
   useLayoutEffect(
@@ -75,7 +83,17 @@ function useSheetAction<Action>(
     sending.current = true;
     act(action, { onSettled: () => (sending.current = false) });
   };
-  return { send, clear, pending: pending !== null, refusal };
+  return {
+    send,
+    /** Forgets the last refusal. What is being sent goes on. */
+    clear: () => {
+      if (!sending.current) clear();
+    },
+    pending: pending !== null,
+    refusal,
+    /** The refusal as it came, for its `details`. */
+    error,
+  };
 }
 
 /**
@@ -96,13 +114,7 @@ export function useRecordPayment(billId: string, onOutcome: (outcome: QueueOutco
     onOutcome,
     onDone: (payment) => {
       queryClient.setQueryData<GetBillPaymentResponse>(queryKey, { data: payment });
-      // The other lists the bill is on. A bartender does not hear `floor`.
-      for (const key of [
-        getBillQueryKey(pathOf(billId)),
-        getDayClosePreviewQueryKey(),
-        getTableBoardQueryKey(),
-        listOpenTabsQueryKey(),
-      ]) {
+      for (const key of paidBillKeys(billId)) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
     },

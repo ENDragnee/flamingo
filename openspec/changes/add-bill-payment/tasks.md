@@ -92,7 +92,7 @@ Depends on: FEATURE-0402, FEATURE-0407.
 - [x] 10.6 [backend] Add the `charges-sweep` cron job (design.md D8); verify a charge with no news is verified, one past `expiresAt` expires, and a late success is found
 - [x] 10.7 [backend] Add late confirmation and the overpayment alert (design.md D9); verify the "Paid twice" scenario and that a late success on a part still due pays it
 - [x] 10.8 [backend] Add the review list and mark reviewed (design.md D10); verify the "Provider down" scenario's review half and that a reviewed payment leaves the list
-- [ ] 10.9 [frontend] Add the waiting-for-guest sheet with cancel, failure reasons and retry, and the manual fallback offered when the provider is unavailable; verify the "Start a Telebirr charge" and "Guest declines" scenarios with Playwright and the `simulated` provider
+- [x] 10.9 [frontend] Add the waiting-for-guest sheet with cancel, failure reasons and retry, and the manual fallback offered when the provider is unavailable; verify the "Start a Telebirr charge" and "Guest declines" scenarios with Playwright and the `simulated` provider
 - [x] 10.10 [frontend] Add `/admin/payments` (review list) and `/admin/payment-settings`, declaring them as the screens of `billing.payment.review` and `settings.payments.manage` with their navigation entries; verify the "Provider down" scenario's review half with Playwright
 
 ## 11. FEATURE-0411 · Card through direct pay (payment-gateway)

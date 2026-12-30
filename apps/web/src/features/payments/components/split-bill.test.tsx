@@ -3,7 +3,7 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { billOf, createPaymentHandlers, partOf } from "../testing/payment-api";
+import { billOf, chargeOf, createPaymentHandlers, partOf, pendingOf } from "../testing/payment-api";
 import { OpenBills } from "./open-bills.client";
 import { TakePayment } from "./take-payment.client";
 
@@ -290,20 +290,19 @@ describe("a split that can't be made", () => {
   });
 
   it("is not offered while a charge waits, and the other part can be paid", async () => {
-    const pendingCharge = {
-      id: "charge-1",
-      method: "telebirr" as const,
-      amount: 55_000,
-      expiresAt: "2026-12-30T18:00:00.000Z",
-    };
-    const { view } = await open({
+    const pendingCharge = pendingOf(chargeOf({ amount: 55_000 }));
+    const { view, press, user } = await open({
       parts: [partOf(1, 55_000, { pendingCharge }), partOf(2, 55_000)],
     });
     expect(view.getByText("Waiting for the guest")).toBeVisible();
     expect(view.getByText(/the split can't change now/)).toBeVisible();
     expect(view.queryByRole("button", { name: "Change the split" })).not.toBeInTheDocument();
-    expect(view.queryByRole("radio", { name: /^Part 1 of 2/ })).not.toBeInTheDocument();
-    expect(view.getByRole("radio", { name: /^Part 2 of 2/ })).toBeChecked();
+    // The sheet opens on the part whose guest is being asked, which takes nothing else.
+    expect(view.getByRole("radio", { name: /^Part 1 of 2/ })).toBeChecked();
+    expect(view.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument();
+    await user.click(view.getByRole("radio", { name: /^Part 2 of 2/ }));
+    await press("Record payment");
+    expect(await view.findByText("550.00 ETB taken by Cash.")).toBeVisible();
   });
 });
 
