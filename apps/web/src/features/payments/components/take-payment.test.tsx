@@ -67,6 +67,7 @@ describe("TakePayment", () => {
   it('takes a card with its reference and a tip (spec "Card payment with tip")', async () => {
     const { view, sheet, received, record, user } = await open();
     await user.click(view.getByRole("radio", { name: "Card" }));
+    await user.click(view.getByRole("button", { name: "Type the POS reference" }));
     await record();
     const reference = view.getByRole("textbox", { name: "POS approval reference" });
     expect(reference).toHaveAccessibleDescription("Enter the POS approval reference");
@@ -94,6 +95,7 @@ describe("TakePayment", () => {
     const { view, venue, received, record, user } = await open();
     venue.cardProvider = true;
     await user.click(view.getByRole("radio", { name: "Card" }));
+    await user.click(view.getByRole("button", { name: "Type the POS reference" }));
     await user.type(view.getByRole("textbox", { name: "POS approval reference" }), "APP-49");
     expect(view.queryByRole("textbox", { name: "Why is it typed in?" })).not.toBeInTheDocument();
     await record();

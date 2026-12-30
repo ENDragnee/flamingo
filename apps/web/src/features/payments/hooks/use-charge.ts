@@ -57,8 +57,8 @@ interface ChargesOptions {
 }
 
 /**
- * Charges the guest's phone for one part of a bill (FEATURE-0410, task 10.9;
- * EPIC-04/D8). It follows every charge that waits on the bill, whoever started
+ * Charges the guest's phone, or a card on the provider's form (FEATURE-0411),
+ * for one part of a bill (FEATURE-0410, task 10.9; EPIC-04/D8). It follows every charge that waits on the bill, whoever started
  * it, until the API says it is over. It belongs beside `useRecordPayment`.
  */
 export function useCharges(

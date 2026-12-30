@@ -19,11 +19,12 @@ import { test } from "./support/tables-lock.ts";
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
  * 5.2), charges to the guest's phone and admin's review of a payment entered
- * by hand (FEATURE-0410, tasks 10.9 and 10.10) and the day's close
- * (FEATURE-0406, task 6.4): the venue has one business day at a time, so every
- * test that needs one is here. They run in one project only, one after the
- * other, and each closes the day it opened. Each browser signs in from its own
- * address, so these use up no other spec's sign-in limit.
+ * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
+ * (FEATURE-0411, task 11.4) and the day's close (FEATURE-0406, task 6.4): the
+ * venue has one business day at a time, so every test that needs one is here.
+ * They run in one project only, one after the other, and each closes the day
+ * it opened. Each browser signs in from its own address, so these use up no
+ * other spec's sign-in limit.
  */
 test.describe.configure({ mode: "default" });
 test.skip(
@@ -933,6 +934,7 @@ test("Card payment with tip: the tip is the waiter's, and the table is free", as
   await waiter.getByRole("button", { name: "Take payment" }).click();
   const sheet = paymentSheet(waiter, table.label);
   await sheet.getByText("Card", { exact: true }).click();
+  await sheet.getByRole("button", { name: "Type the POS reference" }).click();
   await sheet.getByRole("button", { name: "Record payment" }).click();
   await expect(sheet.getByText("Enter the POS approval reference")).toBeVisible();
   await sheet.getByLabel("POS approval reference").fill("APP-48");
@@ -1080,6 +1082,48 @@ test("Guest declines: the sheet says so, and the bill is paid another way", asyn
   await sheet.getByRole("button", { name: "Record payment" }).click();
   await expect(sheet.getByText("1,100.00 ETB taken by Cash.")).toBeVisible();
   await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Card payments: the provider's form opens, the sheet waits, then the bill is paid", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.180");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.181");
+  const { id, sheet } = await chargeable(admin, waiter);
+  // The simulated form's host does not exist; this answers in its place.
+  await waiter
+    .context()
+    .route("https://simulated.invalid/**", (route) => route.fulfill({ body: "Card form" }));
+
+  await sheet.getByText("Card", { exact: true }).click();
+  await expect(sheet.getByLabel("Guest's phone number")).toHaveCount(0);
+  expect(await overflow(waiter)).toBe(0);
+  // 1,100 ETB: the last digit, 0, chooses a card that is accepted.
+  await sheet.getByRole("button", { name: "Charge", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "Waiting for the card payment" })).toBeVisible();
+  const opened = waiter.context().waitForEvent("page");
+  await sheet.getByRole("link", { name: "Open the card form" }).click();
+  const form = await opened;
+  await expect(form).toHaveURL(/^https:\/\/simulated\.invalid\/card\/./);
+  await form.close();
+  expect(await overflow(waiter)).toBe(0);
+
+  await expect(sheet.getByText(/^1,100\.00 ETB paid by Card\. Reference/)).toBeVisible(
+    GUEST_ANSWERS,
+  );
+  await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+  const { parts } = await read<{
+    parts: { payments: { entry: string; method: string; reference: string }[] }[];
+  }>(waiter, `bills/${id}/payment`);
+  const [payment] = parts[0]!.payments;
+  expect(payment).toMatchObject({ entry: "gateway", method: "card" });
+  // The reference came back by itself.
+  await expect(sheet).toContainText(`${payment!.reference} · Taken by ${WAITER.name}`);
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();

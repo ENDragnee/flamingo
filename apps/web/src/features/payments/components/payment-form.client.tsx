@@ -45,9 +45,10 @@ interface PaymentFormProps {
 const FIELDS: readonly PaymentField[] = ["phone", "reference", "reason", "tip"];
 
 /**
- * How one part is paid: cash, a charge to the guest's phone, card with its POS
- * reference, or by hand, with an optional tip. While a charge waits that is
- * shown instead, and what was typed stays for another try.
+ * How one part is paid: cash, a charge to the guest's phone, card on the
+ * provider's form or with its POS reference typed in, or by hand, with an
+ * optional tip. While a charge waits that is shown instead, and what was typed
+ * stays for another try.
  */
 export function PaymentForm({
   part,
@@ -124,6 +125,13 @@ export function PaymentForm({
     document.getElementById(`${id}-reference`)?.focus();
   };
 
+  /** Card without its provider: always there, because only the API knows if one is set (DEC-0043). */
+  const typeReference = () => {
+    if (pending) return;
+    flushSync(() => edit({ entry: "pos" }));
+    document.getElementById(`${id}-reference`)?.focus();
+  };
+
   const input = (field: PaymentField, label: string, maxLength: number, hint?: string) => {
     const error = problems[field] ?? refusal?.fields[field];
     const inputId = `${id}-${field}`;
@@ -147,7 +155,7 @@ export function PaymentForm({
   const shown = FIELDS.filter(
     (field) =>
       field === "tip" ||
-      (field === "phone" && isCharged(entry)) ||
+      (field === "phone" && isCharged(entry) && entry !== "card") ||
       (field === "reference" && (entry === "manual" || entry === "pos")) ||
       (field === "reason" && (entry === "manual" || (entry === "pos" && cardReason))),
   );
@@ -167,7 +175,8 @@ export function PaymentForm({
     );
   }
   if (charge?.state === "confirmed") {
-    return <p className="font-semibold">{METHOD_LABEL[charge.method]} confirmed the payment.</p>;
+    const by = charge.method === "card" ? "The card provider" : METHOD_LABEL[charge.method];
+    return <p className="font-semibold">{by} confirmed the payment.</p>;
   }
   const failed = charge?.state === "ended" ? charge.charge : null;
   // The method that can't be charged now, whichever way the API said so.
@@ -177,6 +186,20 @@ export function PaymentForm({
       : charging.unavailable && isCharged(entry)
         ? entry
         : null;
+
+  // With the provider down it is the first thing offered.
+  const referenceFirst = down === "card" && entry === "card";
+  const typeReferenceButton = (
+    <Button
+      type="button"
+      variant={referenceFirst ? "ready" : "outline"}
+      size={referenceFirst ? "lg" : "default"}
+      aria-disabled={pending}
+      onClick={typeReference}
+    >
+      Type the POS reference
+    </Button>
+  );
 
   if (amountDue === 0) {
     return (
@@ -206,7 +229,7 @@ export function PaymentForm({
         legend="How does the guest pay?"
         name={`${id}-entry`}
         options={ENTRIES.map((one) => ({ value: one.entry, label: one.label }))}
-        chosen={entry}
+        chosen={entry === "pos" ? "card" : entry}
         onChoose={(next) => edit({ entry: next, ...(isCharged(next) && { method: next }) })}
       />
       {entry === "manual" && (
@@ -226,7 +249,13 @@ export function PaymentForm({
           />
         </>
       )}
-      {isCharged(entry) &&
+      {entry === "card" && (
+        <p className="text-sm text-muted-foreground">
+          The provider&apos;s card form opens on this device, and the guest enters their card there.
+        </p>
+      )}
+      {shown.includes("phone") &&
+        isCharged(entry) &&
         input(
           "phone",
           "Guest's phone number",
@@ -242,9 +271,10 @@ export function PaymentForm({
         <span>To take from the guest</span>
         <Money amount={santim(amountDue + tip)} className="text-xl font-bold" />
       </p>
+      {referenceFirst && typeReferenceButton}
       <Button
         type="submit"
-        variant="ready"
+        variant={referenceFirst ? "outline" : "ready"}
         size="lg"
         // Not `disabled`, which would drop the keyboard's focus.
         aria-disabled={pending}
@@ -260,7 +290,21 @@ export function PaymentForm({
             : "Record payment"}
       </Button>
       <FormAlert>{message}</FormAlert>
-      {down && entry !== "manual" && isCharged(down) && (
+      {entry === "pos" ? (
+        <Button
+          type="button"
+          variant="outline"
+          aria-disabled={pending}
+          onClick={() => edit({ entry: "card" })}
+        >
+          Use the card form instead
+        </Button>
+      ) : (
+        !referenceFirst &&
+        (entry === "card" || (down === "card" && entry !== "manual")) &&
+        typeReferenceButton
+      )}
+      {down && down !== "card" && entry !== "manual" && isCharged(down) && (
         <Button
           type="button"
           variant="outline"
