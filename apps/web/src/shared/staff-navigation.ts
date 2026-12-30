@@ -289,11 +289,18 @@ export function screenForPath(pathname: string): StaffScreen | undefined {
 /** The bill's screen, which waiters open from the floor and bartenders from the bar queue. */
 const BILL = { label: "Bill", description: "Order for the guest and follow each round" };
 
-/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen. */
+/** A closed day's record, which the cashier's screen leads to once the day is closed. */
+const CLOSED_DAY = { label: "Closed day", description: "What the day took, and its cash count" };
+
+/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen, and a closed day. */
 export const titleForPath = (
   pathname: string,
 ): Pick<StaffScreen, "label" | "description"> | undefined =>
-  pathname.startsWith("/floor/bills/") ? BILL : screenForPath(pathname);
+  pathname.startsWith("/floor/bills/")
+    ? BILL
+    : pathname.startsWith("/cashier/days/")
+      ? CLOSED_DAY
+      : screenForPath(pathname);
 
 const SYSTEM_ROLE_TONES: Readonly<Record<string, ScreenTone>> = {
   admin: "admin",

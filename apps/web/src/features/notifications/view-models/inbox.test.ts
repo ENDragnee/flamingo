@@ -18,6 +18,8 @@ describe("destination", () => {
     ["the bill of a discount for admin", "/floor/bills/b1", admin, "/floor/bills/b1"],
     ["a guest call", "/floor", waiter, "/floor"],
     ["an overpaid bill for a cashier, who may not open it", "/floor/bills/b1", cashier, null],
+    ["a closed day", "/cashier/days/d1", cashier, "/cashier/days/d1"],
+    ["a closed day for someone without the cashier's screen", "/cashier/days/d1", waiter, null],
     ["a booking, whose page is not built: its screen", "/bookings/k1", frontDesk, "/bookings"],
     ["a booking for someone without its screen", "/bookings/k1", cashier, null],
     ["a request, which has no screen yet", "/requests/r1", frontDesk, null],

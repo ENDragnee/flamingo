@@ -63,6 +63,11 @@ describe("titleForPath", () => {
     expect(titleForPath("/floor")?.label).toBe("Floor");
     expect(titleForPath("/sign-in")).toBeUndefined();
   });
+
+  it("calls a closed day a closed day, not the cashier's approvals", () => {
+    expect(titleForPath("/cashier/days/42")?.label).toBe("Closed day");
+    expect(titleForPath("/cashier")?.label).toBe("Approvals");
+  });
 });
 
 describe("screenForPath", () => {
