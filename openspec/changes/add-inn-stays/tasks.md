@@ -104,7 +104,7 @@ Depends on: FEATURE-0603, FEATURE-0608.
 
 Depends on: FEATURE-0604, FEATURE-0608.
 
-- [ ] 10.1 [frontend] Add check-in with the ID and the room picker, and "Room is not ready" with another ready room (design.md D26); verify the "Check in by room type" and "Room not ready" scenarios with Playwright
+- [x] 10.1 [frontend] Add check-in with the ID and the room picker, and "Room is not ready" with another ready room (design.md D26); verify the "Check in by room type" and "Room not ready" scenarios with Playwright
 - [ ] 10.2 [frontend] Add "Change departure or move" with the offered move and the rate choice (design.md D26); verify the "Room booked after the stay" and "Guest moves" scenarios with Playwright
 
 ## 11. FEATURE-0611 · The folio and check-out (guest-folio)
