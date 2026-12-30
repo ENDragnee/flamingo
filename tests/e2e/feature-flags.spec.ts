@@ -42,8 +42,8 @@ test.afterAll(async () => {
 });
 
 /**
- * The inn's screens in front desk's sidebar, read again from the server. With
- * the inn off, front desk has no screen of their own, so "My day" holds it.
+ * The inn's screens in front desk's sidebar, read again from the server on
+ * "My day", which no flag switches off.
  */
 async function expectInnScreens(page: Page, count: 0 | 1) {
   await page.goto("/my-day");
@@ -93,7 +93,7 @@ test("a screen behind a flag that is off is hidden", async ({ page }) => {
   });
   await expectInnScreens(desk, 0);
 
-  // The server refuses the screen too; with no screen left, front desk is sent to "/".
+  // The server refuses the screen too, and sends front desk to one they still have.
   await desk.goto("/rooms");
   await expect(desk).not.toHaveURL(/\/rooms$/);
 

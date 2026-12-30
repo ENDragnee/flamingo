@@ -67,6 +67,18 @@ describe("StaffNav and feature flags", () => {
     expect(within(sidebar!).queryByText("Front desk")).not.toBeInTheDocument();
   });
 
+  it("leaves out Reservations while the lounge is off, in the sidebar and the tab bar", async () => {
+    renderWithProviders(
+      <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={{ lounge: false }}>
+        <StaffNav groups={navigationGroups(["/floor", "/reservations"])} showHeadings={false} />
+      </OpenFeatureTestProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Reservations" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByRole("link", { name: "Floor" })).toHaveLength(2);
+  });
+
   it("shows every listed screen while the flags are on", () => {
     renderWithProviders(adminNav({ inn: true }));
     const sidebar = screen.getAllByRole("navigation", { name: "Screens" })[0];

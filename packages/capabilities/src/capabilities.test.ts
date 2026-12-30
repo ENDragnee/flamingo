@@ -182,6 +182,11 @@ describe("SYSTEM_ROLES", () => {
       }
     }
     expect(can(as("front_desk", { flags: off }), "inn.room.view")).toBe(true);
+    // The Reservations screen goes with the flag (EPIC-05/D12).
+    for (const role of ["admin", "waiter", "front_desk"] as const) {
+      expect(screensFor(as(role))).toContain("/reservations");
+      expect(screensFor(as(role, { flags: off }))).not.toContain("/reservations");
+    }
     expect(topicsFor(as("front_desk", { flags: off }))).toEqual([
       "frontdesk",
       "requests",
