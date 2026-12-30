@@ -27,6 +27,7 @@ export type ScreenIcon =
   | "kitchen"
   | "rooms"
   | "bookings"
+  | "reservations"
   | "housekeeping"
   | "staff"
   | "roles"
@@ -150,6 +151,14 @@ export const STAFF_SCREENS = [
     group: "Front desk",
     tone: "front-desk",
     icon: "bookings",
+  },
+  {
+    path: "/reservations",
+    label: "Reservations",
+    description: "Lounge, VIP and table reservations",
+    group: "Lounge",
+    tone: "front-desk",
+    icon: "reservations",
   },
   {
     path: "/housekeeping",

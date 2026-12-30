@@ -9,15 +9,19 @@ const pathsOf = (role: string, paths: readonly string[]) =>
 describe("navigationFor admin", () => {
   it("has v4's areas, in order", () => {
     expect(navigationFor("admin", every).map(({ group }) => group)).toEqual([
+      "Oversight",
       "People",
       "Money",
       "Business setup",
     ]);
   });
 
-  it("holds every admin screen once and none that other roles work on", () => {
+  it("holds every admin screen once, and of the others only Reservations, under Oversight", () => {
     const paths = pathsOf("admin", every);
-    expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual([]);
+    expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual(["/reservations"]);
+    expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
+      "/reservations",
+    ]);
     expect(paths).toEqual(
       expect.arrayContaining(every.filter((path) => path.startsWith("/admin/"))),
     );
@@ -27,9 +31,28 @@ describe("navigationFor admin", () => {
   it("leaves out an admin screen whose permission is refused", () => {
     expect(pathsOf("admin", ["/admin/staff"])).not.toContain("/admin/menu");
   });
+
+  it("has no Oversight while the lounge is off, since nothing else is in it yet", () => {
+    const groups = navigationFor("admin", ["/admin/staff"]).map(({ group }) => group);
+    expect(groups).not.toContain("Oversight");
+  });
 });
 
 describe("navigationFor other roles", () => {
+  it("gives waiters and front desk Reservations after the screens they work on", () => {
+    expect(pathsOf("waiter", ["/reservations", "/floor"])).toEqual([
+      "/floor",
+      "/reservations",
+      "/my-day",
+    ]);
+    expect(pathsOf("front_desk", ["/reservations", "/rooms", "/bookings"])).toEqual([
+      "/rooms",
+      "/bookings",
+      "/reservations",
+      "/my-day",
+    ]);
+  });
+
   it("lists their own screens, then My day in their colour", () => {
     const groups = navigationFor("kitchen", ["/station/kitchen"]);
     expect(pathsOf("kitchen", ["/station/kitchen"])).toEqual(["/station/kitchen", "/my-day"]);
