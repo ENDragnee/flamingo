@@ -13,6 +13,7 @@ import { stayText } from "@/shared/inn-words";
 import { partyText } from "@/shared/reservation-words";
 import { useBookings, useSettled } from "../hooks/use-bookings";
 import { BOOKING_STATUS, markOf, placeText, VIEWS } from "../view-models/bookings";
+import { NewBooking } from "./new-booking.client";
 
 /**
  * The Bookings lists (FEATURE-0608, task 8.4; EPIC-06/D21), after v4's: the
@@ -44,15 +45,18 @@ export function Bookings({ staffId }: { staffId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Chips
-        legend="Which bookings"
-        options={VIEWS.map((one) => ({ value: one.view, label: one.label }))}
-        selected={view}
-        onSelect={(next) => {
-          focusAt.current = null;
-          setView(next);
-        }}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Chips
+          legend="Which bookings"
+          options={VIEWS.map((one) => ({ value: one.view, label: one.label }))}
+          selected={view}
+          onSelect={(next) => {
+            focusAt.current = null;
+            setView(next);
+          }}
+        />
+        <NewBooking staffId={staffId} />
+      </div>
       <Input
         type="search"
         aria-label="Search these bookings"

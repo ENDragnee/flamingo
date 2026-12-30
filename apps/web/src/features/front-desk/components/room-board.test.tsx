@@ -1,10 +1,10 @@
 import type { RoomBoard as Board } from "@waldo/api-client";
 import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   boardOf,
   bookingOf,
@@ -14,6 +14,8 @@ import {
   roomOf,
 } from "../testing/front-desk-api";
 import { RoomBoard } from "./room-board.client";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 async function show(board: Partial<Board>, { opensBookings = true } = {}) {
   const api = createFrontDeskApi({ board: boardOf(board) });
@@ -186,5 +188,13 @@ describe("RoomBoard", () => {
     server.use(http.get("*/api/v1/inn/board", () => HttpResponse.json(null, { status: 500 })));
     renderWithProviders(<RoomBoard staffId={ME} opensBookings />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the room board");
+  });
+
+  it("offers a new booking only to someone who has the Bookings screen", async () => {
+    await show({});
+    expect(screen.getByRole("button", { name: "New booking" })).toBeVisible();
+    cleanup();
+    await show({}, { opensBookings: false });
+    expect(screen.queryByRole("button", { name: "New booking" })).not.toBeInTheDocument();
   });
 });

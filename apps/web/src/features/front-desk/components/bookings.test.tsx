@@ -3,10 +3,12 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFrontDeskApi, detailsOf, entryOf, ME } from "../testing/front-desk-api";
 import { Booking } from "./booking.client";
 import { Bookings } from "./bookings.client";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 function show(inn: Parameters<typeof createFrontDeskApi>[0]) {
   const api = createFrontDeskApi(inn);
@@ -140,8 +142,8 @@ describe("Booking", () => {
       expect(booking).toHaveTextContent(text);
     }
     expect(within(booking).queryByText("ID")).not.toBeInTheDocument();
-    // Nothing on it is built to be done yet.
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // Cancel, check-in and the rest come later, with no button until then.
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Change"]);
   });
 
   it("shows the ID and the room of a guest in house", async () => {
@@ -157,6 +159,14 @@ describe("Booking", () => {
     expect(booking).toHaveTextContent("Room 104, booked as Deluxe Double");
     expect(booking).toHaveTextContent("In house");
   });
+
+  it.each(["checked_out", "cancelled", "no_show"] as const)(
+    "offers no change of one that is %s",
+    async (status) => {
+      await open(detailsOf({ status }));
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
 
   it.each(["unknown", "nonsense"])("says that there is no booking at %j", async (id) => {
     server.use(...createFrontDeskApi().handlers);

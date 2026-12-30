@@ -1,5 +1,6 @@
 import type { BoardRoom, RoomBoard, RoomStatus } from "@waldo/api-client";
 import { dateText } from "@/shared/inn-words";
+import { daysAfter } from "./booking-form";
 
 export type RoomFilter =
   | "all"
@@ -83,12 +84,6 @@ export const bookingInRoom = ({ stay, arrival }: Pick<BoardRoom, "stay" | "arriv
 
 type OverbookedNights = RoomBoard["overbooked"][number]["nights"];
 
-const nextDate = (date: string): string => {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString().slice(0, 10);
-};
-
 /**
  * How many rooms short a type is and when, one text for each run of nights
  * that is short by the same number: "1 room short on the night of Fri 1 Jan",
@@ -98,7 +93,7 @@ export function shortTexts(nights: OverbookedNights): string[] {
   const runs: { from: string; to: string; over: number }[] = [];
   for (const { date, over } of nights) {
     const last = runs.at(-1);
-    if (last && last.over === over && nextDate(last.to) === date) last.to = date;
+    if (last && last.over === over && daysAfter(last.to, 1) === date) last.to = date;
     else runs.push({ from: date, to: date, over });
   }
   return runs.map(({ from, to, over }) => {

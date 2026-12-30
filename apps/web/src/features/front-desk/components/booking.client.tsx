@@ -4,6 +4,7 @@ import { Badge } from "@waldo/ui/components/badge";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { partyText } from "@/shared/reservation-words";
+import { useNotice } from "../hooks/use-booking-form";
 import { useBooking } from "../hooks/use-bookings";
 import {
   BOOKING_STATUS,
@@ -13,6 +14,7 @@ import {
   nightsText,
   placeText,
 } from "../view-models/bookings";
+import { ChangeBooking } from "./change-booking.client";
 
 interface BookingProps {
   id: string;
@@ -36,6 +38,7 @@ export function Booking({ id, staffId }: BookingProps) {
 
 function Details({ id, staffId }: BookingProps) {
   const { booking, error } = useBooking(id, staffId);
+  const notice = useNotice(id, staffId);
   if (error) {
     return (
       <p role="alert" className="rounded-lg border bg-card p-5 font-medium text-destructive">
@@ -51,28 +54,40 @@ function Details({ id, staffId }: BookingProps) {
   const status = BOOKING_STATUS[booking.status];
   const idDocument = idText(guest);
   return (
-    <section aria-label="Booking" className="rounded-lg border bg-card p-5">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="min-w-0 text-lg font-bold break-words">{guest.fullName}</h2>
-        <Badge tone={status.tone}>{status.label}</Badge>
-      </header>
-      <dl className="mt-4 flex flex-col divide-y border-t">
-        <Detail label="Phone">{guest.phone}</Detail>
-        {idDocument && <Detail label="ID">{idDocument}</Detail>}
-        <Detail label="Guests">{partyText(guests)}</Detail>
-        <Detail label="Room">
-          {placeText(booking)}
-          {/* A move may keep the rate of the type first booked (EPIC-06/D15). */}
-          {room && <span className="text-muted-foreground">, booked as {roomType.name}</span>}
-        </Detail>
-        <Detail label="Dates">
-          {fullDateText(checkInDate)} to {fullDateText(checkOutDate)}, {nightsText(nights)}
-        </Detail>
-        <Detail label="Note">
-          <span className="whitespace-pre-wrap">{note ?? "No note."}</span>
-        </Detail>
-      </dl>
-    </section>
+    <>
+      {/* Only while it is so: the check-in may have gone through after all. */}
+      {notice && booking.status === "booked" && (
+        <p
+          role="alert"
+          className="rounded-lg border border-waiting bg-waiting-soft px-4 py-3 font-medium break-words text-waiting"
+        >
+          {notice}
+        </p>
+      )}
+      <section aria-label="Booking" className="rounded-lg border bg-card p-5">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-bold break-words">{guest.fullName}</h2>
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </header>
+        <dl className="mt-4 flex flex-col divide-y border-t">
+          <Detail label="Phone">{guest.phone}</Detail>
+          {idDocument && <Detail label="ID">{idDocument}</Detail>}
+          <Detail label="Guests">{partyText(guests)}</Detail>
+          <Detail label="Room">
+            {placeText(booking)}
+            {/* A move may keep the rate of the type first booked (EPIC-06/D15). */}
+            {room && <span className="text-muted-foreground">, booked as {roomType.name}</span>}
+          </Detail>
+          <Detail label="Dates">
+            {fullDateText(checkInDate)} to {fullDateText(checkOutDate)}, {nightsText(nights)}
+          </Detail>
+          <Detail label="Note">
+            <span className="whitespace-pre-wrap">{note ?? "No note."}</span>
+          </Detail>
+        </dl>
+      </section>
+      <ChangeBooking booking={booking} staffId={staffId} />
+    </>
   );
 }
 

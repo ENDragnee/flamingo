@@ -8,6 +8,7 @@ import { dateText, ROOM_STATUS } from "@/shared/inn-words";
 import { useRoomBoard } from "../hooks/use-room-board";
 import { FILTERS, shortTexts, STATUS_CLASSES, type RoomFilter } from "../view-models/board";
 import { BoardList } from "./board-list.client";
+import { NewBooking } from "./new-booking.client";
 import { RoomTile } from "./room-tile.client";
 
 interface RoomBoardProps {
@@ -41,12 +42,16 @@ export function RoomBoard({ staffId, opensBookings }: RoomBoardProps) {
   const waitsForRoom = board.arrivals.some(({ room, notClosed }) => !room && !notClosed);
   return (
     <div className="@container flex flex-col gap-4">
-      <p>
-        <b>{dateText(board.today)}</b>
-        <span className="text-muted-foreground">
-          . Check-in from {board.checkInTime}, check-out by {board.checkOutTime}.
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p>
+          <b>{dateText(board.today)}</b>
+          <span className="text-muted-foreground">
+            . Check-in from {board.checkInTime}, check-out by {board.checkOutTime}.
+          </span>
+        </p>
+        {/* The Bookings screen and booking are one permission, `inn.booking.manage`. */}
+        {opensBookings && <NewBooking staffId={staffId} />}
+      </div>
       <Overbooked overbooked={board.overbooked} />
       <Chips
         legend="Rooms to show"

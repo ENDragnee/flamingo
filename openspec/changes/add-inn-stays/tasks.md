@@ -97,7 +97,7 @@ Depends on: FEATURE-0601.
 
 Depends on: FEATURE-0603, FEATURE-0608.
 
-- [ ] 9.1 [frontend] Add "New booking" and "Change" with the free counts, the clashing night or booking in the form, and "Book and check in" (design.md D26); verify the "Book by room type" and "Fully booked type" scenarios with Playwright
+- [x] 9.1 [frontend] Add "New booking" and "Change" with the free counts, the clashing night or booking in the form, and "Book and check in" (design.md D26); verify the "Book by room type" and "Fully booked type" scenarios with Playwright
 - [ ] 9.2 [frontend] Add "Cancel or no-show" on a booking (design.md D26); verify the "Guest cancels" and "Guest never arrives" scenarios with Playwright
 
 ## 10. FEATURE-0610 · Check-in, departure and moves (room-bookings)
