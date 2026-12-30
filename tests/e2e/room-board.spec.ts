@@ -137,12 +137,19 @@ interface Board {
   currentNight: string;
 }
 
-/** The row or tile about `text` in the list called `list`. */
+/** The row about `text` in the list called `list`. */
 const item = (page: Page, list: string, text: string) =>
   page
     .getByRole("list", { name: list, exact: true })
     .getByRole("listitem")
     .filter({ hasText: text });
+
+/** The tile of the room with exactly this number: a tile's words run together in its text. */
+const tile = (page: Page, number: string) =>
+  page
+    .getByRole("list", { name: "Rooms", exact: true })
+    .getByRole("listitem")
+    .filter({ has: page.getByText(number, { exact: true }) });
 
 /** Nothing is wider than the screen. */
 const expectFits = async (page: Page) =>
@@ -186,15 +193,15 @@ test("Morning view: rooms due out and bookings due today are marked, and open th
   await expect(desk.getByRole("heading", { level: 1, name: "Room board" })).toBeVisible();
   await expect(desk.getByText("check-out by 23:59")).toBeVisible();
 
-  const leavingTile = item(desk, "Rooms", leavingRoom);
+  const leavingTile = tile(desk, leavingRoom);
   await expect(leavingTile).toContainText(`Leaving ${id}`);
   await expect(leavingTile).toContainText("Occupied");
   await expect(leavingTile).toContainText("Due out");
   await expect(leavingTile).toContainText("Balance 3,500.00 ETB");
   await expect(item(desk, "Departures", `Leaving ${id}`)).toContainText("Due out");
 
-  await expect(item(desk, "Rooms", arrivingRoom)).toContainText(`Arriving: Arriving ${id}`);
-  await expect(item(desk, "Rooms", arrivingRoom)).toContainText("Arrives today");
+  await expect(tile(desk, arrivingRoom)).toContainText(`Arriving: Arriving ${id}`);
+  await expect(tile(desk, arrivingRoom)).toContainText("Arrives today");
   await expect(item(desk, "Arrivals", `Arriving ${id}`)).toContainText(`Room ${arrivingRoom}`);
   await expect(item(desk, "Arrivals", `Any ${id}`)).toContainText(`Any Double ${id}`);
   await expectFits(desk);
@@ -207,7 +214,7 @@ test("Morning view: rooms due out and bookings due today are marked, and open th
 
   // The chip keeps the rooms due out.
   await desk.getByRole("button", { name: /^Due out/ }).click();
-  await expect(item(desk, "Rooms", arrivingRoom)).toHaveCount(0);
+  await expect(tile(desk, arrivingRoom)).toHaveCount(0);
 
   await leavingTile.getByRole("link").click();
   await expect(desk).toHaveURL(new RegExp(`/bookings/${leaving.id}$`));
