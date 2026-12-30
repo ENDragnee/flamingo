@@ -938,6 +938,8 @@ test("Card payment with tip: the tip is the waiter's, and the table is free", as
   });
 
   await sheet.getByRole("button", { name: "Close" }).click();
+  // The sheet says the same, and is still there for a moment.
+  await expect(sheet).toHaveCount(0);
   await expect(waiter.getByText("This bill is paid and closed.")).toBeVisible();
   await waiter.getByRole("link", { name: "Back to the floor" }).click();
   await expect(tableOn(waiter, table.label)).toContainText("Free");
