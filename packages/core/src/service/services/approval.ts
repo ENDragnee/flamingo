@@ -7,7 +7,7 @@ import { notifier } from "../../staff";
 import { withTx } from "../../transaction";
 import { billLabel } from "../domain/rules";
 import { REJECT_REASON_TEXT, splitByStation } from "../domain/tickets";
-import { findBillDay, findBillOfRound } from "../repositories/bills";
+import { findBillDayAndOwner, findBillOfRound } from "../repositories/bills";
 import {
   assignTicket,
   findRoundRow,
@@ -48,8 +48,9 @@ export async function listApprovals(ctx: Ctx): Promise<ApprovalQueueEntry[]> {
  * `ticket_needs_approved_round` trigger lets its inserts through. Then, per
  * station with lines, the day's next number (DEC-0034), the ticket, and the
  * lines' `ticketId`. Not audited: the round records who decided and when.
- * Signals `round.changed` on `cashier` and `floor`, and `ticket.changed` on
- * each station that got a ticket.
+ * Signals `round.changed` on `cashier`, `floor` and the owner's own topic (a
+ * bartender does not hear `floor`), and `ticket.changed` on each station that
+ * got a ticket.
  */
 export async function approveRound(ctx: Ctx, id: string): Promise<Result<RoundView, DomainError>> {
   ctx.access.assert(ctx.actor, APPROVE);
@@ -60,7 +61,7 @@ export async function approveRound(ctx: Ctx, id: string): Promise<Result<RoundVi
     const now = ctx.clock.now();
     const approved = await markApproved(tx, id, now, ctx.actor.id);
     if (!approved.ok) return err(await missingOr(tx, id));
-    const { businessDayId } = await findBillDay(tx, approved.value.billId);
+    const { businessDayId, ownerId } = await findBillDayAndOwner(tx, approved.value.billId);
 
     const lines = await roundLines(tx, id);
     for (const { station, lineIds } of splitByStation(lines)) {
@@ -75,7 +76,7 @@ export async function approveRound(ctx: Ctx, id: string): Promise<Result<RoundVi
       await assignTicket(tx, lineIds, ticket.id);
       sent.add([station], { type: "ticket.changed", id: ticket.id });
     }
-    sent.add(["cashier", "floor"], { type: "round.changed", id });
+    sent.add(["cashier", "floor", userTopic(ownerId)], { type: "round.changed", id });
     return ok(roundView(await findRoundRow(tx, id)));
   });
   return result;

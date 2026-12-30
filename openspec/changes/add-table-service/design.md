@@ -143,6 +143,7 @@
 - *2026-12-26, FEATURE-0305 and FEATURE-0306 (PRs #50, #51):* Served and counter serve also send `round.changed` on `cashier` and `floor` when they close the round. Editing a rejected round signals `floor`.
 - *2026-12-26, DEC-0038, Redis work (PR #52):* The answers are kept in Redis when it is on, and in the `IdempotencyKey` table otherwise (DEC-0036's Postgres-only store is superseded).
 - *2026-12-26, DEC-0039, Redis work (PR #52):* On `user:{id}`, `notification.changed` carries the notification and `call.changed` the call; shared topics stay `{ type, id }`. Signals go through the outbox and are delivered at least once.
+- *2026-12-30, the user's request, after FEATURE-0306:* Bartenders do not hear `floor`, so what others do to their own tab did not reach its open bill. The bill's owner now also hears, on `user:{owner}`: `round.changed` when a round is approved, `ticket.changed` when a ticket is marked served (for the owner's other devices), and `bill.changed` when the bill is paid or voided (EPIC-04/D14). Each is sent once per write and is a plain `{ type, id }`, which the screen answers by reading the bill again. Bartenders still do not hear `floor`.
 
 ### D10. Screens
 - `/floor` (waiter, 375 px): table board by section, open tabs, calls, inbox.

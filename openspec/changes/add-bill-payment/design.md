@@ -238,6 +238,7 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 
 - *2026-12-27, FEATURE-0405 (PR #65):* A void's `ticket.changed` also goes to `floor`, as every other ticket change does (EPIC-03/D9).
 - *2026-12-27, FEATURE-0410 (PR #68):* Starting, ending or cancelling a charge, and marking a payment reviewed, also add `bill.changed`, because the payment view changes.
+- *2026-12-30, the user's request, after FEATURE-0306:* the `bill.changed` of a bill that is paid (its last part) or voided also goes to `user:{owner}`, because a bartender does not hear `floor` (EPIC-03/D9). A payment that leaves the bill open does not: the owner's bill screen shows no payments.
 - *2026-12-28, EPIC-06 FEATURE-0605 (PR #97):* a folio charge's `charge.changed` goes on `frontdesk` and `user:{requester}`, not `cashier`, with `folio.changed` on `frontdesk`.
 
 ### D15. Screens
