@@ -5,19 +5,40 @@ import { santim } from "@waldo/shared";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
-import { useId, useState, type FormEvent } from "react";
+import { Sheet } from "@waldo/ui/components/sheet";
+import { useRouter } from "next/navigation";
+import { useId, useLayoutEffect, useState, type FormEvent } from "react";
 import { Field, invalid } from "@/shared/panel-form.client";
 import { useBusinessDay, useOpenDay } from "../hooks/use-business-day";
+import { useCloseDay } from "../hooks/use-day-close";
 import { clockTime, dayName, readFloat } from "../view-models/business-day";
+import { closedDayPath } from "../view-models/day-close";
+import { CloseDay } from "./close-day.client";
 
 /**
  * The business day on the cashier's screen (FEATURE-0302, task 2.5): the form
  * that opens it, or the day that is open. Nothing can be ordered before then
- * (EPIC-03/D2).
+ * (EPIC-03/D2). Whoever may close the day does it here (FEATURE-0406).
  */
-export function BusinessDay() {
+export function BusinessDay({ canClose }: { canClose: boolean }) {
   const { day, error } = useBusinessDay();
   const { open, clear, pending, refusal } = useOpenDay();
+  const router = useRouter();
+  // Kept when the day is closed elsewhere, to lead to its record.
+  const [ending, setEnding] = useState<Day | null>(null);
+  const closing = useCloseDay((closed) => {
+    setEnding(null);
+    router.push(closedDayPath(closed.day.id));
+  });
+  // Next keeps this screen when it is left.
+  const { clear: clearClosing } = closing;
+  useLayoutEffect(
+    () => () => {
+      setEnding(null);
+      clearClosing();
+    },
+    [clearClosing],
+  );
 
   if (error) {
     return (
@@ -33,7 +54,14 @@ export function BusinessDay() {
   return (
     <section aria-label="Business day" className="mb-4 rounded-lg border bg-card p-5">
       {day ? (
-        <OpenDaySummary day={day} />
+        <>
+          <OpenDaySummary day={day} />
+          {canClose && (
+            <Button type="button" variant="outline" className="mt-4" onClick={() => setEnding(day)}>
+              Close the day
+            </Button>
+          )}
+        </>
       ) : (
         <OpenDayForm
           pending={pending}
@@ -46,6 +74,18 @@ export function BusinessDay() {
       <p role="alert" className="mt-2 text-sm font-medium text-destructive empty:hidden">
         {refusal && !refusal.fields["openingFloat"] ? refusal.message : null}
       </p>
+      <Sheet
+        open={ending !== null}
+        title="Close the day"
+        description={ending && dayName(ending.businessDate)}
+        onClose={() => {
+          if (closing.pending) return;
+          setEnding(null);
+          clearClosing();
+        }}
+      >
+        {ending && <CloseDay day={ending} isOpen={day?.id === ending.id} closing={closing} />}
+      </Sheet>
     </section>
   );
 }
