@@ -6,9 +6,11 @@ import {
   type BookingListEntry,
   type BookingListView,
   type BookingWithContact,
+  type ChangeDeparture,
   type CheckInRoom,
   type CheckIn,
   type CreateBooking,
+  type MoveRoom,
   type RoomBoard,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
@@ -167,6 +169,7 @@ export interface Write {
 const CONFLICTS = {
   checked_in: "The guest is checked in",
   not_live: "The booking has ended",
+  not_checked_in: "The guest is not checked in",
   not_started: "The guest may still arrive today",
 };
 
@@ -235,6 +238,16 @@ export function createFrontDeskApi(inn: Inn = {}) {
     (state as Inn).booking = saved;
     return saved;
   };
+  /** Changes a checked-in stay, or refuses as the API does. */
+  const changeStay = (version: number, change: (booking: BookingWithContact) => object) => {
+    const booking = (state as Inn).booking!;
+    if (booking.status === "booked") return refuseConflict("not_checked_in");
+    if (booking.status !== "checked_in") return refuseConflict("not_live");
+    if (version !== booking.version) return changed();
+    const saved = { ...booking, ...change(booking), version: version + 1 };
+    (state as Inn).booking = saved;
+    return HttpResponse.json({ data: saved });
+  };
   /** Ends a booking that is still booked, or refuses as the API does. */
   const end = async (request: Request, status: "cancelled" | "no_show") => {
     await written(request);
@@ -300,6 +313,19 @@ export function createFrontDeskApi(inn: Inn = {}) {
         });
         (state as Inn).booking = booking;
         return HttpResponse.json({ data: { booking, folio: {} } });
+      }),
+      http.post("*/api/v1/inn/bookings/:id/departure", async ({ request }) => {
+        const { version, checkOutDate } = (await written(request)) as ChangeDeparture;
+        return changeStay(version, () => ({ checkOutDate }));
+      }),
+      http.post("*/api/v1/inn/bookings/:id/move", async ({ request }) => {
+        const { version, roomId, rate, checkOutDate } = (await written(request)) as MoveRoom;
+        const type = state.types.find(({ freeRooms }) => freeRooms.some(({ id }) => id === roomId));
+        return changeStay(version, (booking) => ({
+          room: { id: roomId, number: String(Number(roomId.slice(-12))) },
+          roomType: (rate === "new" && type?.roomType) || booking.roomType,
+          checkOutDate: checkOutDate ?? booking.checkOutDate,
+        }));
       }),
       http.post("*/api/v1/inn/bookings/:id/cancel", ({ request }) => end(request, "cancelled")),
       http.post("*/api/v1/inn/bookings/:id/no-show", ({ request }) => end(request, "no_show")),
