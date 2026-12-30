@@ -69,7 +69,7 @@ Depends on: FEATURE-0306.
 - [x] 7.2 [backend] Add `POST /api/public/tables/{qrCode}/call` with the per-IP rate limit; verify the "Table already calling" scenario and that an unknown code returns 404
 - [x] 7.3 [backend] Add call routing as in design.md D7; verify the "Unassigned table" scenario with two signed-in waiters
 - [x] 7.4 [backend] Add attend (conditional update, dismisses the notification, opens the table); verify the "Waiter attends" scenario and that a second waiter attending the same call sees "This record was already handled"
-- [ ] 7.5 [frontend] Add the notification inbox with dismiss; verify that a notification stays after a reload until dismissed
+- [x] 7.5 [frontend] Add the notification inbox with dismiss; verify that a notification stays after a reload until dismissed
 
 ## 8. FEATURE-0308 · Live updates
 

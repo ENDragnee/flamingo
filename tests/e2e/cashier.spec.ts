@@ -312,6 +312,13 @@ const billId = (page: Page) => page.url().split("/").at(-1)!;
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** A notification at the top of the screen, by its title. */
+const noticeOf = (page: Page, title: string) =>
+  page
+    .getByRole("region", { name: "Notifications" })
+    .getByRole("listitem")
+    .filter({ hasText: title });
+
 /** A table on the board, whether it can be opened or is locked. */
 const tableOn = (page: Page, label: string) =>
   page
@@ -491,6 +498,10 @@ test("a rejected round comes back to its waiter, who edits it and sends it again
   await draft.getByRole("button", { name: "Send to cashier" }).click();
   await expect(roundCard(waiter, 1)).toContainText("Awaiting cashier");
   await expect(roundCard(waiter, 1)).toContainText(`2× ${beer.name}`);
+  // The bill no longer says why; the notification does until it is dismissed.
+  const notice = noticeOf(waiter, `${table.label}: round 1 was sent back`);
+  await expect(notice).toContainText("Item unavailable");
+  await notice.getByRole("button", { name: /^Dismiss/ }).click();
   await expect(waiter.getByText("Item unavailable")).toHaveCount(0);
 
   await closeDay(admin);
@@ -533,6 +544,10 @@ test("a waiter attends a call, and another waiter's table stays locked", async (
   // Any waiter may attend, but not open another waiter's table.
   await waiter.getByRole("link", { name: "Floor", exact: true }).click();
   await callFrom(admin, locked.id);
+  // Its own waiter hears of it twice: among the calls, and as a notification.
+  const calling = noticeOf(other, `Table ${locked.label} is calling`);
+  await expect(call(other, locked.label)).toBeVisible();
+  await expect(calling).toBeVisible();
   await call(waiter, locked.label)
     .getByRole("button", { name: /^Attend/ })
     .click();
@@ -540,6 +555,9 @@ test("a waiter attends a call, and another waiter's table stays locked", async (
     waiter.getByText(`${locked.label} is ${OTHER_WAITER.name}'s table, and has no open bill.`),
   ).toBeVisible();
   await expect(waiter).toHaveURL(/\/floor$/);
+  // Attended: both go, without a reload.
+  await expect(call(other, locked.label)).toHaveCount(0);
+  await expect(calling).toHaveCount(0);
 
   await closeDay(admin);
   for (const page of [waiter, other, admin]) await page.context().close();
@@ -630,6 +648,90 @@ test("a bartender opens a tab at the counter", async ({ browser }) => {
   await bartender.getByRole("link", { name: "Back to the bar" }).click();
   await expect(bartender).toHaveURL(/\/station\/bar$/);
   await expect(tab).toContainText("570.00 ETB");
+
+  await closeDay(admin);
+  for (const page of [bartender, admin]) await page.context().close();
+});
+
+test("a waiter is told a ticket is ready, until they dismiss it", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.85");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { tibs, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.86");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, bill.id, [[tibs, 1]])}/approve`);
+  await expect(tableOn(waiter, table.label)).toContainText("Preparing");
+  const { queued } = await read<{ queued: { id: string; label: string }[] }>(
+    admin,
+    "stations/kitchen/tickets",
+  );
+  await send(admin, `tickets/${queued[0]!.id}/ready`);
+
+  // No reload: the signal carries it.
+  const title = `Table ${table.label}: ${queued[0]!.label} is ready for pickup`;
+  const notice = noticeOf(waiter, title);
+  await expect(notice).toContainText("just now");
+  expect(await overflow(waiter)).toBe(0);
+  const dismiss = notice.getByRole("button", { name: `Dismiss ${title}` });
+  expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  // Opening it leads to the bill, and dismisses nothing.
+  await notice.getByRole("link").click();
+  await expect(waiter).toHaveURL(new RegExp(`/floor/bills/${bill.id}$`));
+  await expect(notice).toBeVisible();
+  await waiter.reload();
+  await expect(notice).toBeVisible();
+  expect(await overflow(waiter)).toBe(0);
+
+  await dismiss.click();
+  await expect(notice).toHaveCount(0);
+  const readAgain = waiter.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/notifications"),
+  );
+  await waiter.reload();
+  await readAgain;
+  await expect(roundCard(waiter, 1)).toContainText("Ready to serve");
+  await expect(notice).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("a bartender is told why a round on their tab came back", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.87");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer } = await addMenuAndTable(admin);
+
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.88");
+  await expect(bartender).toHaveURL(/\/station\/bar$/);
+  const tabName = `Yonas ${unique()}`;
+  const tab = await send(bartender, "tabs", { tabName });
+  const roundId = await sendRound(bartender, tab.id, [[beer, 1]]);
+  await send(admin, `rounds/${roundId}/reject`, { reason: "other", note: "Ask which beer" });
+
+  // No reload: the signal carries it.
+  const notice = noticeOf(bartender, `${tabName}: round 1 was sent back`);
+  await expect(notice).toContainText("Ask which beer");
+  expect(await overflow(bartender)).toBe(0);
+  await notice.getByRole("link").click();
+  await expect(bartender).toHaveURL(new RegExp(`/floor/bills/${tab.id}$`));
+  await expect(roundCard(bartender, 1)).toContainText("Ask which beer");
+  await expect(notice).toBeVisible();
+  expect(await overflow(bartender)).toBe(0);
+
+  // Whoever signs in next on this browser has an inbox of their own.
+  await bartender.getByRole("button", { name: "Sign out" }).click();
+  await expect(bartender).toHaveURL(/\/sign-in$/);
+  await bartender.getByLabel("Email").fill(KITCHEN.email);
+  await bartender.getByLabel("Password", { exact: true }).fill(KITCHEN.password);
+  await bartender.getByRole("button", { name: "Sign in" }).click();
+  await expect(bartender).toHaveURL(/\/station\/kitchen$/);
+  await expect(bartender.getByRole("region", { name: "To prepare", exact: true })).toBeVisible();
+  // Next keeps the earlier screens in the page, hidden.
+  await expect(bartender.getByText(tabName).filter({ visible: true })).toHaveCount(0);
 
   await closeDay(admin);
   for (const page of [bartender, admin]) await page.context().close();

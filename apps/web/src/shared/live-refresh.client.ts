@@ -64,8 +64,9 @@ function liveSubscriber(): Promise<Subscriber> {
  * the client's queries, both through the normal permission-checked path. A
  * signal that carries the listener's own data (a notification on their
  * `user:{id}` topic) updates the query cache instead (`applyLivePayload`).
- * After the connection was lost it refetches once on reconnect, since
- * signals sent meanwhile are gone. Returns the connection state, for the
+ * The queries are refetched once each time it is connected, the first time
+ * included, since signals sent before that are gone; after a lost connection
+ * the server's part is redrawn too. Returns the connection state, for the
  * offline notice.
  */
 export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionState {
@@ -98,10 +99,13 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
       if (cancelled) return;
       setState(next);
       if (next === "disconnected") lost = true;
-      if (next === "connected" && lost) {
-        lost = false;
-        refresh();
-      }
+      if (next !== "connected") return;
+      // The lists were read before this page was listening. The server's part
+      // of the page is left alone the first time: it was drawn a moment ago,
+      // and drawing it again could get in the way of a tap.
+      if (lost) refresh();
+      else void queryClient.invalidateQueries();
+      lost = false;
     };
 
     const start = () => {
