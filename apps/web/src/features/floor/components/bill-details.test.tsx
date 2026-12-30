@@ -39,6 +39,7 @@ function show(
       billId={id}
       staffId={ME.id}
       takesPayment={takesPayment}
+      approvesDiscounts={false}
       back={FLOOR}
       Menu={OrderableMenu}
       Payment={Payment}
@@ -177,6 +178,7 @@ describe("BillDetails", () => {
         billId="bill-1"
         staffId={ME.id}
         takesPayment="own"
+        approvesDiscounts={false}
         back={FLOOR}
         Menu={OrderableMenu}
         Payment={Payment}

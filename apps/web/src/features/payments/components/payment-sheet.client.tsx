@@ -1,6 +1,11 @@
 "use client";
 
-import { ApiError, type BillPayment, type SplitBill } from "@waldo/api-client";
+import {
+  ApiError,
+  type ApplyAdjustment,
+  type BillPayment,
+  type SplitBill,
+} from "@waldo/api-client";
 import { santim } from "@waldo/shared";
 import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
@@ -10,7 +15,18 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
-import { useBillPayment, useRecordPayment, useSplitBill } from "../hooks/use-payment";
+import {
+  useAdjustBill,
+  useBillPayment,
+  useRecordPayment,
+  useSplitBill,
+} from "../hooks/use-payment";
+import {
+  adjustmentSetOf,
+  canAdjust,
+  settledText,
+  type AdjustmentChoice,
+} from "../view-models/adjustments";
 import {
   blockedText,
   METHOD_LABEL,
@@ -19,6 +35,8 @@ import {
   type SentPayment,
 } from "../view-models/payments";
 import { canSplit, fixedText, isSplit, partSetOf } from "../view-models/split";
+import { AdjustStep } from "./adjust-step.client";
+import { BillAdjustments } from "./bill-adjustments.client";
 import { BillParts } from "./bill-parts.client";
 import { PaymentForm } from "./payment-form.client";
 import { SplitStep } from "./split-step.client";
@@ -36,7 +54,8 @@ interface PaymentSheetProps {
 
 /**
  * Takes payment on a bill (FEATURE-0402, task 2.8; EPIC-04/D15): why it is
- * locked, or what is owed, how it is split (FEATURE-0403) and how it is paid.
+ * locked, or what is owed, its discounts (FEATURE-0404), how it is split
+ * (FEATURE-0403) and how it is paid.
  * Keep it drawn while it is closed: see `useRecordPayment`.
  */
 export function PaymentSheet({ billId, label, open, onClose, finalFocus }: PaymentSheetProps) {
@@ -44,7 +63,18 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
   const { payment, error } = useBillPayment(billId, open);
   const paying = useRecordPayment(billId, setOutcome);
   const splitting = useSplitBill(billId, setOutcome);
-  const pending = paying.pending || splitting.pending;
+  const adjusting = useAdjustBill(billId, setOutcome);
+  const pending = paying.pending || splitting.pending || adjusting.pending;
+  // How often the discounts changed while the sheet was there, and the bill they last changed on.
+  const [seen, setSeen] = useState({ payment, changes: 0 });
+  if (payment !== seen.payment) {
+    const { payment: before } = seen;
+    const changed = before && payment && adjustmentSetOf(before) !== adjustmentSetOf(payment);
+    setSeen({ payment, changes: seen.changes + (changed ? 1 : 0) });
+    // While something is being sent, the change is this person's own.
+    const settled = changed && open && !pending ? settledText(before, payment) : null;
+    if (settled) setOutcome({ done: settled, refusal: null });
+  }
   const name = payment?.bill.label ?? label;
   // Next keeps this screen when it is left; what it said is old by then.
   useLayoutEffect(() => () => setOutcome(NOTHING_YET), []);
@@ -53,6 +83,7 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
     setOutcome(NOTHING_YET);
     paying.clear();
     splitting.clear();
+    adjusting.clear();
   };
 
   return (
@@ -77,10 +108,12 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
       ) : payment ? (
         <Contents
           payment={payment}
+          discountChanges={seen.changes}
           outcome={outcome}
           pending={pending}
           paymentRefusal={paying.refusal}
           splitRefusal={splitting.refusal}
+          adjustRefusal={adjusting.refusal}
           onEdit={reset}
           onPay={(sent) => {
             if (pending) return;
@@ -92,6 +125,22 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
             reset();
             splitting.send({ replaces: partSetOf(payment), body });
           }}
+          onApply={(body) => {
+            if (pending) return;
+            reset();
+            adjusting.send({
+              type: "apply",
+              // A locked bill may have no parts, so its parts alone don't name it.
+              replaces: `${seen.changes} ${partSetOf(payment)}`,
+              body,
+              undoesSplit: isSplit(payment),
+            });
+          }}
+          onRemove={(id) => {
+            if (pending) return;
+            reset();
+            adjusting.send({ type: "remove", id, undoesSplit: isSplit(payment) });
+          }}
         />
       ) : (
         <div aria-hidden="true" className="h-48 animate-pulse rounded-lg bg-secondary" />
@@ -102,41 +151,75 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
 
 interface ContentsProps {
   payment: BillPayment;
+  /** How often the discounts changed: after apply and remove they are the same again. */
+  discountChanges: number;
   outcome: QueueOutcome;
   pending: boolean;
   paymentRefusal: Refusal | null;
   splitRefusal: Refusal | null;
+  adjustRefusal: Refusal | null;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
   onSplit: (body: SplitBill) => void;
+  onApply: (body: ApplyAdjustment) => void;
+  onRemove: (adjustmentId: string) => void;
+}
+
+/** A step in the payment form's place. It is over once what it was opened on has changed. */
+interface Step {
+  name: "split" | AdjustmentChoice;
+  /** The parts to split, or `discountChanges`. */
+  from: string | number;
 }
 
 function Contents({
   payment,
+  discountChanges,
   outcome,
   pending,
   paymentRefusal,
   splitRefusal,
+  adjustRefusal,
   onEdit,
   onPay,
   onSplit,
+  onApply,
+  onRemove,
 }: ContentsProps) {
   const totals = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
-  // The set of parts the split step was opened on: once the bill has another, the step is over.
-  const [splitFrom, setSplitFrom] = useState<string | null>(null);
+  const [step, setStep] = useState<Step | null>(null);
   const part = partToPay(payment, chosen);
   const blocked = blockedText(payment);
   const split = isSplit(payment);
   const splittable = canSplit(payment);
-  const splitting = splittable && splitFrom === partSetOf(payment);
+  const splitting = splittable && step?.name === "split" && step.from === partSetOf(payment);
+  const changeable = canAdjust(payment);
+  const adjustable = changeable && payment.total > 0;
+  const adjusting =
+    adjustable && step && step.name !== "split" && step.from === discountChanges ? step.name : null;
   const fixed = fixedText(payment);
-  const refusal = outcome.refusal ?? (splitting ? null : (splitRefusal?.message ?? null));
+  const refusal =
+    outcome.refusal ??
+    (splitting ? null : splitRefusal?.message) ??
+    (adjusting ? null : adjustRefusal?.message) ??
+    null;
 
   // The form that had the focus is gone, or is the next part's.
   useLayoutEffect(() => {
     if (outcome.done) totals.current?.focus();
   }, [outcome.done]);
+
+  const openStep = (next: Step) => {
+    if (pending) return;
+    onEdit();
+    setStep(next);
+  };
+  const leaveStep = () => {
+    onEdit();
+    setStep(null);
+    totals.current?.focus();
+  };
 
   return (
     <>
@@ -153,15 +236,26 @@ function Contents({
           pending={pending}
           refusal={splitRefusal}
           onEdit={onEdit}
-          onBack={() => {
-            onEdit();
-            setSplitFrom(null);
-            totals.current?.focus();
-          }}
+          onBack={leaveStep}
           onSplit={onSplit}
+        />
+      ) : adjusting ? (
+        <AdjustStep
+          choice={adjusting}
+          payment={payment}
+          pending={pending}
+          refusal={adjustRefusal}
+          onEdit={onEdit}
+          onBack={leaveStep}
+          onApply={onApply}
         />
       ) : (
         <>
+          <BillAdjustments
+            payment={payment}
+            pending={pending}
+            onRemove={changeable ? ({ id }) => onRemove(id) : null}
+          />
           {split && (
             <BillParts
               payment={payment}
@@ -175,22 +269,20 @@ function Contents({
             />
           )}
           {fixed && <p className="text-sm text-muted-foreground">{fixed}</p>}
-          {splittable && (
+          {(splittable || adjustable) && (
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1"
-                aria-disabled={pending}
-                onClick={() => {
-                  if (pending) return;
-                  onEdit();
-                  setSplitFrom(partSetOf(payment));
-                }}
-              >
-                {split ? "Change the split" : "Split the bill"}
-              </Button>
-              {split && (
+              {splittable && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  aria-disabled={pending}
+                  onClick={() => openStep({ name: "split", from: partSetOf(payment) })}
+                >
+                  {split ? "Change the split" : "Split the bill"}
+                </Button>
+              )}
+              {splittable && split && (
                 <Button
                   type="button"
                   variant="outline"
@@ -201,7 +293,25 @@ function Contents({
                   Back to one part
                 </Button>
               )}
+              {adjustable &&
+                (["discount", "comp"] as const).map((name) => (
+                  <Button
+                    key={name}
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    aria-disabled={pending}
+                    onClick={() => openStep({ name, from: discountChanges })}
+                  >
+                    {name === "comp" ? "Free item" : "Discount"}
+                  </Button>
+                ))}
             </div>
+          )}
+          {changeable && split && (
+            <p className="text-sm text-muted-foreground">
+              Adding or removing a discount or free item makes the bill one part again.
+            </p>
           )}
           {blocked ? (
             <>
@@ -212,24 +322,23 @@ function Contents({
                 </Button>
               )}
             </>
+          ) : part ? (
+            <>
+              {split && <h3 className="border-t pt-3 text-lg font-bold">Pay part {part.index}</h3>}
+              <PaymentForm
+                key={part.id}
+                part={part}
+                isSplit={split}
+                owner={payment.bill.owner.name}
+                pending={pending}
+                refusal={paymentRefusal}
+                onEdit={onEdit}
+                onPay={onPay}
+              />
+            </>
           ) : (
-            part && (
-              <>
-                {split && (
-                  <h3 className="border-t pt-3 text-lg font-bold">Pay part {part.index}</h3>
-                )}
-                <PaymentForm
-                  key={part.id}
-                  part={part}
-                  isSplit={split}
-                  owner={payment.bill.owner.name}
-                  pending={pending}
-                  refusal={paymentRefusal}
-                  onEdit={onEdit}
-                  onPay={onPay}
-                />
-              </>
-            )
+            // A discount dropped the parts, and the bill is being read again.
+            <div aria-hidden="true" className="h-48 animate-pulse rounded-lg bg-secondary" />
           )}
         </>
       )}

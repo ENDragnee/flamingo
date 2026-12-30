@@ -30,9 +30,10 @@ export const canSplit = (payment: Split): boolean =>
 /** Why the parts of an open bill stay as they are, or `null` when there is nothing to say. */
 export function fixedText(payment: Split): string | null {
   if (!isSplit(payment) || payment.bill.status !== "open" || payment.lock) return null;
-  if (anyPaid(payment)) return "Part of this bill is paid, so its split can no longer change.";
+  if (anyPaid(payment))
+    return "Part of this bill is paid, so its split can no longer change, nor its discounts.";
   if (payment.parts.some(({ pendingCharge }) => pendingCharge)) {
-    return "A charge is waiting for the guest, so the split can't change now.";
+    return "A charge is waiting for the guest, so the split can't change now, nor the discounts.";
   }
   return null;
 }

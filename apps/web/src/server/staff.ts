@@ -139,6 +139,8 @@ export async function requireBillScreen(): Promise<{
   id: string;
   screens: string[];
   takesPayment: TakesPayment;
+  /** They decide on discounts above the limit (EPIC-04/D5). */
+  approvesDiscounts: boolean;
 }> {
   await connection();
   const principal = await guard.identify(await headers());
@@ -153,7 +155,12 @@ export async function requireBillScreen(): Promise<{
     : can(staff, "billing.payment.take")
       ? "own"
       : null;
-  return { id: staff.id, screens: screensFor(staff), takesPayment };
+  return {
+    id: staff.id,
+    screens: screensFor(staff),
+    takesPayment,
+    approvesDiscounts: can(staff, "billing.adjustment.approve"),
+  };
 }
 
 /** What `check` gives, or a redirect to the caller's own first screen when it refuses them. */

@@ -37,7 +37,7 @@ Depends on: FEATURE-0403.
 - [x] 4.2 [backend] Add comps on a line; verify the "Comp a dessert" scenario
 - [x] 4.3 [backend] Add the approval limit with `pending_approval`, the admin notification, approve and decline, and remove (design.md D5); verify the "Over the limit" scenario, that two discounts under the limit whose sum is over it wait, and that two admins deciding at once give one decision
 - [x] 4.4 [backend] Audit every adjustment change; verify the entries for a request, an approval and a removal
-- [ ] 4.5 [frontend] Add discounts and comps to the payment sheet and the admin approval from the notification; verify the "Over the limit" scenario with Playwright
+- [x] 4.5 [frontend] Add discounts and comps to the payment sheet and the admin approval from the notification; verify the "Over the limit" scenario with Playwright
 
 ## 5. FEATURE-0405 · Void a bill (bill-payment)
 

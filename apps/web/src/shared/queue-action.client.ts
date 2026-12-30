@@ -14,8 +14,8 @@ interface QueueActionOptions<Action, Answer> {
   /** What the outcome calls the record: "Table 2, round 1", "K-104". */
   name: string;
   send: (action: Action, headers: { "idempotency-key": string }) => Promise<Answer>;
-  /** What to say once the action went through. */
-  doneText: (action: Action) => string;
+  /** What to say once the action went through, with the server's answer. */
+  doneText: (action: Action, answer: Answer) => string;
   refusalOf: (error: unknown) => Refusal;
   /** The query that lists the record, read again after every action. */
   queryKey: QueryKey;
@@ -55,7 +55,7 @@ export function useQueueAction<Action, Answer = unknown>({
     onSuccess: (answer, action) => {
       // Another action may have been sent since; its key stays.
       if (unanswered.current?.sent === JSON.stringify(action)) unanswered.current = null;
-      onOutcome({ done: doneText(action), refusal: null });
+      onOutcome({ done: doneText(action, answer), refusal: null });
       onDone?.(answer);
     },
     onError: (error) => {
