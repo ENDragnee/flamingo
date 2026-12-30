@@ -8,6 +8,8 @@ type Taken = Parameters<typeof readPayment>[0];
 const typed = (change: Partial<Taken> = {}): Taken => ({
   entry: "counter",
   method: "telebirr",
+  roomId: "",
+  surname: "",
   phone: "",
   tip: "",
   reference: "",

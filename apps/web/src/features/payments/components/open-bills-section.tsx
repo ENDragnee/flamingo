@@ -7,5 +7,5 @@ import { OpenBills } from "./open-bills.client";
  */
 export async function OpenBillsSection() {
   const staff = await getStaff();
-  return staff?.paysOpenBills ? <OpenBills /> : null;
+  return staff?.paysOpenBills ? <OpenBills chargesRooms={staff.chargesRooms} /> : null;
 }

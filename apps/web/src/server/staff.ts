@@ -44,6 +44,8 @@ export interface CurrentStaff {
   seatsReservations: boolean;
   /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
   paysOpenBills: boolean;
+  /** They may charge a bill to a guest's room; nobody may while the inn is off (EPIC-06/D22). */
+  chargesRooms: boolean;
   /** They may close the business day and read closed ones (EPIC-04/D1, D7). */
   closesDay: boolean;
 }
@@ -84,6 +86,7 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     seatsReservations: can(principal, "lounge.reservation.seat"),
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
+    chargesRooms: can(principal, "inn.folio.charge"),
     closesDay: can(principal, "settings.day.close"),
   };
 }
@@ -144,6 +147,8 @@ export async function requireBillScreen(): Promise<{
   takesPayment: TakesPayment;
   /** They decide on discounts above the limit (EPIC-04/D5). */
   approvesDiscounts: boolean;
+  /** They may charge a bill to a guest's room; nobody may while the inn is off (EPIC-06/D22). */
+  chargesRooms: boolean;
   /** They may void an open bill (EPIC-04/D6). */
   voidsBills: boolean;
 }> {
@@ -165,6 +170,7 @@ export async function requireBillScreen(): Promise<{
     screens: screensFor(staff),
     takesPayment,
     approvesDiscounts: can(staff, "billing.adjustment.approve"),
+    chargesRooms: can(staff, "inn.folio.charge"),
     voidsBills: can(staff, "billing.bill.void"),
   };
 }

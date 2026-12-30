@@ -23,6 +23,7 @@ import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useCharges, type Charging } from "../hooks/use-charge";
+import { useRoomCharge, type RoomCharging } from "../hooks/use-room-charge";
 import {
   useAdjustBill,
   useBillPayment,
@@ -42,6 +43,7 @@ import {
   paymentsOf,
   type SentPayment,
 } from "../view-models/payments";
+import type { SentRoomCharge } from "../view-models/room-charge";
 import { canSplit, fixedText, isSplit, partSetOf } from "../view-models/split";
 import { AdjustStep } from "./adjust-step.client";
 import { BillAdjustments } from "./bill-adjustments.client";
@@ -55,6 +57,8 @@ interface PaymentSheetProps {
   billId: string;
   /** "Table 4" or the tab's name, for the title until the bill is read. */
   label?: string;
+  /** They hold `inn.folio.charge`, and the inn is on for them (EPIC-06/D22). */
+  chargesRooms: boolean;
   open: boolean;
   onClose: () => void;
   finalFocus: RefObject<HTMLElement | null>;
@@ -63,22 +67,31 @@ interface PaymentSheetProps {
 /**
  * Takes payment on a bill (FEATURE-0402, task 2.8; EPIC-04/D15): why it is
  * locked, or what is owed, its discounts (FEATURE-0404), how it is split
- * (FEATURE-0403), how it is paid, and a charge that waits for the guest
- * (FEATURE-0410).
+ * (FEATURE-0403), how it is paid, also onto a guest's room (FEATURE-0612), and
+ * a charge that waits for the guest (FEATURE-0410).
  * Keep it drawn while it is closed: see `useRecordPayment`.
  */
-export function PaymentSheet({ billId, label, open, onClose, finalFocus }: PaymentSheetProps) {
+export function PaymentSheet({
+  billId,
+  label,
+  chargesRooms,
+  open,
+  onClose,
+  finalFocus,
+}: PaymentSheetProps) {
   const [outcome, setOutcome] = useState(NOTHING_YET);
   const { payment, error } = useBillPayment(billId, open);
   const paying = useRecordPayment(billId, setOutcome);
   const splitting = useSplitBill(billId, setOutcome);
   const adjusting = useAdjustBill(billId, setOutcome);
+  const rooming = useRoomCharge(billId, { allowed: chargesRooms, open, onOutcome: setOutcome });
   const reset = () => {
     setOutcome(NOTHING_YET);
     paying.clear();
     splitting.clear();
     adjusting.clear();
     charging.clear();
+    rooming.clear();
   };
   const charging = useCharges(billId, {
     payment,
@@ -90,7 +103,8 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
       setOutcome(over);
     },
   });
-  const pending = paying.pending || splitting.pending || adjusting.pending || charging.pending;
+  const pending =
+    paying.pending || splitting.pending || adjusting.pending || charging.pending || rooming.pending;
   // How often the discounts changed while the sheet was there, and the bill they last changed on.
   const [seen, setSeen] = useState({ payment, changes: 0 });
   if (payment !== seen.payment) {
@@ -134,11 +148,17 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
           splitRefusal={splitting.refusal}
           adjustRefusal={adjusting.refusal}
           charging={charging}
+          rooming={rooming}
           onEdit={reset}
           onPay={(sent) => {
             if (pending) return;
             reset();
             paying.send(sent);
+          }}
+          onChargeRoom={(sent) => {
+            if (pending) return;
+            reset();
+            rooming.send(sent);
           }}
           onSplit={(body) => {
             if (pending) return;
@@ -179,8 +199,10 @@ interface ContentsProps {
   splitRefusal: Refusal | null;
   adjustRefusal: Refusal | null;
   charging: Charging;
+  rooming: RoomCharging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
+  onChargeRoom: (charge: SentRoomCharge) => void;
   onSplit: (body: SplitBill) => void;
   onApply: (body: ApplyAdjustment) => void;
   onRemove: (adjustmentId: string) => void;
@@ -202,8 +224,10 @@ function Contents({
   splitRefusal,
   adjustRefusal,
   charging,
+  rooming,
   onEdit,
   onPay,
+  onChargeRoom,
   onSplit,
   onApply,
   onRemove,
@@ -365,11 +389,16 @@ function Contents({
                 pending={pending}
                 refusal={paymentRefusal}
                 charging={charging}
+                rooming={rooming}
                 onEdit={onEdit}
                 // The part stays the one shown, also once a charge waits on it.
                 onPay={(sent) => {
                   setChosen(sent.partId);
                   onPay(sent);
+                }}
+                onChargeRoom={(sent) => {
+                  setChosen(sent.partId);
+                  onChargeRoom(sent);
                 }}
                 onCharge={(sent) => {
                   setChosen(sent.partId);

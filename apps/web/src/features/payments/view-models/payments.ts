@@ -27,12 +27,13 @@ export const CHARGED_METHODS = [
 ] as const satisfies readonly GatewayMethod[];
 export type ChargedMethod = (typeof CHARGED_METHODS)[number];
 
-/** How a part is paid: a charge through a provider, or taken by staff themselves (EPIC-04/D4). */
+/** How a part is paid: a charge through a provider or to a room (EPIC-06/D19), or taken by staff themselves (EPIC-04/D4). */
 export const ENTRIES = [
   { entry: "counter", label: "Cash" },
   { entry: "telebirr", label: METHOD_LABEL.telebirr },
   { entry: "cbe_birr", label: METHOD_LABEL.cbe_birr },
   { entry: "card", label: METHOD_LABEL.card },
+  { entry: "room", label: "Charge to room" },
   { entry: "manual", label: "Enter by hand" },
 ] as const;
 /** `pos` is Card too, with the POS reference typed in instead (DEC-0043). */
@@ -85,13 +86,16 @@ export interface TypedPayment {
   entry: Entry;
   /** What is entered by hand. */
   method: ManualMethod;
+  /** The room to charge, and its guest's surname. */
+  roomId: string;
+  surname: string;
   phone: string;
   tip: string;
   reference: string;
   reason: string;
 }
 
-export type PaymentField = "phone" | "tip" | "reference" | "reason";
+export type PaymentField = "roomId" | "surname" | "phone" | "tip" | "reference" | "reason";
 export type PaymentProblems = Partial<Record<PaymentField, string>>;
 
 export const TIP_PROBLEM = "Enter an amount in birr, like 100 or 100.50";
@@ -111,7 +115,7 @@ export function readPayment(
     tip: typedTip,
     ...typed
   }: TypedPayment & {
-    entry: Exclude<Entry, ChargedMethod>;
+    entry: Exclude<Entry, ChargedMethod | "room">;
   },
   cardReason: boolean,
 ): { body: RecordPayment } | { problems: PaymentProblems } {

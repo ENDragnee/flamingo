@@ -17,7 +17,7 @@ const yonas = billOf({
 function show(...bills: Parameters<typeof createPaymentHandlers>) {
   const api = createPaymentHandlers(...bills);
   server.use(...api.handlers);
-  renderWithProviders(<OpenBills />);
+  renderWithProviders(<OpenBills chargesRooms={false} />);
   return { ...api, user: userEvent.setup() };
 }
 
@@ -61,7 +61,7 @@ describe("OpenBills", () => {
     const api = createPaymentHandlers();
     api.venue.dayOpen = false;
     server.use(...api.handlers);
-    const { container } = renderWithProviders(<OpenBills />);
+    const { container } = renderWithProviders(<OpenBills chargesRooms={false} />);
     expect(container).not.toBeEmptyDOMElement();
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });

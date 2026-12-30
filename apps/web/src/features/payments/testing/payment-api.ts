@@ -9,6 +9,7 @@ import {
   type Charge,
   type Payment,
   type RecordPayment,
+  type RoomCharge,
   type RoundItem,
   type SplitBill,
   type StartCharge,
@@ -134,6 +135,12 @@ export const chargeOf = (charge: Partial<Charge> = {}): Charge => ({
   ...charge,
 });
 
+/** The rooms with a checked-in guest, whose surnames the API never tells. */
+const ROOMS = [
+  { roomId: "room-104", number: "104", surname: "Ali" },
+  { roomId: "room-201", number: "201", surname: "Bekele" },
+];
+
 /** Where the simulated provider's card form is; it never loads. */
 export const CARD_FORM = "https://simulated.invalid/card/SIM-1";
 
@@ -203,6 +210,14 @@ export function createPaymentHandlers(...start: BillPayment[]) {
   const codes: { chargeId: string; code: string; key: string | null }[] = [];
   const cancels: { chargeId: string; key: string | null }[] = [];
   const reads: string[] = [];
+  const roomCharges: { partId: string; body: RoomCharge; key: string | null }[] = [];
+  /** The inn as the API sees it now. `blocked`: seconds a room stays refused, by its id. */
+  const inn = {
+    on: true,
+    rooms: structuredClone(ROOMS),
+    blocked: {} as Record<string, number>,
+    reads: 0,
+  };
   const answers = new Map<string, () => Response>();
   const next: { answer: "lost" | "unmade" | null } = { answer: null };
   const venue = {
@@ -234,6 +249,43 @@ export function createPaymentHandlers(...start: BillPayment[]) {
       reference: body.entry === "counter" ? null : body.reference,
       manualReason: body.entry === "counter" ? null : (body.reason ?? null),
     });
+    return HttpResponse.json({ data: view }, { status: 201 });
+  };
+
+  /** What the guard answers for a permission nobody holds while its module is off. */
+  const innOff = () => refuse(403, "forbidden", "You do not have permission to do this");
+
+  /** Charges a part to a room as the API does, checks in its order (EPIC-06/D19). */
+  const chargeRoom = (partId: string, body: RoomCharge): Response => {
+    if (!inn.on) return innOff();
+    const retryAfter = inn.blocked[body.roomId];
+    if (retryAfter) {
+      return refuse(
+        429,
+        "rate_limited",
+        "Too many wrong surnames for this room. Try again later or ask front desk.",
+        { retryAfter },
+      );
+    }
+    const place = placeOf(partId);
+    if (!place) return refuse(404, "not_found", "No such part");
+    const { view, part } = place;
+    if (view.lock) return refuse(409, "conflict", "Payment is locked", { reason: view.lock });
+    if (part.status === "paid") return refuse(409, "record_changed", "This part was already paid");
+    if (part.pendingCharge) return chargeWaits();
+    const stay = inn.rooms.find(({ roomId }) => roomId === body.roomId);
+    if (!stay) {
+      return refuse(409, "conflict", "No guest is checked in to that room", {
+        reason: "room_not_occupied",
+      });
+    }
+    if (body.surname.trim().toLowerCase() !== stay.surname.toLowerCase()) {
+      return refuseFields(422, "validation", "Some fields are not valid", {
+        surname: "That surname does not match the guest in this room.",
+      });
+    }
+    const how = { method: "room", entry: "room_charge", reference: null } as const;
+    payPart(view, part, { ...how, tip: body.tip ?? 0, manualReason: null });
     return HttpResponse.json({ data: view }, { status: 201 });
   };
 
@@ -547,12 +599,31 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     cancels,
     /** The charges read, one id for each time. */
     reads,
+    roomCharges,
+    inn,
     /** What another device or the provider does, which no request of the screen makes. */
     charge,
     settle,
     next,
     venue,
     handlers: [
+      http.get("*/api/v1/inn/rooms/chargeable", () => {
+        inn.reads += 1;
+        return inn.on
+          ? HttpResponse.json({
+              data: inn.rooms.map(({ roomId, number }) => ({ roomId, number })),
+            })
+          : innOff();
+      }),
+      http.post<{ id: string }, RoomCharge>(
+        "*/api/v1/bill-parts/:id/room-charge",
+        async ({ request, params: { id } }) => {
+          const key = request.headers.get("idempotency-key");
+          const body = await request.json();
+          roomCharges.push({ partId: id, body, key });
+          return answer(key, () => chargeRoom(id, body));
+        },
+      ),
       http.post<{ id: string }, StartCharge>(
         "*/api/v1/bill-parts/:id/charges",
         async ({ request, params: { id } }) => {
