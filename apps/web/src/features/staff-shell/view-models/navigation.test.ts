@@ -21,6 +21,7 @@ describe("navigationFor admin", () => {
     expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual(["/reservations"]);
     expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
       "/reservations",
+      "/admin/rooms",
     ]);
     expect(paths).toEqual(
       expect.arrayContaining(every.filter((path) => path.startsWith("/admin/"))),
@@ -40,9 +41,11 @@ describe("navigationFor admin", () => {
     expect(pathsOf("admin", ["/admin/staff"])).not.toContain("/admin/menu");
   });
 
-  it("has no Oversight while the lounge is off, since nothing else is in it yet", () => {
-    const groups = navigationFor("admin", ["/admin/staff"]).map(({ group }) => group);
-    expect(groups).not.toContain("Oversight");
+  it("has no Oversight while the lounge and the inn are off, and keeps it for one of them", () => {
+    const groups = (paths: readonly string[]) =>
+      navigationFor("admin", paths).map(({ group }) => group);
+    expect(groups(["/admin/staff"])).not.toContain("Oversight");
+    expect(groups(["/admin/staff", "/admin/rooms"])).toContain("Oversight");
   });
 });
 

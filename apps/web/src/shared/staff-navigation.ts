@@ -37,6 +37,7 @@ export type ScreenIcon =
   | "tables"
   | "payments"
   | "payment-settings"
+  | "room-setup"
   | "roster"
   | "tasks"
   | "expenses"
@@ -105,6 +106,14 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "stock",
     icon: "tables",
+  },
+  {
+    path: "/admin/rooms",
+    label: "Rooms and rates",
+    description: "Room types and their rates, rooms, and the check-in and check-out times",
+    group: "Manage",
+    tone: "stock",
+    icon: "room-setup",
   },
   {
     path: "/admin/payments",

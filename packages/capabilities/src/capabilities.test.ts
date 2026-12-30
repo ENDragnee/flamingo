@@ -218,6 +218,9 @@ describe("SYSTEM_ROLES", () => {
     const holders = (key: PermissionKey) => SYSTEM_ROLE_KEYS.filter((role) => can(as(role), key));
     expect(holders("inn.room.manage")).toEqual(["admin"]);
     expect(holders("inn.settings.manage")).toEqual(["admin"]);
+    expect(
+      SYSTEM_ROLE_KEYS.filter((role) => screensFor(as(role)).includes("/admin/rooms")),
+    ).toEqual(["admin"]);
     // The phone and ID go with `inn.booking.manage`: front desk and admin only.
     expect(holders("inn.booking.manage")).toEqual(["admin", "front_desk"]);
   });
@@ -393,6 +396,7 @@ describe("screensFor", () => {
   it("hides a switched-off module's screens from everyone, admin included", () => {
     expect(screensFor(as("admin"))).toContain("/rooms");
     expect(screensFor(as("admin", { flags: new Set() }))).not.toContain("/rooms");
+    expect(screensFor(as("admin", { flags: new Set() }))).not.toContain("/admin/rooms");
     expect(screensFor(as("front_desk", { flags: new Set() }))).toEqual([]);
   });
 

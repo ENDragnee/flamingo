@@ -19,6 +19,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   payments: "M3 6h18v12H3zM3 10h18M7 14h4",
   "payment-settings":
     "M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 100-4M8 15a2 2 0 100 4 2 2 0 100-4",
+  "room-setup": "M3 20V8l9-5 9 5v12M9 20v-6h6v6",
   roster: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 10v10M15 10v10",
   tasks: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   expenses: "M12 4v16M6 14l6 6 6-6",

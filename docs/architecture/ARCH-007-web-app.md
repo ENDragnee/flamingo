@@ -231,3 +231,13 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Saving** sends the version read and only the methods that changed: the API refuses a provider that is switched off, so one saved earlier would keep the limit from being saved. A refused provider is said beside its method in the API's words. After a lost race the form says so and shows the new settings, not what was typed.
 - No signal says that the settings changed, so they are read each time the screen opens.
 - Playwright: the review list in `tests/e2e/cashier.spec.ts` (§10), at desktop width. Saving the settings has component tests only: they are venue-wide, and would change what other tests charge and discount.
+
+## 18. Rooms and rates
+
+- `/admin/rooms` (`features/rooms-admin/`, opened by `inn.room.manage`, under Oversight; EPIC-06/D4 to D6, D26) is v4's "Rooms and rates": the room types, the rooms, and the check-in and check-out times. It goes with the `inn` flag, for admin too. The forms open beside the lists, as in §9, and follow the saved record as those do.
+- **Room types:** the most guests, the rate per night in birr, a description and how many rooms each has. The form says that a new rate applies to the nights charged from now on. A type can't be removed in v1, so there is no button for it.
+- **Rooms:** the number, floor, type and status. The status is only shown: the room board and housekeeping change it. A room has no rate of its own, unlike v4's. Until there is a room type no room can be added, and the screen says so.
+- **A type change or a removal** the API refuses says why: the guests and dates of the bookings that hold the room (`room_has_booking`), or the first night its type would be short of rooms (`type_full`). A removal asks first, and sends the version it asked about.
+- **After a lost race** the form says so and shows what is saved now, not what was typed. An open room that someone else removed says that.
+- **The times** are one form. No signal says that they changed (EPIC-06/D23), so they are read each time the screen opens. The lists follow `room.changed` through the frame's listener (§7).
+- Playwright: `tests/e2e/rooms-admin.spec.ts`, at desktop width. `feature-flags.spec.ts` switches the inn off for the whole venue, so tests that use the inn take turns with it (`tests/e2e/support/inn-lock.ts`). Saving the times has component tests only: they are venue-wide.

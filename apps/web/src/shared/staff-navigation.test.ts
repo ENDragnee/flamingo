@@ -37,6 +37,7 @@ describe("flagForScreen", () => {
   it("names the flag of the screen's module, and none for a required one", () => {
     expect(flagForScreen("/rooms")).toBe("inn");
     expect(flagForScreen("/housekeeping")).toBe("inn");
+    expect(flagForScreen("/admin/rooms")).toBe("inn");
     expect(flagForScreen("/reservations")).toBe("lounge");
     expect(flagForScreen("/floor")).toBeUndefined();
     expect(flagForScreen("/nowhere")).toBeUndefined();
