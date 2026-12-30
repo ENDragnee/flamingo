@@ -13,7 +13,7 @@ flowchart LR
   EPIC_03["EPIC-03<br/>add-table-service<br/>done 9/9"]:::done
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 10/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 4/8"]:::active
-  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
+  EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 7/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>active 6/13"]:::active
   EPIC_09["EPIC-09<br/>add-stock<br/>active 7/12"]:::active
@@ -234,7 +234,7 @@ flowchart LR
 flowchart LR
   FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>done"]:::done
   FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
-  FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
+  FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>done 6/6<br/>be 5/5 · fe 1/1"]:::done
   FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>done 6/6<br/>be 6/6 · fe 0/0"]:::done
   FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done

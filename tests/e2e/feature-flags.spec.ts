@@ -1,12 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK } from "./support/accounts.ts";
+import { test } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
  * Feature flags in the staff app (FEATURE-0108, tasks 8.5 and 8.6). A flag is
  * one setting for the whole venue, so these run in the desktop project only
  * (`playwright.config.ts`) and one after another; each leaves the flag as it
- * found it.
+ * found it. The two that switch the inn off hold it meanwhile (`inn-lock.ts`).
  */
 test.describe.configure({ mode: "serial" });
 
@@ -81,7 +82,7 @@ test("a role target can be added and removed", async ({ page }) => {
   await expect(flag(page, "Stock")).toContainText("No targets");
 });
 
-test("a screen behind a flag that is off is hidden", async ({ page }) => {
+test("a screen behind a flag that is off is hidden", async ({ page, innHeld: _innHeld }) => {
   await expectInnScreens(desk, 1);
 
   // Off for front desk only: the inn's screens leave their navigation.
@@ -117,6 +118,7 @@ test("each switchable module is named, and required modules are listed as always
 
 test("switching a module off hides its screens and refuses its permissions, admin included", async ({
   page,
+  innHeld: _innHeld,
 }) => {
   // Off for everyone (default off, no targets). `stock` has no screens or
   // permissions until EPIC-09, so the inn module shows the same switch.

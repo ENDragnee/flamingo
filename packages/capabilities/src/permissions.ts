@@ -110,8 +110,7 @@ export const PERMISSIONS = [
   { key: "lounge.reservation.contact", name: "See a reservation guest's phone" },
   { key: "lounge.settings.manage", name: "Set the default reservation length" },
   // Inn stays (EPIC-06/D22), behind the `inn` flag. `booking.manage` is the
-  // one that shows the guest's phone and ID. `/admin/rooms` is declared on
-  // `room.manage` with the screen itself (FEATURE-0602).
+  // one that shows the guest's phone and ID.
   { key: "inn.room.view", name: "See the room board", screens: [{ path: "/rooms" }] },
   { key: "inn.booking.manage", name: "Manage bookings", screens: [{ path: "/bookings" }] },
   {
@@ -122,7 +121,11 @@ export const PERMISSIONS = [
   { key: "inn.room.out-of-order", name: "Mark rooms out of order and fixed" },
   { key: "inn.folio.manage", name: "See guest folios, take folio payments and correct lines" },
   { key: "inn.folio.charge", name: "Charge a bill to a guest's room" },
-  { key: "inn.room.manage", name: "Edit room types, rates and rooms" },
+  {
+    key: "inn.room.manage",
+    name: "Edit room types, rates and rooms",
+    screens: [{ path: "/admin/rooms" }],
+  },
   { key: "inn.settings.manage", name: "Set the check-in and check-out times" },
   // Reports (EPIC-07/D2), behind the `reporting` flag. No system role but
   // admin holds them (through `*`), so they need no grant. Their screens

@@ -32,7 +32,7 @@ Depends on: FEATURE-0601.
 - [x] 2.3 [backend] Add room removal (design.md D5); verify the "Room with a future booking" and "Remove a free room" scenarios
 - [x] 2.4 [backend] Add `GET` and `PATCH /inn/settings` (design.md D6); verify the "Default times" and "Admin changes the times" scenarios, that `GET` answers holders of view, booking, clean or settings, and that `PATCH` is version-checked and audited
 - [x] 2.5 [backend] Add the routes, the `room.changed` signals and the audit entries of design.md D23 and D24 for this feature; verify the "Rate rises mid-stay" scenario's rate half (a rate change rewrites no line) and each entry
-- [ ] 2.6 [frontend] Add `/admin/rooms` (design.md D26): room types, rooms and the times, declared as the screen of `inn.room.manage` with its navigation entry under Oversight; verify the "Add a room type" and "Duplicate room number" scenarios with Playwright
+- [x] 2.6 [frontend] Add `/admin/rooms` (design.md D26): room types, rooms and the times, declared as the screen of `inn.room.manage` with its navigation entry under Oversight; verify the "Add a room type" and "Duplicate room number" scenarios with Playwright
 
 ## 3. FEATURE-0603 · Bookings: create, availability, change, cancel and no-show (room-bookings)
 

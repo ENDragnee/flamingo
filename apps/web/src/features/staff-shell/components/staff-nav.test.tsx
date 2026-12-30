@@ -62,6 +62,9 @@ describe("StaffNav and feature flags", () => {
       expect(within(sidebar!).queryByRole("link", { name: "Room board" })).not.toBeInTheDocument(),
     );
     expect(within(sidebar!).queryByRole("link", { name: "Room status" })).not.toBeInTheDocument();
+    expect(
+      within(sidebar!).queryByRole("link", { name: "Rooms and rates" }),
+    ).not.toBeInTheDocument();
     expect(within(sidebar!).getByRole("link", { name: "Floor" })).toBeInTheDocument();
     // The heading of a group left empty goes with it.
     expect(within(sidebar!).queryByText("Front desk")).not.toBeInTheDocument();
