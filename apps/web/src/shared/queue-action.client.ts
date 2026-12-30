@@ -72,5 +72,7 @@ export function useQueueAction<Action, Answer = unknown>({
     /** The action being sent. */
     pending: mutation.isPending ? mutation.variables : null,
     refusal: mutation.error && !isGone(mutation.error) ? refusalOf(mutation.error) : null,
+    /** The refusal as it came, for a screen that shows its `details`. */
+    error: mutation.error,
   };
 }

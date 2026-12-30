@@ -15,7 +15,7 @@ import { test } from "./support/tables-lock.ts";
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
- * at phone width (FEATURE-0306): the venue has one business day at a time, so
+ * and bill at phone width (FEATURE-0306): the venue has one business day at a time, so
  * every test that needs one is here. They run in one project only, one after
  * the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
@@ -138,6 +138,7 @@ interface Bill {
 
 interface MenuItem {
   id: string;
+  name: string;
   serves: { id: string }[];
 }
 
@@ -343,7 +344,7 @@ test("a table with one ticket ready and one being prepared is ready to serve", a
   });
   await tile.getByRole("button").dblclick();
   await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
-  await expect(waiter.getByText("This screen is being built")).toBeVisible();
+  await expect(waiter.getByRole("heading", { name: table.label })).toBeVisible();
   expect(opened).toBe(1);
 
   const roundId = await sendRound(waiter, billId(waiter), [
@@ -351,7 +352,7 @@ test("a table with one ticket ready and one being prepared is ready to serve", a
     [tibs, 1],
   ]);
   // Next kept the floor while the bill was open: what it said then is gone.
-  await waiter.getByRole("link", { name: "Floor" }).click();
+  await waiter.getByRole("link", { name: "Floor", exact: true }).click();
   await expect(tile).toContainText("Awaiting cashier");
   await expect(waiter.getByText(/The day has not been opened/)).toHaveCount(0);
 
@@ -367,6 +368,133 @@ test("a table with one ticket ready and one being prepared is ready to serve", a
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+/** A round on the bill's screen. */
+const roundCard = (page: Page, seq: number) =>
+  page.getByRole("article", { name: `Round ${seq}`, exact: true });
+
+test("a waiter orders drinks and food at a free table, and serves both tickets", async ({
+  browser,
+}) => {
+  // The whole order flow, by three people: longer than one test gets.
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.79");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.80");
+  await cashier.goto("/cashier");
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.81");
+  await tableOn(waiter, table.label).getByRole("button").click();
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  const bill = waiter.getByRole("region", { name: "Bill" });
+  await expect(bill).toContainText(table.label);
+  await expect(bill).toContainText("Your bill");
+
+  // A quick double tap is two beers.
+  await waiter.getByRole("button", { name: `Add one ${beer.name}` }).dblclick();
+  await waiter.getByRole("button", { name: `Add one ${tibs.name}` }).click();
+  await waiter.getByRole("button", { name: "See the round · 3 items" }).click();
+  const draft = waiter.getByRole("region", { name: "Current round" });
+  await expect(draft).toContainText("690.00 ETB");
+  await draft.getByRole("button", { name: `Add note ${tibs.name}` }).click();
+  await draft.getByLabel(`Note for ${tibs.name}`).fill("no chilli");
+  await draft.getByRole("button", { name: "Save note" }).click();
+  expect(await overflow(waiter)).toBe(0);
+  await draft.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(draft.getByText("Round 1 was sent to the cashier.")).toBeVisible();
+  await expect(roundCard(waiter, 1)).toContainText("Awaiting cashier");
+  await expect(roundCard(waiter, 1).getByRole("button")).toHaveCount(0);
+  await expect(bill).toContainText("Not yet approved690.00 ETB");
+
+  // No reload on either side.
+  const queue = cashier.getByRole("region", { name: "Waiting for approval" });
+  const card = queue.getByRole("article", { name: table.label });
+  await expect(card).toContainText(`2× ${beer.name}`);
+  await expect(card).toContainText("no chilli");
+  await card.getByRole("button", { name: /^Approve/ }).click();
+  await expect(roundCard(waiter, 1)).toContainText("Preparing");
+  await expect(bill).toContainText("Total690.00 ETB");
+  await expect(bill).not.toContainText("Not yet approved");
+  await waiter.getByRole("link", { name: "Back to the floor" }).click();
+  await expect(tableOn(waiter, table.label)).toContainText("Preparing");
+  await tableOn(waiter, table.label).getByRole("button").click();
+
+  // "Round with drinks and food": each station marks its own ticket ready.
+  const markReady = async (station: string) => {
+    const { queued } = await read<{ queued: { id: string }[] }>(
+      admin,
+      `stations/${station}/tickets`,
+    );
+    await send(admin, `tickets/${queued[0]!.id}/ready`);
+  };
+  const toServe = waiter.getByRole("region", { name: "Ready to serve" });
+  await expect(roundCard(waiter, 1)).toContainText("Preparing");
+  await expect(toServe).toHaveCount(0);
+  await markReady("bar");
+  await expect(toServe.getByRole("article")).toHaveCount(1);
+  await expect(toServe).toContainText(`2× ${beer.name}`);
+  expect(await overflow(waiter)).toBe(0);
+  await toServe.getByRole("button", { name: "Mark served B-1" }).click();
+  await expect(waiter.getByText("B-1 is served.")).toBeVisible();
+  // The kitchen still prepares, so the round is not served yet.
+  await expect(bill).toContainText("Round 1: Preparing");
+  await expect(roundCard(waiter, 1)).toContainText(/B-1\s*Served/);
+
+  await markReady("kitchen");
+  await toServe.getByRole("button", { name: "Mark served K-1" }).click();
+  await expect(waiter.getByText("K-1 is served.")).toBeVisible();
+  await expect(toServe).toHaveCount(0);
+  await expect(roundCard(waiter, 1)).toContainText(/K-1\s*Served/);
+  const { rounds } = await read<Bill>(waiter, `bills/${billId(waiter)}`);
+  expect(rounds[0]!.status).toBe("served");
+
+  await closeDay(admin);
+  for (const page of [waiter, cashier, admin]) await page.context().close();
+});
+
+test("a rejected round comes back to its waiter, who edits it and sends it again", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.82");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.83");
+  await tableOn(waiter, table.label).getByRole("button").click();
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await waiter.getByRole("button", { name: `Add one ${beer.name}` }).click();
+  await waiter.getByRole("button", { name: `Add one ${tibs.name}` }).click();
+  await waiter.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(roundCard(waiter, 1)).toContainText("Awaiting cashier");
+
+  // Another waiter may look at the bill, and change nothing.
+  const other = await phoneFor(browser, OTHER_WAITER, "198.51.100.84");
+  await other.goto(new URL(waiter.url()).pathname);
+  await expect(other.getByText(`Only ${WAITER.name} can change this bill.`)).toBeVisible();
+  await expect(other.getByRole("button", { name: /^Add one/ })).toHaveCount(0);
+
+  const { rounds } = await read<Bill>(waiter, `bills/${billId(waiter)}`);
+  await send(admin, `rounds/${rounds[0]!.id}/reject`, { reason: "item_unavailable" });
+  // No reload: the signal brings it back.
+  await expect(roundCard(waiter, 1)).toContainText("Item unavailable");
+  await expect(roundCard(other, 1)).toContainText("Sent back");
+  await roundCard(waiter, 1).getByRole("button", { name: "Edit round 1" }).click();
+  const draft = waiter.getByRole("region", { name: "Current round" });
+  await draft.getByRole("button", { name: `Remove ${tibs.name}` }).click();
+  await draft.getByRole("button", { name: `One more ${beer.name}` }).click();
+  await expect(draft).toContainText("240.00 ETB");
+  expect(await overflow(waiter)).toBe(0);
+  await draft.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(roundCard(waiter, 1)).toContainText("Awaiting cashier");
+  await expect(roundCard(waiter, 1)).toContainText(`2× ${beer.name}`);
+  await expect(waiter.getByText("Item unavailable")).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, other, admin]) await page.context().close();
 });
 
 test("a waiter attends a call, and another waiter's table stays locked", async ({ browser }) => {
@@ -403,7 +531,7 @@ test("a waiter attends a call, and another waiter's table stays locked", async (
   await expect(tableOn(other, free.label)).not.toContainText("Calling");
 
   // Any waiter may attend, but not open another waiter's table.
-  await waiter.getByRole("link", { name: "Floor" }).click();
+  await waiter.getByRole("link", { name: "Floor", exact: true }).click();
   await callFrom(admin, locked.id);
   await call(waiter, locked.label)
     .getByRole("button", { name: /^Attend/ })
@@ -432,7 +560,7 @@ test("a guest moves from the bar to the lounge", async ({ browser }) => {
   const id = billId(waiter);
   await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 2]])}/approve`);
 
-  await waiter.getByRole("link", { name: "Floor" }).click();
+  await waiter.getByRole("link", { name: "Floor", exact: true }).click();
   const tab = tabs.getByRole("article", { name: "Yonas" });
   await expect(tab).toContainText("Your tab");
   await expect(tab).toContainText("240.00 ETB");
@@ -468,13 +596,29 @@ test("a bartender opens a tab at the counter", async ({ browser }) => {
   await tabs.getByRole("button", { name: "Open tab" }).click();
   // Bartenders have no `/floor`, but reach the bill.
   await expect(bartender).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
-  await expect(bartender.getByText("This screen is being built")).toBeVisible();
+  await expect(bartender.getByRole("heading", { name: "Yonas" })).toBeVisible();
 
-  await bartender.getByRole("link", { name: "Bar queue" }).click();
+  await bartender.getByRole("link", { name: "Back to the bar" }).click();
   const tab = tabs.getByRole("article", { name: "Yonas" });
   await expect(tab).toContainText("Your tab · just opened");
   await expect(tab.getByRole("button", { name: "Move to a table" })).toBeVisible();
   expect(await overflow(bartender)).toBe(0);
+
+  // Their tab's bill, from the list: they order from it as a waiter does.
+  const { beer } = await addMenuAndTable(admin);
+  await tab.getByRole("link").click();
+  await expect(bartender.getByRole("heading", { name: "Bill", exact: true })).toBeVisible();
+  await bartender.getByRole("button", { name: `Add one ${beer.name}` }).click();
+  await bartender.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(roundCard(bartender, 1)).toContainText("Awaiting cashier");
+  expect(await overflow(bartender)).toBe(0);
+  // Its ticket goes to the bar, which is how they hear of the approval.
+  const { rounds } = await read<Bill>(bartender, `bills/${billId(bartender)}`);
+  await send(admin, `rounds/${rounds[0]!.id}/approve`);
+  await expect(roundCard(bartender, 1)).toContainText("Preparing");
+  await bartender.getByRole("link", { name: "Back to the bar" }).click();
+  await expect(bartender).toHaveURL(/\/station\/bar$/);
+  await expect(tab).toContainText("120.00 ETB");
 
   await closeDay(admin);
   for (const page of [bartender, admin]) await page.context().close();

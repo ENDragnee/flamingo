@@ -7,7 +7,7 @@ import { Money } from "@waldo/ui/components/money";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { QueueOutcome } from "@/shared/queue-action.client";
-import { lineName } from "@/shared/serves";
+import { RoundLines } from "@/shared/round-lines";
 import { waitedFor } from "@/shared/waited";
 import { useDecision } from "../hooks/use-approvals";
 import { destination, roundName } from "../view-models/approvals";
@@ -48,22 +48,7 @@ export function RoundCard({ entry, now, onOutcome }: RoundCardProps) {
           {round.sentAt && <> · {waitedFor(round.sentAt, now)}</>}
         </p>
       </header>
-      <ul className="flex flex-col gap-1.5">
-        {round.items.map((line) => (
-          <li key={line.id} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 break-words">
-              <b>{line.quantity}×</b> {lineName(line)}
-              {line.note && (
-                <span className="block text-sm text-muted-foreground">{line.note}</span>
-              )}
-            </span>
-            <Money
-              amount={santim(line.unitPrice * line.quantity)}
-              className="text-muted-foreground"
-            />
-          </li>
-        ))}
-      </ul>
+      <RoundLines items={round.items} />
       <div className="border-t pt-3">
         <p className="flex items-baseline justify-between gap-3">
           <span>Subtotal</span>

@@ -10,7 +10,7 @@ Legend: done (green), active (yellow), ready (blue), blocked (grey), planned (da
 flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>done 9/9"]:::done
-  EPIC_03["EPIC-03<br/>add-table-service<br/>active 5/9"]:::active
+  EPIC_03["EPIC-03<br/>add-table-service<br/>active 6/9"]:::active
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
@@ -136,7 +136,7 @@ flowchart LR
   FEATURE_0303["FEATURE-0303<br/>Rounds (table-service)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0304["FEATURE-0304<br/>Cashier approval (cashier-approval)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0305["FEATURE-0305<br/>Station tickets (station-tickets)<br/>done 6/6<br/>be 4/4 · fe 2/2"]:::done
-  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active 8/9<br/>be 4/4 · fe 4/5"]:::active
+  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>done 9/9<br/>be 4/4 · fe 5/5"]:::done
   FEATURE_0307["FEATURE-0307<br/>Notifications and customer calls (table-service, customer-calls)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0308["FEATURE-0308<br/>Live updates<br/>active 2/3<br/>be 2/2 · fe 0/1"]:::active
   FEATURE_0309["FEATURE-0309<br/>Seed data and finish<br/>active 2/3<br/>be 2/3 · fe 0/1"]:::active
@@ -387,7 +387,7 @@ flowchart LR
 flowchart LR
   FEATURE_0208["FEATURE-0208<br/>Screens<br/>done"]:::done
   FEATURE_0205["FEATURE-0205<br/>Orderable menu and live updates<br/>done"]:::done
-  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>active"]:::active
+  FEATURE_0306["FEATURE-0306<br/>Serving and the floor (table-service)<br/>done"]:::done
   FEATURE_0901["FEATURE-0901<br/>Schema, permissions, contracts, the ledger and the hooks<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
   FEATURE_0902["FEATURE-0902<br/>Stock items (stock-control)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0903["FEATURE-0903<br/>Recipes (stock-usage)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
