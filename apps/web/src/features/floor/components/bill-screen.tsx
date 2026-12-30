@@ -23,6 +23,7 @@ export async function BillScreen({ params, Menu, Payment, Void }: BillScreenProp
       staffId={staff.id}
       takesPayment={staff.takesPayment}
       approvesDiscounts={staff.approvesDiscounts}
+      chargesRooms={staff.chargesRooms}
       voidsBills={staff.voidsBills}
       back={wayBack(staff.screens)}
       Menu={Menu}

@@ -25,6 +25,7 @@ export interface Paying {
   billId: string;
   payable: boolean;
   approves: boolean;
+  chargesRooms: boolean;
 }
 
 /** What voiding needs: the bill and what it goes by. */
@@ -40,6 +41,8 @@ interface BillDetailsProps {
   takesPayment: "any" | "own" | null;
   /** They decide on discounts above the limit (EPIC-04/D5). */
   approvesDiscounts: boolean;
+  /** They may charge a bill to a guest's room (EPIC-06/D19). */
+  chargesRooms: boolean;
   /** They may void any open bill (EPIC-04/D6). */
   voidsBills: boolean;
   /** The screen the bill was opened from. */
@@ -60,6 +63,7 @@ export function BillDetails({
   staffId,
   takesPayment,
   approvesDiscounts,
+  chargesRooms,
   voidsBills,
   back,
   Menu,
@@ -93,6 +97,7 @@ export function BillDetails({
                 billId={bill.id}
                 payable={bill.status === "open" && bill.rounds.length > 0}
                 approves={approvesDiscounts}
+                chargesRooms={chargesRooms}
               />
             )}
             {voidsBills && <Void bill={bill} name={billName(bill)} />}

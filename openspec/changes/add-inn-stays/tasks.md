@@ -118,7 +118,7 @@ Depends on: FEATURE-0604, FEATURE-0605, FEATURE-0608.
 
 Depends on: FEATURE-0606, FEATURE-0402.
 
-- [ ] 12.1 [frontend] Add "Charge to room" to the payment sheet while the actor holds `inn.folio.charge`: the room picker, the surname and the tip (design.md D26); verify the "Room not occupied", "Wrong surname", "Split bill with room charge" and "Inn switched off" scenarios with Playwright at phone width
+- [x] 12.1 [frontend] Add "Charge to room" to the payment sheet while the actor holds `inn.folio.charge`: the room picker, the surname and the tip (design.md D26); verify the "Room not occupied", "Wrong surname", "Split bill with room charge" and "Inn switched off" scenarios with Playwright at phone width
 
 ## 13. FEATURE-0613 · Seed data
 

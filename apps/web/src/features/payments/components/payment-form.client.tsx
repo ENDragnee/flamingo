@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid } from "@/shared/panel-form.client";
 import type { Charging } from "../hooks/use-charge";
+import { useChargeableRooms, type RoomCharging } from "../hooks/use-room-charge";
 import { readCharge, type SentCharge } from "../view-models/charges";
 import {
   ENTRIES,
@@ -24,9 +25,18 @@ import {
   type SentPayment,
   type TypedPayment,
 } from "../view-models/payments";
+import {
+  NO_ROOMS,
+  pickedRoom,
+  readRoomCharge,
+  ROOMS_UNREAD,
+  SWITCHED_OFF,
+  type SentRoomCharge,
+} from "../view-models/room-charge";
 import { ChargeFailed } from "./charge-failed.client";
 import { ChargeWaiting } from "./charge-waiting.client";
-import { Choice, FormAlert } from "./form-parts.client";
+import { Choice, FormAlert, FormNote } from "./form-parts.client";
+import { RoomField } from "./room-field.client";
 
 interface PaymentFormProps {
   part: BillPart;
@@ -37,18 +47,27 @@ interface PaymentFormProps {
   pending: boolean;
   refusal: Refusal | null;
   charging: Charging;
+  rooming: RoomCharging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
   onCharge: (charge: Omit<SentCharge, "after">) => void;
+  onChargeRoom: (charge: SentRoomCharge) => void;
 }
 
-const FIELDS: readonly PaymentField[] = ["phone", "reference", "reason", "tip"];
+const FIELDS: readonly PaymentField[] = [
+  "roomId",
+  "surname",
+  "phone",
+  "reference",
+  "reason",
+  "tip",
+];
 
 /**
  * How one part is paid: cash, a charge to the guest's phone, card on the
- * provider's form or with its POS reference typed in, or by hand, with an
- * optional tip. While a charge waits that is shown instead, and what was typed
- * stays for another try.
+ * provider's form or with its POS reference typed in, a charge to the guest's
+ * room, or by hand, with an optional tip. While a charge waits that is shown
+ * instead, and what was typed stays for another try.
  */
 export function PaymentForm({
   part,
@@ -57,9 +76,11 @@ export function PaymentForm({
   pending,
   refusal: paymentRefusal,
   charging,
+  rooming,
   onEdit,
   onPay,
   onCharge,
+  onChargeRoom,
 }: PaymentFormProps) {
   const { shown: charge, unread } = charging.of(part);
   const [typed, setTyped] = useState<TypedPayment>(() => {
@@ -69,6 +90,8 @@ export function PaymentForm({
     return {
       entry: method ?? "counter",
       method: method ?? "telebirr",
+      roomId: "",
+      surname: "",
       phone: "",
       tip: "",
       reference: "",
@@ -82,9 +105,15 @@ export function PaymentForm({
   if (typed.entry === "pos" && paymentRefusal?.fields["reason"] && !cardReason) setCardReason(true);
   const id = useId();
   const { entry } = typed;
-  const refusal = charging.startRefusal ?? paymentRefusal;
+  const refusal = charging.startRefusal ?? paymentRefusal ?? rooming.refusal;
   const { id: partId, amountDue } = part;
   const tip = readTip(typed.tip) ?? 0;
+  const toRoom = entry === "room";
+  const { rooms, unread: roomsUnread } = useChargeableRooms(
+    toRoom && rooming.offered,
+    rooming.onSwitchedOff,
+  );
+  const room = toRoom ? pickedRoom(rooms, typed.roomId) : undefined;
 
   const edit = (change: Partial<TypedPayment>) => {
     // What is being sent can't be changed.
@@ -96,9 +125,18 @@ export function PaymentForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending) return;
+    // Enter sends a form that has no button too.
+    if (pending || noRooms) return;
     let read: { problems: PaymentProblems };
-    if (isCharged(entry)) {
+    if (entry === "room") {
+      const charged = readRoomCharge(typed, rooms);
+      if ("body" in charged) {
+        const { body, room: to } = charged;
+        onChargeRoom({ partId, amountDue, roomNumber: to.number, body });
+        return;
+      }
+      read = charged;
+    } else if (isCharged(entry)) {
       const charged = readCharge(typed, entry);
       if ("body" in charged) {
         onCharge({ partId, body: charged.body });
@@ -132,8 +170,15 @@ export function PaymentForm({
     document.getElementById(`${id}-reference`)?.focus();
   };
 
-  const input = (field: PaymentField, label: string, maxLength: number, hint?: string) => {
-    const error = problems[field] ?? refusal?.fields[field];
+  const errorAt = (field: PaymentField) => problems[field] ?? refusal?.fields[field];
+
+  const input = (
+    field: Exclude<PaymentField, "roomId">,
+    label: string,
+    maxLength: number,
+    hint?: string,
+  ) => {
+    const error = errorAt(field);
     const inputId = `${id}-${field}`;
     return (
       <Field id={inputId} label={label} error={error}>
@@ -155,6 +200,7 @@ export function PaymentForm({
   const shown = FIELDS.filter(
     (field) =>
       field === "tip" ||
+      ((field === "roomId" || field === "surname") && toRoom) ||
       (field === "phone" && isCharged(entry) && entry !== "card") ||
       (field === "reference" && (entry === "manual" || entry === "pos")) ||
       (field === "reason" && (entry === "manual" || (entry === "pos" && cardReason))),
@@ -201,6 +247,17 @@ export function PaymentForm({
     </Button>
   );
 
+  // A room needs its list first, and the sheet may learn that no room can be charged any more.
+  const noRooms = !toRoom
+    ? null
+    : !rooming.offered
+      ? SWITCHED_OFF
+      : rooms?.length === 0
+        ? NO_ROOMS
+        : roomsUnread
+          ? ROOMS_UNREAD
+          : null;
+
   if (amountDue === 0) {
     return (
       <form
@@ -222,16 +279,34 @@ export function PaymentForm({
     );
   }
 
+  const choice = (
+    <Choice
+      legend="How does the guest pay?"
+      name={`${id}-entry`}
+      options={ENTRIES.filter((one) => one.entry !== "room" || rooming.offered).map((one) => ({
+        value: one.entry,
+        label: one.label,
+      }))}
+      chosen={entry === "pos" ? "card" : entry}
+      onChoose={(next) => edit({ entry: next, ...(isCharged(next) && { method: next }) })}
+    />
+  );
+
+  if (noRooms) {
+    // No button here: a second tap on the last one must not pay another way.
+    return (
+      <form aria-label="Payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {failed && <ChargeFailed key={failed.id} charge={failed} isSplit={isSplit} />}
+        {choice}
+        <FormNote key={noRooms}>{noRooms}</FormNote>
+      </form>
+    );
+  }
+
   return (
     <form aria-label="Payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
       {failed && <ChargeFailed key={failed.id} charge={failed} isSplit={isSplit} />}
-      <Choice
-        legend="How does the guest pay?"
-        name={`${id}-entry`}
-        options={ENTRIES.map((one) => ({ value: one.entry, label: one.label }))}
-        chosen={entry === "pos" ? "card" : entry}
-        onChoose={(next) => edit({ entry: next, ...(isCharged(next) && { method: next }) })}
-      />
+      {choice}
       {entry === "manual" && (
         <>
           <p className="text-sm text-muted-foreground">
@@ -266,9 +341,21 @@ export function PaymentForm({
         input("reference", entry === "pos" ? "POS approval reference" : "Reference", 100)}
       {shown.includes("reason") &&
         input("reason", entry === "pos" ? "Why is it typed in?" : "Why by hand?", 200)}
+      {toRoom && (
+        <>
+          <RoomField
+            id={`${id}-roomId`}
+            rooms={rooms}
+            chosen={room?.roomId ?? ""}
+            error={errorAt("roomId")}
+            onChoose={(roomId) => edit({ roomId })}
+          />
+          {input("surname", "Guest's surname", 60, "Ask the guest for it.")}
+        </>
+      )}
       {input("tip", "Tip (ETB), optional", 20, `Goes to ${owner}.`)}
       <p className="flex items-baseline justify-between gap-3 border-t pt-3 font-semibold">
-        <span>To take from the guest</span>
+        <span>{toRoom ? "To charge to the room" : "To take from the guest"}</span>
         <Money amount={santim(amountDue + tip)} className="text-xl font-bold" />
       </p>
       {referenceFirst && typeReferenceButton}
@@ -279,15 +366,21 @@ export function PaymentForm({
         // Not `disabled`, which would drop the keyboard's focus.
         aria-disabled={pending}
       >
-        {isCharged(entry)
+        {toRoom
           ? pending
-            ? "Sending…"
-            : failed?.method === entry
-              ? "Try again"
-              : "Charge"
-          : pending
-            ? "Recording…"
-            : "Record payment"}
+            ? "Charging…"
+            : room
+              ? `Charge room ${room.number}`
+              : "Charge the room"
+          : isCharged(entry)
+            ? pending
+              ? "Sending…"
+              : failed?.method === entry
+                ? "Try again"
+                : "Charge"
+            : pending
+              ? "Recording…"
+              : "Record payment"}
       </Button>
       <FormAlert>{message}</FormAlert>
       {entry === "pos" ? (

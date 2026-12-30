@@ -18,6 +18,21 @@ export const FormAlert = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
+/** What takes a form's place while it can't be used, for a screen reader too. */
+export function FormNote({ children }: { children: ReactNode }) {
+  const note = useFocusWhenLost<HTMLParagraphElement>();
+  return (
+    <p
+      ref={note}
+      role="alert"
+      tabIndex={-1}
+      className="rounded-md bg-muted px-3.5 py-3 font-semibold outline-none"
+    >
+      {children}
+    </p>
+  );
+}
+
 interface ChoiceProps<Value extends string> {
   legend: string;
   name: string;
