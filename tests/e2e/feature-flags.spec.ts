@@ -26,9 +26,8 @@ async function addRoleTarget(page: Page, label: string, role: string, value: "On
 
 /**
  * Front desk in a browser of their own, signed in once for the file: sign-in
- * is limited to 10 a minute (`apps/web/src/server/auth.ts`). Admin's sidebar
- * holds only the `/admin` screens (DEC-0031), so the inn's screens are checked
- * in front desk's.
+ * is limited to 10 a minute (`apps/web/src/server/auth.ts`). The inn's screens
+ * are theirs to work on; admin has them under Oversight (`expectOversight`).
  */
 let desk: Page;
 
@@ -51,6 +50,16 @@ async function expectInnScreens(page: Page, count: 0 | 1) {
   const screens = page.getByRole("navigation", { name: "Screens" });
   await expect(screens.getByRole("link", { name: "Room board" })).toHaveCount(count);
   await expect(screens.getByRole("link", { name: "Bookings" })).toHaveCount(count);
+}
+
+/** The inn's screens under Oversight in admin's sidebar, read again from the server. */
+async function expectOversight(page: Page, count: 0 | 1) {
+  await page.goto("/admin/flags");
+  const screens = page.getByRole("navigation", { name: "Screens" });
+  await expect(screens.getByRole("link", { name: "Features", exact: true })).toBeVisible();
+  for (const name of ["Room board", "Bookings", "Room status"]) {
+    await expect(screens.getByRole("link", { name, exact: true })).toHaveCount(count);
+  }
 }
 
 async function save(page: Page, label: string) {
@@ -116,18 +125,27 @@ test("each switchable module is named, and required modules are listed as always
   }
 });
 
-test("switching a module off hides its screens and refuses its permissions, admin included", async ({
+test("switching a module off hides its screens and refuses its permissions, admin included (Inn switched off)", async ({
   page,
   innHeld: _innHeld,
 }) => {
+  await expectOversight(page, 1);
+
   // Off for everyone (default off, no targets). `stock` has no screens or
   // permissions until EPIC-09, so the inn module shows the same switch.
   const card = flag(page, "Inn");
   await card.getByLabel("Default", { exact: true }).selectOption("Off");
   await save(page, "Inn");
   await expectInnScreens(desk, 0);
+  await expectOversight(page, 0);
 
-  // The API refuses its permission to admin too.
+  // The API refuses its permissions to front desk, and to admin too.
+  for (const { request } of [desk, page]) {
+    for (const path of ["board", "bookings", "housekeeping"]) {
+      const answer = await request.get(`/api/v1/inn/${path}`);
+      expect({ path, status: answer.status() }).toEqual({ path, status: 403 });
+    }
+  }
   const effective = await page.request.get("/api/v1/feature-flags/effective");
   expect(await effective.json()).toMatchObject({
     data: expect.arrayContaining([{ key: "inn", enabled: false }]),
@@ -139,4 +157,5 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await flag(page, "Inn").getByLabel("Default", { exact: true }).selectOption("On");
   await save(page, "Inn");
   await expectInnScreens(desk, 1);
+  await expectOversight(page, 1);
 });

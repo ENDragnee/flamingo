@@ -13,6 +13,7 @@ import {
   SELECT_CLASSES,
   SETUP_BUTTON_CLASSES,
 } from "@/shared/panel-form.client";
+import { stayText } from "@/shared/inn-words";
 import { useAddRoom, useRoomActions } from "../hooks/use-rooms-admin";
 import type { Problems } from "../view-models/room-types";
 import {
@@ -20,7 +21,6 @@ import {
   isRoomChanged,
   readRoom,
   roomDraft,
-  stayText,
   type RoomDraft,
   type RoomRefusal,
 } from "../view-models/rooms";

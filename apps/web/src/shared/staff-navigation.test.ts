@@ -70,6 +70,11 @@ describe("titleForPath", () => {
     expect(titleForPath("/cashier")?.label).toBe("Approvals");
   });
 
+  it("calls one booking a booking, and the lists Bookings", () => {
+    expect(titleForPath("/bookings/42")?.label).toBe("Booking");
+    expect(titleForPath("/bookings")?.label).toBe("Bookings");
+  });
+
   it("tells the payment review from the payment settings", () => {
     expect(titleForPath("/admin/payments")?.label).toBe("Payment review");
     expect(titleForPath("/admin/payment-settings")?.label).toBe("Payment settings");

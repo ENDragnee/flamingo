@@ -319,15 +319,21 @@ const BILL = { label: "Bill", description: "Order for the guest and follow each 
 /** A closed day's record, which the cashier's screen leads to once the day is closed. */
 const CLOSED_DAY = { label: "Closed day", description: "What the day took, and its cash count" };
 
-/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen, and a closed day. */
+/** One booking, which the room board, the Bookings lists and notifications lead to. */
+const BOOKING = { label: "Booking", description: "The guest, the room and the dates" };
+
+/** The pages below a screen that have a title of their own. */
+const DETAIL_TITLES = [
+  ["/floor/bills/", BILL],
+  ["/cashier/days/", CLOSED_DAY],
+  ["/bookings/", BOOKING],
+] as const;
+
+/** The top bar's title: the page's own if it has one, or else its screen's. */
 export const titleForPath = (
   pathname: string,
 ): Pick<StaffScreen, "label" | "description"> | undefined =>
-  pathname.startsWith("/floor/bills/")
-    ? BILL
-    : pathname.startsWith("/cashier/days/")
-      ? CLOSED_DAY
-      : screenForPath(pathname);
+  DETAIL_TITLES.find(([path]) => pathname.startsWith(path))?.[1] ?? screenForPath(pathname);
 
 const SYSTEM_ROLE_TONES: Readonly<Record<string, ScreenTone>> = {
   admin: "admin",

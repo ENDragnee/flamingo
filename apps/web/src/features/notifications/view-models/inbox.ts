@@ -34,9 +34,9 @@ export function rowsOf(
 
 /**
  * The pages below a screen that notifications open, and who may: a bill opens
- * for whoever has the floor or opens tabs, as `requireBillScreen` decides, and a
- * closed day for whoever has the cashier's screen. A test fails when a page like
- * this is built and not listed here.
+ * for whoever has the floor or opens tabs, as `requireBillScreen` decides, a
+ * closed day for whoever has the cashier's screen, and a booking for whoever has
+ * Bookings. A test fails when a page like this is built and not listed here.
  */
 export const DETAIL_PAGES: readonly { path: RegExp; opens: (person: Opens) => boolean }[] = [
   {
@@ -47,13 +47,17 @@ export const DETAIL_PAGES: readonly { path: RegExp; opens: (person: Opens) => bo
     path: /^\/cashier\/days\/[^/?#]+$/,
     opens: ({ screens }) => screens.includes("/cashier"),
   },
+  {
+    path: /^\/bookings\/[^/?#]+$/,
+    opens: ({ screens }) => screens.includes("/bookings"),
+  },
 ];
 
 /**
  * Where a notification leads for this person, or `null` when there is nothing
  * to open: they may not see its screen (a cashier and a bill), or it is not
  * built yet (`/requests/…`). A page not built yet under a screen they have
- * (`/bookings/…`) leads to that screen.
+ * leads to that screen.
  */
 export function destination(href: string | null, person: Opens): string | null {
   if (!href) return null;

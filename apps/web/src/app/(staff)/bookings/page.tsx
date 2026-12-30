@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderScreen } from "@/features/staff-shell";
+import { BookingsScreen } from "@/features/front-desk";
+import { ScreenGuard } from "@/features/staff-shell";
 
 export const metadata: Metadata = { title: "Bookings" };
 
-/** Placeholder until EPIC-06 (inn stays). */
+/** The inn's bookings, for front desk and admin (FEATURE-0608). */
 export default function Page() {
-  return <PlaceholderScreen path="/bookings" task="Built in EPIC-06 (inn stays)." />;
+  return (
+    <ScreenGuard path="/bookings">
+      <BookingsScreen />
+    </ScreenGuard>
+  );
 }

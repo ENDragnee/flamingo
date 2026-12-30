@@ -16,11 +16,19 @@ describe("navigationFor admin", () => {
     ]);
   });
 
-  it("holds every admin screen once, and of the others only Reservations, under Oversight", () => {
+  it("holds every admin screen once, and of the others only those Oversight names", () => {
     const paths = pathsOf("admin", every);
-    expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual(["/reservations"]);
+    expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual([
+      "/reservations",
+      "/rooms",
+      "/bookings",
+      "/housekeeping",
+    ]);
     expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
       "/reservations",
+      "/rooms",
+      "/bookings",
+      "/housekeeping",
       "/admin/rooms",
     ]);
     expect(paths).toEqual(
@@ -45,7 +53,8 @@ describe("navigationFor admin", () => {
     const groups = (paths: readonly string[]) =>
       navigationFor("admin", paths).map(({ group }) => group);
     expect(groups(["/admin/staff"])).not.toContain("Oversight");
-    expect(groups(["/admin/staff", "/admin/rooms"])).toContain("Oversight");
+    expect(groups(["/admin/staff", "/reservations"])).toContain("Oversight");
+    expect(groups(["/admin/staff", "/rooms", "/admin/rooms"])).toContain("Oversight");
   });
 });
 
