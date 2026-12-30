@@ -32,6 +32,7 @@ export function ReadyRoomField({ rooms, value, error, onChange }: ReadyRoomField
           {ready.map((room) => (
             <option key={room.id} value={room.id}>
               Room {room.number}
+              {room.booked && ", the booked room"}
             </option>
           ))}
         </select>
@@ -40,7 +41,10 @@ export function ReadyRoomField({ rooms, value, error, onChange }: ReadyRoomField
         <p className="text-sm text-muted-foreground">
           Not ready:{" "}
           {others
-            .map(({ number, status }) => `${number} (${ROOM_STATUS[status].label.toLowerCase()})`)
+            .map(
+              ({ number, status, booked }) =>
+                `${number} (${booked ? "the booked room, " : ""}${ROOM_STATUS[status].label.toLowerCase()})`,
+            )
             .join(", ")}
         </p>
       )}

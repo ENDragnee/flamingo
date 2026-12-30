@@ -13,7 +13,6 @@ import {
   type Arrival,
 } from "../hooks/use-booking-form";
 import { useFocusProblem } from "../hooks/use-focus-problem";
-import { useRoomBoard } from "../hooks/use-room-board";
 import {
   bookingRefusalOf,
   newDraft,
@@ -24,6 +23,7 @@ import {
 } from "../view-models/booking-form";
 import { NO_ID, readId, startsNow, type IdDraft } from "../view-models/check-in";
 import { GuestFields, StayFields } from "./booking-fields.client";
+import { FreshBoard } from "./fresh-board.client";
 import { IdFields } from "./id-fields.client";
 import { ReadyRoomField } from "./ready-room-field.client";
 
@@ -96,32 +96,12 @@ export function NewBooking({ staffId }: { staffId: string }) {
         )}
       </div>
       <Sheet open={open} title="New booking" className={FORM_SHEET_CLASSES} onClose={close}>
-        <NewBookingForm staffId={staffId} booking={booking} onClose={close} />
+        <FreshBoard staffId={staffId}>
+          {(board) => <BookingForm board={board} booking={booking} onClose={close} />}
+        </FreshBoard>
       </Sheet>
     </>
   );
-}
-
-interface NewBookingFormProps {
-  staffId: string;
-  booking: ReturnType<typeof useNewBooking>;
-  onClose: () => void;
-}
-
-/** The form waits for the inn's dates, which are never the browser's (EPIC-06/D3). */
-function NewBookingForm({ staffId, booking, onClose }: NewBookingFormProps) {
-  const { board, error, fresh } = useRoomBoard(staffId);
-  if (error) {
-    return (
-      <p role="alert" className="font-medium text-destructive">
-        Couldn&apos;t read the inn&apos;s dates. Close this and open it again.
-      </p>
-    );
-  }
-  if (!board || !fresh) {
-    return <div aria-hidden="true" className="h-96 animate-pulse rounded-lg bg-secondary" />;
-  }
-  return <BookingForm board={board} booking={booking} onClose={onClose} />;
 }
 
 interface BookingFormProps {

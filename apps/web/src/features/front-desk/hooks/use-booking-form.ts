@@ -13,6 +13,7 @@ import {
   checkInBooking,
   createBooking,
   getInnAvailabilityOptions,
+  listCheckInRoomsOptions,
   markBookingNoShow,
   updateBooking,
   type BookingWithContact,
@@ -25,7 +26,12 @@ import { useRef, useState } from "react";
 import { isUnanswered, refusalReason } from "@/shared/api-refusal";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
 import { bookedText, bookingRefusalOf, isStale } from "../view-models/booking-form";
-import { checkedInText, checkInRefusalText } from "../view-models/check-in";
+import {
+  checkedInText,
+  checkInRefusalText,
+  lateCheckInText,
+  startedLateText,
+} from "../view-models/check-in";
 import { closedText, closingRefusalOf, lateText, type Ending } from "../view-models/closing";
 
 /** Every open list and board, as a live signal reads them again (ARCH-007 §7). */
@@ -67,6 +73,13 @@ async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> 
 /** The ID and the ready room for a guest who stays from now. */
 export type Arrival = Omit<CheckIn, "version">;
 
+/** Checks the guest of a saved booking in (EPIC-06/D11). */
+const sendCheckIn = (
+  id: string,
+  body: CheckIn,
+  headers: { "idempotency-key": string },
+): Promise<Stay> => sendStep(checkInBooking({ path: { id }, headers, body, throwOnError: true }));
+
 interface NewBookingOptions {
   onDone: (text: string, booking: BookingWithContact) => void;
   /** It is booked, and the check-in was refused. */
@@ -94,14 +107,7 @@ export function useNewBooking({ onDone, onNotCheckedIn }: NewBookingOptions) {
     ...quiet,
     send: async ({ booking, arrival: body }, headers) => {
       try {
-        return await sendStep(
-          checkInBooking({
-            path: { id: booking.id },
-            headers,
-            body: { ...body, version: booking.version },
-            throwOnError: true,
-          }),
-        );
+        return await sendCheckIn(booking.id, { ...body, version: booking.version }, headers);
       } catch (error) {
         if (!isUnanswered(error)) onNotCheckedIn(booking, checkInRefusalText(error));
         throw error;
@@ -138,6 +144,75 @@ export function useNewBooking({ onDone, onNotCheckedIn }: NewBookingOptions) {
     /** Saved, with the check-in still to go through. */
     booked,
     pending: book.pending !== null || checkIn.pending !== null,
+    error,
+    /** No answer came: only the very same request may be sent again. */
+    unanswered: error !== null && isUnanswered(error),
+  };
+}
+
+/** The rooms a booking can be checked in to, whatever their status, live like every list. */
+export function useCheckInRooms({ id, status }: BookingWithContact) {
+  const { data, error } = useQuery({
+    ...listCheckInRoomsOptions({ path: { id } }),
+    enabled: status === "booked",
+    staleTime: 0,
+    // An answer such as "The guest is checked in" stays the same.
+    retry: (failures, failure) => isUnanswered(failure) && failures < 3,
+  });
+  return {
+    rooms: data?.data,
+    error: data ? null : error,
+    /** The last read failed, so these are from before it. */
+    outdated: error !== null,
+  };
+}
+
+/** A check-in as it was sent, with the room's number to speak of it. */
+interface SentCheckIn {
+  arrival: Arrival;
+  room: { id: string; number: string };
+  version: number;
+}
+
+/**
+ * Checks a saved booking in (EPIC-06/D11). `onOutcome` is for when it is
+ * over: done, or someone else was first. Any other refusal is `error`, for
+ * the form to say with what was typed.
+ */
+export function useCheckIn(
+  booking: BookingWithContact,
+  onOutcome: (outcome: QueueOutcome) => void,
+) {
+  const [sent, setSent] = useState<SentCheckIn | null>(null);
+  const { act, clear, pending, error } = useQueueAction<SentCheckIn, Stay>({
+    name: booking.guest.fullName,
+    send: async ({ arrival, version }, headers) => {
+      try {
+        return await sendCheckIn(booking.id, { ...arrival, version }, headers);
+      } catch (failure) {
+        const late = lateCheckInText(failure);
+        if (late) onOutcome({ done: null, refusal: late });
+        throw failure;
+      }
+    },
+    doneText: (_, { booking: now }) =>
+      [checkedInText(now), startedLateText(booking, now)].filter(Boolean).join(" "),
+    refusalOf: (failure) => ({ message: checkInRefusalText(failure), fields: {} }),
+    queryKey: EVERYTHING,
+    // A booking that was changed can still be checked in, so the form stays.
+    onOutcome: (outcome) => {
+      if (outcome.done) onOutcome(outcome);
+    },
+  });
+  return {
+    send: (step: SentCheckIn) => {
+      setSent(step);
+      act(step);
+    },
+    /** What was sent last, to send the very same again. */
+    sent,
+    clear,
+    pending: pending !== null,
     error,
     /** No answer came: only the very same request may be sent again. */
     unanswered: error !== null && isUnanswered(error),

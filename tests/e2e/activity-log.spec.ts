@@ -30,7 +30,12 @@ async function openYesterday(page: Page) {
   const date = yesterday();
   await page.getByLabel("From", { exact: true }).fill(date);
   await page.getByLabel("To", { exact: true }).fill(date);
-  await expect(entry(page, "the guests left")).toBeVisible();
+  // Today's list has the same history, on top of it until noon, and stays for a
+  // moment after the dates are typed: an entry opened there leaves with it.
+  await expect(entry(page, "the guests left").locator("time")).toHaveAttribute(
+    "datetime",
+    new RegExp(`^${date}T`),
+  );
   await expect(entry(page, "the keg is empty")).toBeVisible();
 }
 
