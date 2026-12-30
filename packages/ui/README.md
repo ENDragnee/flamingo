@@ -5,7 +5,7 @@ prototype's tokens (DEC-0029), which the v4 prototype shares (DEC-0031). Exports
 
 - `@waldo/ui/globals.css`: Tailwind, tokens and base styles. Import it once from the app's
   global stylesheet. The app sets `--font-figtree` with `next/font`.
-- `@waldo/ui/components/<name>`: components (`button`, `input`, `password-input`, `label`, `badge`, `money`). Icons come from `lucide-react`. Add
+- `@waldo/ui/components/<name>`: components (`button`, `input`, `password-input`, `label`, `badge`, `money`, `sheet`). Icons come from `lucide-react`. Add
   more with the shadcn CLI from this folder (`pnpm dlx shadcn@latest add <name>`);
   `components.json` points it here.
 - `@waldo/ui/lib/utils`: `cn()`.

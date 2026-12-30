@@ -38,7 +38,12 @@ export interface CurrentStaff {
   opensTabs: boolean;
   /** They may see and attend guest calls (EPIC-03/D1). */
   attendsCalls: boolean;
+  /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
+  paysOpenBills: boolean;
 }
+
+/** Whose bills someone may take payment on (EPIC-04/D1). */
+export type TakesPayment = "any" | "own" | null;
 
 /**
  * The Data Access Layer for pages (EPIC-01/D3).
@@ -69,6 +74,8 @@ export async function getStaff(): Promise<CurrentStaff | null> {
       : [],
     opensTabs: can(principal, "service.bill.open-tab"),
     attendsCalls: can(principal, "service.call.attend"),
+    paysOpenBills:
+      can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
   };
 }
 
@@ -122,7 +129,11 @@ export async function requireScreen(path: string): Promise<void> {
  * screen's own permission fits: `/floor`'s would refuse bartenders. The API
  * decides who may change the bill.
  */
-export async function requireBillScreen(): Promise<{ id: string; screens: string[] }> {
+export async function requireBillScreen(): Promise<{
+  id: string;
+  screens: string[];
+  takesPayment: TakesPayment;
+}> {
   await connection();
   const principal = await guard.identify(await headers());
   // The one they hold, so a bartender's visit is not recorded as a refusal.
@@ -131,7 +142,12 @@ export async function requireBillScreen(): Promise<{ id: string; screens: string
       ? "service.bill.open-tab"
       : "service.bill.open";
   const staff = await orOwnScreen(requirePermission(permission));
-  return { id: staff.id, screens: screensFor(staff) };
+  const takesPayment = can(staff, "billing.payment.take-any")
+    ? "any"
+    : can(staff, "billing.payment.take")
+      ? "own"
+      : null;
+  return { id: staff.id, screens: screensFor(staff), takesPayment };
 }
 
 /** What `check` gives, or a redirect to the caller's own first screen when it refuses them. */

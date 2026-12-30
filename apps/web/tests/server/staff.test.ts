@@ -61,6 +61,13 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     expect(await may("cashier")).toEqual({ opensTabs: false, attendsCalls: false });
   });
 
+  it("says who takes payment on every open bill (EPIC-04/D1)", async () => {
+    for (const role of ["cashier", "waiter"] as const) {
+      visitAs((await signedInStaff(role, `${role}-pays@test.example`)).cookie);
+      expect((await requireStaff()).paysOpenBills).toBe(role === "cashier");
+    }
+  });
+
   it("refuses a missing permission, and records it", async () => {
     const waiter = await signedInStaff("waiter");
     visitAs(waiter.cookie);
@@ -86,6 +93,7 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
       visitAs(cookie);
       expect(await requireBillScreen()).toMatchObject({
         id,
+        takesPayment: "own",
         screens: expect.arrayContaining([role === "waiter" ? "/floor" : "/station/bar"]),
       });
       await audit.flush();
