@@ -45,5 +45,5 @@ test("the correct password lands on the role's first screen", async ({ page }) =
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // Admin's first screen in the permission catalog (EPIC-01/D4).
-  await expect(page).toHaveURL(/\/admin\/staff$/);
+  await expect(page).toHaveURL(/\/admin\/today$/);
 });

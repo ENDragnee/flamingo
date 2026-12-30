@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAFF_SCREENS } from "@/shared/staff-navigation";
+import { firstScreen, STAFF_SCREENS } from "@/shared/staff-navigation";
 import { navigationFor } from "./navigation";
 
 const every = STAFF_SCREENS.map((screen) => screen.path);
@@ -25,6 +25,7 @@ describe("navigationFor admin", () => {
       "/housekeeping",
     ]);
     expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
+      "/admin/today",
       "/reservations",
       "/rooms",
       "/bookings",
@@ -37,11 +38,26 @@ describe("navigationFor admin", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("has the payment review under Money, and its settings under Business setup", () => {
+  it("lands on the Overview, which is also the first in the sidebar", () => {
+    expect(firstScreen(every)).toBe("/admin/today");
+    expect(pathsOf("admin", every)[0]).toBe("/admin/today");
+  });
+
+  it("has neither Overview nor Reports while reports are off, and keeps the activity log", () => {
+    const off = every.filter((path) => !["/admin/today", "/admin/reports"].includes(path));
+    const paths = pathsOf("admin", off);
+    expect(paths).not.toContain("/admin/today");
+    expect(paths).not.toContain("/admin/reports");
+    expect(paths).toContain("/admin/audit");
+    expect(firstScreen(off)).toBe("/admin/staff");
+  });
+
+  it("has the payment review and reports under Money, and payment settings under Business setup", () => {
     const areaOf = (path: string) =>
       navigationFor("admin", every).find(({ screens }) => screens.some((one) => one.path === path))
         ?.group;
     expect(areaOf("/admin/payments")).toBe("Money");
+    expect(areaOf("/admin/reports")).toBe("Money");
     expect(areaOf("/admin/payment-settings")).toBe("Business setup");
   });
 
@@ -49,7 +65,7 @@ describe("navigationFor admin", () => {
     expect(pathsOf("admin", ["/admin/staff"])).not.toContain("/admin/menu");
   });
 
-  it("has no Oversight while the lounge and the inn are off, and keeps it for one of them", () => {
+  it("has no Oversight while reports, the lounge and the inn are off, and keeps it for one of them", () => {
     const groups = (paths: readonly string[]) =>
       navigationFor("admin", paths).map(({ group }) => group);
     expect(groups(["/admin/staff"])).not.toContain("Oversight");

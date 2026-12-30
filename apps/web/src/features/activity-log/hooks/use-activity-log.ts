@@ -10,6 +10,7 @@ import {
   listAuditEntriesQueryKey,
 } from "@waldo/api-client";
 import { useEffect, useState } from "react";
+import { useOwnPaceQuery } from "@/shared/own-pace.client";
 import { logRefusalOf, type LogQuery } from "../view-models/filters";
 
 /** `value` once it has stayed the same for a moment: a date being typed is not sent at every key. */
@@ -72,6 +73,29 @@ export function useActivityLog(
     moreRefusal: isFetchNextPageError
       ? logRefusalOf(error, "Couldn't load more entries. Try again.").message
       : null,
+  };
+}
+
+/**
+ * The newest `count` entries since `from`, for the Overview (EPIC-07/D17). The
+ * log has no signal of its own, so they are read at the Overview's pace
+ * (EPIC-07/D7): most signals come from a write that the log records too.
+ */
+export function useLatestEntries(
+  { from, count }: { from: string; count: number },
+  staffId: string,
+) {
+  const query = { from };
+  const { data, error, refetch } = useOwnPaceQuery({
+    queryKey: [...listAuditEntriesQueryKey({ query }), "latest", staffId],
+    queryFn: async ({ signal }) =>
+      (await listAuditEntries({ query, signal, throwOnError: true })).data.data.entries,
+  });
+  return {
+    entries: data?.slice(0, count),
+    refusal:
+      error && !data ? logRefusalOf(error, "Couldn't load the latest activity.").message : null,
+    retry: () => void refetch(),
   };
 }
 

@@ -1,9 +1,12 @@
 import { OpenFeatureTestProvider } from "@openfeature/react-sdk";
+import { screensFor, SYSTEM_ROLES } from "@waldo/capabilities";
+import { FEATURE_FLAG_KEYS } from "@waldo/contracts";
 import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { navigationGroups, STAFF_SCREENS } from "@/shared/staff-navigation";
+import { navigationFor } from "../view-models/navigation";
 import { StaffNav } from "./staff-nav.client";
 
 let pathname = "/admin/staff";
@@ -80,6 +83,42 @@ describe("StaffNav and feature flags", () => {
       expect(screen.queryByRole("link", { name: "Reservations" })).not.toBeInTheDocument(),
     );
     expect(screen.getAllByRole("link", { name: "Floor" })).toHaveLength(2);
+  });
+
+  it("leaves out Overview and Reports while reports are off, and keeps the activity log", async () => {
+    renderWithProviders(adminNav({ reporting: false }));
+    const sidebar = within(screen.getAllByRole("navigation", { name: "Screens" })[0]!);
+    await waitFor(() =>
+      expect(sidebar.queryByRole("link", { name: "Overview" })).not.toBeInTheDocument(),
+    );
+    expect(sidebar.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
+    expect(sidebar.getByRole("link", { name: "Activity log" })).toBeInTheDocument();
+  });
+
+  it("has Overview and Reports for admin, and neither for a cashier", () => {
+    const on = Object.fromEntries(FEATURE_FLAG_KEYS.map((key) => [key, true]));
+    const sidebarOf = (role: "admin" | "cashier") => {
+      const screens = screensFor({
+        id: role,
+        role,
+        grants: SYSTEM_ROLES[role].grants,
+        flags: new Set(FEATURE_FLAG_KEYS),
+        mustChangePassword: false,
+      });
+      const { unmount } = renderWithProviders(
+        <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={on}>
+          <StaffNav groups={navigationFor(role, screens)} showHeadings={role === "admin"} />
+        </OpenFeatureTestProvider>,
+      );
+      const names = within(screen.getAllByRole("navigation", { name: "Screens" })[0]!)
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+      unmount();
+      return names;
+    };
+    expect(sidebarOf("admin")[0]).toBe("Overview");
+    expect(sidebarOf("admin")).toContain("Reports");
+    expect(sidebarOf("cashier")).toEqual(["Approvals", "My day"]);
   });
 
   it("shows every listed screen while the flags are on", () => {

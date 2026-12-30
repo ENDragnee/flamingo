@@ -100,7 +100,7 @@ To run the daily cleanup job by hand, set `CRON_SECRET` (32 characters or more) 
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup
 ```
 
-Admin lands on `/admin/staff`, a placeholder until the staff screen exists (FEATURE-0104). To see another role's screens before then, change the account's `role` the same way (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
+Admin lands on `/admin/today`, the Overview (ARCH-007 §22). To see another role's screens, change the account's `role` the same way (`waiter`, `kitchen`, …); each role lands on its own first screen (ARCH-007 §3).
 
 ## Tests
 

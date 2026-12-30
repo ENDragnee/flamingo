@@ -226,6 +226,9 @@ v4's, without its expenses, targets, staff on duty and team hours (Non-Goals). A
 - **`/admin/reports`**, Reports (v4's `reportsV`; Money): the presets and dates (D3); v4's business chips (All, Inn, Restaurant, Bar), which filter the answer in the browser; revenue with the change on the period before; revenue per day; by section; by owner; tips; received by method; best sellers; and the exceptions with their kind chips and paging. "Download CSV" on each part (D14).
 - **`/admin/audit`**, Activity log (v4's `actlogV`; Business setup): the date range, staff member, group chips (All, then each group, v4's "Money changes" among them), outcome, the list with paging, and an entry's details with its changes. No edit or delete control. "Download CSV".
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2026-12-30, FEATURE-0707:* no screen lists the adjustments that wait, and the dashboard answers only their count, so "Needs you" links each to its bill from the viewer's `discount_needs_approval` notifications. One whose notification was dismissed is counted with no link.
+
 ### D18. Demo history
 `pnpm db:seed` adds **28 closed business days** before the demo day, so every preset up to Last month has something to show (FEATURE-0710, `apps/web/scripts/demo-history.ts`):
 

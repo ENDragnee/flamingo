@@ -100,7 +100,8 @@ const test = mergeTests(tables, inn).extend<{
  * 5.2), charges to the guest's phone and admin's review of a payment entered
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
  * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
- * 12.1) and the day's close (FEATURE-0406, task 6.4): the
+ * 12.1), the day's close (FEATURE-0406, task 6.4) and admin's Overview of the
+ * day, open and closed (FEATURE-0707, task 7.1): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
@@ -1569,6 +1570,51 @@ test("Provider down: a payment entered by hand waits for admin's review", async 
   for (const page of [waiter, admin]) await page.context().close();
 });
 
+test("New payment: the Overview's figures rise in another browser within 5 seconds", async ({
+  browser,
+}) => {
+  const setUp = await tabletFor(browser, ADMIN, "198.51.100.182");
+  await closeDay(setUp); // Left open when an earlier try failed.
+  await send(setUp, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(setUp);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.183");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 2],
+    [tibs, 1],
+  ]);
+  await send(setUp, `rounds/${round}/approve`);
+  await serveAll(setUp, waiter, id);
+
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.184");
+  await openListening(admin, "/admin/today");
+  await expect(admin.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  // Inn tests post room nights meanwhile, so the bar's and the kitchen's money is compared.
+  const part = (name: string) => admin.getByRole("region", { name, exact: true });
+  await expect(part("Business day")).toContainText("Opened at");
+  await expect(part("Bar")).toContainText("Revenue 0.00 ETB");
+  await expect(part("Kitchen")).toContainText("Revenue 0.00 ETB");
+  const cash = part("Money received").getByRole("row").filter({ hasText: "Cash" });
+  await expect(cash).not.toContainText("690.00 ETB");
+  expect(await overflow(admin)).toBe(0);
+
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  const record = paymentSheet(waiter, table.label).getByRole("button", { name: "Record payment" });
+  // No reload: `bill.changed` reaches the Overview, which reads at most every 3 seconds (EPIC-07/D7).
+  await expect(record).toBeEnabled();
+  await record.click();
+  const within = { timeout: 5_000 };
+  await Promise.all([
+    expect(part("Bar")).toContainText("Revenue 240.00 ETB", within),
+    expect(part("Kitchen")).toContainText("Revenue 450.00 ETB", within),
+    expect(cash).toContainText("690.00 ETB", within),
+  ]);
+
+  await closeDay(setUp);
+  for (const page of [waiter, admin, setUp]) await page.context().close();
+});
+
 test("admin voids a bill with a reason, and its table is free on the board", async ({
   browser,
 }) => {
@@ -1674,6 +1720,26 @@ test("Drawer short: the day closes 150 ETB short once a note says why, and its r
 
   // The day is closed, and the next one can be opened.
   expect(await read(cashier, "day")).toBeNull();
+
+  // "Day closed": the Overview keeps the closed day's figures (FEATURE-0707, task 7.1).
+  await admin.goto("/admin/today");
+  const overview = (name: string) => admin.getByRole("region", { name, exact: true });
+  await expect(overview("Business day").getByText("Closed", { exact: true })).toBeVisible();
+  await expect(overview("Business day")).toContainText(/Closed at .*\d\d:\d\d/);
+  await expect(overview("Business day")).toContainText("12,400.00 ETB");
+  await expect(overview("Kitchen")).toContainText("Revenue 10,400.00 ETB");
+  for (const label of ["Open bills", "Open tabs", "Rounds awaiting the cashier"]) {
+    await expect(
+      overview("Floor").getByText(label, { exact: true }).locator("xpath=.."),
+    ).toHaveText(new RegExp(`^${label}\\s*0$`));
+  }
+  expect(await overflow(admin)).toBe(0);
+  // At desktop width too.
+  await admin.setViewportSize({ width: 1280, height: 800 });
+  await expect(overview("Business day").getByText("Closed", { exact: true })).toBeVisible();
+  await expect(overview("Needs you")).toBeVisible();
+  expect(await overflow(admin)).toBe(0);
+
   await cashier.getByRole("link", { name: "Back to the cashier's screen" }).click();
   await expect(cashier.getByLabel("Opening float (ETB)")).toBeVisible();
 
