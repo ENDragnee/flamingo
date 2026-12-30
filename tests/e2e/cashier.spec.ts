@@ -17,8 +17,9 @@ import { test } from "./support/tables-lock.ts";
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
- * (FEATURE-0404, task 4.5), and admin's void on the bill (FEATURE-0405, task
- * 5.2): the venue has one business day at a time, so every test that needs one
+ * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
+ * 5.2) and admin's review of a payment entered by hand (FEATURE-0410, task
+ * 10.10): the venue has one business day at a time, so every test that needs one
  * is here. They run in one project only, one after the other, and each closes
  * the day it opened. Each browser signs in from its own address, so these use
  * up no other spec's sign-in limit.
@@ -1142,6 +1143,51 @@ test("Over the limit: a discount waits, and applies once admin approves it from 
 
   await closeDay(admin);
   for (const page of [cashier, waiter, admin]) await page.context().close();
+});
+
+test("Provider down: a payment entered by hand waits for admin's review", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.160", { width: 1280, height: 800 });
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.161");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  const reference = `TB-${unique()}`;
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, {
+    entry: "manual",
+    method: "telebirr",
+    reference,
+    reason: "Telebirr was down",
+  });
+  expect(await read(admin, `bills/${id}/payment`)).toMatchObject({ bill: { status: "paid" } });
+
+  await admin.goto("/start");
+  await admin
+    .getByRole("navigation", { name: "Screens" })
+    .getByRole("link", { name: "Payment review" })
+    .click();
+  await expect(admin).toHaveURL(/\/admin\/payments$/);
+  // Other tests may leave payments here too.
+  const entry = admin.getByRole("listitem").filter({ hasText: reference });
+  await expect(entry).toContainText(table.label);
+  await expect(entry.getByText("Manual", { exact: true })).toBeVisible();
+  await expect(entry).toContainText("Telebirr 120.00 ETB");
+  await expect(entry).toContainText("Reason: Telebirr was down");
+  await expect(entry).toContainText(`Taken by ${WAITER.name}`);
+  expect(await overflow(admin)).toBe(0);
+
+  await entry.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(admin.getByText(`Reviewed: ${table.label}, Telebirr 120.00 ETB.`)).toBeVisible();
+  await expect(entry).toHaveCount(0);
+  await admin.reload();
+  await expect(admin.getByRole("heading", { name: "Payments to review" })).toBeVisible();
+  await expect(entry).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
 
 test("admin voids a bill with a reason, and its table is free on the board", async ({

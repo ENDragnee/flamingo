@@ -35,6 +35,8 @@ export type ScreenIcon =
   | "flags"
   | "menu"
   | "tables"
+  | "payments"
+  | "payment-settings"
   | "roster"
   | "tasks"
   | "expenses"
@@ -103,6 +105,22 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "stock",
     icon: "tables",
+  },
+  {
+    path: "/admin/payments",
+    label: "Payment review",
+    description: "Check payments entered by hand and overpayments",
+    group: "Manage",
+    tone: "cashier",
+    icon: "payments",
+  },
+  {
+    path: "/admin/payment-settings",
+    label: "Payment settings",
+    description: "The discount limit, and who charges each method",
+    group: "Manage",
+    tone: "stock",
+    icon: "payment-settings",
   },
   {
     path: "/floor",

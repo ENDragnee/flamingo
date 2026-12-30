@@ -22,10 +22,16 @@ const ADMIN_AREAS: readonly { group: string; paths: readonly string[] }[] = [
     group: "People",
     paths: ["/admin/roster", "/admin/tasks", "/admin/staff", "/admin/roles", "/admin/tables"],
   },
-  { group: "Money", paths: ["/admin/expenses"] },
+  { group: "Money", paths: ["/admin/payments", "/admin/expenses"] },
   {
     group: "Business setup",
-    paths: ["/admin/menu", "/admin/maintenance", "/admin/targets", "/admin/audit"],
+    paths: [
+      "/admin/menu",
+      "/admin/payment-settings",
+      "/admin/maintenance",
+      "/admin/targets",
+      "/admin/audit",
+    ],
   },
 ];
 
