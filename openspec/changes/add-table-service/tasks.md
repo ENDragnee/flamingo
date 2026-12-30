@@ -77,7 +77,7 @@ Depends on: FEATURE-0307.
 
 - [x] 8.1 [backend] Publish the signals in design.md D9 after commit; verify with the in-memory realtime that each write publishes its signal once
 - [x] 8.2 [backend] Accept `Idempotency-Key` on send, approve, reject, ready, served, counter serve, attend and the public call; verify a repeated send with the same key returns the first answer and creates nothing new
-- [ ] 8.3 [frontend] Refresh each board with `useLive`; verify with two browser contexts that an approval shows on the bar board, and a ready ticket on the waiter's phone, within 3 seconds
+- [x] 8.3 [frontend] Refresh each board with `useLive`; verify with two browser contexts that an approval shows on the bar board, and a ready ticket on the waiter's phone, within 3 seconds
 
 ## 9. FEATURE-0309 · Seed data and finish
 

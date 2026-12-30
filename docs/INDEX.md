@@ -52,7 +52,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | done | be 4/4 · fe 2/2 | done | FEATURE-0304 | FEATURE-0306 |
 | [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | done | be 4/4 · fe 5/5 | done | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | done | be 4/4 · fe 1/1 | done | FEATURE-0306 | FEATURE-0308 |
-| [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
+| [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | done | be 2/2 · fe 1/1 | done | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
 | [FEATURE-0401](../openspec/changes/add-bill-payment/tasks.md#1-feature-0401--schema-permissions-and-contracts) | Schema, permissions and contracts | EPIC-04 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0402, FEATURE-0407 |
 | [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410, FEATURE-0612 |
@@ -391,3 +391,4 @@ Waiting on a decision. They live in [STATUS.md](../STATUS.md); once answered, th
 | [Q-13](../STATUS.md) | Are reused packages copied into `@waldo/*`, or shared from one registry? |
 | [Q-14](../STATUS.md) | Which v4 behaviours that differ from the specs should replace them (list in DEC-0031)? |
 | [Q-15](../STATUS.md) | A year's revenue report takes about 2.3 s on generated data (EPIC-07/D15 amendment). Add a summary row per closed day for the bill side if real data passes 2 s? |
+| [Q-16](../STATUS.md) | Build the 60 s safety refetch that DEC-0019 and ARCH-004 name? Without it, a connection that dies unnoticed leaves a screen out of date |

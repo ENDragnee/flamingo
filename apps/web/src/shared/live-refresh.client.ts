@@ -18,6 +18,8 @@ export const STREAM_URL = "/api/realtime/stream";
 const FIRST_TOKEN_RETRY_MS = 3_000;
 /** Signals that arrive together cause one refresh. */
 const COALESCE_MS = 100;
+/** How long later signals wait for a refresh under way; one that hangs is then started again. */
+const REFRESH_LIMIT_MS = 2_000;
 
 async function fetchToken(): Promise<Record<string, unknown>> {
   const response = await fetch(TOKEN_URL, { cache: "no-store", credentials: "same-origin" });
@@ -64,6 +66,7 @@ function liveSubscriber(): Promise<Subscriber> {
  * the client's queries, both through the normal permission-checked path. A
  * signal that carries the listener's own data (a notification on their
  * `user:{id}` topic) updates the query cache instead (`applyLivePayload`).
+ * Refreshes run one at a time, and signals that arrive during one cause one more.
  * The queries are refetched once each time it is connected, the first time
  * included, since signals sent before that are gone; after a lost connection
  * the server's part is redrawn too. Returns the connection state, for the
@@ -83,13 +86,37 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
     let coalesce: ReturnType<typeof setTimeout> | undefined;
     let lost = false;
 
-    const refresh = () => {
-      void queryClient.invalidateQueries();
+    let refreshing = false;
+    let again = false;
+
+    // One at a time: a new refetch cancels the one under way, so signals that
+    // keep coming would leave a slow connection with no answer at all. Those
+    // that arrive meanwhile cause one more, as its answers may be older than they are.
+    const refresh = async () => {
+      if (refreshing) {
+        again = true;
+        return;
+      }
+      refreshing = true;
+      const reads = queryClient.invalidateQueries();
       router.refresh();
+      let limit: ReturnType<typeof setTimeout> | undefined;
+      const tooLong = new Promise<void>((resolve) => {
+        limit = setTimeout(resolve, REFRESH_LIMIT_MS);
+      });
+      await Promise.race([reads, tooLong]);
+      clearTimeout(limit);
+      refreshing = false;
+      if (!again || cancelled) return;
+      again = false;
+      void refresh();
     };
+    // Counted from the first signal, so signals that never pause can't put it off.
     const soon = () => {
-      clearTimeout(coalesce);
-      coalesce = setTimeout(refresh, COALESCE_MS);
+      coalesce ??= setTimeout(() => {
+        coalesce = undefined;
+        void refresh();
+      }, COALESCE_MS);
     };
     // A signal carrying the listener's own data updates the cache instead.
     const onSignal = (_topic: RealtimeTopic, event: RealtimeEvent) => {
@@ -103,7 +130,7 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
       // The lists were read before this page was listening. The server's part
       // of the page is left alone the first time: it was drawn a moment ago,
       // and drawing it again could get in the way of a tap.
-      if (lost) refresh();
+      if (lost) void refresh();
       else void queryClient.invalidateQueries();
       lost = false;
     };

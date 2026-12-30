@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page, type Request } from "@playwright/test";
 import {
   ADMIN,
   BARTENDER,
@@ -735,4 +735,104 @@ test("a bartender is told why a round on their tab came back", async ({ browser 
 
   await closeDay(admin);
   for (const page of [bartender, admin]) await page.context().close();
+});
+
+/** How soon a change must show on another device (`live-updates`, "Live screen updates"). */
+const LIVE_MS = 3_000;
+
+/**
+ * Opens a board and waits until it hears signals: the server says `ready` on
+ * the stream, and what the board reads on connecting is answered. Without the
+ * second, that read could bring in a change whose signal was missed.
+ */
+async function openListening(page: Page, path: string) {
+  await page.addInitScript(() => {
+    const listening = new Promise<void>((resolve) => {
+      window.EventSource = class extends window.EventSource {
+        constructor(url: string | URL, init?: EventSourceInit) {
+          super(url, init);
+          this.addEventListener("ready", () => resolve());
+        }
+      };
+    });
+    Object.assign(window, { listening });
+  });
+  const reading = new Set<Request>();
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) reading.add(request);
+  });
+  page.on("requestfinished", (request) => reading.delete(request));
+  page.on("requestfailed", (request) => reading.delete(request));
+  await page.goto(path);
+  await page.evaluate(() => (window as unknown as { listening: Promise<void> }).listening);
+  await expect.poll(() => reading.size).toBe(0);
+}
+
+/** Taps `button`, and expects all of `shown` within 3 seconds of the tap. */
+async function expectLive(
+  button: Locator,
+  shown: (options: { timeout: number }) => Promise<void>[],
+) {
+  // What the tap would wait for is no part of the 3 seconds.
+  await expect(button).toBeEnabled();
+  await button.scrollIntoViewIfNeeded();
+  const tapped = Date.now();
+  await button.click();
+  // Playwright reads 0 as "no limit".
+  await Promise.all(shown({ timeout: Math.max(1, LIVE_MS - (Date.now() - tapped)) }));
+}
+
+test("an approval shows on the bar board within 3 seconds", async ({ browser }) => {
+  // Admin owns the bill and approves it on the cashier's screen.
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.89");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const bill = await send(admin, "bills", { tableId: table.id });
+  await sendRound(admin, bill.id, [[beer, 2]]);
+  await admin.goto("/cashier");
+
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.90");
+  await openListening(bartender, "/station/bar");
+  const toPrepare = bartender.getByRole("region", { name: "To prepare", exact: true });
+  await expect(toPrepare).toContainText("No tickets to prepare.");
+
+  // No reload: the `ticket.changed` signal brings it in.
+  const ticket = toPrepare.getByRole("article").filter({ hasText: table.label });
+  await expectLive(
+    admin.getByRole("button", { name: `Approve ${table.label}, round 1` }),
+    (within) => [expect(ticket).toContainText(beer.name, within)],
+  );
+
+  await closeDay(admin);
+  for (const page of [bartender, admin]) await page.context().close();
+});
+
+test("a ready ticket shows on the waiter's phone within 3 seconds", async ({ browser }) => {
+  // Admin approves, and marks the ticket ready on the kitchen's screen.
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.91");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { tibs, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.92");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, bill.id, [[tibs, 1]])}/approve`);
+  await admin.goto("/station/kitchen");
+
+  await openListening(waiter, "/floor");
+  const tile = tableOn(waiter, table.label);
+  const notice = noticeOf(waiter, `Table ${table.label}: K-1 is ready for pickup`);
+  await expect(tile).toContainText("Preparing");
+  await expect(notice).toHaveCount(0);
+
+  // No reload: `ticket.changed` updates the board, and the notification comes with its signal.
+  await expectLive(admin.getByRole("button", { name: "Ready K-1" }), (within) => [
+    expect(tile).toContainText("Ready to serve", within),
+    expect(notice).toBeVisible(within),
+  ]);
+  expect(await overflow(waiter)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
