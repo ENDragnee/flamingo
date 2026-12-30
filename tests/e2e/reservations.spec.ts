@@ -4,7 +4,8 @@ import { signIn } from "./support/sign-in.ts";
 import { test } from "./support/tables-lock.ts";
 
 /**
- * The Reservations list (FEATURE-0505, task 5.5) at phone and tablet width.
+ * The Reservations list (FEATURE-0505, task 5.5) at phone and tablet width,
+ * and the reservations on the waiters' table board (task 5.6) at 375 px.
  * Both projects use the one venue at once, so each test makes its own section
  * and guests, looks only at those, and cancels its bookings. Each browser signs in
  * from its own address, so these use up no other spec's sign-in limit.
@@ -24,8 +25,16 @@ const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const address = (n: number) =>
   `198.51.100.${(test.info().project.name === "phone" ? 100 : 110) + n}`;
 
-async function browserFor(browser: Browser, account: E2eAccount, n: number): Promise<Page> {
-  const { baseURL, viewport, isMobile, hasTouch } = test.info().project.use;
+/** The width waiters use the floor at. */
+const PHONE = { width: 375, height: 812 };
+
+async function browserFor(
+  browser: Browser,
+  account: Pick<E2eAccount, "email" | "password">,
+  n: number,
+  viewport = test.info().project.use.viewport ?? null,
+): Promise<Page> {
+  const { baseURL, isMobile, hasTouch } = test.info().project.use;
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -73,11 +82,15 @@ function startedAgo(minutes: number) {
   return { date, time };
 }
 
+/** The same, `minutes` from now. */
+const startsIn = (minutes: number) => startedAgo(-minutes);
+
 const PHONE_NUMBER = "+251911700800";
 
 /**
- * Books a guest who was due a few minutes ago. That is in Today at any hour:
- * just after midnight too, since a booking still running stays there.
+ * Books a guest. One who was due a few minutes ago is in Today at any hour:
+ * just after midnight too, since a booking still running stays there. The
+ * table board has everyone due within 3 hours, whatever the date.
  */
 const book = (
   page: Page,
@@ -197,5 +210,199 @@ test("Waiter's list: no phone numbers, and Today starts on their tables", async 
     await api(admin, "POST", `reservations/${reservation}/cancel`, {});
   }
   await waiter.context().close();
+  await admin.context().close();
+});
+
+/** A section on the table board, and one of its tables. */
+const boardSection = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const boardTile = (page: Page, section: string, label: string) =>
+  boardSection(page, section).getByRole("listitem").filter({ hasText: label });
+
+/** Opens the floor and waits until its live-update stream is open. */
+async function openFloorListening(page: Page) {
+  const listening = page.waitForResponse(
+    (response) => response.url().includes("/api/realtime/stream") && response.ok(),
+  );
+  await page.goto("/floor");
+  await expect(page.getByRole("heading", { level: 2, name: "Tables" })).toBeVisible();
+  await listening;
+}
+
+test("Table booked tonight: the board shows who is expected, live", async ({ browser }) => {
+  const id = unique();
+  const lounge = `Lounge ${id}`;
+  const [mine, locked] = [`M-${id.slice(-6)}`, `O-${id.slice(-6)}`];
+  const admin = await browserFor(browser, ADMIN, 4);
+  const section = await api(admin, "POST", "venue/sections", { name: lounge });
+  const staff = await api<{ id: string; email: string }[]>(admin, "GET", "staff");
+  const tableFor = async (label: string, account: E2eAccount) => {
+    const table = await api(admin, "POST", "venue/tables", {
+      sectionId: section.id,
+      label,
+      seats: 4,
+    });
+    await api(admin, "PUT", `venue/tables/${table.id}/waiter`, {
+      waiterId: staff.find(({ email }) => email === account.email)!.id,
+      version: table.version,
+    });
+    return table.id;
+  };
+  // As in the spec: an hour and a half ahead.
+  const start = startsIn(90);
+  const saba = await book(admin, `Saba ${id}`, start, { tableId: await tableFor(mine, WAITER) });
+  const others = [
+    await book(admin, `Rahel ${id}`, start, { tableId: await tableFor(locked, OTHER_WAITER) }),
+    await book(admin, `First ${id}`, start, { sectionId: section.id }),
+  ];
+
+  const waiter = await browserFor(browser, WAITER, 5, PHONE);
+  await openFloorListening(waiter);
+  await expect(boardTile(waiter, lounge, mine)).toContainText(`Reserved ${start.time}`);
+  await expect(boardTile(waiter, lounge, mine)).toContainText(`Saba ${id}, 4 guests`);
+  await expect(boardTile(waiter, lounge, locked)).toContainText("Locked");
+  await expect(boardTile(waiter, lounge, locked)).toContainText(`Reserved ${start.time}`);
+  await expect(boardTile(waiter, lounge, locked)).toContainText(`Rahel ${id}, 4 guests`);
+  await expect(boardSection(waiter, lounge)).toContainText(`1 booking at ${start.time}`);
+  // Nothing is wider than the screen.
+  expect(
+    await waiter.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  // Others book and cancel: the frame's listener brings it here, with no reload.
+  others.push(await book(admin, `Second ${id}`, start, { sectionId: section.id }));
+  await expect(boardSection(waiter, lounge)).toContainText(`2 bookings at ${start.time}`, {
+    timeout: 3_000,
+  });
+  await api(admin, "POST", `reservations/${saba.id}/cancel`, {});
+  await expect(boardTile(waiter, lounge, mine)).not.toContainText("Reserved", { timeout: 3_000 });
+  await expect(boardTile(waiter, lounge, locked)).toContainText("Reserved");
+
+  for (const { id: reservation } of others) {
+    await api(admin, "POST", `reservations/${reservation}/cancel`, {});
+  }
+  await waiter.context().close();
+  await admin.context().close();
+});
+
+interface FlagTarget {
+  targetType: "user" | "role";
+  subjectId: string;
+  value: boolean;
+}
+
+interface StoredFlag {
+  enabled: boolean;
+  defaultValue: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  targets: FlagTarget[];
+  version: number;
+}
+
+/** Switches the lounge off for one person, or takes that back. Everyone else keeps it. */
+async function setLoungeOffFor(admin: Page, userId: string, off: boolean) {
+  const flags = await api<{ key: string; deploymentDefault: boolean; stored: StoredFlag | null }[]>(
+    admin,
+    "GET",
+    "feature-flags",
+  );
+  const { stored, deploymentDefault } = flags.find(({ key }) => key === "lounge")!;
+  const targets = (stored?.targets ?? []).filter(({ subjectId }) => subjectId !== userId);
+  if (off) targets.push({ targetType: "user", subjectId: userId, value: false });
+  await api(admin, "PUT", "feature-flags/lounge", {
+    enabled: stored?.enabled ?? true,
+    defaultValue: stored?.defaultValue ?? deploymentDefault,
+    startsAt: stored?.startsAt ?? null,
+    endsAt: stored?.endsAt ?? null,
+    targets,
+    version: stored?.version ?? null,
+  });
+}
+
+test("Lounge off: no Reservations screen, no answers and no badges", async ({ browser }) => {
+  test.skip(test.info().project.name !== "phone", "One project only: it changes a flag's targets");
+  // Two people sign in, and one chooses a password: longer than one test gets.
+  test.slow();
+  const id = unique();
+  const lounge = `Lounge ${id}`;
+  const label = `F-${id.slice(-6)}`;
+  const admin = await browserFor(browser, ADMIN, 6);
+  const section = await api(admin, "POST", "venue/sections", { name: lounge });
+  const table = await api(admin, "POST", "venue/tables", {
+    sectionId: section.id,
+    label,
+    seats: 4,
+  });
+  const start = startsIn(90);
+  const booked = [
+    await book(admin, `Saba ${id}`, start, { tableId: table.id }),
+    await book(admin, `Rahel ${id}`, start, { sectionId: section.id }),
+  ];
+
+  // Off for a waiter of this test's own, since other specs use the lounge meanwhile.
+  const account = { email: `lounge-off-${id}@e2e.flamingo.test`, password: "e2e first password" };
+  const person = await api(admin, "POST", "staff", {
+    name: `Lounge Off ${id}`,
+    email: account.email,
+    role: "waiter",
+    temporaryPassword: account.password,
+  });
+  try {
+    await setLoungeOffFor(admin, person.id, true);
+
+    const waiter = await browserFor(browser, account, 7, PHONE);
+    // From before the floor first opens.
+    const asked: string[] = [];
+    waiter.on("request", (request) => {
+      if (request.url().includes("/api/v1/reservations")) asked.push(request.url());
+    });
+    await expect(waiter).toHaveURL(/\/change-password$/);
+    const chosen = "e2e chosen password";
+    await waiter.getByLabel("Current password").fill(account.password);
+    await waiter.getByLabel("New password", { exact: true }).fill(chosen);
+    await waiter.getByLabel("Confirm new password").fill(chosen);
+    await waiter.getByRole("button", { name: "Change password" }).click();
+    await expect(waiter).toHaveURL(/\/floor$/);
+
+    await openFloorListening(waiter);
+    await expect(boardTile(waiter, lounge, label)).toContainText("Free");
+    // Everyone else still sees it booked.
+    const upcoming = await api<{ tables: { tableId: string }[] }>(
+      admin,
+      "GET",
+      "reservations/upcoming",
+    );
+    expect(upcoming.tables.map(({ tableId }) => tableId)).toContain(table.id);
+
+    // A signal refetches the board; what it brings comes with no reservations.
+    await api(admin, "PATCH", `venue/tables/${table.id}`, {
+      label: `${label}b`,
+      sectionId: section.id,
+      seats: 4,
+      version: table.version,
+    });
+    await expect(boardTile(waiter, lounge, `${label}b`)).toBeVisible();
+    await expect(waiter.getByText(/^Reserved /)).toHaveCount(0);
+    await expect(boardSection(waiter, lounge)).not.toContainText("booking");
+    expect(asked).toEqual([]);
+
+    // The screen is gone, from the navigation and by address, and the API refuses.
+    const screens = waiter.getByRole("navigation", { name: "Screens" });
+    await expect(screens.getByText("Floor")).toBeVisible();
+    await expect(screens.getByText("Reservations")).toHaveCount(0);
+    await waiter.goto("/reservations");
+    await expect(waiter).toHaveURL(/\/floor$/);
+    for (const path of ["reservations", "reservations/upcoming"]) {
+      expect((await waiter.request.get(`/api/v1/${path}`)).status()).toBe(403);
+    }
+    await waiter.context().close();
+  } finally {
+    await setLoungeOffFor(admin, person.id, false);
+    // So that "Share evenly" gives them no tables.
+    await api(admin, "POST", `staff/${person.id}/deactivate`);
+    for (const { id: reservation } of booked) {
+      await api(admin, "POST", `reservations/${reservation}/cancel`, {});
+    }
+  }
   await admin.context().close();
 });

@@ -2,8 +2,9 @@
 
 import type { ReservationListView } from "@waldo/api-client";
 import { useMemo, useState } from "react";
+import { venueClock } from "@/shared/venue-clock";
 import { useReservations, useTableWaiters } from "../hooks/use-reservations";
-import { isForWaiter, venueClock, VIEWS } from "../view-models/reservations";
+import { isForWaiter, VIEWS } from "../view-models/reservations";
 import { Chips } from "./chips.client";
 import { ReservationRow } from "./reservation-row.client";
 

@@ -5,7 +5,10 @@ import { Badge } from "@waldo/ui/components/badge";
 import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useId } from "react";
+import { LATE_TEXT } from "@/shared/reservation-words";
+import { useBoardBookings } from "../hooks/use-board-bookings";
 import { useOpenTable, useTableBoard } from "../hooks/use-tables";
+import type { BoardBookings, TableBooking } from "../view-models/reservations";
 import {
   canUse,
   TABLE_STATUS,
@@ -14,13 +17,24 @@ import {
   type BoardTable,
 } from "../view-models/tables";
 
+interface TableBoardProps {
+  staffId: string;
+  /** Whether they have the Reservations screen; without it no reservation is asked for. */
+  showsReservations: boolean;
+  /** The venue's, which reservation times are in. */
+  timeZone: string;
+}
+
 /**
  * Every table by section (FEATURE-0306, task 6.5): free or occupied, whose it
  * is, its bill's total and most urgent status. A tap opens the table's bill;
- * a table assigned to another waiter is locked.
+ * a table assigned to another waiter is locked. A table booked within the
+ * next 3 hours says so, and a section how many bookings it has for any of
+ * its tables (FEATURE-0505, task 5.6).
  */
-export function TableBoard({ staffId }: { staffId: string }) {
+export function TableBoard({ staffId, showsReservations, timeZone }: TableBoardProps) {
   const { board, error } = useTableBoard();
+  const { bookings, failed } = useBoardBookings(showsReservations, timeZone);
   const { open, opening, refusal } = useOpenTable();
   const headingId = useId();
 
@@ -47,6 +61,11 @@ export function TableBoard({ staffId }: { staffId: string }) {
       >
         {refusal}
       </p>
+      {failed && (
+        <p className="text-sm text-muted-foreground">
+          Couldn&apos;t load the reservations, so booked tables are not marked.
+        </p>
+      )}
       {board.sections.length === 0 && (
         <p className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
           There are no tables yet.
@@ -56,6 +75,7 @@ export function TableBoard({ staffId }: { staffId: string }) {
         <SectionTables
           key={section.id}
           section={section}
+          bookings={bookings}
           staffId={staffId}
           opening={opening}
           onOpen={open}
@@ -67,18 +87,23 @@ export function TableBoard({ staffId }: { staffId: string }) {
 
 interface SectionTablesProps {
   section: BoardSection;
+  bookings: BoardBookings;
   staffId: string;
   opening: string | null;
   onOpen: (tableId: string) => void;
 }
 
-function SectionTables({ section, staffId, opening, onOpen }: SectionTablesProps) {
+function SectionTables({ section, bookings, staffId, opening, onOpen }: SectionTablesProps) {
   const headingId = useId();
+  const sectionBookings = bookings.sections.get(section.id);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-bold">
-        {section.name}
-      </h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 id={headingId} className="min-w-0 font-bold break-words">
+          {section.name}
+        </h3>
+        {sectionBookings && <p className="text-sm text-muted-foreground">{sectionBookings}</p>}
+      </div>
       {section.tables.length === 0 ? (
         <p className="text-sm text-muted-foreground">No tables in this section.</p>
       ) : (
@@ -87,6 +112,7 @@ function SectionTables({ section, staffId, opening, onOpen }: SectionTablesProps
             <li key={table.id} className="min-w-0">
               <TableTile
                 table={table}
+                booking={bookings.tables.get(table.id)}
                 staffId={staffId}
                 opening={opening === table.id}
                 waiting={opening !== null}
@@ -102,6 +128,8 @@ function SectionTables({ section, staffId, opening, onOpen }: SectionTablesProps
 
 interface TableTileProps {
   table: BoardTable;
+  /** Its next reservation, if one starts within the next 3 hours. */
+  booking: TableBooking | undefined;
   staffId: string;
   /** This table is being opened. */
   opening: boolean;
@@ -114,7 +142,7 @@ const TILE_CLASSES =
   "flex h-full w-full flex-col items-start gap-1.5 rounded-lg border p-3 text-left";
 
 /** A button where a tap opens the bill; plain text where the table is locked. */
-function TableTile({ table, staffId, opening, waiting, onOpen }: TableTileProps) {
+function TableTile({ table, booking, staffId, opening, waiting, onOpen }: TableTileProps) {
   const { label, bill, call } = table;
   const usable = canUse(table, staffId);
   const status = bill && TABLE_STATUS[bill.status];
@@ -135,6 +163,18 @@ function TableTile({ table, staffId, opening, waiting, onOpen }: TableTileProps)
       {bill && (
         <span className="flex flex-wrap gap-x-1.5 text-sm">
           <span>Occupied</span> <Money amount={santim(bill.total)} className="font-semibold" />
+        </span>
+      )}
+      {booking && (
+        <span className="flex max-w-full flex-col items-start gap-1 text-sm">
+          <Badge tone="brand">{booking.reserved}</Badge>
+          <span className="max-w-full break-words">{booking.guest}</span>
+          {/* It may wrap: the narrowest tile has less room than it takes. */}
+          {booking.late && (
+            <Badge tone="waiting" className="whitespace-normal">
+              {LATE_TEXT}
+            </Badge>
+          )}
         </span>
       )}
       <span className="mt-auto max-w-full text-sm break-words text-muted-foreground">

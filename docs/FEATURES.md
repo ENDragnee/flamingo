@@ -12,7 +12,7 @@ flowchart LR
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>done 9/9"]:::done
   EPIC_03["EPIC-03<br/>add-table-service<br/>done 9/9"]:::done
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 5/12"]:::active
-  EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
+  EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 3/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>active 6/13"]:::active
@@ -204,7 +204,7 @@ flowchart LR
   FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
   FEATURE_0503["FEATURE-0503<br/>Seating (lounge-reservations)<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
   FEATURE_0504["FEATURE-0504<br/>Ending: completed, left, cancelled and no-show (lounge-reservations)<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
-  FEATURE_0505["FEATURE-0505<br/>The Reservations list and the table board (lounge-reservations)<br/>active 5/6<br/>be 4/4 · fe 1/2"]:::active
+  FEATURE_0505["FEATURE-0505<br/>The Reservations list and the table board (lounge-reservations)<br/>done 6/6<br/>be 4/4 · fe 2/2"]:::done
   FEATURE_0506["FEATURE-0506<br/>Seat from the table board (lounge-reservations)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0507["FEATURE-0507<br/>Seed data<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0508["FEATURE-0508<br/>Finish and full check<br/>active 1/2<br/>be 1/2 · fe 1/2"]:::active

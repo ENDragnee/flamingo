@@ -2,13 +2,9 @@
 
 import type { Reservation, ReservationListView } from "@waldo/api-client";
 import { Badge } from "@waldo/ui/components/badge";
-import {
-  lengthText,
-  partyText,
-  RESERVATION_STATUS,
-  warningOf,
-  type VenueClock,
-} from "../view-models/reservations";
+import { partyText } from "@/shared/reservation-words";
+import type { VenueClock } from "@/shared/venue-clock";
+import { lengthText, RESERVATION_STATUS, warningOf } from "../view-models/reservations";
 
 interface ReservationRowProps {
   reservation: Reservation;
