@@ -74,6 +74,11 @@ export function readCharge(
   method: ChargedMethod,
 ): { body: StartCharge } | { problems: PaymentProblems } {
   const tip = readTip(typedTip);
+  const tipped = tip ? { tip } : {};
+  // The API refuses a phone number for a card: its form opens on the staff phone.
+  if (method === "card") {
+    return tip === null ? { problems: { tip: TIP_PROBLEM } } : { body: { method, ...tipped } };
+  }
   const phone = guestPhoneSchema.safeParse(typedPhone);
   if (tip === null || !phone.success) {
     return {
@@ -83,7 +88,7 @@ export function readCharge(
       },
     };
   }
-  return { body: { method, phone: phone.data, ...(tip > 0 ? { tip } : {}) } };
+  return { body: { method, phone: phone.data, ...tipped } };
 }
 
 /**
@@ -102,8 +107,26 @@ export interface SentCode {
   code: string;
 }
 
+/** The provider's card form of a waiting charge, or why there is none to open. Only `https` is opened. */
+export function cardForm(charge: Charge | null): { url: string } | "not_ready" | "unsafe" {
+  // Until the provider has answered, the API says a card waits as a phone does.
+  if (charge?.action?.kind !== "redirect") return "not_ready";
+  const { url } = charge.action;
+  return /^https:\/\//i.test(url) ? { url } : "unsafe";
+}
+
 /** What the guest must do, in words for the staff member beside them. */
 export function guestTask({ method, charge }: Extract<PartCharge, { state: "waiting" }>): string {
+  if (method === "card") {
+    switch (cardForm(charge)) {
+      case "not_ready":
+        return "Getting the card form.";
+      case "unsafe":
+        return "The card form's address is not safe to open. Cancel the charge and type the POS reference.";
+      default:
+        return "Open the card form and let the guest enter their card on it. Then come back here.";
+    }
+  }
   switch (charge?.action?.kind) {
     case "ussd_push":
       return "Ask the guest to approve it on their phone with their PIN.";
@@ -130,8 +153,18 @@ export function secondsLeft(
 export const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+/** The reasons a card says in other words than a phone. */
+const CARD_FAILURE: Partial<Record<NonNullable<Charge["failure"]>, string>> = {
+  declined_by_guest: "Card declined",
+  insufficient_balance: "Not enough money on the card",
+  timed_out: "The card form was not completed in time",
+  provider_unavailable: "The card provider can't be reached now",
+};
+
 /** Why the charge took nothing (EPIC-04/D8). */
 export function failureText({ failure, method }: Pick<Charge, "failure" | "method">): string {
+  const ofCard = method === "card" && failure && CARD_FAILURE[failure];
+  if (ofCard) return ofCard;
   switch (failure) {
     case "declined_by_guest":
       return "Declined by guest";
@@ -156,7 +189,11 @@ export function overText({
   tip,
   providerRef,
 }: Pick<Charge, "status" | "method" | "amount" | "tip" | "providerRef">): string | null {
-  if (status === "cancelled") return "The charge was cancelled. Nothing was taken.";
+  if (status === "cancelled") {
+    // A form that is still open may still take the card (EPIC-04, design.md, Risks).
+    const open = method === "card" ? " Close the card form if it is still open." : "";
+    return `The charge was cancelled. Nothing was taken.${open}`;
+  }
   if (status !== "succeeded") return null;
   const paid = `${etb(santim(amount))} paid by ${METHOD_LABEL[method]}`;
   const tipped = tip > 0 ? `, with a ${etb(santim(tip))} tip` : "";

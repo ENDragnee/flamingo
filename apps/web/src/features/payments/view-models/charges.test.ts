@@ -2,6 +2,7 @@ import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
 import { chargeOf, partOf, pendingOf } from "../testing/payment-api";
 import {
+  cardForm,
   clockText,
   codeSentText,
   failureText,
@@ -23,6 +24,16 @@ describe("readCharge", () => {
     });
     expect(readCharge({ phone: "+251711234567", tip: "50" }, "cbe_birr")).toEqual({
       body: { method: "cbe_birr", phone: "+251711234567", tip: 5_000 },
+    });
+  });
+
+  it("sends no phone number for a card, also when one was typed for another method", () => {
+    expect(readCharge({ phone: "0911234567", tip: "50" }, "card")).toEqual({
+      body: { method: "card", tip: 5_000 },
+    });
+    expect(readCharge({ phone: "", tip: "0" }, "card")).toEqual({ body: { method: "card" } });
+    expect(readCharge({ phone: "", tip: "x" }, "card")).toEqual({
+      problems: { tip: "Enter an amount in birr, like 100 or 100.50" },
     });
   });
 
@@ -62,6 +73,17 @@ describe("a part's charge", () => {
   });
 });
 
+it("opens a card form on https only, once the charge has one", () => {
+  const at = (url: string) =>
+    cardForm(chargeOf({ method: "card", action: { kind: "redirect", url } }));
+  expect(at("https://pay.test/1")).toEqual({ url: "https://pay.test/1" });
+  for (const url of ["http://pay.test/1", "javascript:alert(1)", "/card", ""]) {
+    expect(at(url)).toBe("unsafe");
+  }
+  expect(cardForm(null)).toBe("not_ready");
+  expect(cardForm(chargeOf({ method: "card" }))).toBe("not_ready");
+});
+
 it("counts down, never past the charge's own time when the device's clock is off", () => {
   const createdAt = "2026-12-30T18:00:00.000Z";
   const expiresAt = "2026-12-30T18:01:30.000Z";
@@ -98,6 +120,18 @@ describe("what is said", () => {
       "The charge did not go through",
       "The charge did not go through",
     ]);
+  });
+
+  it("says it of a card in a card's words", () => {
+    const said = (failure: "declined_by_guest" | "timed_out" | "provider_unavailable" | "other") =>
+      failureText({ failure, method: "card" });
+    expect(said("declined_by_guest")).toBe("Card declined");
+    expect(said("timed_out")).toBe("The card form was not completed in time");
+    expect(said("provider_unavailable")).toBe("The card provider can't be reached now");
+    expect(said("other")).toBe("The charge did not go through");
+    expect(overText(chargeOf({ status: "cancelled", method: "card" }))).toMatch(
+      /Close the card form/,
+    );
   });
 
   it("says what was paid with its reference, and that a cancelled one took nothing", () => {

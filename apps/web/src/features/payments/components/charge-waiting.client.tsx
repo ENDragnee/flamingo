@@ -1,14 +1,21 @@
 "use client";
 
 import { santim } from "@waldo/shared";
-import { Button } from "@waldo/ui/components/button";
+import { Button, buttonVariants } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
+import { cn } from "@waldo/ui/lib/utils";
 import { useId, useState, type FormEvent } from "react";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid } from "@/shared/panel-form.client";
 import { useSeconds, type Charging } from "../hooks/use-charge";
-import { clockText, guestTask, secondsLeft, type PartCharge } from "../view-models/charges";
+import {
+  cardForm,
+  clockText,
+  guestTask,
+  secondsLeft,
+  type PartCharge,
+} from "../view-models/charges";
 import { METHOD_LABEL } from "../view-models/payments";
 import { FormAlert, useFocusWhenLost } from "./form-parts.client";
 
@@ -26,8 +33,9 @@ interface ChargeWaitingProps {
 
 /**
  * A charge that waits for the guest (FEATURE-0410, task 10.9): what they must
- * do, how long they have, and "Cancel the charge". It takes the payment
- * form's place, so nothing else is paid on the part meanwhile.
+ * do, how long they have, and "Cancel the charge". A card has the link to the
+ * provider's form (FEATURE-0411), which can be opened as often as needed. It
+ * takes the payment form's place, so nothing else is paid on the part meanwhile.
  */
 export function ChargeWaiting({
   shown,
@@ -46,6 +54,8 @@ export function ChargeWaiting({
   const { codeRefusal, cancelRefusal } = charging;
   const label = METHOD_LABEL[method];
   const action = charge?.action;
+  const isCard = method === "card";
+  const form = isCard ? cardForm(charge) : null;
   const codeError = problem ?? codeRefusal?.fields["code"];
 
   const enterCode = (event: FormEvent) => {
@@ -68,7 +78,7 @@ export function ChargeWaiting({
           tabIndex={-1}
           className="text-lg font-bold text-preparing outline-none"
         >
-          Waiting for guest to approve
+          {isCard ? "Waiting for the card payment" : "Waiting for guest to approve"}
         </h3>
         <p className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span>
@@ -82,10 +92,26 @@ export function ChargeWaiting({
           <p className="text-center text-2xl font-bold tracking-widest break-all">{action.code}</p>
         )}
         <p className="text-sm text-muted-foreground">
-          {left > 0 ? `${clockText(left)} left.` : "The time is over. Checking for an answer."} It
-          is paid only once {label} confirms it, whatever the guest&apos;s phone shows.
+          {left > 0 ? `${clockText(left)} left.` : "The time is over. Checking for an answer."}{" "}
+          {isCard
+            ? "It is paid only once the provider confirms it, whatever the card form shows."
+            : `It is paid only once ${label} confirms it, whatever the guest's phone shows.`}
         </p>
       </div>
+      {form && typeof form === "object" && (
+        // A link that is tapped: phones block a tab that a script opens after a request.
+        <a
+          href={form.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            buttonVariants({ variant: "ready", size: "lg" }),
+            "focus-visible:ring-2 focus-visible:ring-ring",
+          )}
+        >
+          Open the card form <span className="sr-only">(new tab)</span>
+        </a>
+      )}
       {action?.kind === "otp" && (
         <form aria-label="Code" noValidate onSubmit={enterCode} className="flex flex-col gap-3">
           <Field id={`${id}-code`} label="Code from the guest" error={codeError}>
