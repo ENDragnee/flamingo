@@ -267,3 +267,14 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Cache:** the answers hold phones and balances that not everyone may see, so they are cached under the person's id, as in §15.
 - **Live:** through the frame's one listener (§7), on `frontdesk`.
 - Playwright: `tests/e2e/inn-bookings.spec.ts` for the booking form and `tests/e2e/room-board.spec.ts`, both at tablet width. In the second, for a guest who is due out today at any hour, it sets the check-out time to 23:59 and puts it back, so every test that uses the inn must hold it (§18).
+
+## 21. The activity log
+
+- `/admin/audit` (`features/activity-log/`, opened by `staff.audit.view`, under Business setup; EPIC-07/D13, D14, D17) is v4's "Activity log" over the audit log (ARCH-006 §7). The `reporting` flag does not switch it off. It only reads: no control changes or deletes an entry.
+- **The filters:** two dates, a staff member (deactivated ones marked), the outcome, and a chip for All and for each of `AUDIT_ACTION_GROUPS`. Until a date is chosen none is sent, and the API takes its own today; the fields show the venue's date meanwhile. Once one is chosen both go, because each missing end defaults by itself. "Refused, or failed sign-in" is the outcome `denied`.
+- **The list** is newest first, 50 a page, with "Load more" as in §20. The cursor belongs to its filters, so other filters start again. The words for each action are `ACTION_WORDS` (`view-models/words.ts`): an action added to the contracts with no words there fails the typecheck and a test.
+- **An entry** opens beside the list with its reason, record, changes field by field, `metadata` and the request's facts. Values are shown as stored, so redacted ones stay so and money is in santim, which the panel says.
+- **"Download CSV"** fetches the file for the filters on screen and saves it under the server's name. It is not a link, so that a refusal is said on the screen. It is read as a blob, because reading it as text drops the byte-order mark that spreadsheets need. The API records each download, so the list is read again after one.
+- **Refusals** are in the API's words, at the date they are about. A query that took too long is not sent again by itself; "Try again" does it.
+- No signal exists for the log, so it is not live. The answers are cached under the person's id, as in §15.
+- Playwright: `tests/e2e/activity-log.spec.ts`, at desktop width. No route can write an entry dated yesterday, so `reset-database.ts` adds those in `tests/e2e/support/history.ts`.
