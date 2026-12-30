@@ -68,6 +68,30 @@ export const roundItemSchema = z
   .meta({ id: "RoundItem" });
 export type RoundItemView = z.infer<typeof roundItemSchema>;
 
+/** Every state the schema has; this epic uses `queued`, `ready` and `served` (Q-09). */
+export const ticketStatusSchema = z
+  .enum(["queued", "preparing", "on_hold", "ready", "served", "cancelled"])
+  .meta({ id: "TicketStatus" });
+export type TicketStatus = z.infer<typeof ticketStatusSchema>;
+
+/**
+ * One of a round's station tickets, as the bill screen shows it: its number
+ * and state, for "Mark served" on the ready ones (D10). A cancelled ticket
+ * is kept, with its status, so every line's `ticketId` is one of these.
+ */
+export const roundTicketSchema = z
+  .object({
+    id: z.uuid(),
+    station: stationSchema,
+    /** "B-12", "K-104" (DEC-0034). */
+    label: z.string(),
+    status: ticketStatusSchema,
+    readyAt: when.nullable(),
+    servedAt: when.nullable(),
+  })
+  .meta({ id: "RoundTicket" });
+export type RoundTicketView = z.infer<typeof roundTicketSchema>;
+
 export const roundSchema = z
   .object({
     id: z.uuid(),
@@ -76,6 +100,8 @@ export const roundSchema = z
     seq: z.int(),
     status: roundStatusSchema,
     items: z.array(roundItemSchema),
+    /** Made at approval, so empty until then; bar before kitchen (D5). */
+    tickets: z.array(roundTicketSchema),
     /** Σ unitPrice × quantity. */
     subtotal: santim,
     sentAt: when.nullable(),
@@ -166,12 +192,6 @@ export const approvalQueueEntrySchema = z
 export type ApprovalQueueEntry = z.infer<typeof approvalQueueEntrySchema>;
 
 // ── Station tickets (D5, D6) ─────────────────────────────────────────────
-
-/** Every state the schema has; this epic uses `queued`, `ready` and `served` (Q-09). */
-export const ticketStatusSchema = z
-  .enum(["queued", "preparing", "on_hold", "ready", "served", "cancelled"])
-  .meta({ id: "TicketStatus" });
-export type TicketStatus = z.infer<typeof ticketStatusSchema>;
 
 export const ticketSchema = z
   .object({

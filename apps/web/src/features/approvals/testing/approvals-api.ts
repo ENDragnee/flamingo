@@ -35,6 +35,7 @@ export function waitingRound(
       seq: 1,
       status: "pending",
       items,
+      tickets: [],
       subtotal: items.reduce((sum, { unitPrice, quantity }) => sum + unitPrice * quantity, 0),
       sentAt,
       decidedAt: null,

@@ -406,6 +406,24 @@ export const zRoundItem = z.object({
     ticketId: z.uuid().nullable()
 });
 
+export const zTicketStatus = z.enum([
+    'queued',
+    'preparing',
+    'on_hold',
+    'ready',
+    'served',
+    'cancelled'
+]);
+
+export const zRoundTicket = z.object({
+    id: z.uuid(),
+    station: zStation,
+    label: z.string(),
+    status: zTicketStatus,
+    readyAt: z.iso.datetime().nullable(),
+    servedAt: z.iso.datetime().nullable()
+});
+
 export const zRejectReason = z.enum([
     'item_unavailable',
     'wrong_table',
@@ -419,6 +437,7 @@ export const zRound = z.object({
     seq: z.int(),
     status: zRoundStatus,
     items: z.array(zRoundItem),
+    tickets: z.array(zRoundTicket),
     subtotal: z.int(),
     sentAt: z.iso.datetime().nullable(),
     decidedAt: z.iso.datetime().nullable(),
@@ -492,15 +511,6 @@ export const zRejectRound = z.object({
     reason: zRejectReason,
     note: z.string().max(200).optional()
 });
-
-export const zTicketStatus = z.enum([
-    'queued',
-    'preparing',
-    'on_hold',
-    'ready',
-    'served',
-    'cancelled'
-]);
 
 export const zTicket = z.object({
     id: z.uuid(),
