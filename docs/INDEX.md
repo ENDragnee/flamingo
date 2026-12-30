@@ -10,7 +10,7 @@ States and the dependency chain are drawn in [FEATURES.md](FEATURES.md).
 | --- | --- | --- | --- | --- |
 | [EPIC-01](../openspec/changes/add-staff-access/README.md) | Staff login, roles, staff management, audit log and live updates | `add-staff-access` | done | — |
 | [EPIC-02](../openspec/changes/add-menu-and-venue/README.md) | Menu catalog with bar/kitchen stations, sections, tables and waiter assignment | `add-menu-and-venue` | done | EPIC-01 |
-| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | active | EPIC-01, EPIC-02 |
+| [EPIC-03](../openspec/changes/add-table-service/README.md) | Bills on tables and tabs, rounds, cashier approval, station tickets, customer calls | `add-table-service` | done | EPIC-01, EPIC-02 |
 | [EPIC-04](../openspec/changes/add-bill-payment/README.md) | Payment, split bills, discounts, comps, tips and voids | `add-bill-payment` | active | EPIC-03 |
 | [EPIC-05](../openspec/changes/add-lounge-reservations/README.md) | Reservations for lounge sections and VIP tables | `add-lounge-reservations` | active | EPIC-02, EPIC-03, EPIC-11 |
 | [EPIC-06](../openspec/changes/add-inn-stays/README.md) | Rooms and rates, bookings, check-in/out, guest folio, charge to room, housekeeping | `add-inn-stays` | active | EPIC-01, EPIC-04, EPIC-11 |
@@ -53,7 +53,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | done | be 4/4 · fe 5/5 | done | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | done | be 4/4 · fe 1/1 | done | FEATURE-0306 | FEATURE-0308 |
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | done | be 2/2 · fe 1/1 | done | FEATURE-0307 | FEATURE-0309 |
-| [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
+| [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | done | be 3/3 · fe 1/1 | done | FEATURE-0308 | — |
 | [FEATURE-0401](../openspec/changes/add-bill-payment/tasks.md#1-feature-0401--schema-permissions-and-contracts) | Schema, permissions and contracts | EPIC-04 | done | be 4/4 · fe 0/0 | done | — | FEATURE-0402, FEATURE-0407 |
 | [FEATURE-0402](../openspec/changes/add-bill-payment/tasks.md#2-feature-0402--payments-on-a-bill-bill-payment-payment-gateway) | Payments on a bill (bill-payment, payment-gateway) | EPIC-04 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0401 | FEATURE-0403, FEATURE-0405, FEATURE-0406, FEATURE-0410, FEATURE-0612 |
 | [FEATURE-0403](../openspec/changes/add-bill-payment/tasks.md#3-feature-0403--split-bills-bill-payment) | Split bills (bill-payment) | EPIC-04 | 3/4 | be 3/3 · fe 0/1 | active | FEATURE-0402 | FEATURE-0404, FEATURE-0412 |
