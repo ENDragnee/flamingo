@@ -1,11 +1,12 @@
 "use client";
 
-import type { RejectReason, RejectRound } from "@waldo/api-client";
+import type { RejectRound } from "@waldo/api-client";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field, invalid } from "@/shared/panel-form.client";
-import { readRejection, REJECT_REASONS, type RejectionProblems } from "../view-models/approvals";
+import { REJECT_REASONS, type RejectReason } from "@/shared/reject-reasons";
+import { readRejection, type RejectionProblems } from "../view-models/approvals";
 
 interface RejectFormProps {
   pending: boolean;

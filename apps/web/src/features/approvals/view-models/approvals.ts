@@ -1,13 +1,6 @@
-import type { ApprovalQueueEntry, RejectReason, RejectRound, RoundItem } from "@waldo/api-client";
+import type { ApprovalQueueEntry, RejectRound, RoundItem } from "@waldo/api-client";
 import { refusalOf } from "@/shared/api-refusal";
-
-/** The four reasons of the cashier-approval spec, in its order. */
-export const REJECT_REASONS: readonly { reason: RejectReason; label: string }[] = [
-  { reason: "item_unavailable", label: "Item unavailable" },
-  { reason: "wrong_table", label: "Wrong table" },
-  { reason: "needs_clarification", label: "Needs clarification" },
-  { reason: "other", label: "Other" },
-];
+import type { RejectReason } from "@/shared/reject-reasons";
 
 /** What the cashier decides about one round. */
 export type Decision = { kind: "approve" } | { kind: "reject"; body: RejectRound };

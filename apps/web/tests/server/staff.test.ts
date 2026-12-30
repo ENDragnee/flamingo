@@ -5,7 +5,13 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { config, proxy } from "@/proxy";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
-import { getStaff, requirePermission, requireScreen, requireStaff } from "@/server/staff";
+import {
+  getStaff,
+  requireBillScreen,
+  requirePermission,
+  requireScreen,
+  requireStaff,
+} from "@/server/staff";
 import { OPTIONAL_SCREENS, STAFF_SCREENS } from "@/shared/staff-navigation";
 import { auditEntries, ORIGIN, signedInStaff, visitAs } from "./helpers";
 
@@ -72,6 +78,26 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     visitAs((await signedInStaff("cashier")).cookie);
     await expect(requireScreen("/cashier")).resolves.toBeUndefined();
     expect(await redirectOf(requireScreen("/admin/staff"))).toBe("/cashier");
+  });
+
+  it("opens a bill to waiters and bartenders, with nothing recorded as refused", async () => {
+    for (const role of ["waiter", "bartender"] as const) {
+      const { id, cookie } = await signedInStaff(role, `${role}-bill@test.example`);
+      visitAs(cookie);
+      expect(await requireBillScreen()).toMatchObject({
+        id,
+        screens: expect.arrayContaining([role === "waiter" ? "/floor" : "/station/bar"]),
+      });
+      await audit.flush();
+      expect(await auditEntries("auth.denied", id)).toHaveLength(0);
+    }
+  });
+
+  it("keeps everyone else from a bill, on their own first screen", async () => {
+    visitAs("");
+    expect(await redirectOf(requireBillScreen())).toBe("/sign-in");
+    visitAs((await signedInStaff("kitchen", "kitchen-bill@test.example")).cookie);
+    expect(await redirectOf(requireBillScreen())).toBe("/station/kitchen");
   });
 
   it("sends a temporary password to /change-password", async () => {

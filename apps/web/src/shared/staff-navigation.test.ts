@@ -6,6 +6,7 @@ import {
   navigationGroups,
   screenForPath,
   STAFF_SCREENS,
+  titleForPath,
   toneForRole,
 } from "./staff-navigation";
 
@@ -52,6 +53,14 @@ describe("toneForRole", () => {
   it("falls back to the first screen's colour for a role admin created", () => {
     expect(toneForRole("bartender", [])).toBe("bar");
     expect(toneForRole("host", ["/bookings"])).toBe("front-desk");
+  });
+});
+
+describe("titleForPath", () => {
+  it("calls a bill a bill, for waiters and bartenders alike", () => {
+    expect(titleForPath("/floor/bills/42")?.label).toBe("Bill");
+    expect(titleForPath("/floor")?.label).toBe("Floor");
+    expect(titleForPath("/sign-in")).toBeUndefined();
   });
 });
 

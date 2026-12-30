@@ -277,6 +277,15 @@ export function screenForPath(pathname: string): StaffScreen | undefined {
   return closest;
 }
 
+/** The bill's screen, which waiters open from the floor and bartenders from the bar queue. */
+const BILL = { label: "Bill", description: "Order for the guest and follow each round" };
+
+/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen. */
+export const titleForPath = (
+  pathname: string,
+): Pick<StaffScreen, "label" | "description"> | undefined =>
+  pathname.startsWith("/floor/bills/") ? BILL : screenForPath(pathname);
+
 const SYSTEM_ROLE_TONES: Readonly<Record<string, ScreenTone>> = {
   admin: "admin",
   waiter: "waiter",

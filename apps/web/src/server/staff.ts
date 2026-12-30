@@ -113,13 +113,36 @@ export async function requireScreen(path: string): Promise<void> {
   const needed = permissionForScreen(path);
   if (!needed) throw new Error(`No permission opens the screen ${path}`);
   const { permission, scope } = needed;
+  await orOwnScreen(requirePermission(permission, scope === undefined ? {} : { scope }), path);
+}
+
+/**
+ * Lets a page show a bill to whoever opens bills on the floor or tabs at the
+ * bar (EPIC-03/D1, D10), or sends the caller to their own first screen. No
+ * screen's own permission fits: `/floor`'s would refuse bartenders. The API
+ * decides who may change the bill.
+ */
+export async function requireBillScreen(): Promise<{ id: string; screens: string[] }> {
+  await connection();
+  const principal = await guard.identify(await headers());
+  // The one they hold, so a bartender's visit is not recorded as a refusal.
+  const permission =
+    principal && can(principal, "service.bill.open-tab")
+      ? "service.bill.open-tab"
+      : "service.bill.open";
+  const staff = await orOwnScreen(requirePermission(permission));
+  return { id: staff.id, screens: screensFor(staff) };
+}
+
+/** What `check` gives, or a redirect to the caller's own first screen when it refuses them. */
+async function orOwnScreen<T>(check: Promise<T>, refusedPath?: string): Promise<T> {
   try {
-    await requirePermission(permission, scope === undefined ? {} : { scope });
+    return await check;
   } catch (error) {
     if (!isAuthorizationError(error)) throw error;
     const { screens } = await requireStaff();
     // Never back to the screen just refused, even if `getStaff` is out of date.
-    redirect(firstScreen(screens.filter((screen) => screen !== path)));
+    redirect(firstScreen(screens.filter((screen) => screen !== refusedPath)));
   }
 }
 

@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # ARCH-007 · The web app
@@ -143,5 +143,18 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Open tabs** (`GET /api/v1/tabs`), with "Open a tab", and "Move to a table" on the person's own: a picker of the free tables they may use, from the board. `OpenTabsSection` puts the same list on `/station/bar` for whoever holds `service.bill.open-tab` (`CurrentStaff.opensTabs`). That screen does not hear the `floor` topic, so tabs changed by others show there at the next read.
 - **Writes with no `Idempotency-Key`** (open a bill, open a tab, move a tab) go through `useOneAtATime`: a second tap sends nothing until the first is answered and the bill's screen is there. A tab whose request got no answer may have been opened, so the tabs are read before anything is sent again; a move is checked against the board.
 - **Coming back:** Next keeps a screen, hidden, when someone goes on to a bill (Cache Components), state included. The floor clears its messages and closes its forms as it is left, in layout effect cleanups.
-- `/floor/bills/[id]` is a placeholder until task 6.4. Waiters and bartenders both reach it, so it is not behind `/floor`'s `ScreenGuard`.
 - Playwright: in `tests/e2e/cashier.spec.ts` (§10), the waiters at 375 px and the bartender at 768 px. Those tests take turns with "Share evenly" in `tables-admin.spec.ts`, which gives every table a waiter (`tests/e2e/support/tables-lock.ts`).
+
+## 13. The bill
+
+- `/floor/bills/[id]` (375 px, `BillScreen` in `features/floor/`, EPIC-03/D4, D8, D10) is one bill: its table or tab name, number, owner, total and "Not yet approved", then every round with its status. An approved round reads as its most urgent ticket does, in the board's words ("Ready to serve", "Preparing"; `roundStatus`), and lists its lines under each ticket with that ticket's own status.
+- **Who opens it:** whoever holds `service.bill.open` or `service.bill.open-tab`, checked on the server by `requireBillScreen` (`server/staff.ts`), not by `/floor`'s `ScreenGuard`, which would refuse bartenders. The way back is the floor, or the bar queue for someone with no floor. The top bar says "Bill" (`titleForPath` in `shared/staff-navigation.ts`).
+- **Who changes it:** its owner, while it is open. Anyone else, admin included, sees the rounds read-only (EPIC-03/D1).
+- **The menu** is `OrderableMenu` (§9). Slices do not import each other, so the route passes it to `BillScreen`. On a phone the round being made is under the menu, so adding an item never moves the menu under the thumb; a bar above the tabs says what is in the round and leads to it. From 1061 px the round is beside the menu, as in v4.
+- **Which line the menu changes:** plus raises the serve's line without a note, as the API does. Minus lowers that line first, then the line added last, so a typed note is the last thing lost.
+- **The draft** (`useDraft`, `view-models/draft.ts`): a tap shows at once and is saved behind it. One request runs at a time and says how a line should be, so quick taps join into the next request. These routes take no `Idempotency-Key`: after a request that got no answer the change is kept as "not saved yet", and the bill is read before anything is sent again. A change the API refuses is undone and said.
+- **Send** waits for what is being saved, then goes through `useQueueAction` (§11). `prices_changed` lists the old and new prices and `unavailable` marks the lines to remove; both stay until those lines go or the round is sent again.
+- **A rejected round** is above the menu with its reason and note. "Edit" makes it the current round, where the reason stays in sight until it is sent.
+- **Live updates:** a bartender does not hear `floor` (§7), so on their own tab an approved round with food only, and a bill that is paid or voided, show at the next read. The bill is read each time its screen is shown.
+- **"Mark served"** is on each ready ticket, in "Ready to serve" above the menu, the longest waiting first (`ReadyTickets`): on a phone the rounds are below the menu. It goes through `useQueueAction` (§11). The owner has it on a paid bill too, because the API serves there and the ticket would otherwise stay ready for ever; a voided bill's tickets are cancelled.
+- Playwright: in `tests/e2e/cashier.spec.ts` (§10), the waiters at 375 px and the bartender at 768 px.
