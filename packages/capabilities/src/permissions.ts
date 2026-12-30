@@ -95,9 +95,12 @@ export const PERMISSIONS = [
     name: "Set the discount limit and the payment provider of each method",
   },
   // Lounge reservations (EPIC-05/D12), behind the `lounge` flag. `contact`
-  // adds the guest's phone to the lists; the screens (`/reservations`) are
-  // added with the screens themselves (FEATURE-0505).
-  { key: "lounge.reservation.view", name: "See reservations" },
+  // adds the guest's phone to the lists.
+  {
+    key: "lounge.reservation.view",
+    name: "See reservations",
+    screens: [{ path: "/reservations" }],
+  },
   { key: "lounge.reservation.book", name: "Book, change, cancel and mark reservations no-show" },
   { key: "lounge.reservation.seat", name: "Seat reservations" },
   { key: "lounge.reservation.contact", name: "See a reservation guest's phone" },

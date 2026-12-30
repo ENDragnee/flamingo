@@ -8,6 +8,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   kitchen: "M6 3v8a3 3 0 006 0V3M9 3v18M17 3c-2 2-2 7 0 9v9",
   rooms: "M3 21V5h12v16M15 9h6v12M7 9h4M7 13h4M7 17h4M3 21h18",
   bookings: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3",
+  reservations: "M4 11V8a3 3 0 013-3h10a3 3 0 013 3v3M3 11h3v4h12v-4h3v7H3zM5 18v2M19 18v2",
   housekeeping: "M7 21l2-9h6l2 9M9 12V4h6v8M5 21h14",
   staff: "M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0",
   roles: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
