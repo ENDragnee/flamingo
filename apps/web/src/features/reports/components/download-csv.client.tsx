@@ -1,0 +1,44 @@
+"use client";
+
+import { Button } from "@waldo/ui/components/button";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { Dates } from "@/shared/date-range";
+import { useReportDownload, type ExportedReport } from "../hooks/use-reports";
+
+interface DownloadCsvProps {
+  report: ExportedReport;
+  dates: Dates;
+  /** Said beside the button, when the file has more than the screen. */
+  note?: string | undefined;
+}
+
+/** "Download CSV" of one report, and what became of it. */
+export function DownloadCsv({ report, dates, note }: DownloadCsvProps) {
+  const { download, pending, saved, refusal, clear } = useReportDownload(report);
+
+  // What was said is about the dates it was asked with. Next also keeps this
+  // screen when it is left, and it is old by then.
+  const forget = useRef(clear);
+  useEffect(() => {
+    forget.current = clear;
+  });
+  useLayoutEffect(() => () => forget.current(), [dates.from, dates.to]);
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <output className="min-w-0 text-sm font-semibold break-words text-ready">
+        {saved && `Downloaded ${saved}.`}
+      </output>
+      {refusal && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          Nothing was downloaded. {refusal.message}
+        </p>
+      )}
+      {note && <span className="text-sm text-muted-foreground">{note}</span>}
+      <Button type="button" variant="outline" disabled={pending} onClick={() => download(dates)}>
+        {/* The space is outside the span: at its start, some would read "CSVof". */}
+        {pending ? "Downloading…" : "Download CSV"} <span className="sr-only">of {report}</span>
+      </Button>
+    </div>
+  );
+}

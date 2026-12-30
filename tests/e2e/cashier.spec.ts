@@ -100,8 +100,9 @@ const test = mergeTests(tables, inn).extend<{
  * 5.2), charges to the guest's phone and admin's review of a payment entered
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
  * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
- * 12.1), the day's close (FEATURE-0406, task 6.4) and admin's Overview of the
- * day, open and closed (FEATURE-0707, task 7.1): the
+ * 12.1), the day's close (FEATURE-0406, task 6.4), admin's Overview of the
+ * day, open and closed (FEATURE-0707, task 7.1), and admin's Reports with the
+ * day still open (FEATURE-0708, task 8.1): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
@@ -1612,6 +1613,67 @@ test("New payment: the Overview's figures rise in another browser within 5 secon
   ]);
 
   await closeDay(setUp);
+  for (const page of [waiter, admin, setUp]) await page.context().close();
+});
+
+/** "1,234.50 ETB", as the screens write santim. */
+const etbText = (amount: number) =>
+  `${(amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })} ETB`;
+
+test("Station split, Open day in the range: this week's report has the open day's bar and kitchen apart, adding up", async ({
+  browser,
+}) => {
+  const setUp = await tabletFor(browser, ADMIN, "198.51.100.191");
+  await closeDay(setUp); // Left open when an earlier try failed.
+  await send(setUp, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(setUp);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.192");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 2],
+    [tibs, 1],
+  ]);
+  await send(setUp, `rounds/${round}/approve`);
+  await serveAll(setUp, waiter, id);
+
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.193");
+  await admin.goto("/admin/reports");
+  await admin.getByRole("button", { name: "This week" }).click();
+  const revenue = admin.getByRole("region", { name: "Revenue", exact: true });
+  const changes = revenue.getByText("Today's figures change until the day is closed");
+  await expect(changes).toBeVisible();
+
+  // The tests before this one sold on the same date, so what this bill adds is
+  // compared. Inn tests post room nights meanwhile, so the total is not.
+  const [from, to] = [
+    await admin.getByLabel("From", { exact: true }).inputValue(),
+    await admin.getByLabel("To", { exact: true }).inputValue(),
+  ];
+  const { foodAndDrink: before } = await read<{
+    foodAndDrink: { total: number; bar: number; kitchen: number };
+  }>(admin, `reports/revenue?from=${from}&to=${to}`);
+  const expectSplit = async (bar: number, kitchen: number) => {
+    await expect(revenue).toContainText(`Food and drink ${etbText(bar + kitchen)}`);
+    await expect(revenue).toContainText(`Bar ${etbText(bar)} · Kitchen ${etbText(kitchen)}`);
+  };
+  await expectSplit(before.bar, before.kitchen);
+
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, { entry: "counter", method: "cash" });
+  // The report is not live: it is read again when asked.
+  await revenue.getByRole("button", { name: "Refresh" }).click();
+  await expectSplit(before.bar + 24_000, before.kitchen + 45_000);
+  await expect(changes).toBeVisible();
+  expect(await overflow(admin)).toBe(0);
+
+  // The bar's chip leaves the kitchen out.
+  await admin.getByRole("button", { name: "Bar", exact: true }).click();
+  await expect(revenue).toContainText(`Bar ${etbText(before.bar + 24_000)}`);
+  await expect(revenue).not.toContainText("Kitchen");
+
+  await closeDay(setUp);
+  await revenue.getByRole("button", { name: "Refresh" }).click();
+  await expect(changes).toHaveCount(0);
   for (const page of [waiter, admin, setUp]) await page.context().close();
 });
 

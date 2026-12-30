@@ -95,7 +95,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0705](../openspec/changes/add-reporting/tasks.md#5-feature-0705--the-exceptions-report-reporting) | The exceptions report (reporting) | EPIC-07 | done | be 4/4 · fe 0/0 | done | FEATURE-0701 | FEATURE-0708, FEATURE-0711 |
 | [FEATURE-0706](../openspec/changes/add-reporting/tasks.md#6-feature-0706--the-audit-log-viewer-reporting) | The audit log viewer (reporting) | EPIC-07 | done | be 4/4 · fe 0/0 | done | FEATURE-0701 | FEATURE-0709, FEATURE-0711 |
 | [FEATURE-0707](../openspec/changes/add-reporting/tasks.md#7-feature-0707--the-overview-screen-reporting) | The Overview screen (reporting) | EPIC-07 | done | be 0/0 · fe 1/1 | done | FEATURE-0702 | FEATURE-0711 |
-| [FEATURE-0708](../openspec/changes/add-reporting/tasks.md#8-feature-0708--the-reports-screen-reporting) | The Reports screen (reporting) | EPIC-07 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0703, FEATURE-0704, FEATURE-0705 | FEATURE-0711 |
+| [FEATURE-0708](../openspec/changes/add-reporting/tasks.md#8-feature-0708--the-reports-screen-reporting) | The Reports screen (reporting) | EPIC-07 | 1/2 | be 0/0 · fe 1/2 | active | FEATURE-0703, FEATURE-0704, FEATURE-0705 | FEATURE-0711 |
 | [FEATURE-0709](../openspec/changes/add-reporting/tasks.md#9-feature-0709--the-activity-log-screen-reporting) | The Activity log screen (reporting) | EPIC-07 | done | be 0/0 · fe 1/1 | done | FEATURE-0706 | FEATURE-0711 |
 | [FEATURE-0710](../openspec/changes/add-reporting/tasks.md#10-feature-0710--demo-history) | Demo history | EPIC-07 | done | be 1/1 · fe 0/0 | done | FEATURE-0701 | FEATURE-0711 |
 | [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | 1/3 | be 1/3 · fe 1/3 | active | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
@@ -197,7 +197,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-30 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-30 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-30 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-31 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-29 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-29 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-29 |

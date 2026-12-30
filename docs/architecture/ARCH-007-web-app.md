@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # ARCH-007 · The web app
@@ -278,7 +278,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **The filters:** two dates, a staff member (deactivated ones marked), the outcome, and a chip for All and for each of `AUDIT_ACTION_GROUPS`. Until a date is chosen none is sent, and the API takes its own today; the fields show the venue's date meanwhile. Once one is chosen both go, because each missing end defaults by itself. "Refused, or failed sign-in" is the outcome `denied`.
 - **The list** is newest first, 50 a page, with "Load more" as in §20. The cursor belongs to its filters, so other filters start again. The words for each action are `ACTION_WORDS` (`view-models/words.ts`): an action added to the contracts with no words there fails the typecheck and a test.
 - **An entry** opens beside the list with its reason, record, changes field by field, `metadata` and the request's facts. Values are shown as stored, so redacted ones stay so and money is in santim, which the panel says.
-- **"Download CSV"** fetches the file for the filters on screen and saves it under the server's name. It is not a link, so that a refusal is said on the screen. It is read as a blob, because reading it as text drops the byte-order mark that spreadsheets need. The API records each download, so the list is read again after one.
+- **"Download CSV"** (`useCsvDownload` in `shared/csv-download.client.ts`, which Reports uses too) fetches the file for the filters on screen and saves it under the server's name. It is not a link, so that a refusal is said on the screen. It is read as a blob, because reading it as text drops the byte-order mark that spreadsheets need. The API records each download, so the list is read again after one.
 - **Refusals** are in the API's words, at the date they are about. A query that took too long is not sent again by itself; "Try again" does it.
 - No signal exists for the log, so it is not live. The answers are cached under the person's id, as in §15.
 - Playwright: `tests/e2e/activity-log.spec.ts`, at desktop width. No route can write an entry dated yesterday, so `reset-database.ts` adds those in `tests/e2e/support/history.ts`.
@@ -291,3 +291,14 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **"Latest activity"** is the activity log's own part (`LatestActivity` in `features/activity-log/`), which the route puts under the figures, because slices do not import each other. It shows the newest 8 entries of the last 30 days in §21's words. Without `staff.audit.view` nothing is drawn or asked for.
 - **Live** at its own pace (§7). When a later read fails the figures stay, with the time they are from; once they are refused (403) they go.
 - Playwright: "New payment" and "Day closed" in `tests/e2e/cashier.spec.ts` (§10), and "Inn switched off" at desktop width and 768 px in `tests/e2e/feature-flags.spec.ts`.
+
+## 23. Reports
+
+- `/admin/reports` (`features/reports/`, opened by `reporting.report.view`, under Money; EPIC-07/D3, D8 to D10, D14, D17) is v4's `reportsV` without its expenses, net, targets, occupancy, team hours and discounts table. The exceptions (FEATURE-0708, 8.2) are not on it yet. It only reads.
+- **The dates:** D3's presets, starting on "Last 7 days", and two date fields; a date typed by hand leaves no preset chosen. The presets count from the open day's `businessDate` (`GET /api/v1/day`), or the venue's calendar date with no day open. `presetRange` is written again in `view-models/dates.ts`, because a screen may not import `@waldo/core`, and tested on the same dates. The API gives the open day only to whoever opens days or bills or approves rounds. A custom role with none of these counts from the calendar date, and the screen says so.
+- **The figures** are `GET /api/v1/reports/revenue` and `/reports/tips`, as the API sends them: revenue with the change on the period before, food and drink with bar and kitchen, room nights, revenue per day, by section, by who owned the bill, money received (`shared/money-received.tsx`, as on the Overview), best sellers and tips.
+- **The business chips** (All, Inn, Restaurant, Bar) filter the answer in the browser. Only the totals and the days are split by business, so a chip shows those, and one line names what is left out. The CSV always has every business, which is said beside its button.
+- **Revenue per day** has a named row of bars for each business and one for them all, on one scale and in one colour, because the bar's and the kitchen's colours look alike to some people. The bars are hidden from screen readers; the table under them has every day's exact figures, and scrolls in its own box. One day has only the table.
+- **Not live** (D7): its queries carry `NOT_LIVE` (`shared/own-pace.client.ts`), so a signal does not have a year read again (about 2 seconds). They are read when the screen is opened or the dates change. With the open day in the range the screen says "Today's figures change until the day is closed", with "Refresh".
+- **Refusals** are as in §21: in the API's words, at the date they are about, and a query that took too long is sent again only by "Try again". Once the reports are refused (403) the figures go. The answers are cached under the person's id, as in §15.
+- Playwright: "Range too long" in `tests/e2e/reports.spec.ts` at desktop width; "Station split" and "Open day in the range" in `tests/e2e/cashier.spec.ts` at 768 px (§10).

@@ -1,6 +1,6 @@
 import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
-import { emptyDates, fileNameOf, logRefusalOf, NO_FILTERS, queryOf } from "./filters";
+import { logRefusalOf, NO_FILTERS, queryOf } from "./filters";
 
 describe("queryOf", () => {
   it("sends nothing until staff choose, and then both dates", () => {
@@ -19,13 +19,6 @@ describe("queryOf", () => {
       group: "money",
       outcome: "denied",
     });
-  });
-});
-
-describe("emptyDates", () => {
-  it("names each date left empty", () => {
-    expect(emptyDates(null)).toEqual({});
-    expect(emptyDates({ from: "", to: "2026-12-30" })).toEqual({ from: "Choose a date" });
   });
 });
 
@@ -53,12 +46,5 @@ describe("logRefusalOf", () => {
     expect(logRefusalOf(new ApiError(503, "unavailable", slow), "Else").message).toBe(slow);
     expect(logRefusalOf(new ApiError(500, "internal", "Oops"), "Else").message).toBe("Else");
     expect(logRefusalOf(new ApiError(0, "unknown", "x"), "Else").message).toMatch(/server/);
-  });
-});
-
-describe("fileNameOf", () => {
-  it("reads the server's name", () => {
-    expect(fileNameOf('attachment; filename="a-1.csv"')).toBe("a-1.csv");
-    expect(fileNameOf(null)).toBe("flamingo-audit.csv");
   });
 });

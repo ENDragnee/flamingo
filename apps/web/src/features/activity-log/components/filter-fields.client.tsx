@@ -2,12 +2,13 @@
 
 import type { AuditOutcome } from "@waldo/api-client";
 import { AUDIT_ACTION_GROUP_KEYS } from "@waldo/contracts";
-import { Input } from "@waldo/ui/components/input";
 import { useId } from "react";
 import { Chips } from "@/shared/chips.client";
+import { DateFields } from "@/shared/date-fields.client";
+import type { Dates } from "@/shared/date-range";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import { useActors } from "../hooks/use-activity-log";
-import type { Dates, FieldProblems, Filters } from "../view-models/filters";
+import type { FieldProblems, Filters } from "../view-models/filters";
 import { GROUP_LABEL } from "../view-models/words";
 
 const GROUPS = [
@@ -41,24 +42,11 @@ export function FilterFields({ filters, dates, problems, staffId, onChange }: Fi
   return (
     <>
       <div className="flex flex-wrap items-start gap-3">
-        <Field id={`${id}-from`} label="From" error={problems.from} className="min-w-40 flex-1">
-          <Input
-            id={`${id}-from`}
-            type="date"
-            value={dates.from}
-            onChange={(event) => onChange({ dates: { ...dates, from: event.target.value } })}
-            {...invalid(`${id}-from`, problems.from)}
-          />
-        </Field>
-        <Field id={`${id}-to`} label="To" error={problems.to} className="min-w-40 flex-1">
-          <Input
-            id={`${id}-to`}
-            type="date"
-            value={dates.to}
-            onChange={(event) => onChange({ dates: { ...dates, to: event.target.value } })}
-            {...invalid(`${id}-to`, problems.to)}
-          />
-        </Field>
+        <DateFields
+          dates={dates}
+          problems={problems}
+          onChange={(next) => onChange({ dates: next })}
+        />
         <Field
           id={`${id}-actor`}
           label="Staff member"

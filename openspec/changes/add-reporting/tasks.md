@@ -76,7 +76,7 @@ Depends on: FEATURE-0702.
 
 Depends on: FEATURE-0703, FEATURE-0704, FEATURE-0705.
 
-- [ ] 8.1 [frontend] Build `/admin/reports` (design.md D17): the presets and dates, the business chips, revenue with the period before, revenue per day, by section, by owner, received by method, best sellers and tips, with "Download CSV" on each; verify the "Station split", "Open day in the range" and "Range too long" scenarios with Playwright
+- [x] 8.1 [frontend] Build `/admin/reports` (design.md D17): the presets and dates, the business chips, revenue with the period before, revenue per day, by section, by owner, received by method, best sellers and tips, with "Download CSV" on each; verify the "Station split", "Open day in the range" and "Range too long" scenarios with Playwright
 - [ ] 8.2 [frontend] Add the exceptions part with its kind chips, staff filter, "Load more" paging and "Download CSV" (design.md D17); verify the "Discounts this week" and "Manual payments to review" scenarios with Playwright
 
 ## 9. FEATURE-0709 · The Activity log screen (reporting)

@@ -5,7 +5,7 @@ import { Badge } from "@waldo/ui/components/badge";
 import Link from "next/link";
 import { useId } from "react";
 import { useDiscountNotices } from "../hooks/use-overview";
-import { counted } from "../view-models/overview";
+import { counted } from "@/shared/counted";
 
 export interface NeedsYouLinks {
   /** They have the payment review. */

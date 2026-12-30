@@ -16,6 +16,11 @@ export const AT_LEAST_EVERY_MS = 60_000;
 const HANGS_AFTER_MS = 20_000;
 
 const OWN_PACE = { ownPace: true };
+/**
+ * The `meta` of a query that is not live (EPIC-07/D7): a signal does not have
+ * it read again, and nothing tells it of one.
+ */
+export const NOT_LIVE = OWN_PACE;
 
 /** What the open queries with a pace of their own do on a signal. */
 const listening = new Set<() => void>();
