@@ -77,7 +77,7 @@ export const STAFF_SCREENS = [
   },
   {
     path: "/admin/audit",
-    label: "Audit log",
+    label: "Activity log",
     description: "Who changed what, and every refused request",
     group: "Manage",
     tone: "admin",

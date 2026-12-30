@@ -1,7 +1,8 @@
 // Replaces the end-to-end database with a fresh one: every migration, then
-// the accounts in `accounts.ts`. `playwright.config.ts` runs it before it
-// starts the app, which it points at this database. It uses only the server
-// TEST_DATABASE_URL names (the `postgres-test` service), never DATABASE_URL.
+// the accounts in `accounts.ts` and the audit entries in `history.ts`.
+// `playwright.config.ts` runs it before it starts the app, which it points at
+// this database. It uses only the server TEST_DATABASE_URL names (the
+// `postgres-test` service), never DATABASE_URL.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,7 @@ import { createDb } from "@waldo/db";
 import { newId } from "@waldo/shared";
 import { Client } from "pg";
 import { ACCOUNTS, E2E_DATABASE, e2eDatabaseUrl } from "./accounts.ts";
+import { HISTORY, historyTimes } from "./history.ts";
 
 const migrationsDir = fileURLToPath(
   new URL("../../../packages/db/prisma/migrations", import.meta.url),
@@ -56,9 +58,11 @@ async function recreate(serverUrl: string): Promise<string> {
 
 async function seed(url: string): Promise<void> {
   const db = createDb({ url, poolMax: 1 });
+  const ids = new Map<string, string>();
   try {
     for (const account of ACCOUNTS) {
       const id = newId();
+      ids.set(account.email, id);
       await db.user.create({
         data: {
           id,
@@ -77,6 +81,17 @@ async function seed(url: string): Promise<void> {
         },
       });
     }
+    await db.auditEntry.createMany({
+      data: historyTimes().flatMap((at) =>
+        HISTORY.map(({ account, ...entry }) => ({
+          ...entry,
+          at,
+          entityId: newId(),
+          actorId: ids.get(account.email)!,
+          actorLabel: account.name,
+        })),
+      ),
+    });
   } finally {
     await db.$disconnect();
   }

@@ -83,7 +83,7 @@ Depends on: FEATURE-0703, FEATURE-0704, FEATURE-0705.
 
 Depends on: FEATURE-0706.
 
-- [ ] 9.1 [frontend] Replace the `/admin/audit` placeholder (design.md D17): the dates, staff member, group chips, outcome, the list with "Load more", an entry's details with its changes, and "Download CSV", with no edit or delete control; verify the "Filter by staff member", "Money changes" and "No editing" scenarios with Playwright
+- [x] 9.1 [frontend] Replace the `/admin/audit` placeholder (design.md D17): the dates, staff member, group chips, outcome, the list with "Load more", an entry's details with its changes, and "Download CSV", with no edit or delete control; verify the "Filter by staff member", "Money changes" and "No editing" scenarios with Playwright
 
 ## 10. FEATURE-0710 · Demo history
 

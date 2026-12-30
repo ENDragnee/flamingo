@@ -42,7 +42,7 @@ function clientAddress(project: ProjectName) {
  * settings, so projects never race, and the admin screens built for desktop width.
  */
 const desktopOnly =
-  /(feature-flags|staff-admin|roles|menu-admin|tables-admin|rooms-admin)\.spec\.ts$/;
+  /(activity-log|feature-flags|staff-admin|roles|menu-admin|tables-admin|rooms-admin)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",

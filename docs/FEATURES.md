@@ -14,7 +14,7 @@ flowchart LR
   EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 11/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 4/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 11/14"]:::active
-  EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
+  EPIC_07["EPIC-07<br/>add-reporting<br/>active 7/11"]:::active
   EPIC_08["EPIC-08<br/>add-public-site<br/>active 6/13"]:::active
   EPIC_09["EPIC-09<br/>add-stock<br/>active 7/12"]:::active
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
@@ -295,7 +295,7 @@ flowchart LR
   FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0707["FEATURE-0707<br/>The Overview screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0708["FEATURE-0708<br/>The Reports screen (reporting)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
-  FEATURE_0709["FEATURE-0709<br/>The Activity log screen (reporting)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
+  FEATURE_0709["FEATURE-0709<br/>The Activity log screen (reporting)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0710["FEATURE-0710<br/>Demo history<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0711["FEATURE-0711<br/>Finish and full check<br/>active 1/3<br/>be 1/3 · fe 1/3"]:::active
   FEATURE_0701 --> FEATURE_0702
