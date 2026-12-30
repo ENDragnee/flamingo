@@ -28,6 +28,14 @@ describe("navigationFor admin", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("has the payment review under Money, and its settings under Business setup", () => {
+    const areaOf = (path: string) =>
+      navigationFor("admin", every).find(({ screens }) => screens.some((one) => one.path === path))
+        ?.group;
+    expect(areaOf("/admin/payments")).toBe("Money");
+    expect(areaOf("/admin/payment-settings")).toBe("Business setup");
+  });
+
   it("leaves out an admin screen whose permission is refused", () => {
     expect(pathsOf("admin", ["/admin/staff"])).not.toContain("/admin/menu");
   });

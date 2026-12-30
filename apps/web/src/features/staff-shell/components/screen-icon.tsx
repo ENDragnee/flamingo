@@ -16,6 +16,9 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   flags: "M8 6h8a6 6 0 010 12H8A6 6 0 018 6M8 9a3 3 0 100 6 3 3 0 100-6",
   menu: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
   tables: "M3 5h18M3 12h18M3 19h18M8 3v4M16 10v4M8 17v4",
+  payments: "M3 6h18v12H3zM3 10h18M7 14h4",
+  "payment-settings":
+    "M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 100-4M8 15a2 2 0 100 4 2 2 0 100-4",
   roster: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 10v10M15 10v10",
   tasks: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   expenses: "M12 4v16M6 14l6 6 6-6",

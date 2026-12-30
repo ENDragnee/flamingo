@@ -150,6 +150,12 @@ describe("SYSTEM_ROLES", () => {
       adminOnly.filter((key) => can(as(role), key)).map((key) => `${role} ${key}`),
     );
     expect(held).toEqual(adminOnly.map((key) => `admin ${key}`));
+    // Their screens (EPIC-04/D15) go with them.
+    for (const path of ["/admin/payments", "/admin/payment-settings"]) {
+      expect(SYSTEM_ROLE_KEYS.filter((role) => screensFor(as(role)).includes(path))).toEqual([
+        "admin",
+      ]);
+    }
     // A waiter takes payment only on their own bills: `take-any` is the cashier's.
     expect(can(as("waiter"), "billing.payment.take-any")).toBe(false);
   });

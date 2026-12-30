@@ -213,3 +213,14 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Voiding** (`VoidBill`, FEATURE-0405, EPIC-04/D6) has its own sheet, opened from the bill's screen only. It asks, says what a void does (the bill closes unpaid, its table is free or the tab is closed, what is not served is cancelled) and that it can't be undone, and needs a typed reason. A refusal (a payment, a waiting charge, a closed bill) is said there in the API's words. Once voided the sheet closes and the bill says so; the bill, the board, the tabs, the open bills and the approvals are read again. A void whose answer was lost shows as voided once the bill is read again. v4 also voids a single round; the specs do not.
 - **Not there yet:** charges through a provider (0410) and charge to room (0612).
 - Playwright: in `tests/e2e/cashier.spec.ts` (§10), the waiter at 375 px and the cashier at 768 px; "Over the limit" with the cashier and admin, and admin's void, at 768 px.
+
+## 17. Payment review and settings
+
+- `features/payment-admin/` (EPIC-04/D10, D12, D15) has admin's two payment screens, both read through `@waldo/api-client`.
+- **`/admin/payments`** (opened by `billing.payment.review`, under Money) lists what `GET /api/v1/payments/review` answers, oldest first: when, the bill or the room's folio (EPIC-06/D17), method, amount, tip, who took it, the reference, the reason, and "Manual" or "Overpayment". A card typed from the POS while a provider is set for Card is "Manual" too (DEC-0043). Times are on the venue's clock, as in §15.
+- **"Mark reviewed"** goes through `useQueueAction` (§11) and takes the payment off the list. When someone else reviewed it first, that is said above the list, which is read again.
+- **An overpayment** says how much to give back, its tip included, and that this is done outside the system (DEC-0042). There is no refund button.
+- **`/admin/payment-settings`** (opened by `settings.payments.manage`, under Business setup) is one form: the discount limit in birr, and a provider or none for Card, Telebirr and CBE Birr. It offers the providers switched on in the deployment, and a saved one that is switched off, marked so. Under each method it says which provider new charges use now, or that staff enter it by hand only.
+- **Saving** sends the version read and only the methods that changed: the API refuses a provider that is switched off, so one saved earlier would keep the limit from being saved. A refused provider is said beside its method in the API's words. After a lost race the form says so and shows the new settings, not what was typed.
+- No signal says that the settings changed, so they are read each time the screen opens.
+- Playwright: the review list in `tests/e2e/cashier.spec.ts` (§10), at desktop width. Saving the settings has component tests only: they are venue-wide, and would change what other tests charge and discount.
