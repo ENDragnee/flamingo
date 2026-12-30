@@ -241,3 +241,12 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **After a lost race** the form says so and shows what is saved now, not what was typed. An open room that someone else removed says that.
 - **The times** are one form. No signal says that they changed (EPIC-06/D23), so they are read each time the screen opens. The lists follow `room.changed` through the frame's listener (§7).
 - Playwright: `tests/e2e/rooms-admin.spec.ts`, at desktop width. `feature-flags.spec.ts` switches the inn off for the whole venue, so tests that use the inn take turns with it (`tests/e2e/support/inn-lock.ts`). Saving the times has component tests only: they are venue-wide.
+
+## 19. Housekeeping
+
+- `/housekeeping` (375 px, `features/housekeeping/`, opened by `inn.room.clean`; EPIC-06/D20, D26) shows `GET /api/v1/inn/housekeeping`: the arrivals today with no room yet, counted per type, then the rooms by status, both in the server's order. A room has its number, type, floor, note, "Arrival today", and who last changed it and when. No guest is named.
+- **The steps** are one tap each: "Start cleaning", "Room is clean", and "Fixed, back in service", which leaves the room to be cleaned. An occupied room has none. A room goes from "Needs cleaning" to ready only through "Cleaning", unlike v4's.
+- **"Report a problem"** opens a sheet from any room that is not occupied or already out of order: Plumbing, Electrical or Other, and the details. The note sent is "Plumbing: shower is leaking", or the details alone for Other, at most 200 characters in all. The sheet is the screen's, not the card's, so what was typed stays when the room changes group, and it goes with the version on the board now.
+- **Not `useQueueAction`** (§11): the route takes no `Idempotency-Key`, as the version guards it. Like it, `useRoomChange` keeps a card pending until the board is read again, and what became of a step is said above the group the room was in. That holds for all of `record_changed`, `not_allowed_now` and `room_occupied`.
+- It is live on the `housekeeping` topic through the frame's listener (§7).
+- Playwright: `tests/e2e/housekeeping.spec.ts`, in the phone project only. It holds the inn (§18).
