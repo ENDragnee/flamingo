@@ -1,7 +1,7 @@
 import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
 import { BOOKING, roomOf, TWIN } from "../testing/rooms-api";
-import { isRoomChanged, readRoom, roomDraft, roomRefusalOf, stayText } from "./rooms";
+import { isRoomChanged, readRoom, roomDraft, roomRefusalOf } from "./rooms";
 
 const saved = roomOf();
 const draft = roomDraft(saved);
@@ -34,12 +34,6 @@ describe("isRoomChanged", () => {
     expect(isRoomChanged(draft, saved)).toBe(false);
     expect(isRoomChanged({ ...draft, number: " 104", floor: "01" }, saved)).toBe(false);
     expect(isRoomChanged({ ...draft, floor: "2" }, saved)).toBe(true);
-  });
-});
-
-describe("stayText", () => {
-  it("gives the venue's dates as they stand", () => {
-    expect(stayText(BOOKING)).toBe("Sat 12 Dec to Mon 14 Dec");
   });
 });
 

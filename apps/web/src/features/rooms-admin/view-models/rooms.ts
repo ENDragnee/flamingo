@@ -1,7 +1,7 @@
-import { ApiError, type CreateRoom, type Room, type RoomStatus } from "@waldo/api-client";
+import { ApiError, type CreateRoom, type Room } from "@waldo/api-client";
 import { bookingClashSchema, type BookingClash } from "@waldo/contracts";
 import { refusalOf, refusalReason, type Refusal } from "@/shared/api-refusal";
-import { venueClock } from "@/shared/venue-clock";
+import { dateText } from "@/shared/inn-words";
 import type { Problems } from "./room-types";
 
 /** A room as typed. */
@@ -40,25 +40,6 @@ export function readRoom(
 /** Whether the form says anything other than what is saved. */
 export const isRoomChanged = (draft: RoomDraft, saved: Room): boolean =>
   JSON.stringify(readRoom(draft)) !== JSON.stringify(readRoom(roomDraft(saved)));
-
-/** A room's status in v4's words and tones. */
-export const ROOM_STATUS = {
-  ready: { label: "Ready", tone: "ready" },
-  occupied: { label: "Occupied", tone: "brand" },
-  dirty: { label: "Needs cleaning", tone: "waiting" },
-  cleaning: { label: "Cleaning", tone: "preparing" },
-  out_of_order: { label: "Out of order", tone: "trouble" },
-} as const satisfies Record<RoomStatus, { label: string; tone: string }>;
-
-/** Stays are the venue's dates, "YYYY-MM-DD", so they are read as they stand. */
-const { date: dateText } = venueClock("UTC");
-
-/** "Sat 12 Dec to Mon 14 Dec". */
-export const stayText = ({
-  checkInDate,
-  checkOutDate,
-}: Pick<BookingClash, "checkInDate" | "checkOutDate">) =>
-  `${dateText(checkInDate)} to ${dateText(checkOutDate)}`;
 
 /** Why a room was not saved or removed, with the bookings that hold it. */
 export interface RoomRefusal extends Refusal {

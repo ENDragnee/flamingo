@@ -3,12 +3,12 @@
 import type { ReservationListView } from "@waldo/api-client";
 import { cn } from "@waldo/ui/lib/utils";
 import { useLayoutEffect, useMemo, useState } from "react";
+import { Chips } from "@/shared/chips.client";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { venueClock } from "@/shared/venue-clock";
 import { useReservations, useTableWaiters } from "../hooks/use-reservations";
 import { isForWaiter, VIEWS } from "../view-models/reservations";
-import { Chips } from "./chips.client";
 import { ReservationRow } from "./reservation-row.client";
 
 interface ReservationsProps {
