@@ -2,7 +2,7 @@
 
 import { Badge } from "@waldo/ui/components/badge";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { partyText } from "@/shared/reservation-words";
 import { useNotice } from "../hooks/use-booking-form";
 import { useBooking } from "../hooks/use-bookings";
@@ -15,6 +15,7 @@ import {
   placeText,
 } from "../view-models/bookings";
 import { ChangeBooking } from "./change-booking.client";
+import { CloseBooking } from "./close-booking.client";
 
 interface BookingProps {
   id: string;
@@ -39,6 +40,7 @@ export function Booking({ id, staffId }: BookingProps) {
 function Details({ id, staffId }: BookingProps) {
   const { booking, error } = useBooking(id, staffId);
   const notice = useNotice(id, staffId);
+  const details = useRef<HTMLElement>(null);
   if (error) {
     return (
       <p role="alert" className="rounded-lg border bg-card p-5 font-medium text-destructive">
@@ -64,7 +66,12 @@ function Details({ id, staffId }: BookingProps) {
           {notice}
         </p>
       )}
-      <section aria-label="Booking" className="rounded-lg border bg-card p-5">
+      <section
+        ref={details}
+        aria-label="Booking"
+        tabIndex={-1}
+        className="rounded-lg border bg-card p-5 outline-none"
+      >
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="min-w-0 text-lg font-bold break-words">{guest.fullName}</h2>
           <Badge tone={status.tone}>{status.label}</Badge>
@@ -86,7 +93,10 @@ function Details({ id, staffId }: BookingProps) {
           </Detail>
         </dl>
       </section>
-      <ChangeBooking booking={booking} staffId={staffId} />
+      <div className="flex flex-wrap items-center gap-3">
+        <CloseBooking booking={booking} details={details} />
+        <ChangeBooking booking={booking} staffId={staffId} />
+      </div>
     </>
   );
 }
