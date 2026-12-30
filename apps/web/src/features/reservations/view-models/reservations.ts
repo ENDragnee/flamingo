@@ -6,6 +6,7 @@ import type {
 } from "@waldo/api-client";
 import type { Badge } from "@waldo/ui/components/badge";
 import type { ComponentProps } from "react";
+import { LATE_TEXT } from "@/shared/reservation-words";
 
 type Tone = ComponentProps<typeof Badge>["tone"];
 
@@ -38,7 +39,7 @@ export function warningOf(
 ): string | null {
   if (status !== "booked") return null;
   if (view === "past") return "Not closed";
-  return late ? "Over 30 min late" : null;
+  return late ? LATE_TEXT : null;
 }
 
 /** Each table's waiter, by the table's id; `null` for a table nobody has. */
@@ -62,33 +63,9 @@ export const isForWaiter = (
   return !waiterId || waiterId === staffId;
 };
 
-/** Reads moments on the venue's clock, whatever the device is set to. */
-export function venueClock(timeZone: string) {
-  const time = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const date = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-  return {
-    /** "20:00". */
-    time: (moment: string) => time.format(new Date(moment)),
-    /** "Wed 30 Dec". */
-    date: (moment: string) => date.format(new Date(moment)).replace(",", ""),
-  };
-}
-export type VenueClock = ReturnType<typeof venueClock>;
-
 /** "3 h", "1 h 30 min", "45 min". */
 export function lengthText(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ");
 }
-
-export const partyText = (size: number): string => `${size} ${size === 1 ? "guest" : "guests"}`;

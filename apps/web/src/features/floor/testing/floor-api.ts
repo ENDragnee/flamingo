@@ -4,6 +4,8 @@ import {
   type OpenTabSummary,
   type TableBoard,
   type TableCall,
+  type UpcomingReservation,
+  type UpcomingReservations,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
 import { refuse } from "@/shared/testing/refusals";
@@ -44,12 +46,32 @@ export const callFrom = (table: BoardTable, call: Partial<TableCall> = {}): Tabl
   ...call,
 });
 
+/** A table's booking for 4 guests at 20:00 in Addis Ababa. */
+export const bookingAt = (
+  label: string,
+  guestName: string,
+  reservation: Partial<UpcomingReservation> = {},
+): UpcomingReservations["tables"][number] => ({
+  tableId: `table-${label}`,
+  reservation: {
+    id: `reservation-${guestName}`,
+    guestName,
+    partySize: 4,
+    startsAt: "2026-12-30T17:00:00.000Z",
+    endsAt: "2026-12-30T19:00:00.000Z",
+    late: false,
+    ...reservation,
+  },
+});
+
 interface Floor {
   /** The Lounge's tables; `sections` for more than one section. */
   tables?: BoardTable[];
   sections?: TableBoard["sections"];
   tabs?: OpenTabSummary[];
   calls?: TableCall[];
+  /** The board's bookings, for tables and for sections. */
+  upcoming?: Partial<UpcomingReservations>;
   dayOpen?: boolean;
 }
 
@@ -61,6 +83,9 @@ export function createFloorHandlers({ dayOpen = true, ...floor }: Floor = {}) {
   );
   let tabs = [...(floor.tabs ?? [])];
   let calls = [...(floor.calls ?? [])];
+  let upcoming: UpcomingReservations = { tables: [], sections: [], ...floor.upcoming };
+  /** How many times the bookings were asked for. */
+  const upcomingReads = { count: 0 };
   /** Each write as the API got it: "POST /bills table-V1". */
   const received: string[] = [];
   const attendKeys: (string | null)[] = [];
@@ -89,17 +114,25 @@ export function createFloorHandlers({ dayOpen = true, ...floor }: Floor = {}) {
   return {
     received,
     attendKeys,
+    upcomingReads,
     /** What others do; this screen has not heard yet. */
     elsewhere: {
       change: (label: string, change: Partial<BoardTable>) =>
         Object.assign(tableOf(`table-${label}`)!, change),
       openTab: addTab,
+      book: (now: Partial<UpcomingReservations>) => {
+        upcoming = { tables: [], sections: [], ...now };
+      },
       attend: (id: string) => {
         calls = calls.filter((call) => call.id !== id);
       },
     },
     handlers: [
       http.get("*/api/v1/floor", () => HttpResponse.json({ data: { sections } })),
+      http.get("*/api/v1/reservations/upcoming", () => {
+        upcomingReads.count += 1;
+        return HttpResponse.json({ data: upcoming });
+      }),
       http.get("*/api/v1/tabs", () => HttpResponse.json({ data: tabs })),
       http.get("*/api/v1/calls", () => HttpResponse.json({ data: calls })),
       http.post<never, { tableId: string }>("*/api/v1/bills", async ({ request }) => {
