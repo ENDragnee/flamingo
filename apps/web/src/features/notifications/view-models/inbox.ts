@@ -34,13 +34,18 @@ export function rowsOf(
 
 /**
  * The pages below a screen that notifications open, and who may: a bill opens
- * for whoever has the floor or opens tabs, as `requireBillScreen` decides. A
- * test fails when a page like this is built and not listed here.
+ * for whoever has the floor or opens tabs, as `requireBillScreen` decides, and a
+ * closed day for whoever has the cashier's screen. A test fails when a page like
+ * this is built and not listed here.
  */
 export const DETAIL_PAGES: readonly { path: RegExp; opens: (person: Opens) => boolean }[] = [
   {
     path: /^\/floor\/bills\/[^/?#]+$/,
     opens: ({ screens, opensTabs }) => opensTabs || screens.includes("/floor"),
+  },
+  {
+    path: /^\/cashier\/days\/[^/?#]+$/,
+    opens: ({ screens }) => screens.includes("/cashier"),
   },
 ];
 
