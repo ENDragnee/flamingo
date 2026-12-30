@@ -19,19 +19,24 @@ export const METHOD_LABEL: Readonly<Record<PaymentMethod, string>> = {
   room: "Room",
 };
 
-/** What the guest's phone is charged for, through a provider (EPIC-04/D8). */
-export const CHARGED_METHODS = ["telebirr", "cbe_birr"] as const satisfies readonly GatewayMethod[];
+/** What is charged through a provider: the guest's phone, or a card on the provider's form (EPIC-04/D8). */
+export const CHARGED_METHODS = [
+  "telebirr",
+  "cbe_birr",
+  "card",
+] as const satisfies readonly GatewayMethod[];
 export type ChargedMethod = (typeof CHARGED_METHODS)[number];
 
-/** How a part is paid: a charge to the guest's phone, or taken by staff themselves (EPIC-04/D4). */
+/** How a part is paid: a charge through a provider, or taken by staff themselves (EPIC-04/D4). */
 export const ENTRIES = [
   { entry: "counter", label: "Cash" },
   { entry: "telebirr", label: METHOD_LABEL.telebirr },
   { entry: "cbe_birr", label: METHOD_LABEL.cbe_birr },
-  { entry: "pos", label: "Card" },
+  { entry: "card", label: METHOD_LABEL.card },
   { entry: "manual", label: "Enter by hand" },
 ] as const;
-export type Entry = (typeof ENTRIES)[number]["entry"];
+/** `pos` is Card too, with the POS reference typed in instead (DEC-0043). */
+export type Entry = (typeof ENTRIES)[number]["entry"] | "pos";
 
 export const isCharged = (entry: PaymentMethod | Entry): entry is ChargedMethod =>
   CHARGED_METHODS.some((method) => method === entry);

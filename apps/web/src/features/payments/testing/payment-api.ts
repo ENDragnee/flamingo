@@ -134,6 +134,9 @@ export const chargeOf = (charge: Partial<Charge> = {}): Charge => ({
   ...charge,
 });
 
+/** Where the simulated provider's card form is; it never loads. */
+export const CARD_FORM = "https://simulated.invalid/card/SIM-1";
+
 /** What the bill says of a charge that waits on one of its parts. */
 export const pendingOf = ({ id, method, amount, expiresAt }: Charge) => ({
   id,
@@ -170,6 +173,13 @@ const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPaym
   ],
   version,
 });
+
+/** What the guest must do for each method, as the simulated provider answers. */
+const ACTION = {
+  telebirr: { kind: "ussd_push" },
+  cbe_birr: { kind: "otp", length: 6 },
+  card: { kind: "redirect", url: CARD_FORM },
+} as const satisfies Record<StartCharge["method"], Charge["action"]>;
 
 /**
  * The payment routes for component tests, with the server's rules (EPIC-04/D2
@@ -291,11 +301,18 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     if (part.status === "paid") return refuse(409, "record_changed", "This part was already paid");
     if (view.lock) return refuse(409, "conflict", "Payment is locked", { reason: view.lock });
     if (part.pendingCharge) return chargeWaits();
+    if (body.method === "card" && body.phone !== undefined) {
+      return refuseFields(422, "validation", "Some fields are not valid", {
+        phone: "A card takes no phone number",
+      });
+    }
     if (venue.provider === "off") {
       return refuse(
         503,
         "unavailable",
-        "Mobile payment is not available now. Record it by hand with a reference",
+        body.method === "card"
+          ? "Card payment through the provider is not available now. Enter the POS approval reference"
+          : "Mobile payment is not available now. Record it by hand with a reference",
         { reason: "provider_unavailable" },
       );
     }
@@ -305,8 +322,8 @@ export function createPaymentHandlers(...start: BillPayment[]) {
       method: body.method,
       amount: part.amountDue + (body.tip ?? 0),
       tip: body.tip ?? 0,
-      phoneMasked: `09•••••${body.phone!.slice(-3)}`,
-      action: body.method === "cbe_birr" ? { kind: "otp", length: 6 } : { kind: "ussd_push" },
+      phoneMasked: body.phone ? `09•••••${body.phone.slice(-3)}` : null,
+      action: ACTION[body.method],
     });
     charges.push(made);
     part.pendingCharge = pendingOf(made);
