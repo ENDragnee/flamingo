@@ -68,6 +68,13 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     }
   });
 
+  it("says who closes the business day (EPIC-04/D1)", async () => {
+    for (const role of ["cashier", "waiter"] as const) {
+      visitAs((await signedInStaff(role, `${role}-closes-day@test.example`)).cookie);
+      expect((await requireStaff()).closesDay).toBe(role === "cashier");
+    }
+  });
+
   it("says who closes reservations and who seats them (EPIC-05/D12)", async () => {
     for (const role of ["front_desk", "waiter", "cashier"] as const) {
       visitAs((await signedInStaff(role, `${role}-reserves@test.example`)).cookie);

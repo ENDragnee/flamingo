@@ -44,6 +44,8 @@ export interface CurrentStaff {
   seatsReservations: boolean;
   /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
   paysOpenBills: boolean;
+  /** They may close the business day and read closed ones (EPIC-04/D1, D7). */
+  closesDay: boolean;
 }
 
 /** Whose bills someone may take payment on (EPIC-04/D1). */
@@ -82,6 +84,7 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     seatsReservations: can(principal, "lounge.reservation.seat"),
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
+    closesDay: can(principal, "settings.day.close"),
   };
 }
 

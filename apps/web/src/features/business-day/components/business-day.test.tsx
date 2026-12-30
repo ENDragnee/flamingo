@@ -3,10 +3,12 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { refuseFields } from "@/shared/testing/refusals";
 import { createDayHandlers, OPEN_DAY } from "../testing/day-api";
 import { BusinessDay } from "./business-day.client";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const float = () => screen.findByRole("textbox", { name: "Opening float (ETB)" });
 const openButton = () => screen.getByRole("button", { name: "Open the day" });
@@ -14,7 +16,7 @@ const openButton = () => screen.getByRole("button", { name: "Open the day" });
 describe("BusinessDay", () => {
   it("opens the day with the float typed, then shows it", async () => {
     server.use(...createDayHandlers().handlers);
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     const user = userEvent.setup();
     await user.type(await float(), "1,500.50");
     await user.click(openButton());
@@ -26,7 +28,7 @@ describe("BusinessDay", () => {
 
   it("asks for the float before sending", async () => {
     server.use(...createDayHandlers().handlers);
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     const user = userEvent.setup();
     const input = await float();
     await user.click(openButton());
@@ -48,7 +50,7 @@ describe("BusinessDay", () => {
       ),
       ...createDayHandlers().handlers,
     );
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     const user = userEvent.setup();
     await user.type(await float(), "99999999999");
     await user.click(openButton());
@@ -61,7 +63,7 @@ describe("BusinessDay", () => {
   it("says that another cashier was first, and shows their day", async () => {
     const { handlers, openElsewhere } = createDayHandlers();
     server.use(...handlers);
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     const user = userEvent.setup();
     await user.type(await float(), "900");
     openElsewhere();
@@ -76,7 +78,7 @@ describe("BusinessDay", () => {
 
   it("shows a day that is open already, without the form", async () => {
     server.use(...createDayHandlers(OPEN_DAY).handlers);
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     expect(await screen.findByText("The day is open")).toBeVisible();
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
@@ -86,7 +88,7 @@ describe("BusinessDay", () => {
       ...createDayHandlers().handlers.slice(1),
       http.get("*/api/v1/day", () => HttpResponse.json(null, { status: 500 })),
     );
-    renderWithProviders(<BusinessDay />);
+    renderWithProviders(<BusinessDay canClose={false} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't check whether");
   });
 });
