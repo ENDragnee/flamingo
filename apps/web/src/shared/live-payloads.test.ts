@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { listNotificationsQueryKey } from "@waldo/api-client";
 import type { NotificationView } from "@waldo/contracts";
 import { describe, expect, it } from "vitest";
-import { applyLivePayload, applyNotificationSignal } from "./live-payloads";
+import { applyLivePayload, applyNotificationSignal, inboxAfterRead } from "./live-payloads";
 
 const note = (id: string, createdAt: string): NotificationView => ({
   id,
@@ -53,5 +53,26 @@ describe("applyLivePayload", () => {
     client.setQueryData(listNotificationsQueryKey(), { data: [a] });
     applyLivePayload(client, written(c));
     expect(client.getQueryData(listNotificationsQueryKey())).toEqual({ data: [a] });
+  });
+});
+
+describe("inboxAfterRead", () => {
+  it("keeps what arrived during the read, and leaves out what was dismissed", () => {
+    const client = new QueryClient();
+    const d = note("00000000-0000-7000-8000-00000000000d", "2026-12-26T18:11:00.000Z");
+    const e = note("00000000-0000-7000-8000-00000000000e", "2026-12-26T18:12:00.000Z");
+    const askedAt = Date.now();
+    applyLivePayload(client, written(e));
+    applyLivePayload(client, dismissed(d.id));
+    expect(inboxAfterRead(client, { data: [d, a] }, askedAt)).toEqual({ data: [e, a] });
+  });
+
+  it("believes the server once its cached answer must have ended", () => {
+    const client = new QueryClient();
+    const f = note("00000000-0000-7000-8000-00000000000f", "2026-12-26T18:13:00.000Z");
+    applyLivePayload(client, written(f));
+    const soon = Date.now() + 30_000;
+    expect(inboxAfterRead(client, { data: [a] }, soon)).toEqual({ data: [f, a] });
+    expect(inboxAfterRead(client, { data: [a] }, soon + 60_000)).toEqual({ data: [a] });
   });
 });

@@ -11,17 +11,24 @@ import { ScreenTitle } from "./screen-title.client";
 import { SignOutButton } from "./sign-out-button.client";
 import { StaffNav } from "./staff-nav.client";
 
+interface StaffShellProps {
+  /** The notifications slice's inbox, from the layout: slices don't import each other. */
+  inbox: ReactNode;
+  children: ReactNode;
+}
+
 /**
  * The frame around every staff screen, as in the v4 prototype (DEC-0031): a
  * white sidebar with the role's screens and the signed-in person, and a top
- * bar with the screen's title, the theme toggle and "Sign out". Below 860 px the sidebar becomes
+ * bar with the screen's title, the theme toggle and "Sign out". Under it, above
+ * the screen, are the person's notifications. Below 860 px the sidebar becomes
  * a tab bar along the bottom.
  *
  * The frame is static; the parts that read the session sit inside
  * `<Suspense>` (EPIC-01/D4, Cache Components), and a signed-out visit is sent
  * to `/sign-in` from there. The screen itself checks again (EPIC-01/D3).
  */
-export function StaffShell({ children }: { children: ReactNode }) {
+export function StaffShell({ inbox, children }: StaffShellProps) {
   return (
     <div className="grid min-h-dvh min-[860px]:grid-cols-[244px_minmax(0,1fr)]">
       <aside className="fixed inset-x-0 bottom-0 z-20 flex flex-row gap-0 border-t bg-card px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_20px_-12px_var(--shadow-tint)] min-[860px]:sticky min-[860px]:top-0 min-[860px]:h-dvh min-[860px]:flex-col min-[860px]:gap-0.5 min-[860px]:overflow-y-auto min-[860px]:border-t-0 min-[860px]:border-r min-[860px]:px-3 min-[860px]:py-[18px] min-[860px]:shadow-none">
@@ -50,6 +57,8 @@ export function StaffShell({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <LiveForStaff />
           </Suspense>
+          {/* On its own, so the screen never waits for it. */}
+          <Suspense fallback={null}>{inbox}</Suspense>
           {children}
         </div>
       </main>

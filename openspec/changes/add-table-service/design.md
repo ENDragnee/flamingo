@@ -154,6 +154,7 @@
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-29, the user's decision, FEATURE-0306 (tasks 6.6 to 6.8):* `/station/bar` also has the open tabs, with "Open a tab" and "Move to a table" on the person's own, between the tickets and the sold-out list, for whoever holds `service.bill.open-tab`: bartenders have no `/floor`, and the "Bartender opens a tab at the counter" scenario needs a screen. The `bar` topic carries no `bill.changed` (D9), so a tab someone else opens or moves shows there only at the next read; the bartender's own actions show at once.
+- *2026-12-30, the user's decision, FEATURE-0307 (task 7.5):* the inbox is not only on `/floor`: it is at the top of every staff screen, as v4 has it (`notesV`), for every role. Bartenders have no `/floor` and are notified about their own tabs, and a waiter needs it while on a bill. A notification is a link only where its reader can go: a page they may not open, or one not built yet, shows as text.
 
 ## Risks / Trade-offs
 
