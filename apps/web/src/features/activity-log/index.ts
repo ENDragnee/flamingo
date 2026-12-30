@@ -3,3 +3,4 @@
  * import the slice from here; the rest stays internal (ARCH-007 §1).
  */
 export { ActivityLogScreen } from "./components/activity-log-screen";
+export { LatestActivity } from "./components/latest-activity";

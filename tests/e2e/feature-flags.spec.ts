@@ -7,7 +7,7 @@ import { signIn } from "./support/sign-in.ts";
  * Feature flags in the staff app (FEATURE-0108, tasks 8.5 and 8.6). A flag is
  * one setting for the whole venue, so these run in the desktop project only
  * (`playwright.config.ts`) and one after another; each leaves the flag as it
- * found it. The two that switch the inn off hold it meanwhile (`inn-lock.ts`).
+ * found it. "Inn switched off" looks at the Overview too (FEATURE-0707, task 7.1). The two that switch the inn off hold it meanwhile (`inn-lock.ts`).
  */
 test.describe.configure({ mode: "serial" });
 
@@ -52,6 +52,28 @@ async function expectInnScreens(page: Page, count: 0 | 1) {
   await expect(screens.getByRole("link", { name: "Bookings" })).toHaveCount(count);
 }
 
+/**
+ * The Overview with the inn on or off (FEATURE-0707, task 7.1; EPIC-07's "Inn
+ * switched off"), at desktop width and at 768 px.
+ */
+async function expectOverviewInn(page: Page, count: 0 | 1) {
+  const desktop = page.viewportSize()!;
+  for (const size of [desktop, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/admin/today");
+    await expect(page.getByRole("region", { name: "Bar", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Inn", exact: true })).toHaveCount(count);
+    for (const label of ["Rooms occupied", "Arrivals", "Departures"]) {
+      await expect(page.getByText(label, { exact: true })).toHaveCount(count);
+    }
+    const wider = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wider).toBe(0);
+  }
+  await page.setViewportSize(desktop);
+}
+
 /** The inn's screens under Oversight in admin's sidebar, read again from the server. */
 async function expectOversight(page: Page, count: 0 | 1) {
   await page.goto("/admin/flags");
@@ -72,6 +94,30 @@ test.beforeEach(async ({ page }) => {
   await signIn(page, ADMIN);
   await page.goto("/admin/flags");
   await expect(page.getByRole("heading", { level: 1, name: "Features" })).toBeVisible();
+});
+
+/** Puts the inn back on for everyone when a test failed, or ran out of time, with it off. */
+test.afterEach(async ({ page }, { status, expectedStatus }) => {
+  if (status === expectedStatus) return;
+  await page.evaluate(async () => {
+    const flags = (await (await fetch("/api/v1/feature-flags")).json()) as {
+      data?: { key: string; stored: { defaultValue: boolean; version: number } | null }[];
+    };
+    const stored = flags.data?.find(({ key }) => key === "inn")?.stored;
+    if (!stored || stored.defaultValue) return;
+    await fetch("/api/v1/feature-flags/inn", {
+      method: "PUT",
+      headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+      body: JSON.stringify({
+        enabled: true,
+        defaultValue: true,
+        startsAt: null,
+        endsAt: null,
+        targets: [],
+        version: stored.version,
+      }),
+    });
+  });
 });
 
 test("a role target can be added and removed", async ({ page }) => {
@@ -129,7 +175,11 @@ test("switching a module off hides its screens and refuses its permissions, admi
   page,
   innHeld: _innHeld,
 }) => {
+  // It reads the Overview six times besides, at two widths.
+  test.setTimeout(60_000);
   await expectOversight(page, 1);
+  await expectOverviewInn(page, 1);
+  await page.goto("/admin/flags");
 
   // Off for everyone (default off, no targets). `stock` has no screens or
   // permissions until EPIC-09, so the inn module shows the same switch.
@@ -151,11 +201,19 @@ test("switching a module off hides its screens and refuses its permissions, admi
     data: expect.arrayContaining([{ key: "inn", enabled: false }]),
   });
   await page.goto("/bookings");
-  await expect(page).toHaveURL(/\/admin\/staff$/);
+  await expect(page).toHaveURL(/\/admin\/today$/);
+  await expectOverviewInn(page, 0);
+  // Room nights already posted still count in revenue.
+  const { data } = (await (await page.request.get("/api/v1/reports/dashboard")).json()) as {
+    data: { inn: null; money: { revenue: number; foodAndDrink: number; rooms: number } };
+  };
+  expect(data.inn).toBeNull();
+  expect(data.money.revenue).toBe(data.money.foodAndDrink + data.money.rooms);
 
   await page.goto("/admin/flags");
   await flag(page, "Inn").getByLabel("Default", { exact: true }).selectOption("On");
   await save(page, "Inn");
   await expectInnScreens(desk, 1);
   await expectOversight(page, 1);
+  await expectOverviewInn(page, 1);
 });

@@ -21,6 +21,8 @@ export type ScreenTone =
 
 /** The icons the sidebar draws, from the prototype. */
 export type ScreenIcon =
+  | "overview"
+  | "reports"
   | "floor"
   | "cashier"
   | "bar"
@@ -59,6 +61,14 @@ export interface StaffScreen {
 
 /** Every staff screen, in sidebar order. The first one a person has is where they land. */
 export const STAFF_SCREENS = [
+  {
+    path: "/admin/today",
+    label: "Overview",
+    description: "Bar, kitchen and inn at a glance, and what needs you",
+    group: "Manage",
+    tone: "admin",
+    icon: "overview",
+  },
   {
     path: "/admin/staff",
     label: "Staff",
@@ -122,6 +132,14 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "cashier",
     icon: "payments",
+  },
+  {
+    path: "/admin/reports",
+    label: "Reports",
+    description: "Revenue, tips and exceptions over any dates",
+    group: "Manage",
+    tone: "cashier",
+    icon: "reports",
   },
   {
     path: "/admin/payment-settings",

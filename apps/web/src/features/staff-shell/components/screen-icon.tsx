@@ -2,6 +2,8 @@ import type { ScreenIcon as ScreenIconName } from "@/shared/staff-navigation";
 
 /** Stroke paths from the prototype's sidebar icons (24 × 24). */
 const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
+  overview: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  reports: "M4 19h16M7 16V9M12 16V5M17 16v-4",
   floor: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   cashier: "M4 12l5 5L20 6",
   bar: "M8 3h8l-1 8a3 3 0 01-6 0zM12 14v6M8 21h8",

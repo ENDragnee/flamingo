@@ -7,6 +7,7 @@ import { createSseSubscriber } from "@waldo/realtime/sse-browser";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { applyLivePayload } from "./live-payloads";
+import { refetchLive } from "./own-pace.client";
 
 type Subscriber = RealtimeSubscriber<RealtimeTopic, RealtimeEvent>;
 
@@ -67,6 +68,7 @@ function liveSubscriber(): Promise<Subscriber> {
  * signal that carries the listener's own data (a notification on their
  * `user:{id}` topic) updates the query cache instead (`applyLivePayload`).
  * Refreshes run one at a time, and signals that arrive during one cause one more.
+ * A query with a pace of its own (`useOwnPaceQuery`) is told, and reads in its time.
  * The queries are refetched once each time it is connected, the first time
  * included, since signals sent before that are gone; after a lost connection
  * the server's part is redrawn too. Returns the connection state, for the
@@ -98,7 +100,7 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
         return;
       }
       refreshing = true;
-      const reads = queryClient.invalidateQueries();
+      const reads = refetchLive(queryClient);
       router.refresh();
       let limit: ReturnType<typeof setTimeout> | undefined;
       const tooLong = new Promise<void>((resolve) => {
@@ -131,7 +133,7 @@ export function useLiveRefresh(topics: readonly RealtimeTopic[]): ConnectionStat
       // of the page is left alone the first time: it was drawn a moment ago,
       // and drawing it again could get in the way of a tap.
       if (lost) void refresh();
-      else void queryClient.invalidateQueries();
+      else void refetchLive(queryClient);
       lost = false;
     };
 

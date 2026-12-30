@@ -273,6 +273,11 @@ describe("SYSTEM_ROLES", () => {
     expect(access.check(admin, "staff.audit.view")).toMatchObject({
       allowed: true,
     });
+    // The screens go the same way.
+    const reports = ["/admin/today", "/admin/reports"];
+    expect(screensFor(as("admin"))).toEqual(expect.arrayContaining(reports));
+    expect(screensFor(admin).filter((path) => reports.includes(path))).toEqual([]);
+    expect(screensFor(admin)).toContain("/admin/audit");
   });
 
   it("gives the requests permissions to front desk, and the site to admin alone (EPIC-08/D8)", () => {
