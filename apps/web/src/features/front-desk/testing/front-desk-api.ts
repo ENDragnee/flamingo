@@ -6,6 +6,8 @@ import {
   type BookingListEntry,
   type BookingListView,
   type BookingWithContact,
+  type CheckInRoom,
+  type CheckIn,
   type CreateBooking,
   type RoomBoard,
 } from "@waldo/api-client";
@@ -144,6 +146,15 @@ export const freeOf = (
   ...over,
 });
 
+/** A room that a booking can be checked in to. */
+export const checkInRoomOf = (number: string, over: Partial<CheckInRoom> = {}): CheckInRoom => ({
+  ...refOf(number),
+  floor: 1,
+  status: "ready",
+  booked: false,
+  ...over,
+});
+
 /** One write as the API got it. */
 export interface Write {
   /** "POST /inn/bookings". */
@@ -177,6 +188,8 @@ interface Inn {
   /** How many of Past come at once. */
   pageSize?: number;
   booking?: BookingWithContact;
+  /** The rooms that booking can be checked in to. */
+  checkInRooms?: CheckInRoom[];
 }
 
 /** The board's, the lists' and one booking's routes, for component tests. */
@@ -187,6 +200,7 @@ export function createFrontDeskApi(inn: Inn = {}) {
     lists: {},
     pageSize: 50,
     types: [freeOf()],
+    checkInRooms: [checkInRoomOf("104"), checkInRoomOf("105", { status: "dirty" })],
     ...inn,
   } satisfies Inn;
   /** Each read of a list as the API got it: "past?q=ali&cursor=2". */
@@ -263,11 +277,24 @@ export function createFrontDeskApi(inn: Inn = {}) {
         if (body.version !== (state as Inn).booking?.version) return changed();
         return HttpResponse.json({ data: save(String(params["id"]), body) });
       }),
+      http.get("*/api/v1/inn/bookings/:id/rooms", () => {
+        const status = (state as Inn).booking?.status;
+        if (status === "booked") return HttpResponse.json({ data: state.checkInRooms });
+        return refuseConflict(status === "checked_in" ? "checked_in" : "not_live");
+      }),
       http.post("*/api/v1/inn/bookings/:id/check-in", async ({ request }) => {
-        const { roomId } = (await written(request)) as { roomId: string };
+        const { roomId, idDocumentType, idNumber, version } = (await written(request)) as CheckIn;
         const number = String(Number(roomId.slice(-12)));
+        const before = detailsOf((state as Inn).booking);
+        if (before.status === "checked_in") return refuseConflict("checked_in");
+        if (before.status !== "booked") return refuseConflict("not_live");
+        if (version !== before.version) return changed();
+        const { currentNight } = state.board;
         const booking = detailsOf({
-          ...(state as Inn).booking,
+          ...before,
+          guest: { ...before.guest, idDocumentType, idNumber },
+          // A late arrival starts on the night in progress (EPIC-06/D11).
+          checkInDate: currentNight > before.checkInDate ? currentNight : before.checkInDate,
           status: "checked_in",
           room: { id: roomId, number },
         });
