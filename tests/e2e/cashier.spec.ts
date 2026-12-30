@@ -16,8 +16,8 @@ import { test } from "./support/tables-lock.ts";
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
- * task 2.8): the venue has one business day at a time, so
- * every test that needs one is here. They run in one project only, one after
+ * task 2.8) with its split step (FEATURE-0403, task 3.4): the venue has one
+ * business day at a time, so every test that needs one is here. They run in one project only, one after
  * the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
  */
@@ -938,6 +938,8 @@ test("Card payment with tip: the tip is the waiter's, and the table is free", as
   });
 
   await sheet.getByRole("button", { name: "Close" }).click();
+  // The sheet says the same, and is still there for a moment.
+  await expect(sheet).toHaveCount(0);
   await expect(waiter.getByText("This bill is paid and closed.")).toBeVisible();
   await waiter.getByRole("link", { name: "Back to the floor" }).click();
   await expect(tableOn(waiter, table.label)).toContainText("Free");
@@ -976,4 +978,104 @@ test("the cashier takes cash on a waiter's bill from the open bills", async ({ b
 
   await closeDay(admin);
   for (const page of [waiter, cashier, admin]) await page.context().close();
+});
+
+test("Three ways: the parts are 333.34, 333.33 and 333.33 ETB", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.127");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, table } = await addMenuAndTable(admin);
+  const platter = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Platter ${unique()}`,
+    station: "kitchen",
+    price: 100_000,
+  });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.128");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[platter, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  const sheet = paymentSheet(waiter, table.label);
+  await sheet.getByRole("button", { name: "Split the bill" }).click();
+  await sheet.getByLabel("Number of parts").fill("3");
+  await sheet.getByRole("button", { name: "Split evenly" }).click();
+  await expect(sheet.getByText("Split evenly into 3 parts.")).toBeVisible();
+  const parts = sheet.getByRole("list", { name: "3 of 3 parts due" }).getByRole("listitem");
+  await expect(parts).toHaveCount(3);
+  await expect(parts.nth(0)).toContainText("333.34 ETB");
+  await expect(parts.nth(1)).toContainText("333.33 ETB");
+  await expect(parts.nth(2)).toContainText("333.33 ETB");
+  expect(await overflow(waiter)).toBe(0);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({
+    total: 100_000,
+    parts: [{ amountDue: 33_334 }, { amountDue: 33_333 }, { amountDue: 33_333 }],
+  });
+
+  // Nothing is paid here: a bill with a part paid can't be voided, so a failed
+  // try would leave a day that the next test can't close.
+  await sheet.getByRole("button", { name: "Back to one part" }).click();
+  await expect(sheet.getByText("The bill is one part again.")).toBeVisible();
+  await expect(sheet).toContainText("To take from the guest1,000.00 ETB");
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Item left unassigned: payment is blocked until the Mojito is in a part", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.129");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, beer, table } = await addMenuAndTable(admin);
+  const mojito = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Mojito ${unique()}`,
+    station: "bar",
+    price: 38_000,
+  });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.130");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 2],
+    [mojito, 1],
+  ]);
+  await send(admin, `rounds/${round}/approve`);
+  await serveAll(admin, waiter, id);
+
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  const sheet = paymentSheet(waiter, table.label);
+  await sheet.getByRole("button", { name: "Split the bill" }).click();
+  await sheet.getByText("By item", { exact: true }).click();
+  const part = (item: string) => sheet.getByLabel(item, { exact: true });
+  await part(`${beer.name}, 1 of 2`).selectOption("Part 1");
+  await part(`${beer.name}, 2 of 2`).selectOption("Part 2");
+  await expect(sheet).toContainText(`Not in a part yet: 1× ${mojito.name}`);
+  await expect(sheet).toContainText("Payment is blocked until every item is in a part.");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Split by item" }).click();
+  await expect(sheet.getByText("Put every item in a part first.")).toBeVisible();
+  await expect(part(mojito.name)).toBeFocused();
+  expect(await overflow(waiter)).toBe(0);
+  // Nothing was sent: the bill is still one part.
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({ parts: [{ mode: "whole" }] });
+
+  await part(mojito.name).selectOption("Part 1");
+  await sheet.getByRole("button", { name: "Split by item" }).click();
+  await expect(sheet.getByText("Split by item into 2 parts.")).toBeVisible();
+  const parts = sheet.getByRole("list", { name: "2 of 2 parts due" }).getByRole("listitem");
+  await expect(parts.nth(0)).toContainText(`1× ${beer.name}, 1× ${mojito.name}`);
+  await expect(parts.nth(0)).toContainText("500.00 ETB");
+  await expect(parts.nth(1)).toContainText("120.00 ETB");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toBeEnabled();
+  expect(await overflow(waiter)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });

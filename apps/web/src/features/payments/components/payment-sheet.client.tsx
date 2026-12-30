@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, type BillPayment } from "@waldo/api-client";
+import { ApiError, type BillPayment, type SplitBill } from "@waldo/api-client";
 import { santim } from "@waldo/shared";
 import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
@@ -10,7 +10,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
-import { useBillPayment, useRecordPayment } from "../hooks/use-payment";
+import { useBillPayment, useRecordPayment, useSplitBill } from "../hooks/use-payment";
 import {
   blockedText,
   METHOD_LABEL,
@@ -18,7 +18,10 @@ import {
   paymentsOf,
   type SentPayment,
 } from "../view-models/payments";
+import { canSplit, fixedText, isSplit, partSetOf } from "../view-models/split";
+import { BillParts } from "./bill-parts.client";
 import { PaymentForm } from "./payment-form.client";
+import { SplitStep } from "./split-step.client";
 
 const NOTHING_YET: QueueOutcome = { done: null, refusal: null };
 
@@ -33,20 +36,23 @@ interface PaymentSheetProps {
 
 /**
  * Takes payment on a bill (FEATURE-0402, task 2.8; EPIC-04/D15): why it is
- * locked, or what is owed and how it is paid. Keep it drawn while it is
- * closed: see `useRecordPayment`.
+ * locked, or what is owed, how it is split (FEATURE-0403) and how it is paid.
+ * Keep it drawn while it is closed: see `useRecordPayment`.
  */
 export function PaymentSheet({ billId, label, open, onClose, finalFocus }: PaymentSheetProps) {
   const [outcome, setOutcome] = useState(NOTHING_YET);
   const { payment, error } = useBillPayment(billId, open);
-  const { pay, clear, pending, refusal } = useRecordPayment(billId, setOutcome);
+  const paying = useRecordPayment(billId, setOutcome);
+  const splitting = useSplitBill(billId, setOutcome);
+  const pending = paying.pending || splitting.pending;
   const name = payment?.bill.label ?? label;
   // Next keeps this screen when it is left; what it said is old by then.
   useLayoutEffect(() => () => setOutcome(NOTHING_YET), []);
 
   const reset = () => {
     setOutcome(NOTHING_YET);
-    clear();
+    paying.clear();
+    splitting.clear();
   };
 
   return (
@@ -56,7 +62,7 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
       description={payment && `Bill #${payment.bill.number} · ${payment.bill.owner.name}`}
       finalFocus={finalFocus}
       onClose={() => {
-        // Whether the money was recorded is about to be known.
+        // Whether it went through is about to be known.
         if (pending) return;
         reset();
         onClose();
@@ -73,11 +79,18 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
           payment={payment}
           outcome={outcome}
           pending={pending}
-          refusal={refusal}
+          paymentRefusal={paying.refusal}
+          splitRefusal={splitting.refusal}
           onEdit={reset}
           onPay={(sent) => {
-            setOutcome(NOTHING_YET);
-            pay(sent);
+            if (pending) return;
+            reset();
+            paying.send(sent);
+          }}
+          onSplit={(body) => {
+            if (pending) return;
+            reset();
+            splitting.send({ replaces: partSetOf(payment), body });
           }}
         />
       ) : (
@@ -91,15 +104,34 @@ interface ContentsProps {
   payment: BillPayment;
   outcome: QueueOutcome;
   pending: boolean;
-  refusal: Refusal | null;
+  paymentRefusal: Refusal | null;
+  splitRefusal: Refusal | null;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
+  onSplit: (body: SplitBill) => void;
 }
 
-function Contents({ payment, outcome, pending, refusal, onEdit, onPay }: ContentsProps) {
+function Contents({
+  payment,
+  outcome,
+  pending,
+  paymentRefusal,
+  splitRefusal,
+  onEdit,
+  onPay,
+  onSplit,
+}: ContentsProps) {
   const totals = useRef<HTMLDivElement>(null);
-  const part = partToPay(payment);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // The set of parts the split step was opened on: once the bill has another, the step is over.
+  const [splitFrom, setSplitFrom] = useState<string | null>(null);
+  const part = partToPay(payment, chosen);
   const blocked = blockedText(payment);
+  const split = isSplit(payment);
+  const splittable = canSplit(payment);
+  const splitting = splittable && splitFrom === partSetOf(payment);
+  const fixed = fixedText(payment);
+  const refusal = outcome.refusal ?? (splitting ? null : (splitRefusal?.message ?? null));
 
   // The form that had the focus is gone, or is the next part's.
   useLayoutEffect(() => {
@@ -110,40 +142,96 @@ function Contents({ payment, outcome, pending, refusal, onEdit, onPay }: Content
     <>
       <div ref={totals} tabIndex={-1} className="flex flex-col gap-3 outline-none">
         <Totals payment={payment} />
-        {payment.parts.length > 1 && part && (
-          <p className="flex items-baseline justify-between gap-3 font-semibold">
-            <span>
-              Part {part.index} of {payment.parts.length}
-            </span>
-            <Money amount={santim(part.amountDue)} />
-          </p>
-        )}
       </div>
       {/* With nothing to say it takes no room, and stays for what it says next. */}
-      <div className={cn(!outcome.done && !outcome.refusal && "-mb-4")}>
-        <Outcome done={outcome.done} refusal={outcome.refusal} />
+      <div className={cn(!outcome.done && !refusal && "-mb-4")}>
+        <Outcome done={outcome.done} refusal={refusal} />
       </div>
-      {blocked ? (
+      {splitting ? (
+        <SplitStep
+          payment={payment}
+          pending={pending}
+          refusal={splitRefusal}
+          onEdit={onEdit}
+          onBack={() => {
+            onEdit();
+            setSplitFrom(null);
+            totals.current?.focus();
+          }}
+          onSplit={onSplit}
+        />
+      ) : (
         <>
-          <p className="rounded-md bg-muted px-3.5 py-3 font-semibold">{blocked}</p>
-          {payment.bill.status === "open" && (
-            <Button type="button" variant="ready" size="lg" disabled>
-              Record payment
-            </Button>
+          {split && (
+            <BillParts
+              payment={payment}
+              chosen={blocked ? null : (part?.id ?? null)}
+              onChoose={(partId) => {
+                // What is being paid can't be changed.
+                if (pending) return;
+                setChosen(partId);
+                onEdit();
+              }}
+            />
+          )}
+          {fixed && <p className="text-sm text-muted-foreground">{fixed}</p>}
+          {splittable && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                aria-disabled={pending}
+                onClick={() => {
+                  if (pending) return;
+                  onEdit();
+                  setSplitFrom(partSetOf(payment));
+                }}
+              >
+                {split ? "Change the split" : "Split the bill"}
+              </Button>
+              {split && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  aria-disabled={pending}
+                  onClick={() => onSplit({ mode: "whole" })}
+                >
+                  Back to one part
+                </Button>
+              )}
+            </div>
+          )}
+          {blocked ? (
+            <>
+              <p className="rounded-md bg-muted px-3.5 py-3 font-semibold">{blocked}</p>
+              {payment.bill.status === "open" && (
+                <Button type="button" variant="ready" size="lg" disabled>
+                  Record payment
+                </Button>
+              )}
+            </>
+          ) : (
+            part && (
+              <>
+                {split && (
+                  <h3 className="border-t pt-3 text-lg font-bold">Pay part {part.index}</h3>
+                )}
+                <PaymentForm
+                  key={part.id}
+                  part={part}
+                  isSplit={split}
+                  owner={payment.bill.owner.name}
+                  pending={pending}
+                  refusal={paymentRefusal}
+                  onEdit={onEdit}
+                  onPay={onPay}
+                />
+              </>
+            )
           )}
         </>
-      ) : (
-        part && (
-          <PaymentForm
-            key={part.id}
-            part={part}
-            owner={payment.bill.owner.name}
-            pending={pending}
-            refusal={refusal}
-            onEdit={onEdit}
-            onPay={onPay}
-          />
-        )
       )}
     </>
   );

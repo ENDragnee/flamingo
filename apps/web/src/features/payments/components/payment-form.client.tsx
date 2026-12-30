@@ -5,7 +5,7 @@ import { santim } from "@waldo/shared";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid } from "@/shared/panel-form.client";
 import {
@@ -19,9 +19,12 @@ import {
   type SentPayment,
   type TypedPayment,
 } from "../view-models/payments";
+import { Choice, FormAlert } from "./form-parts.client";
 
 interface PaymentFormProps {
   part: BillPart;
+  /** The bill has other parts, so this one does not close it. */
+  isSplit: boolean;
   /** The bill's owner, who gets the tip whoever takes the payment. */
   owner: string;
   pending: boolean;
@@ -33,7 +36,15 @@ interface PaymentFormProps {
 const FIELDS: readonly PaymentField[] = ["reference", "reason", "tip"];
 
 /** How one part is paid: cash, card with its POS reference, or by hand, with an optional tip. */
-export function PaymentForm({ part, owner, pending, refusal, onEdit, onPay }: PaymentFormProps) {
+export function PaymentForm({
+  part,
+  isSplit,
+  owner,
+  pending,
+  refusal,
+  onEdit,
+  onPay,
+}: PaymentFormProps) {
   const [typed, setTyped] = useState<TypedPayment>({
     entry: "counter",
     method: "telebirr",
@@ -112,9 +123,9 @@ export function PaymentForm({ part, owner, pending, refusal, onEdit, onPay }: Pa
           }
         }}
       >
-        <p>There is nothing to pay.</p>
+        <p>{isSplit ? "There is nothing to pay on this part." : "There is nothing to pay."}</p>
         <Button type="submit" variant="ready" size="lg" aria-disabled={pending}>
-          {pending ? "Closing…" : "Close the bill"}
+          {pending ? "Closing…" : isSplit ? "Close this part" : "Close the bill"}
         </Button>
         <FormAlert>{refusal?.message}</FormAlert>
       </form>
@@ -167,51 +178,5 @@ export function PaymentForm({ part, owner, pending, refusal, onEdit, onPay }: Pa
       </Button>
       <FormAlert>{message}</FormAlert>
     </form>
-  );
-}
-
-const FormAlert = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="text-sm font-medium text-destructive empty:hidden">
-    {children}
-  </p>
-);
-
-interface ChoiceProps<Value extends string> {
-  legend: string;
-  name: string;
-  options: readonly { value: Value; label: string }[];
-  chosen: Value;
-  onChoose: (value: Value) => void;
-}
-
-/** One of a few, each a button's size. */
-function Choice<Value extends string>({
-  legend,
-  name,
-  options,
-  chosen,
-  onChoose,
-}: ChoiceProps<Value>) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map(({ value, label }) => (
-          <label
-            key={value}
-            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md border bg-card px-3 font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground has-checked:border-primary has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
-          >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={chosen === value}
-              onChange={() => onChoose(value)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

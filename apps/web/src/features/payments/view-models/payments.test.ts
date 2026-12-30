@@ -72,6 +72,9 @@ describe("what can be paid", () => {
     const waiting = partOf(2, 100, { pendingCharge });
     const parts = [partOf(1, 100, { status: "paid" }), waiting, partOf(3, 100)];
     expect(partToPay({ parts })?.index).toBe(3);
+    // One that can't be paid is not chosen.
+    expect(partToPay({ parts }, "part-2")?.index).toBe(3);
+    expect(partToPay({ parts: [partOf(1, 100), partOf(2, 100)] }, "part-2")?.index).toBe(2);
     expect(blockedText(billOf({ parts }))).toBeNull();
     expect(partToPay({ parts: [waiting] })?.index).toBe(2);
     expect(blockedText(billOf({ parts: [waiting] }))).toMatch(/charge is waiting/);
