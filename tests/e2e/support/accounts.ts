@@ -58,6 +58,14 @@ export const FRONT_DESK: E2eAccount = {
   mustChangePassword: false,
 };
 
+export const HOUSEKEEPING: E2eAccount = {
+  name: "Lily Housekeeping",
+  email: "housekeeping@e2e.flamingo.test",
+  password: "e2e housekeeping password",
+  role: "housekeeping",
+  mustChangePassword: false,
+};
+
 /** Two waiters at work, for what one does and the other sees. */
 export const WAITER: E2eAccount = {
   name: "Bethel Waiter",
@@ -92,6 +100,7 @@ export const ACCOUNTS: readonly E2eAccount[] = [
   BARTENDER,
   CASHIER,
   FRONT_DESK,
+  HOUSEKEEPING,
   WAITER,
   OTHER_WAITER,
   ...PROJECTS.map(temporaryWaiter),

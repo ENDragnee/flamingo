@@ -82,7 +82,7 @@ Depends on: FEATURE-0601.
 - [x] 7.2 [backend] Notify front desk when a room with an arrival becomes ready (`room_ready_for_arrival`, design.md D20); verify the "Ready for an arrival" scenario
 - [x] 7.3 [backend] Add `GET /inn/housekeeping` (design.md D20); verify the "Arrival in a dirty room", "Arrivals with no room yet" and "Housekeeping views the rooms" scenarios
 - [x] 7.4 [backend] Add the routes and the `room.changed` signals (design.md D23); verify a status change reaches the `frontdesk` and `housekeeping` topics
-- [ ] 7.5 [frontend] Add `/housekeeping` (design.md D26): the groups, "Start cleaning", "Room is clean", "Report a problem" and "Fixed, back in service", with live refresh on the `housekeeping` topic; verify the "Room cleaned", "Broken shower" and "Arrival in a dirty room" scenarios with Playwright at phone width
+- [x] 7.5 [frontend] Add `/housekeeping` (design.md D26): the groups, "Start cleaning", "Room is clean", "Report a problem" and "Fixed, back in service", with live refresh on the `housekeeping` topic; verify the "Room cleaned", "Broken shower" and "Arrival in a dirty room" scenarios with Playwright at phone width
 
 ## 8. FEATURE-0608 · The room board and the booking lists (room-bookings)
 
