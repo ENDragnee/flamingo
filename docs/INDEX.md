@@ -50,7 +50,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0303](../openspec/changes/add-table-service/tasks.md#3-feature-0303--rounds-table-service) | Rounds (table-service) | EPIC-03 | done | be 4/4 · fe 0/0 | done | FEATURE-0302 | FEATURE-0304 |
 | [FEATURE-0304](../openspec/changes/add-table-service/tasks.md#4-feature-0304--cashier-approval-cashier-approval) | Cashier approval (cashier-approval) | EPIC-03 | done | be 4/4 · fe 1/1 | done | FEATURE-0303 | FEATURE-0305 |
 | [FEATURE-0305](../openspec/changes/add-table-service/tasks.md#5-feature-0305--station-tickets-station-tickets) | Station tickets (station-tickets) | EPIC-03 | done | be 4/4 · fe 2/2 | done | FEATURE-0304 | FEATURE-0306 |
-| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 7/8 | be 3/3 · fe 4/5 | active | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
+| [FEATURE-0306](../openspec/changes/add-table-service/tasks.md#6-feature-0306--serving-and-the-floor-table-service) | Serving and the floor (table-service) | EPIC-03 | 8/9 | be 4/4 · fe 4/5 | active | FEATURE-0305 | FEATURE-0307, FEATURE-0910 |
 | [FEATURE-0307](../openspec/changes/add-table-service/tasks.md#7-feature-0307--notifications-and-customer-calls-table-service-customer-calls) | Notifications and customer calls (table-service, customer-calls) | EPIC-03 | 4/5 | be 4/4 · fe 0/1 | active | FEATURE-0306 | FEATURE-0308 |
 | [FEATURE-0308](../openspec/changes/add-table-service/tasks.md#8-feature-0308--live-updates) | Live updates | EPIC-03 | 2/3 | be 2/2 · fe 0/1 | active | FEATURE-0307 | FEATURE-0309 |
 | [FEATURE-0309](../openspec/changes/add-table-service/tasks.md#9-feature-0309--seed-data-and-finish) | Seed data and finish | EPIC-03 | 2/3 | be 2/3 · fe 0/1 | active | FEATURE-0308 | — |
@@ -194,7 +194,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-29 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-29 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-29 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-30 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-29 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-29 |
