@@ -8,7 +8,7 @@ import { RESERVATION_SELECT, type ReservationRow } from "./reservations";
  * names, the clash on a table, the section-full count and the writes.
  */
 
-/** A live table, read `FOR SHARE` so it cannot be removed while the booking is saved (D3). */
+/** A live table, as a booking reads it under `lockLiveTable`. */
 export interface PlaceTable {
   id: string;
   label: string;
@@ -22,11 +22,18 @@ export interface PlaceSection {
   name: string;
 }
 
-/** The live table, locked against removal until commit; `null` when it is removed or unknown. */
+/**
+ * The live table, locked until commit; `null` when it is removed or unknown.
+ * It cannot be removed while the booking is saved, and bookings for one
+ * table queue here (D5): the later one then finds the clash in `findClash`.
+ * Sharing the lock would let both past that check, to wait on each other at
+ * `reservation_no_overlap` until Postgres cancels one as a deadlock. `NO KEY`,
+ * so a bill opened on the table (its foreign key) does not wait.
+ */
 export async function lockLiveTable(tx: Tx, id: string): Promise<PlaceTable | null> {
   const rows = await tx.$queryRaw<PlaceTable[]>`
     SELECT "id", "label", "seats", "sectionId" FROM "DiningTable"
-    WHERE "id" = ${id}::uuid AND "removedAt" IS NULL FOR SHARE`;
+    WHERE "id" = ${id}::uuid AND "removedAt" IS NULL FOR NO KEY UPDATE`;
   return rows[0] ?? null;
 }
 

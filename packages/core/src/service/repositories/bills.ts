@@ -159,10 +159,11 @@ export async function findBillOfRound(tx: Tx, id: string) {
   return tx.bill.findUniqueOrThrow({ where: { id }, select: BILL_OF_ROUND });
 }
 
-export async function findBillDay(tx: Tx, id: string) {
+/** The business day an approval numbers its tickets in, and whom it tells. */
+export async function findBillDayAndOwner(tx: Tx, id: string) {
   return tx.bill.findUniqueOrThrow({
     where: { id },
-    select: { businessDayId: true },
+    select: { businessDayId: true, ownerId: true },
   });
 }
 

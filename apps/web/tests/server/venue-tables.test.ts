@@ -69,7 +69,8 @@ describe("adding tables", () => {
 
   it("gives every table its own random QR code, not derived from the label", async () => {
     const made = [];
-    for (const label of ["Q1", "Q2", "Q3", "Q4", "Q5"]) {
+    // A space is never in a code, so none can hold a label by chance.
+    for (const label of ["Q 1", "Q 2", "Q 3", "Q 4", "Q 5"]) {
       made.push(await addTable(lounge.id, label, admin.cookie));
     }
     const rows = await db.diningTable.findMany({
@@ -100,7 +101,7 @@ describe("adding tables", () => {
     await addTable(vip.id, "V2", admin.cookie);
     const labels = (await tables()).map((table) => table.label);
     expect(labels.indexOf("V2")).toBeLessThan(labels.indexOf("V10"));
-    expect(labels.indexOf("V10")).toBeLessThan(labels.indexOf("Q1"));
+    expect(labels.indexOf("V10")).toBeLessThan(labels.indexOf("Q 1"));
   });
 });
 

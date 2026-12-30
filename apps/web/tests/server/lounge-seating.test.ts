@@ -12,6 +12,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { auditEntries, signedInStaff } from "./helpers";
+import { book as bookThroughApi, lettingGoTogether, localOf } from "./lounge-booking-helpers";
 import { call, dataOf, errorOf, listen, openBill, openDay } from "./service-helpers";
 import { addSection, addTable, hoursFromNow, put } from "./venue-helpers";
 
@@ -453,6 +454,33 @@ describe("Idempotency-Key", () => {
     const refused = first.status === 409 ? first : second;
     expect((await errorOf(refused)).details).toMatchObject({ reason: "not_booked" });
     expect(await openBills(t2.id)).toBe(1);
+  });
+
+  it("a party seated at a table booked at the same moment: one of the two gets it, the other the clash", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const table = await addTable(terrace.id, `Race ${round}`, admin.cookie, 4);
+      const party = await book({ sectionId: terrace.id }, { guestName: "Marta", partySize: 2 });
+      const { answers, pastTheCheck } = await lettingGoTogether(() => [
+        seat(party.id, { tableId: table.id, ownerId: abel.id }, desk.cookie),
+        bookThroughApi(
+          { guestName: "Dawit", tableId: table.id, ...localOf(hoursFromNow(2)) },
+          admin.cookie,
+        ),
+      ]);
+      const [seated, saved] = answers;
+      expect([
+        [200, 409],
+        [409, 201],
+      ]).toContainEqual([seated.status, saved.status]);
+      expect(pastTheCheck).toBe(1);
+      const [won, lost] = seated.status === 200 ? [seated, saved] : [saved, seated];
+      const winner = await dataOf<ReservationView>(won);
+      expect(await errorOf(lost)).toMatchObject({
+        details: { reason: "overlap", clash: { id: winner.id, guestName: winner.guestName } },
+      });
+      // A refused seat leaves no bill.
+      expect(await openBills(table.id)).toBe(seated.status === 200 ? 1 : 0);
+    }
   });
 
   it("the waiter's inbox lists the seated notification", async () => {

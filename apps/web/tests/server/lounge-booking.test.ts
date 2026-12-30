@@ -15,6 +15,7 @@ import {
   booked,
   change,
   changeOf,
+  lettingGoTogether,
   localDate,
   localOf,
 } from "./lounge-booking-helpers";
@@ -282,6 +283,45 @@ describe("Overlap check", () => {
       });
     }
     expect(await db.reservation.count({ where: { tableId: table.id } })).toBe(1);
+  });
+
+  it("Two staff at the same moment queue on the table: never a deadlock", async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const table = await freshTable();
+      const { answers, pastTheCheck } = await lettingGoTogether(() => [
+        book({ tableId: table.id, date: friday, time: "20:00" }, desk.cookie),
+        book({ tableId: table.id, date: friday, time: "21:00" }, waiter.cookie),
+      ]);
+      expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
+      expect(pastTheCheck).toBe(1);
+      const [saved, refused] = answers[0].status === 201 ? answers : [answers[1], answers[0]];
+      const winner = await dataOf<ReservationView>(saved!);
+      expect(await errorOf(refused!)).toMatchObject({
+        details: { reason: "overlap", clash: { id: winner.id, guestName: winner.guestName } },
+      });
+      expect(await db.reservation.count({ where: { tableId: table.id } })).toBe(1);
+    }
+  });
+
+  it("two reservations moved to one table at the same moment: one moves, the other is refused", async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const target = await freshTable();
+      const slot = { date: friday, time: "20:00" };
+      const abel = await booked({ tableId: (await freshTable()).id, ...slot }, admin.cookie);
+      const hana = await booked({ tableId: (await freshTable()).id, ...slot }, admin.cookie);
+      const { answers, pastTheCheck } = await lettingGoTogether(() => [
+        change(abel.id, changeOf(abel, { tableId: target.id }), admin.cookie),
+        change(hana.id, changeOf(hana, { tableId: target.id }), admin.cookie),
+      ]);
+      expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409]);
+      expect(pastTheCheck).toBe(1);
+      const [moved, refused] = answers[0].status === 200 ? answers : [answers[1], answers[0]];
+      const winner = await dataOf<ReservationView>(moved!);
+      expect(await errorOf(refused!)).toMatchObject({
+        details: { reason: "overlap", clash: { id: winner.id } },
+      });
+      expect(await db.reservation.count({ where: { tableId: target.id } })).toBe(1);
+    }
   });
 
   it("maps the database's exclusion violation (23P01) to the same overlap answer", async () => {

@@ -1,4 +1,5 @@
 import type { BillPaymentView, VoidBill } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { endWithBill } from "../../lounge";
@@ -31,8 +32,8 @@ const HAS_PAYMENTS: DomainError = {
  * conditional update `open → voided` with `voidedById`, `voidReason` and
  * `closedAt`. The table is free, the bill drops out of revenue, and a
  * reservation seated on it is completed (`lounge.endWithBill`, EPIC-05/D9).
- * Audited as `bill.voided`; signals `bill.changed`, `round.changed` and
- * `ticket.changed` for what it stopped.
+ * Audited as `bill.voided`; signals `bill.changed`, on the owner's own topic
+ * too, and `round.changed` and `ticket.changed` for what it stopped.
  */
 export async function voidBill(
   ctx: Ctx,
@@ -95,7 +96,7 @@ export async function voidBill(
       added.add(key);
       ctx.events.add(topic, event);
     };
-    for (const topic of ["floor", "cashier"] as const)
+    for (const topic of ["floor", "cashier", userTopic(row.ownerId)] as const)
       add(topic, { type: "bill.changed", id: billId });
     for (const id of stopped.rejectedRoundIds) {
       for (const topic of ["cashier", "floor"] as const) add(topic, { type: "round.changed", id });

@@ -1,4 +1,5 @@
 import type { OpenTabSummary, TableBoard, TicketView } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { withTx } from "../../transaction";
@@ -32,8 +33,9 @@ function assertReader(ctx: Ctx): void {
 /**
  * The bill's owner marks a ready ticket served (D6): `ready → served`. In
  * the same transaction the round becomes served once none of its tickets is
- * left unserved. Signals `ticket.changed` on the station and `floor`, and
- * `round.changed` on `cashier` and `floor` when the round closes.
+ * left unserved. Signals `ticket.changed` on the station, `floor` and the
+ * owner's own topic, for a bartender's other devices, and `round.changed` on
+ * `cashier` and `floor` when the round closes.
  */
 export async function markServed(ctx: Ctx, id: string): Promise<Result<TicketView, DomainError>> {
   ctx.access.assert(ctx.actor, SERVE);
@@ -54,7 +56,10 @@ export async function markServed(ctx: Ctx, id: string): Promise<Result<TicketVie
     if (await closeRoundIfServed(tx, ticket.roundId)) {
       sent.add(["cashier", "floor"], { type: "round.changed", id: ticket.roundId });
     }
-    sent.add([ticket.station, "floor"], { type: "ticket.changed", id });
+    sent.add([ticket.station, "floor", userTopic(ticket.round.bill.ownerId)], {
+      type: "ticket.changed",
+      id,
+    });
     return ok(await readTicket(tx, id));
   });
   return result;

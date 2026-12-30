@@ -13,16 +13,17 @@ export interface SeatingTable {
 }
 
 /**
- * The live table in a live section, share-locked for the rest of the
- * transaction so it cannot be removed or moved while the reservation is
- * seated at it (as booking does, D3). `null` when there is none.
+ * The live table in a live section, locked for the rest of the transaction
+ * so it cannot be removed or moved while the reservation is seated at it,
+ * and so seating queues with the bookings of that table (`lockLiveTable`,
+ * D5). `null` when there is none.
  */
 export async function lockSeatingTable(tx: Tx, id: string): Promise<SeatingTable | null> {
   const locked = await tx.$queryRaw<{ id: string }[]>`
     SELECT t."id" FROM "DiningTable" t
     JOIN "Section" s ON s."id" = t."sectionId"
     WHERE t."id" = ${id}::uuid AND t."removedAt" IS NULL AND s."removedAt" IS NULL
-    FOR SHARE OF t`;
+    FOR NO KEY UPDATE OF t`;
   if (locked.length === 0) return null;
   return tx.diningTable.findUniqueOrThrow({
     where: { id },

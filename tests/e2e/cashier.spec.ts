@@ -605,7 +605,7 @@ test("a bartender opens a tab at the counter", async ({ browser }) => {
   expect(await overflow(bartender)).toBe(0);
 
   // Their tab's bill, from the list: they order from it as a waiter does.
-  const { beer } = await addMenuAndTable(admin);
+  const { beer, tibs } = await addMenuAndTable(admin);
   await tab.getByRole("link").click();
   await expect(bartender.getByRole("heading", { name: "Bill", exact: true })).toBeVisible();
   await bartender.getByRole("button", { name: `Add one ${beer.name}` }).click();
@@ -616,9 +616,20 @@ test("a bartender opens a tab at the counter", async ({ browser }) => {
   const { rounds } = await read<Bill>(bartender, `bills/${billId(bartender)}`);
   await send(admin, `rounds/${rounds[0]!.id}/approve`);
   await expect(roundCard(bartender, 1)).toContainText("Preparing");
+
+  // Food only: nothing reaches the bar, so they hear of it as the tab's owner. No reload.
+  await bartender.getByRole("button", { name: `Add one ${tibs.name}` }).click();
+  await bartender.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(roundCard(bartender, 2)).toContainText("Awaiting cashier");
+  const sent = await read<Bill>(bartender, `bills/${billId(bartender)}`);
+  const food = sent.rounds.find(({ status }) => status === "pending")!;
+  await send(admin, `rounds/${food.id}/approve`);
+  await expect(roundCard(bartender, 2)).toContainText("Preparing");
+  await expect(roundCard(bartender, 2)).toContainText("K-1");
+
   await bartender.getByRole("link", { name: "Back to the bar" }).click();
   await expect(bartender).toHaveURL(/\/station\/bar$/);
-  await expect(tab).toContainText("120.00 ETB");
+  await expect(tab).toContainText("570.00 ETB");
 
   await closeDay(admin);
   for (const page of [bartender, admin]) await page.context().close();

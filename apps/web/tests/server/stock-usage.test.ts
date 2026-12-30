@@ -2,7 +2,8 @@ import type { BillView, ServingsLeft } from "@waldo/contracts";
 import { markReady, NO_HOOKS } from "@waldo/core/service";
 import { countNeeded, useForTicket } from "@waldo/core/stock";
 import { withTx } from "@waldo/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addDays, localDate, localDateOf } from "@waldo/shared";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { audit } from "@/server/audit";
 import { guard } from "@/server/auth";
 import { contextFor } from "@/server/context";
@@ -10,6 +11,7 @@ import { core } from "@/server/core";
 import { db } from "@/server/db";
 import { venueFlag } from "@/server/feature-flags";
 import { putFlag, signedInStaff } from "./helpers";
+import { addisInstant, TIME_ZONE } from "./lounge-booking-helpers";
 import { addCategory, addItem } from "./menu-helpers";
 import {
   approve,
@@ -268,30 +270,39 @@ describe("tickets use stock (4.1)", () => {
     }
   });
 
-  it("dates a pour after midnight by the day still open", async () => {
-    const opened = await db.businessDay.findUniqueOrThrow({ where: { id: day.id } });
-    const yesterday = new Date(opened.businessDate.getTime() - 24 * 60 * 60 * 1000);
-    await db.businessDay.update({
-      where: { id: day.id },
-      data: { businessDate: yesterday, openedAt: new Date(Date.now() - 7 * 60 * 60 * 1000) },
-    });
-    try {
-      const tej = await stockItem("Tej", { onHand: 5_000 });
-      const glass = await menuItem(admin.cookie, `Tej glass ${unique()}`, "bar", 6_000);
-      await recipe(glass.serveId, [[tej.id, 250]]);
-      const ticket = await queuedTicket([[glass.serveId, 1]]);
-      expect((await ready(ticket.id)).status).toBe(200);
-      const [row] = await consumed(ticket.id);
-      expect(row).toMatchObject({ businessDayId: day.id, quantity: -250 });
-      // Written now, after the day's own date.
-      expect(row!.at.getTime()).toBeGreaterThan(yesterday.getTime() + 24 * 60 * 60 * 1000);
-    } finally {
-      await db.businessDay.update({
-        where: { id: day.id },
-        data: { businessDate: opened.businessDate, openedAt: opened.openedAt },
-      });
-    }
-  });
+  // Just after midnight the venue's date is a day ahead of the UTC one.
+  it.each(["00:30", "12:00"])(
+    "dates a pour after midnight by the day still open (at %s, venue time)",
+    async (time) => {
+      const opened = await db.businessDay.findUniqueOrThrow({ where: { id: day.id } });
+      const today = localDate(day.businessDate);
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(addisInstant(today, time)) });
+      try {
+        await db.businessDay.update({
+          where: { id: day.id },
+          data: {
+            businessDate: new Date(addDays(today, -1)),
+            openedAt: new Date(Date.now() - 7 * 60 * 60 * 1000),
+          },
+        });
+        const tej = await stockItem("Tej", { onHand: 5_000 });
+        const glass = await menuItem(admin.cookie, `Tej glass ${unique()}`, "bar", 6_000);
+        await recipe(glass.serveId, [[tej.id, 250]]);
+        const ticket = await queuedTicket([[glass.serveId, 1]]);
+        expect((await ready(ticket.id)).status).toBe(200);
+        const [row] = await consumed(ticket.id);
+        expect(row).toMatchObject({ businessDayId: day.id, quantity: -250 });
+        // Written now, on the date after the day's own.
+        expect(localDateOf(row!.at, TIME_ZONE)).toBe(today);
+      } finally {
+        vi.useRealTimers();
+        await db.businessDay.update({
+          where: { id: day.id },
+          data: { businessDate: opened.businessDate, openedAt: opened.openedAt },
+        });
+      }
+    },
+  );
 });
 
 describe("stock used once per ticket (4.2)", () => {

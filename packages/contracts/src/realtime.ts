@@ -51,17 +51,19 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
   /**
    * A bill or tab was opened or a tab moved to a table, or (EPIC-04/D14) its
    * parts, adjustments or payments changed, or it closed or was voided; `id`
-   * is the bill. On `floor` and `cashier`.
+   * is the bill. On `floor` and `cashier`, and `user:{owner}` when it is paid
+   * or voided.
    */
   z.object({ type: z.literal("bill.changed"), id: z.string() }),
   /**
    * A round was sent, approved, rejected or served; `id` is the round. On
-   * `cashier` and `floor`, and `user:{owner}` for a rejection.
+   * `cashier` and `floor`, and `user:{owner}` when approved or rejected.
    */
   z.object({ type: z.literal("round.changed"), id: z.string() }),
   /**
    * A ticket was made (approval), marked ready or served; `id` is the ticket.
-   * On its station (`bar` or `kitchen`) and `floor`, and `user:{owner}` when ready.
+   * On its station (`bar` or `kitchen`) and `floor`, and `user:{owner}` when ready
+   * or marked served.
    */
   z.object({ type: z.literal("ticket.changed"), id: z.string() }),
   /**

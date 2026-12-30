@@ -1,4 +1,5 @@
 import type { BillPaymentView, PaymentEntry, PaymentMethod, RecordPayment } from "@waldo/contracts";
+import { userTopic } from "@waldo/contracts";
 import type { Tx } from "@waldo/db";
 import { err, isUuid, newId, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
@@ -79,7 +80,7 @@ export interface PaidPart {
  * the open day, and, when no due part is left, moves the bill `open → paid`
  * with `closedAt`, which frees its table, and completes the reservation
  * seated on it (`lounge.endWithBill`, EPIC-05/D9). Adds `bill.changed` on
- * `floor` and `cashier`.
+ * `floor` and `cashier`, and on the owner's own topic when the bill closed.
  *
  * It checks no permission, row rule or payment lock: `recordPayment` does
  * for what staff type in, and `settleCharge` decides from a verified charge
@@ -135,6 +136,8 @@ export async function payPart(
     if (billClosed) await endWithBill(ctx, tx, billId);
   }
   billChanged(ctx, billId);
+  // A bartender does not hear `floor`, and their tab's screen shows it is paid.
+  if (billClosed) ctx.events.add(userTopic(bill.ownerId), { type: "bill.changed", id: billId });
   return ok({ billId, paymentId, billClosed });
 }
 

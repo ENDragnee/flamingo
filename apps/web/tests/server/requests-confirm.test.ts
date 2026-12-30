@@ -14,7 +14,7 @@ import { guard } from "@/server/auth";
 import { contextFor } from "@/server/context";
 import { db } from "@/server/db";
 import { auditEntries, putFlag, signedInStaff } from "./helpers";
-import { addisInstant, localDate } from "./lounge-booking-helpers";
+import { addisInstant, lettingGoTogether, localDate } from "./lounge-booking-helpers";
 import { call, dataOf, errorOf, listen } from "./service-helpers";
 import { addSection, addTable, openBillOn } from "./venue-helpers";
 
@@ -388,6 +388,30 @@ describe("Confirm by saving the booking (D11)", () => {
     });
     await expectStillOpen(request.id);
     expect(await db.booking.count({ where: { roomId: room!.id } })).toBe(1);
+  });
+
+  it("two requests confirmed on one table at the same moment: one is saved, the other stays open", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const t = await freshTable();
+      const requests = [await loungeRequest(), await loungeRequest(2, "Hana Girma")] as const;
+      const body = { version: 0, reservation: table({ tableId: t.id }) };
+      const { answers, pastTheCheck } = await lettingGoTogether(() => [
+        confirmReservation(requests[0].id, body, desk.cookie),
+        confirmReservation(requests[1].id, body, desk2.cookie),
+      ]);
+      expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409]);
+      expect(pastTheCheck).toBe(1);
+      const lost = answers[0].status === 409 ? 0 : 1;
+      const saved = await db.reservation.findFirstOrThrow({ where: { tableId: t.id } });
+      expect(await errorOf(answers[lost])).toMatchObject({
+        details: { reason: "overlap", clash: { id: saved.id } },
+      });
+      await expectStillOpen(requests[lost].id);
+      expect(await requestRow(requests[1 - lost]!.id)).toMatchObject({
+        status: "confirmed",
+        reservationId: saved.id,
+      });
+    }
   });
 
   it("a lost race on the table answers overlap, with the request still open", async () => {
