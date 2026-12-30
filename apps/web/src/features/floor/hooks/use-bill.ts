@@ -80,10 +80,15 @@ export function useBillCache(id: string) {
   };
 }
 
-/** A draft as it is sent. One whose lines changed is a new request, under a new key. */
+/**
+ * A draft as it is sent. One whose lines changed is a new request, under a new
+ * key. So is one the cashier sent back since: `version` tells it apart from a
+ * send that went through but whose answer was lost.
+ */
 interface SentDraft {
   id: string;
   seq: number;
+  version: number;
   lines: readonly (readonly [serveId: string, quantity: number, note: string | null])[];
 }
 
@@ -119,7 +124,7 @@ export function useSendRound(
       if (!round) return;
       setSentId(round.id);
       const lines = round.items.map((line) => [line.serveId, line.quantity, line.note] as const);
-      act({ id: round.id, seq: round.seq, lines });
+      act({ id: round.id, seq: round.seq, version: round.version, lines });
     });
   };
   // A send that got no answer may have gone through: what it said is not about the next draft.
