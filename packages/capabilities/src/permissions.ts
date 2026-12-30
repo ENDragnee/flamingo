@@ -87,12 +87,16 @@ export const PERMISSIONS = [
   { key: "billing.adjustment.apply", name: "Apply discounts and comps" },
   { key: "billing.adjustment.approve", name: "Approve discounts and comps above the limit" },
   { key: "billing.bill.void", name: "Void an open bill with no payments" },
-  // Their screens (EPIC-04/D15) are added with the screens themselves.
-  { key: "billing.payment.review", name: "Review manual payments and overpayments" },
+  {
+    key: "billing.payment.review",
+    name: "Review manual payments and overpayments",
+    screens: [{ path: "/admin/payments" }],
+  },
   { key: "settings.day.close", name: "Close the business day and read closed days" },
   {
     key: "settings.payments.manage",
     name: "Set the discount limit and the payment provider of each method",
+    screens: [{ path: "/admin/payment-settings" }],
   },
   // Lounge reservations (EPIC-05/D12), behind the `lounge` flag. `contact`
   // adds the guest's phone to the lists.

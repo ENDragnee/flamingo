@@ -17,11 +17,13 @@ import { test } from "./support/tables-lock.ts";
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
- * (FEATURE-0404, task 4.5), and admin's void on the bill (FEATURE-0405, task
- * 5.2), and charges to the guest's phone (FEATURE-0410, task 10.9): the venue has one business day at a time, so every test that needs one
- * is here. They run in one project only, one after the other, and each closes
- * the day it opened. Each browser signs in from its own address, so these use
- * up no other spec's sign-in limit.
+ * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
+ * 5.2), charges to the guest's phone and admin's review of a payment entered
+ * by hand (FEATURE-0410, tasks 10.9 and 10.10) and the day's close
+ * (FEATURE-0406, task 6.4): the venue has one business day at a time, so every
+ * test that needs one is here. They run in one project only, one after the
+ * other, and each closes the day it opened. Each browser signs in from its own
+ * address, so these use up no other spec's sign-in limit.
  */
 test.describe.configure({ mode: "default" });
 test.skip(
@@ -1245,6 +1247,51 @@ test("Over the limit: a discount waits, and applies once admin approves it from 
   for (const page of [cashier, waiter, admin]) await page.context().close();
 });
 
+test("Provider down: a payment entered by hand waits for admin's review", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.160", { width: 1280, height: 800 });
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.161");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  const reference = `TB-${unique()}`;
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, {
+    entry: "manual",
+    method: "telebirr",
+    reference,
+    reason: "Telebirr was down",
+  });
+  expect(await read(admin, `bills/${id}/payment`)).toMatchObject({ bill: { status: "paid" } });
+
+  await admin.goto("/start");
+  await admin
+    .getByRole("navigation", { name: "Screens" })
+    .getByRole("link", { name: "Payment review" })
+    .click();
+  await expect(admin).toHaveURL(/\/admin\/payments$/);
+  // Other tests may leave payments here too.
+  const entry = admin.getByRole("listitem").filter({ hasText: reference });
+  await expect(entry).toContainText(table.label);
+  await expect(entry.getByText("Manual", { exact: true })).toBeVisible();
+  await expect(entry).toContainText("Telebirr 120.00 ETB");
+  await expect(entry).toContainText("Reason: Telebirr was down");
+  await expect(entry).toContainText(`Taken by ${WAITER.name}`);
+  expect(await overflow(admin)).toBe(0);
+
+  await entry.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(admin.getByText(`Reviewed: ${table.label}, Telebirr 120.00 ETB.`)).toBeVisible();
+  await expect(entry).toHaveCount(0);
+  await admin.reload();
+  await expect(admin.getByRole("heading", { name: "Payments to review" })).toBeVisible();
+  await expect(entry).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
 test("admin voids a bill with a reason, and its table is free on the board", async ({
   browser,
 }) => {
@@ -1287,4 +1334,71 @@ test("admin voids a bill with a reason, and its table is free on the board", asy
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Drawer short: the day closes 150 ETB short once a note says why, and its record is kept", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.140");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 200_000 });
+  const { categoryId, table } = await addMenuAndTable(admin);
+  const feast = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Feast ${unique()}`,
+    station: "kitchen",
+    price: 1_040_000,
+  });
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.141");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[feast, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.142");
+  await cashier.goto("/cashier");
+  await cashier
+    .getByRole("region", { name: "Business day" })
+    .getByRole("button", { name: "Close the day" })
+    .click();
+  const sheet = cashier.getByRole("dialog", { name: "Close the day" });
+  // While a bill is open there is nothing to count yet.
+  const stillOpen = sheet.getByRole("listitem");
+  await expect(stillOpen).toContainText(table.label);
+  await expect(stillOpen).toContainText(WAITER.name);
+  await expect(stillOpen).toContainText("10,400.00 ETB");
+  await expect(sheet.getByLabel("Counted cash (ETB)")).toHaveCount(0);
+  expect(await overflow(cashier)).toBe(0);
+
+  // No reload: the signal of the last payment brings the count in.
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, { entry: "counter", method: "cash" });
+  await expect(sheet).toContainText("Expected cash12,400.00 ETB");
+  await sheet.getByLabel("Counted cash (ETB)").fill("12,250");
+  await expect(sheet).toContainText("Drawer150.00 ETB short");
+  await expect(sheet).toContainText("Closing can't be undone");
+  await sheet.getByRole("button", { name: "Close the day for good" }).click();
+  await expect(sheet.getByText("The drawer is short: say why before closing")).toBeVisible();
+  await expect(sheet.getByLabel("Note")).toBeFocused();
+  // Nothing was sent without a note.
+  expect(await read(cashier, "day")).not.toBeNull();
+  expect(await overflow(cashier)).toBe(0);
+
+  await sheet.getByLabel("Note").fill("Change given twice");
+  await sheet.getByRole("button", { name: "Close the day for good" }).click();
+  await expect(cashier).toHaveURL(/\/cashier\/days\/[^/]+$/);
+  const record = cashier.getByRole("region", { name: "Closed day" });
+  await expect(record).toContainText("Expected cash12,400.00 ETB");
+  await expect(record).toContainText("Counted cash12,250.00 ETB");
+  await expect(record).toContainText("Drawer150.00 ETB short");
+  await expect(record).toContainText("Change given twice");
+  await expect(record).toContainText(`by ${CASHIER.name}`);
+  await expect(record.getByRole("row").filter({ hasText: "Cash" })).toContainText("10,400.00 ETB");
+  expect(await overflow(cashier)).toBe(0);
+
+  // The day is closed, and the next one can be opened.
+  expect(await read(cashier, "day")).toBeNull();
+  await cashier.getByRole("link", { name: "Back to the cashier's screen" }).click();
+  await expect(cashier.getByLabel("Opening float (ETB)")).toBeVisible();
+
+  for (const page of [cashier, waiter, admin]) await page.context().close();
 });

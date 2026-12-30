@@ -63,6 +63,16 @@ describe("titleForPath", () => {
     expect(titleForPath("/floor")?.label).toBe("Floor");
     expect(titleForPath("/sign-in")).toBeUndefined();
   });
+
+  it("calls a closed day a closed day, not the cashier's approvals", () => {
+    expect(titleForPath("/cashier/days/42")?.label).toBe("Closed day");
+    expect(titleForPath("/cashier")?.label).toBe("Approvals");
+  });
+
+  it("tells the payment review from the payment settings", () => {
+    expect(titleForPath("/admin/payments")?.label).toBe("Payment review");
+    expect(titleForPath("/admin/payment-settings")?.label).toBe("Payment settings");
+  });
 });
 
 describe("screenForPath", () => {

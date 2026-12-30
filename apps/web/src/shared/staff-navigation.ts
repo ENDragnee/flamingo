@@ -35,6 +35,8 @@ export type ScreenIcon =
   | "flags"
   | "menu"
   | "tables"
+  | "payments"
+  | "payment-settings"
   | "roster"
   | "tasks"
   | "expenses"
@@ -103,6 +105,22 @@ export const STAFF_SCREENS = [
     group: "Manage",
     tone: "stock",
     icon: "tables",
+  },
+  {
+    path: "/admin/payments",
+    label: "Payment review",
+    description: "Check payments entered by hand and overpayments",
+    group: "Manage",
+    tone: "cashier",
+    icon: "payments",
+  },
+  {
+    path: "/admin/payment-settings",
+    label: "Payment settings",
+    description: "The discount limit, and who charges each method",
+    group: "Manage",
+    tone: "stock",
+    icon: "payment-settings",
   },
   {
     path: "/floor",
@@ -289,11 +307,18 @@ export function screenForPath(pathname: string): StaffScreen | undefined {
 /** The bill's screen, which waiters open from the floor and bartenders from the bar queue. */
 const BILL = { label: "Bill", description: "Order for the guest and follow each round" };
 
-/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen. */
+/** A closed day's record, which the cashier's screen leads to once the day is closed. */
+const CLOSED_DAY = { label: "Closed day", description: "What the day took, and its cash count" };
+
+/** The top bar's title: the screen's own, except on a bill, which belongs to no one screen, and a closed day. */
 export const titleForPath = (
   pathname: string,
 ): Pick<StaffScreen, "label" | "description"> | undefined =>
-  pathname.startsWith("/floor/bills/") ? BILL : screenForPath(pathname);
+  pathname.startsWith("/floor/bills/")
+    ? BILL
+    : pathname.startsWith("/cashier/days/")
+      ? CLOSED_DAY
+      : screenForPath(pathname);
 
 const SYSTEM_ROLE_TONES: Readonly<Record<string, ScreenTone>> = {
   admin: "admin",

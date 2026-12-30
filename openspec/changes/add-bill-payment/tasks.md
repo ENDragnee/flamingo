@@ -53,7 +53,7 @@ Depends on: FEATURE-0402.
 - [x] 6.1 [backend] Add the day-close preview with open bills and tabs, totals by method and expected cash (design.md D7, ARCH-009 §6); verify the "Tab still open" scenario and the "Start of day" scenario's expected cash
 - [x] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
 - [x] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
-- [ ] 6.4 [frontend] Add day close on `/cashier` and the closed-day view; verify the "Drawer short" scenario with Playwright at tablet width
+- [x] 6.4 [frontend] Add day close on `/cashier` and the closed-day view; verify the "Drawer short" scenario with Playwright at tablet width
 
 ## 7. FEATURE-0407 · `@waldo/payments`: port, settlement and the simulated provider
 
@@ -93,7 +93,7 @@ Depends on: FEATURE-0402, FEATURE-0407.
 - [x] 10.7 [backend] Add late confirmation and the overpayment alert (design.md D9); verify the "Paid twice" scenario and that a late success on a part still due pays it
 - [x] 10.8 [backend] Add the review list and mark reviewed (design.md D10); verify the "Provider down" scenario's review half and that a reviewed payment leaves the list
 - [x] 10.9 [frontend] Add the waiting-for-guest sheet with cancel, failure reasons and retry, and the manual fallback offered when the provider is unavailable; verify the "Start a Telebirr charge" and "Guest declines" scenarios with Playwright and the `simulated` provider
-- [ ] 10.10 [frontend] Add `/admin/payments` (review list) and `/admin/payment-settings`, declaring them as the screens of `billing.payment.review` and `settings.payments.manage` with their navigation entries; verify the "Provider down" scenario's review half with Playwright
+- [x] 10.10 [frontend] Add `/admin/payments` (review list) and `/admin/payment-settings`, declaring them as the screens of `billing.payment.review` and `settings.payments.manage` with their navigation entries; verify the "Provider down" scenario's review half with Playwright
 
 ## 11. FEATURE-0411 · Card through direct pay (payment-gateway)
 
