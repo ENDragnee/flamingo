@@ -85,7 +85,7 @@ Depends on: FEATURE-0308.
 
 - [x] 9.1 [backend] Extend `pnpm db:seed` with an open business day and the v2 prototype's open bills, tabs and tickets; verify every board shows data on a fresh database
 - [x] 9.2 [backend] Add the dismissed-notification cleanup to the daily `cleanup` job; verify a notification dismissed 8 days ago is removed and an undismissed one stays
-- [ ] 9.3 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
+- [x] 9.3 [shared] Run `pnpm lint`, `pnpm lint:depcruise`, `pnpm test` and `pnpm test:e2e` all green, and confirm every scenario in this change's specs has a matching test
 
 ## Workflow follow-up
 
