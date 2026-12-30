@@ -68,6 +68,10 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - The rule holds for every write that gives a live reservation a table or a window: booking, changing (D7) and seating (D8). Cancelled, no-show and completed reservations free their window at once.
 - Section bookings do not take part until they are seated (D3).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-30, the user's request:* the table's row is locked `FOR NO KEY UPDATE`, not read `FOR SHARE` (D3), when a reservation is booked, changed to it or seated at it, and when a website request is confirmed on it (EPIC-08/D11). With the shared lock two bookings could both pass the first check and then wait on each other at `reservation_no_overlap`; Postgres ended one as a deadlock (Prisma `P2034`), which answered 500. Now they queue on the table and the later one finds the clash in the first check, with the same answer. The exclusion constraint and its `23P01` mapping stay behind it. Each transaction locks one table, after the reservation or the request it is about, so the queue adds no deadlock; a bill opened on the table does not wait for it. A section is still read `FOR SHARE`.
+
 ### D6. Capacity and section-full warnings
 - **Capacity** (spec "Capacity check"): a table booking whose party is larger than the table's seats is refused with `conflict`, `details.reason = "over_capacity"` and the seat count, unless the request says `confirmOverCapacity: true`. The screen shows "L2 seats 4. Book it for 6 anyway?" and resends with the confirmation; the reservation stores `overCapacityOk = true`. The same check runs when a booking is changed (D7) and when a reservation is seated at a smaller table (D8).
 - **Section full:** a section booking whose window meets as many live reservations in that section (table bookings on its tables and other section bookings) as the section has live tables is refused with `conflict`, `details.reason = "section_full"` and the count, unless the request says `confirmSectionFull: true`. It is a warning, not a rule, because guests at a section often share or leave early (Open Questions).

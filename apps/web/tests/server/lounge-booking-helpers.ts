@@ -1,4 +1,5 @@
 import type { CreateReservation, ReservationView } from "@waldo/contracts";
+import { createDb } from "@waldo/db";
 import { expect } from "vitest";
 import { call, dataOf } from "./service-helpers";
 
@@ -74,3 +75,54 @@ export function changeOf(
 
 export const change = (id: string, body: Record<string, unknown>, cookie: string) =>
   call("PATCH", `/api/v1/reservations/${id}`, cookie, body);
+
+/**
+ * Two requests that want one table, reaching the database together. While
+ * they start, no reservation can be written (reads go on), so each stops at
+ * its first lock; once both wait they are let go in the same moment.
+ *
+ * `pastTheCheck` is how many had passed the overlap check and stood at their
+ * write. It must be 1: the other waits for the table's row. When both pass,
+ * they may wait on each other at `reservation_no_overlap`, which Postgres
+ * ends as a deadlock (P2034, a 500) or not, by chance.
+ *
+ * The app's pool here has two connections, so this holds its own.
+ */
+export async function lettingGoTogether(
+  start: () => [Promise<Response>, Promise<Response>],
+): Promise<{ answers: [Response, Response]; pastTheCheck: number }> {
+  const gate = createDb({ url: process.env.DATABASE_URL!, poolMax: 1 });
+  try {
+    let answers: Promise<[Response, Response]> | undefined;
+    const pastTheCheck = await gate.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`LOCK TABLE "Reservation" IN SHARE MODE`;
+        answers = Promise.all(start());
+        let waiting = { all: 0, writing: 0 };
+        await expect
+          .poll(
+            async () => {
+              const [row] = await tx.$queryRaw<[typeof waiting]>`
+                SELECT count(DISTINCT pid)::int AS "all",
+                  (count(*) FILTER (WHERE relation = '"Reservation"'::regclass
+                    AND locktype = 'relation'))::int AS "writing"
+                FROM pg_locks
+                WHERE NOT granted AND pid IN (
+                  SELECT pid FROM pg_stat_get_activity(NULL)
+                  WHERE datid = (SELECT oid FROM pg_database WHERE datname = current_database())
+                )`;
+              waiting = row;
+              return row.all;
+            },
+            { interval: 20 },
+          )
+          .toBe(2);
+        return waiting.writing;
+      },
+      { timeout: 20_000 },
+    );
+    return { answers: await answers!, pastTheCheck };
+  } finally {
+    await gate.$disconnect();
+  }
+}

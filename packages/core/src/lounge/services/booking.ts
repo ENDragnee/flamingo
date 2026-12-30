@@ -45,7 +45,7 @@ import {
 
 /**
  * Booking and changing a reservation (FEATURE-0502; EPIC-05/D3 to D7, D13,
- * D14). Both check `lounge.reservation.book`, read the place `FOR SHARE`,
+ * D14). Both check `lounge.reservation.book`, lock the place (D3),
  * run the overlap rule and the two warnings, and audit what they saved.
  */
 
@@ -315,7 +315,7 @@ async function check(
   });
 }
 
-/** The live table or section the booking names, read `FOR SHARE` (D3). */
+/** The live table or section the booking names, locked until commit (D3). */
 async function lockPlace(tx: Tx, input: BookingInput): Promise<Result<Place, DomainError>> {
   if (input.tableId !== undefined) {
     const table = await lockLiveTable(tx, input.tableId);
