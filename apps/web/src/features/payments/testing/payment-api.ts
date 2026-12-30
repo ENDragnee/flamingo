@@ -6,10 +6,12 @@ import {
   type BillPart,
   type BillPayment,
   type BusinessDay,
+  type Charge,
   type Payment,
   type RecordPayment,
   type RoundItem,
   type SplitBill,
+  type StartCharge,
   type VoidBill,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
@@ -113,6 +115,33 @@ export const waitingOf = (adjustment: Partial<Adjustment> = {}): Adjustment => (
   ...adjustment,
 });
 
+/** A Telebirr charge of 1,100 ETB on the first part, waiting for the guest. */
+export const chargeOf = (charge: Partial<Charge> = {}): Charge => ({
+  id: "charge-1",
+  billPartId: "part-1",
+  method: "telebirr",
+  provider: "simulated",
+  amount: 110_000,
+  tip: 0,
+  phoneMasked: "09•••••678",
+  status: "pending",
+  failure: null,
+  action: { kind: "ussd_push" },
+  providerRef: null,
+  createdAt: new Date().toISOString(),
+  expiresAt: new Date(Date.now() + 90_000).toISOString(),
+  settledAt: null,
+  ...charge,
+});
+
+/** What the bill says of a charge that waits on one of its parts. */
+export const pendingOf = ({ id, method, amount, expiresAt }: Charge) => ({
+  id,
+  method,
+  amount,
+  expiresAt,
+});
+
 /** The bill as its own route sends it, with one round that was served. */
 const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPayment): Bill => ({
   ...bill,
@@ -144,7 +173,7 @@ const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPaym
 
 /**
  * The payment routes for component tests, with the server's rules (EPIC-04/D2
- * to D6). `next` changes how the next write goes: `lost` makes it and loses the
+ * to D6, D8). `next` changes how the next write goes: `lost` makes it and loses the
  * answer, `unmade` never reaches the server.
  */
 export function createPaymentHandlers(...start: BillPayment[]) {
@@ -159,9 +188,22 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     body: ApplyAdjustment | null;
     key: string | null;
   }[] = [];
+  const charges: Charge[] = [];
+  const started: { partId: string; body: StartCharge; key: string | null }[] = [];
+  const codes: { chargeId: string; code: string; key: string | null }[] = [];
+  const cancels: { chargeId: string; key: string | null }[] = [];
+  const reads: string[] = [];
   const answers = new Map<string, () => Response>();
   const next: { answer: "lost" | "unmade" | null } = { answer: null };
-  const venue = { dayOpen: true, cardProvider: false, discountLimit: 20_000 };
+  const venue = {
+    dayOpen: true,
+    cardProvider: false,
+    discountLimit: 20_000,
+    /** `off`: no provider for the method. `unreachable`: the charge comes back failed. */
+    /** The guest pays just before the next cancel. */
+    tooLate: false,
+    provider: "up" as "up" | "off" | "unreachable",
+  };
 
   const pay = (partId: string, body: RecordPayment): Response => {
     const view = bills.find(({ parts }) => parts.some(({ id }) => id === partId));
@@ -169,20 +211,37 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     if (!view || !part) return refuse(404, "not_found", "No such part");
     if (part.status === "paid") return refuse(409, "record_changed", "This part was already paid");
     if (view.lock) return refuse(409, "conflict", "Payment is locked", { reason: view.lock });
+    if (part.pendingCharge) return chargeWaits();
     if (body.entry === "pos" && venue.cardProvider && !body.reason) {
       return refuseFields(422, "validation", "Some fields are not valid", {
         reason: "Card is charged through the provider. Say why it is typed in instead",
       });
     }
-    const at = new Date().toISOString();
-    const payment: Payment = {
-      id: `payment-${partId}`,
+    payPart(view, part, {
       method: body.method,
       entry: body.entry,
-      amount: part.amountDue,
       tip: body.tip ?? 0,
       reference: body.entry === "counter" ? null : body.reference,
       manualReason: body.entry === "counter" ? null : (body.reason ?? null),
+    });
+    return HttpResponse.json({ data: view }, { status: 201 });
+  };
+
+  const chargeWaits = () =>
+    refuse(409, "conflict", "A charge is waiting for the guest on this part. Cancel it first", {
+      reason: "charge_pending",
+    });
+
+  const payPart = (
+    view: BillPayment,
+    part: BillPart,
+    how: Pick<Payment, "method" | "entry" | "tip" | "reference" | "manualReason">,
+  ) => {
+    const at = new Date().toISOString();
+    const payment: Payment = {
+      id: `payment-${part.id}`,
+      ...how,
+      amount: part.amountDue,
       isOverpayment: false,
       takenBy: CASHIER,
       at,
@@ -201,7 +260,70 @@ export function createPaymentHandlers(...start: BillPayment[]) {
       view.bill.status = "paid";
       view.lock = "closed";
     }
-    return HttpResponse.json({ data: view }, { status: 201 });
+  };
+
+  const placeOf = (partId: string | null) => {
+    const view = bills.find(({ parts }) => parts.some(({ id }) => id === partId));
+    const part = view?.parts.find(({ id }) => id === partId);
+    return view && part ? { view, part } : null;
+  };
+
+  /** What the provider confirms: a success pays the part, anything else leaves it due. */
+  const settle = (chargeId: string, end: Partial<Charge> & Pick<Charge, "status">) => {
+    const charge = charges.find(({ id }) => id === chargeId)!;
+    const paid = end.status === "succeeded";
+    Object.assign(charge, { action: null, providerRef: paid ? `SIM-${chargeId}` : null }, end);
+    const place = placeOf(charge.billPartId);
+    if (!place) return;
+    place.part.pendingCharge = null;
+    if (paid) {
+      const { method, tip, providerRef: reference } = charge;
+      const how = { method, entry: "gateway", tip, reference, manualReason: null } as const;
+      payPart(place.view, place.part, how);
+    }
+  };
+
+  /** Starts a charge as the API does, for any device. */
+  const charge = (partId: string, body: StartCharge): Response => {
+    const place = placeOf(partId);
+    if (!place) return refuse(404, "not_found", "No such part");
+    const { view, part } = place;
+    if (part.status === "paid") return refuse(409, "record_changed", "This part was already paid");
+    if (view.lock) return refuse(409, "conflict", "Payment is locked", { reason: view.lock });
+    if (part.pendingCharge) return chargeWaits();
+    if (venue.provider === "off") {
+      return refuse(
+        503,
+        "unavailable",
+        "Mobile payment is not available now. Record it by hand with a reference",
+        { reason: "provider_unavailable" },
+      );
+    }
+    const made = chargeOf({
+      id: `charge-${charges.length + 1}`,
+      billPartId: partId,
+      method: body.method,
+      amount: part.amountDue + (body.tip ?? 0),
+      tip: body.tip ?? 0,
+      phoneMasked: `09•••••${body.phone!.slice(-3)}`,
+      action: body.method === "cbe_birr" ? { kind: "otp", length: 6 } : { kind: "ussd_push" },
+    });
+    charges.push(made);
+    part.pendingCharge = pendingOf(made);
+    if (venue.provider === "unreachable") {
+      settle(made.id, { status: "failed", failure: "provider_unavailable" });
+    }
+    return HttpResponse.json({ data: made }, { status: 201 });
+  };
+
+  /** A write on a charge that waits. */
+  const onWaiting = (chargeId: string, write: () => Response | void): Response => {
+    const found = charges.find(({ id }) => id === chargeId);
+    if (!found) return refuse(404, "not_found", "No such charge");
+    if (found.status !== "pending") {
+      return refuse(409, "record_changed", "This charge is no longer waiting for the guest");
+    }
+    return write() ?? HttpResponse.json({ data: found });
   };
 
   /** Each split makes new parts, with ids no part had before. */
@@ -402,9 +524,57 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     adjustments,
     /** Another person's change of the discounts, which no request of the screen makes. */
     change,
+    charges,
+    started,
+    codes,
+    cancels,
+    /** The charges read, one id for each time. */
+    reads,
+    /** What another device or the provider does, which no request of the screen makes. */
+    charge,
+    settle,
     next,
     venue,
     handlers: [
+      http.post<{ id: string }, StartCharge>(
+        "*/api/v1/bill-parts/:id/charges",
+        async ({ request, params: { id } }) => {
+          const key = request.headers.get("idempotency-key");
+          const body = await request.json();
+          started.push({ partId: id, body, key });
+          return answer(key, () => charge(id, body));
+        },
+      ),
+      http.get<{ id: string }>("*/api/v1/charges/:id", ({ params: { id } }) => {
+        reads.push(id);
+        const found = charges.find((one) => one.id === id);
+        return found
+          ? HttpResponse.json({ data: found })
+          : refuse(404, "not_found", "No such charge");
+      }),
+      http.post<{ id: string }, { code: string }>(
+        "*/api/v1/charges/:id/otp",
+        async ({ request, params: { id } }) => {
+          const key = request.headers.get("idempotency-key");
+          const { code } = await request.json();
+          codes.push({ chargeId: id, code, key });
+          return answer(key, () =>
+            onWaiting(id, () => {
+              if (code === "123456") return settle(id, { status: "succeeded" });
+              return refuseFields(422, "validation", "Some fields are not valid", {
+                code: "That code is not right. Ask the guest to check it",
+              });
+            }),
+          );
+        },
+      ),
+      http.post<{ id: string }>("*/api/v1/charges/:id/cancel", ({ request, params: { id } }) => {
+        const key = request.headers.get("idempotency-key");
+        cancels.push({ chargeId: id, key });
+        return answer(key, () =>
+          onWaiting(id, () => settle(id, { status: venue.tooLate ? "succeeded" : "cancelled" })),
+        );
+      }),
       http.get("*/api/v1/day", () => HttpResponse.json({ data: venue.dayOpen ? DAY : null })),
       http.get("*/api/v1/day/close", () =>
         venue.dayOpen

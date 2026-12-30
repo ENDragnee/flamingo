@@ -11,10 +11,18 @@ import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
 import { Sheet } from "@waldo/ui/components/sheet";
 import { cn } from "@waldo/ui/lib/utils";
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import { useCharges, type Charging } from "../hooks/use-charge";
 import {
   useAdjustBill,
   useBillPayment,
@@ -55,7 +63,8 @@ interface PaymentSheetProps {
 /**
  * Takes payment on a bill (FEATURE-0402, task 2.8; EPIC-04/D15): why it is
  * locked, or what is owed, its discounts (FEATURE-0404), how it is split
- * (FEATURE-0403) and how it is paid.
+ * (FEATURE-0403), how it is paid, and a charge that waits for the guest
+ * (FEATURE-0410).
  * Keep it drawn while it is closed: see `useRecordPayment`.
  */
 export function PaymentSheet({ billId, label, open, onClose, finalFocus }: PaymentSheetProps) {
@@ -64,7 +73,24 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
   const paying = useRecordPayment(billId, setOutcome);
   const splitting = useSplitBill(billId, setOutcome);
   const adjusting = useAdjustBill(billId, setOutcome);
-  const pending = paying.pending || splitting.pending || adjusting.pending;
+  const reset = () => {
+    setOutcome(NOTHING_YET);
+    paying.clear();
+    splitting.clear();
+    adjusting.clear();
+    charging.clear();
+  };
+  const charging = useCharges(billId, {
+    payment,
+    open,
+    onOutcome: setOutcome,
+    onOver: (over) => {
+      // What was refused because the charge waited is no longer true.
+      reset();
+      setOutcome(over);
+    },
+  });
+  const pending = paying.pending || splitting.pending || adjusting.pending || charging.pending;
   // How often the discounts changed while the sheet was there, and the bill they last changed on.
   const [seen, setSeen] = useState({ payment, changes: 0 });
   if (payment !== seen.payment) {
@@ -78,13 +104,6 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
   const name = payment?.bill.label ?? label;
   // Next keeps this screen when it is left; what it said is old by then.
   useLayoutEffect(() => () => setOutcome(NOTHING_YET), []);
-
-  const reset = () => {
-    setOutcome(NOTHING_YET);
-    paying.clear();
-    splitting.clear();
-    adjusting.clear();
-  };
 
   return (
     <Sheet
@@ -114,6 +133,7 @@ export function PaymentSheet({ billId, label, open, onClose, finalFocus }: Payme
           paymentRefusal={paying.refusal}
           splitRefusal={splitting.refusal}
           adjustRefusal={adjusting.refusal}
+          charging={charging}
           onEdit={reset}
           onPay={(sent) => {
             if (pending) return;
@@ -158,6 +178,7 @@ interface ContentsProps {
   paymentRefusal: Refusal | null;
   splitRefusal: Refusal | null;
   adjustRefusal: Refusal | null;
+  charging: Charging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
   onSplit: (body: SplitBill) => void;
@@ -180,6 +201,7 @@ function Contents({
   paymentRefusal,
   splitRefusal,
   adjustRefusal,
+  charging,
   onEdit,
   onPay,
   onSplit,
@@ -187,10 +209,15 @@ function Contents({
   onRemove,
 }: ContentsProps) {
   const totals = useRef<HTMLDivElement>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  // The sheet opens on a charge that waits: the guest is being asked now.
+  const [chosen, setChosen] = useState(
+    () => payment.parts.find(({ pendingCharge }) => pendingCharge)?.id ?? null,
+  );
   const [step, setStep] = useState<Step | null>(null);
   const part = partToPay(payment, chosen);
-  const blocked = blockedText(payment);
+  // A charge that waits can be followed and cancelled whatever else is locked.
+  const waits = part && charging.of(part).shown?.state === "waiting";
+  const blocked = waits ? null : blockedText(payment);
   const split = isSplit(payment);
   const splittable = canSplit(payment);
   const splitting = splittable && step?.name === "split" && step.from === partSetOf(payment);
@@ -206,8 +233,13 @@ function Contents({
     null;
 
   // The form that had the focus is gone, or is the next part's.
+  const focusTotals = useEffectEvent(() => {
+    // A guest's charge ends by itself, maybe while another part is being typed.
+    const typing = !pending && document.activeElement instanceof HTMLInputElement;
+    if (!typing) totals.current?.focus();
+  });
   useLayoutEffect(() => {
-    if (outcome.done) totals.current?.focus();
+    if (outcome.done) focusTotals();
   }, [outcome.done]);
 
   const openStep = (next: Step) => {
@@ -332,8 +364,18 @@ function Contents({
                 owner={payment.bill.owner.name}
                 pending={pending}
                 refusal={paymentRefusal}
+                charging={charging}
                 onEdit={onEdit}
-                onPay={onPay}
+                // The part stays the one shown, also once a charge waits on it.
+                onPay={(sent) => {
+                  setChosen(sent.partId);
+                  onPay(sent);
+                }}
+                onCharge={(sent) => {
+                  setChosen(sent.partId);
+                  onEdit();
+                  charging.start(sent);
+                }}
               />
             </>
           ) : (

@@ -18,7 +18,7 @@ import { test } from "./support/tables-lock.ts";
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), and admin's void on the bill (FEATURE-0405, task
- * 5.2): the venue has one business day at a time, so every test that needs one
+ * 5.2), and charges to the guest's phone (FEATURE-0410, task 10.9): the venue has one business day at a time, so every test that needs one
  * is here. They run in one project only, one after the other, and each closes
  * the day it opened. Each browser signs in from its own address, so these use
  * up no other spec's sign-in limit.
@@ -90,10 +90,21 @@ async function send<T = { id: string }>(
 
 /**
  * Closes the day through the API if one is open, with the cash it expects.
- * Bills still open are voided first, which takes admin.
+ * Bills still open are voided first, which takes admin; a charge that waits on
+ * one is cancelled before that.
  */
 async function closeDay(page: Page) {
   if (!(await read(page, "day"))) return;
+  const open = await read<{ openBills: { id: string }[] }>(page, "day/close");
+  for (const { id } of open.openBills) {
+    const { parts } = await read<{ parts: { pendingCharge: { id: string } | null }[] }>(
+      page,
+      `bills/${id}/payment`,
+    );
+    for (const { pendingCharge } of parts) {
+      if (pendingCharge) await send(page, `charges/${pendingCharge.id}/cancel`);
+    }
+  }
   const { openBills, expectedCash } = await read<{
     openBills: { id: string }[];
     expectedCash: number;
@@ -980,6 +991,96 @@ test("the cashier takes cash on a waiter's bill from the open bills", async ({ b
 
   await closeDay(admin);
   for (const page of [waiter, cashier, admin]) await page.context().close();
+});
+
+/** A bill of 1,100 ETB at a new table, all served, with its payment sheet open on the waiter's phone. */
+async function chargeable(admin: Page, waiter: Page) {
+  const { categoryId, table } = await addMenuAndTable(admin);
+  const platter = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Platter ${unique()}`,
+    station: "kitchen",
+    price: 110_000,
+  });
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[platter, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  return { id, sheet: paymentSheet(waiter, table.label) };
+}
+
+/** The simulated guest answers after 4 s, and the sheet asks every 3 s. */
+const GUEST_ANSWERS = { timeout: 15_000 };
+
+test("Start a Telebirr charge: the sheet waits for the guest, then the bill is paid", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.170");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.171");
+  const { id, sheet } = await chargeable(admin, waiter);
+
+  let started = 0;
+  waiter.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/charges")) started += 1;
+  });
+  await sheet.getByText("Telebirr", { exact: true }).click();
+  // The last digit chooses how the simulated guest answers: 8 approves.
+  await sheet.getByLabel("Guest's phone number").fill("0911 234 568");
+  expect(await overflow(waiter)).toBe(0);
+  await sheet.getByRole("button", { name: "Charge", exact: true }).dblclick();
+  await expect(sheet.getByRole("heading", { name: "Waiting for guest to approve" })).toBeVisible();
+  await expect(sheet).toContainText("Telebirr · 09•••••568 1,100.00 ETB");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toHaveCount(0);
+  expect(await overflow(waiter)).toBe(0);
+
+  await expect(sheet.getByText(/^1,100\.00 ETB paid by Telebirr\. Reference/)).toBeVisible(
+    GUEST_ANSWERS,
+  );
+  await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+  expect(started).toBe(1);
+  const { parts } = await read<{ parts: { payments: { reference: string }[] }[] }>(
+    waiter,
+    `bills/${id}/payment`,
+  );
+  // "Look up a payment": the provider's reference is next to it.
+  const { reference } = parts[0]!.payments[0]!;
+  await expect(sheet).toContainText(`${reference} · Taken by ${WAITER.name}`);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Guest declines: the sheet says so, and the bill is paid another way", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.172");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.173");
+  const { id, sheet } = await chargeable(admin, waiter);
+
+  await sheet.getByText("Telebirr", { exact: true }).click();
+  // 3: the simulated guest declines.
+  await sheet.getByLabel("Guest's phone number").fill("0911234563");
+  await sheet.getByRole("button", { name: "Charge", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "Waiting for guest to approve" })).toBeVisible();
+  await expect(sheet.getByText("Declined by guest")).toBeVisible(GUEST_ANSWERS);
+  await expect(sheet.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(await overflow(waiter)).toBe(0);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({
+    paid: 0,
+    due: 110_000,
+    parts: [{ status: "due", payments: [], pendingCharge: null }],
+  });
+
+  await sheet.getByText("Cash", { exact: true }).click();
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("1,100.00 ETB taken by Cash.")).toBeVisible();
+  await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
 
 test("Three ways: the parts are 333.34, 333.33 and 333.33 ETB", async ({ browser }) => {

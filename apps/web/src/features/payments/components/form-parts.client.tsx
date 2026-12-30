@@ -1,6 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+/** For what takes the place of a control: it gets the focus when that control had it. */
+export function useFocusWhenLost<Element extends HTMLElement>() {
+  const ref = useRef<Element>(null);
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) ref.current?.focus();
+  }, []);
+  return ref;
+}
 
 /** What a form says under its button; it takes no room with nothing to say. */
 export const FormAlert = ({ children }: { children: ReactNode }) => (

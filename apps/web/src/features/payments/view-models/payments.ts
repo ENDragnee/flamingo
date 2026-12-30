@@ -19,13 +19,22 @@ export const METHOD_LABEL: Readonly<Record<PaymentMethod, string>> = {
   room: "Room",
 };
 
-/** How staff take a payment themselves (EPIC-04/D4). */
+/** What the guest's phone is charged for, through a provider (EPIC-04/D8). */
+export const CHARGED_METHODS = ["telebirr", "cbe_birr"] as const satisfies readonly GatewayMethod[];
+export type ChargedMethod = (typeof CHARGED_METHODS)[number];
+
+/** How a part is paid: a charge to the guest's phone, or taken by staff themselves (EPIC-04/D4). */
 export const ENTRIES = [
   { entry: "counter", label: "Cash" },
+  { entry: "telebirr", label: METHOD_LABEL.telebirr },
+  { entry: "cbe_birr", label: METHOD_LABEL.cbe_birr },
   { entry: "pos", label: "Card" },
   { entry: "manual", label: "Enter by hand" },
 ] as const;
 export type Entry = (typeof ENTRIES)[number]["entry"];
+
+export const isCharged = (entry: PaymentMethod | Entry): entry is ChargedMethod =>
+  CHARGED_METHODS.some((method) => method === entry);
 
 /** What can be entered by hand when its provider or the POS line is down (EPIC-04/D10). */
 export const MANUAL_METHODS = [
@@ -47,48 +56,58 @@ export const isPayable = ({ status, pendingCharge }: BillPart) =>
   status === "due" && !pendingCharge;
 
 /**
- * The part to pay: the one chosen while it can be paid, else the next one. A
- * bill that is not split has one. One a guest is being charged for waits.
+ * The part to pay: the one chosen while it is due, else the next one. A bill
+ * that is not split has one. One a guest is being charged for can be chosen,
+ * to follow or cancel the charge, and comes last by itself.
  */
 export const partToPay = (
   { parts }: Pick<BillPayment, "parts">,
   chosen: string | null = null,
 ): BillPart | undefined =>
-  parts.find((part) => part.id === chosen && isPayable(part)) ??
+  parts.find((part) => part.id === chosen && part.status === "due") ??
   parts.find(isPayable) ??
   parts.find(({ status }) => status === "due");
 
 /** What keeps payment from being taken now, or `null`. */
-export function blockedText({ bill, lock, parts }: BillPayment): string | null {
+export function blockedText({ bill, lock }: Pick<BillPayment, "bill" | "lock">): string | null {
   if (bill.status === "voided") return "This bill was voided.";
   if (bill.status === "paid" || lock === "closed") return "This bill is paid and closed.";
-  if (lock) return LOCK_TEXT[lock];
-  if (partToPay({ parts })?.pendingCharge) return "A charge is waiting for the guest on this bill.";
-  return null;
+  return lock && LOCK_TEXT[lock];
 }
 
 /** What is typed into the sheet. */
 export interface TypedPayment {
   entry: Entry;
+  /** What is entered by hand. */
   method: ManualMethod;
+  phone: string;
   tip: string;
   reference: string;
   reason: string;
 }
 
-export type PaymentField = "tip" | "reference" | "reason";
+export type PaymentField = "phone" | "tip" | "reference" | "reason";
 export type PaymentProblems = Partial<Record<PaymentField, string>>;
+
+export const TIP_PROBLEM = "Enter an amount in birr, like 100 or 100.50";
 
 /** The tip as typed, 0 when left empty, or `null` when it is no amount. */
 export const readTip = (typed: string): Santim | null =>
   typed.trim() ? parseEtb(typed) : santim(0);
 
 /**
- * The payment as typed, or what is missing from it. `cardReason`: a provider
+ * The payment staff take themselves, or what is missing from it. `cardReason`: a provider
  * is set for Card, so typing one in needs a reason (EPIC-04/D10, DEC-0043).
  */
 export function readPayment(
-  { entry, method, tip: typedTip, ...typed }: TypedPayment,
+  {
+    entry,
+    method,
+    tip: typedTip,
+    ...typed
+  }: TypedPayment & {
+    entry: Exclude<Entry, ChargedMethod>;
+  },
   cardReason: boolean,
 ): { body: RecordPayment } | { problems: PaymentProblems } {
   const problems: PaymentProblems = {};
@@ -97,7 +116,7 @@ export function readPayment(
   const reason = typed.reason.trim();
   const asksReason = entry === "manual" || (entry === "pos" && cardReason);
 
-  if (tip === null) problems.tip = "Enter an amount in birr, like 100 or 100.50";
+  if (tip === null) problems.tip = TIP_PROBLEM;
   if (entry !== "counter" && !reference) {
     problems.reference =
       entry === "pos" ? "Enter the POS approval reference" : "Enter the reference";
