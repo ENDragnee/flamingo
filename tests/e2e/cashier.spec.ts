@@ -1,4 +1,11 @@
-import { expect, type Browser, type Locator, type Page, type Request } from "@playwright/test";
+import {
+  expect,
+  mergeTests,
+  type Browser,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import {
   ADMIN,
   BARTENDER,
@@ -8,8 +15,80 @@ import {
   WAITER,
   type E2eAccount,
 } from "./support/accounts.ts";
+import { test as inn } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
-import { test } from "./support/tables-lock.ts";
+import { test as tables } from "./support/tables-lock.ts";
+
+/** A feature flag as admin reads it, as far as this spec changes it. */
+interface Flag {
+  key: string;
+  deploymentDefault: boolean;
+  stored: {
+    enabled: boolean;
+    defaultValue: boolean;
+    startsAt: string | null;
+    endsAt: string | null;
+    targets: { targetType: "user" | "role"; subjectId: string; value: boolean }[];
+    version: number;
+  } | null;
+}
+
+const innFlag = async (admin: Page) =>
+  (await read<Flag[]>(admin, "feature-flags")).find(({ key }) => key === "inn")!;
+
+/**
+ * `waiterInn.switchOff` switches the inn off for waiters only, as admin. The
+ * fixture puts the flag back as it was, also when the test fails or runs out
+ * of time, before it lets go of the inn.
+ */
+const test = mergeTests(tables, inn).extend<{
+  waiterInn: { switchOff: (admin: Page) => Promise<void> };
+}>({
+  waiterInn: [
+    async ({ browser, tablesHeld: _tablesHeld, innHeld: _innHeld }, use) => {
+      let before: Flag | null = null;
+      await use({
+        switchOff: async (admin) => {
+          before = await innFlag(admin);
+          const { deploymentDefault, stored } = before;
+          await send(
+            admin,
+            "feature-flags/inn",
+            {
+              enabled: true,
+              defaultValue: stored?.defaultValue ?? deploymentDefault,
+              startsAt: null,
+              endsAt: null,
+              targets: [{ targetType: "role", subjectId: WAITER.role, value: false }],
+              version: stored?.version ?? null,
+            },
+            "PUT",
+          );
+        },
+      });
+      if (!before) return;
+      // The test's own browsers may be closed by now.
+      const { deploymentDefault, stored } = before as Flag;
+      const admin = await tabletFor(browser, ADMIN, "198.51.100.224");
+      const now = await innFlag(admin);
+      await send(
+        admin,
+        "feature-flags/inn",
+        {
+          enabled: stored?.enabled ?? true,
+          defaultValue: stored?.defaultValue ?? deploymentDefault,
+          startsAt: stored?.startsAt ?? null,
+          endsAt: stored?.endsAt ?? null,
+          targets: stored?.targets ?? [],
+          version: now.stored?.version ?? null,
+        },
+        "PUT",
+      );
+      await admin.context().close();
+    },
+    { timeout: 60_000 },
+  ],
+});
 
 /**
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
@@ -20,11 +99,13 @@ import { test } from "./support/tables-lock.ts";
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
  * 5.2), charges to the guest's phone and admin's review of a payment entered
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
- * (FEATURE-0411, task 11.4) and the day's close (FEATURE-0406, task 6.4): the
+ * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
+ * 12.1) and the day's close (FEATURE-0406, task 6.4): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
- * other spec's sign-in limit.
+ * other spec's sign-in limit. The tests that charge a room hold the inn too:
+ * always the tables first, then the inn, so no two tests wait for each other.
  */
 test.describe.configure({ mode: "default" });
 test.skip(
@@ -94,18 +175,22 @@ async function send<T = { id: string }>(
 /**
  * Closes the day through the API if one is open, with the cash it expects.
  * Bills still open are voided first, which takes admin; a charge that waits on
- * one is cancelled before that.
+ * one is cancelled before that. A bill with a part paid can't be voided, so
+ * the rest of it is paid in cash.
  */
 async function closeDay(page: Page) {
   if (!(await read(page, "day"))) return;
   const open = await read<{ openBills: { id: string }[] }>(page, "day/close");
   for (const { id } of open.openBills) {
-    const { parts } = await read<{ parts: { pendingCharge: { id: string } | null }[] }>(
-      page,
-      `bills/${id}/payment`,
-    );
-    for (const { pendingCharge } of parts) {
+    const { parts } = await read<{
+      parts: { id: string; status: string; pendingCharge: { id: string } | null }[];
+    }>(page, `bills/${id}/payment`);
+    const partPaid = parts.some(({ status }) => status === "paid");
+    for (const { id: partId, status, pendingCharge } of parts) {
       if (pendingCharge) await send(page, `charges/${pendingCharge.id}/cancel`);
+      if (partPaid && status === "due") {
+        await send(page, `bill-parts/${partId}/payments`, { entry: "counter", method: "cash" });
+      }
     }
   }
   const { openBills, expectedCash } = await read<{
@@ -1224,6 +1309,154 @@ test("Item left unassigned: payment is blocked until the Mojito is in a part", a
   await expect(parts.nth(1)).toContainText("120.00 ETB");
   await expect(sheet.getByRole("button", { name: "Record payment" })).toBeEnabled();
   expect(await overflow(waiter)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+/** Nine digits: a room number has at most ten characters. */
+const roomNumber = () =>
+  String(Date.now() % 1e6).padStart(6, "0") + String(Math.floor(Math.random() * 900) + 100);
+
+/** Checks a guest called Haile in to a new room, through the API. Beside it is an empty one. */
+async function checkIn(admin: Page) {
+  const id = roomNumber();
+  const [occupied, empty] = [`${id}A`, `${id}B`];
+  const type = await send(admin, "inn/room-types", {
+    name: `Double ${id}`,
+    maxGuests: 2,
+    nightlyRate: 350_000,
+  });
+  const addRoom = (number: string) =>
+    send(admin, "inn/rooms", { number, floor: 1, roomTypeId: type.id });
+  const room = await addRoom(occupied);
+  await addRoom(empty);
+
+  const { today } = await read<{ today: string }>(admin, "inn/board");
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000);
+  const guest = `Hanna Haile ${id}`;
+  const booking = await send<{ id: string; version: number }>(admin, "inn/bookings", {
+    fullName: guest,
+    surname: "Haile",
+    phone: "+251911700800",
+    guests: 2,
+    checkInDate: today,
+    checkOutDate: tomorrow.toISOString().slice(0, 10),
+    roomId: room.id,
+  });
+  await send(admin, `inn/bookings/${booking.id}/check-in`, {
+    roomId: room.id,
+    idDocumentType: "passport",
+    idNumber: `EP${id}`,
+    version: booking.version,
+  });
+  return { bookingId: booking.id, occupied, empty };
+}
+
+test("Split bill with room charge: a wrong surname posts nothing, then one part is on the folio and one is cash", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.220");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied, empty } = await checkIn(admin);
+  const roomCharges = async () => {
+    const { lines } = await read<{ lines: { kind: string; amount: number }[] }>(
+      admin,
+      `inn/bookings/${bookingId}/folio`,
+    );
+    return lines.filter(({ kind }) => kind === "room_charge").map(({ amount }) => amount);
+  };
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.221");
+  const { id, sheet } = await chargeable(admin, waiter);
+  await sheet.getByRole("button", { name: "Split the bill" }).click();
+  await sheet.getByLabel("Number of parts").fill("2");
+  await sheet.getByRole("button", { name: "Split evenly" }).click();
+  await expect(sheet.getByText("Split evenly into 2 parts.")).toBeVisible();
+
+  // "Room not occupied": only the room with a guest is offered, by its number.
+  await sheet.getByText("Charge to room", { exact: true }).click();
+  const room = sheet.getByLabel("Room", { exact: true });
+  await expect(room.getByRole("option", { name: occupied, exact: true })).toHaveCount(1);
+  await expect(room.getByRole("option", { name: empty, exact: true })).toHaveCount(0);
+  await room.selectOption(occupied);
+
+  // "Wrong surname": once only, because the fifth in 15 minutes blocks the room.
+  const surname = sheet.getByLabel("Guest's surname");
+  const charge = sheet.getByRole("button", { name: `Charge room ${occupied}` });
+  await surname.fill("Tadesse");
+  await charge.click();
+  await expect(
+    sheet.getByText("That surname does not match the guest in this room."),
+  ).toBeVisible();
+  await expect(surname).toHaveValue("Tadesse");
+  expect(await roomCharges()).toEqual([]);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({ paid: 0 });
+
+  await surname.fill("HAILE");
+  await sheet.getByLabel("Tip (ETB), optional").fill("100");
+  await expect(sheet).toContainText("To charge to the room650.00 ETB");
+  expect(await overflow(waiter)).toBe(0);
+  await charge.click();
+  await expect(
+    sheet.getByText(`650.00 ETB charged to room ${occupied}, with a 100.00 ETB tip.`),
+  ).toBeVisible();
+  await expect(sheet).toContainText("Paid by Room");
+  await expect(sheet).not.toContainText("Hanna");
+  expect(await overflow(waiter)).toBe(0);
+
+  await expect(sheet.getByRole("heading", { name: "Pay part 2" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("550.00 ETB taken by Cash.")).toBeVisible();
+  await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+  expect(await roomCharges()).toEqual([65_000]);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({
+    bill: { status: "paid" },
+    paid: 110_000,
+    tips: 10_000,
+  });
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Inn switched off: a charge to a room is refused, and is not offered any more", async ({
+  browser,
+  waiterInn,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.222");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied } = await checkIn(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.223");
+  const { id, sheet } = await chargeable(admin, waiter);
+  const choice = sheet.getByText("Charge to room", { exact: true });
+  await choice.click();
+  await sheet.getByLabel("Room", { exact: true }).selectOption(occupied);
+  await sheet.getByLabel("Guest's surname").fill("Haile");
+
+  // The sheet is still open when the inn goes off, so the API has to refuse.
+  await waiterInn.switchOff(admin);
+  await sheet.getByRole("button", { name: `Charge room ${occupied}` }).click();
+  await expect(sheet.getByText(/^Charge to room is switched off now\./)).toBeVisible();
+  await expect(choice).toHaveCount(0);
+  expect(await overflow(waiter)).toBe(0);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({ paid: 0 });
+  const { lines } = await read<{ lines: { kind: string }[] }>(
+    admin,
+    `inn/bookings/${bookingId}/folio`,
+  );
+  expect(lines.filter(({ kind }) => kind === "room_charge")).toEqual([]);
+
+  // Opened anew, the sheet does not offer it at all.
+  await waiter.reload();
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  await expect(sheet.getByRole("radio", { name: "Cash" })).toBeChecked();
+  await expect(choice).toHaveCount(0);
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();

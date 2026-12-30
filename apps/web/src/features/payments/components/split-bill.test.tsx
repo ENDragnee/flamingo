@@ -11,7 +11,7 @@ async function open(payment: Parameters<typeof billOf>[0] = {}) {
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <TakePayment billId="bill-1" approves={false} payable />,
+    <TakePayment billId="bill-1" chargesRooms={false} approves={false} payable />,
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Take payment" }));
@@ -316,7 +316,7 @@ it("closes a part with nothing to pay, not the bill", async () => {
 it("splits a bill from the cashier's open bills", async () => {
   const api = createPaymentHandlers(billOf());
   server.use(...api.handlers);
-  renderWithProviders(<OpenBills />);
+  renderWithProviders(<OpenBills chargesRooms={false} />);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Take payment Table 4" }));
   const view = within(await screen.findByRole("dialog", { name: "Take payment, Table 4" }));
