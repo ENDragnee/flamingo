@@ -48,6 +48,8 @@ export interface CurrentStaff {
   chargesRooms: boolean;
   /** They may close the business day and read closed ones (EPIC-04/D1, D7). */
   closesDay: boolean;
+  /** They decide on discounts above the limit (EPIC-04/D5). */
+  approvesDiscounts: boolean;
 }
 
 /** Whose bills someone may take payment on (EPIC-04/D1). */
@@ -88,6 +90,7 @@ export async function getStaff(): Promise<CurrentStaff | null> {
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
     chargesRooms: can(principal, "inn.folio.charge"),
     closesDay: can(principal, "settings.day.close"),
+    approvesDiscounts: can(principal, "billing.adjustment.approve"),
   };
 }
 

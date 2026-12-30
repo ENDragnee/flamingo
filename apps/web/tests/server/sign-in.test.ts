@@ -21,7 +21,7 @@ afterAll(async () => {
 
 describe("correct credentials", () => {
   const firstScreens: Record<SystemRoleKey, string> = {
-    admin: "/admin/staff",
+    admin: "/admin/today",
     waiter: "/floor",
     cashier: "/cashier",
     kitchen: "/station/kitchen",
