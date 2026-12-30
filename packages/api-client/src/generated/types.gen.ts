@@ -395,6 +395,7 @@ export type Round = {
     seq: number;
     status: RoundStatus;
     items: Array<RoundItem>;
+    tickets: Array<RoundTicket>;
     subtotal: number;
     sentAt: string | null;
     decidedAt: string | null;
@@ -421,6 +422,17 @@ export type RoundItem = {
     note: string | null;
     ticketId: string | null;
 };
+
+export type RoundTicket = {
+    id: string;
+    station: Station;
+    label: string;
+    status: TicketStatus;
+    readyAt: string | null;
+    servedAt: string | null;
+};
+
+export type TicketStatus = 'queued' | 'preparing' | 'on_hold' | 'ready' | 'served' | 'cancelled';
 
 export type RejectReason = 'item_unavailable' | 'wrong_table' | 'needs_clarification' | 'other' | null;
 
@@ -499,8 +511,6 @@ export type Ticket = {
     servedAt: string | null;
     version: number;
 };
-
-export type TicketStatus = 'queued' | 'preparing' | 'on_hold' | 'ready' | 'served' | 'cancelled';
 
 export type TableBoard = {
     sections: Array<{

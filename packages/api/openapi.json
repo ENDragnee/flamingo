@@ -1621,6 +1621,12 @@
               "$ref": "#/components/schemas/RoundItem"
             }
           },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundTicket"
+            }
+          },
           "subtotal": {
             "type": "integer"
           },
@@ -1676,6 +1682,7 @@
           "seq",
           "status",
           "items",
+          "tickets",
           "subtotal",
           "sentAt",
           "decidedAt",
@@ -1750,6 +1757,57 @@
           "quantity",
           "note",
           "ticketId"
+        ]
+      },
+      "RoundTicket": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TicketStatus"
+          },
+          "readyAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "servedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "station",
+          "label",
+          "status",
+          "readyAt",
+          "servedAt"
+        ]
+      },
+      "TicketStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "preparing",
+          "on_hold",
+          "ready",
+          "served",
+          "cancelled"
         ]
       },
       "RejectReason": {
@@ -2063,17 +2121,6 @@
           "readyAt",
           "servedAt",
           "version"
-        ]
-      },
-      "TicketStatus": {
-        "type": "string",
-        "enum": [
-          "queued",
-          "preparing",
-          "on_hold",
-          "ready",
-          "served",
-          "cancelled"
         ]
       },
       "TableBoard": {

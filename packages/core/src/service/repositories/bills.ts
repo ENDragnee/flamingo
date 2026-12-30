@@ -29,6 +29,11 @@ export const ROUND_SELECT = {
     // Ids are UUIDv7, so this is the order the lines were added in.
     orderBy: { id: "asc" },
   },
+  // Made at approval (D5): none before it. The enum puts bar before kitchen.
+  tickets: {
+    select: { id: true, station: true, number: true, status: true, readyAt: true, servedAt: true },
+    orderBy: [{ station: "asc" }, { id: "asc" }],
+  },
 } as const satisfies Prisma.RoundSelect;
 export type RoundRow = Prisma.RoundGetPayload<{ select: typeof ROUND_SELECT }>;
 

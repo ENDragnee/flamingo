@@ -122,6 +122,7 @@
 
 - *2026-12-26, FEATURE-0306 (PR #51):* The board and the tabs list are readable with `service.bill.open`, `service.bill.open-tab` or `service.round.approve`. The board's "Preparing" counts queued, preparing and on-hold tickets, and ranks above a new draft (Not sent).
 - *2026-12-29, FEATURE-0305, task 5.6:* `@waldo/ui` has no `Kanban` component and the station screens do not add one: at 768 px three columns are too narrow for a ticket, so the three stages are sections one under the other, as in v4.
+- *2026-12-30, FEATURE-0306 (PR #138):* **The bill shows each round's tickets.** `Round` (in `GET /bills/{id}` and every answer that carries a bill or a round, the approval queue, approve and reject included) has `tickets`: `{ id, station, label ("B-12"), status, readyAt, servedAt }`, bar before kitchen, read with the bill (`ROUND_SELECT`), not one query per round. It is empty until approval (D5), so a draft, pending or rejected round has none. A cancelled ticket stays in the list with its status, so every line's `ticketId` names one of them and a voided bill shows what was cancelled; the bill screen offers "Mark served" only on `ready` ones (D10).
 
 ### D9. Signals and idempotency
 | Action | Topics |

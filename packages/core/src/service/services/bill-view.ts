@@ -1,5 +1,6 @@
 import type { BillView, RoundView } from "@waldo/contracts";
 import type { Db, Tx } from "@waldo/db";
+import { ticketLabel } from "../domain/tickets";
 import { subtotalOf } from "../domain/totals";
 import { findBillRow, type BillRow, type RoundRow } from "../repositories/bills";
 
@@ -10,6 +11,14 @@ export function roundView(round: RoundRow): RoundView {
     seq: round.seq,
     status: round.status,
     items: round.items,
+    tickets: round.tickets.map((ticket) => ({
+      id: ticket.id,
+      station: ticket.station,
+      label: ticketLabel(ticket.station, ticket.number),
+      status: ticket.status,
+      readyAt: ticket.readyAt?.toISOString() ?? null,
+      servedAt: ticket.servedAt?.toISOString() ?? null,
+    })),
     subtotal: subtotalOf(round),
     sentAt: round.sentAt?.toISOString() ?? null,
     decidedAt: round.decidedAt?.toISOString() ?? null,
