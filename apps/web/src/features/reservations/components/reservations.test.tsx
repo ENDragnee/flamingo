@@ -9,7 +9,13 @@ import { ABEL, atTable, booking, createReservationHandlers, ME } from "../testin
 import { Reservations } from "./reservations.client";
 
 const screenFor = (staffId: string, isWaiter: boolean) => (
-  <Reservations staffId={staffId} isWaiter={isWaiter} timeZone="Africa/Addis_Ababa" />
+  <Reservations
+    staffId={staffId}
+    isWaiter={isWaiter}
+    mayClose={false}
+    maySeat={false}
+    timeZone="Africa/Addis_Ababa"
+  />
 );
 
 function show(lounge: Parameters<typeof createReservationHandlers>[0], { isWaiter = false } = {}) {
@@ -115,7 +121,7 @@ describe("Reservations", () => {
     createReservationHandlers();
     server.use(http.get("*/api/v1/reservations", () => HttpResponse.json(null, { status: 500 })));
     renderWithProviders(screenFor(ME.id, false));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the reservations");
+    expect(await screen.findByText(/Couldn't load the reservations/)).toHaveRole("alert");
   });
 
   it("gives front desk every reservation, and no choice of tables", async () => {

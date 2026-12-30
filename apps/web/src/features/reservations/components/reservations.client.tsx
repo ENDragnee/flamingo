@@ -1,7 +1,10 @@
 "use client";
 
 import type { ReservationListView } from "@waldo/api-client";
-import { useMemo, useState } from "react";
+import { cn } from "@waldo/ui/lib/utils";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Outcome } from "@/shared/panel-form.client";
+import type { QueueOutcome } from "@/shared/queue-action.client";
 import { venueClock } from "@/shared/venue-clock";
 import { useReservations, useTableWaiters } from "../hooks/use-reservations";
 import { isForWaiter, VIEWS } from "../view-models/reservations";
@@ -12,6 +15,10 @@ interface ReservationsProps {
   staffId: string;
   /** A waiter's Today starts on their own tables, with "All" beside it. */
   isWaiter: boolean;
+  /** They may cancel a booking or mark it a no-show. */
+  mayClose: boolean;
+  /** They may seat guests, and so say that they left without ordering. */
+  maySeat: boolean;
   /** The venue's, which reservation times are in. */
   timeZone: string;
 }
@@ -21,17 +28,29 @@ const WHOSE = [
   { value: "all", label: "All" },
 ] as const;
 
+const NOTHING_YET: QueueOutcome = { done: null, refusal: null };
+
 /**
  * The Reservations list (FEATURE-0505, task 5.5): today's, those coming up
  * and past ones, in the server's order, each with its guest, party, time,
- * place and status.
+ * place, status and what can be done with it (task 4.6).
  */
-export function Reservations({ staffId, isWaiter, timeZone }: ReservationsProps) {
+export function Reservations({
+  staffId,
+  isWaiter,
+  mayClose,
+  maySeat,
+  timeZone,
+}: ReservationsProps) {
   const [view, setView] = useState<ReservationListView>("today");
   const [whose, setWhose] = useState<"mine" | "all">("mine");
+  const [outcome, setOutcome] = useState(NOTHING_YET);
   const { counts, reservations, error } = useReservations(view, staffId);
   const { waiters, failed } = useTableWaiters(isWaiter);
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
+
+  // Next keeps this screen when it is left; what it said is old by then.
+  useLayoutEffect(() => () => setOutcome(NOTHING_YET), []);
 
   const choosesWhose = isWaiter && view === "today";
   const mineOnly = choosesWhose && whose === "mine";
@@ -54,7 +73,10 @@ export function Reservations({ staffId, isWaiter, timeZone }: ReservationsProps)
           count: counts?.[one.view],
         }))}
         selected={view}
-        onSelect={setView}
+        onSelect={(next) => {
+          setView(next);
+          setOutcome(NOTHING_YET);
+        }}
       />
       {choosesWhose && (
         <div className="flex flex-col gap-1.5">
@@ -68,6 +90,10 @@ export function Reservations({ staffId, isWaiter, timeZone }: ReservationsProps)
           )}
         </div>
       )}
+      {/* With nothing to say it takes no room, and stays for what it says next. */}
+      <div className={cn(!outcome.done && !outcome.refusal && "-mb-4")}>
+        <Outcome done={outcome.done} refusal={outcome.refusal} />
+      </div>
       {error ? (
         <p role="alert" className="rounded-lg border bg-card p-5 font-medium text-destructive">
           Couldn&apos;t load the reservations. Reload the page to try again.
@@ -86,6 +112,9 @@ export function Reservations({ staffId, isWaiter, timeZone }: ReservationsProps)
               reservation={reservation}
               view={view}
               clock={clock}
+              mayClose={mayClose}
+              maySeat={maySeat}
+              onOutcome={setOutcome}
             />
           ))}
         </ul>
