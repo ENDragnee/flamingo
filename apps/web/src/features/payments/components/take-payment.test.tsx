@@ -174,10 +174,11 @@ describe("TakePayment", () => {
   it("takes only the next part of a bill that is already split", async () => {
     const parts = [partOf(1, 60_000), partOf(2, 50_000)];
     const { view, sheet, received, record } = await open({ parts });
-    expect(sheet).toHaveTextContent("Part 1 of 2600.00 ETB");
+    expect(sheet).toHaveTextContent("Part 1 of 2 600.00 ETB Due");
     await record();
     expect(await view.findByText("600.00 ETB taken by Cash.")).toBeVisible();
-    expect(sheet).toHaveTextContent("Part 2 of 2500.00 ETB");
+    expect(sheet).toHaveTextContent("Part 1 of 2 600.00 ETB Paid");
+    expect(sheet).toHaveTextContent("Part 2 of 2 500.00 ETB Due");
     expect(sheet).toHaveTextContent("Still due500.00 ETB");
     await waitFor(() => expect(view.getByRole("button", { name: "Record payment" })).toBeVisible());
     await record();

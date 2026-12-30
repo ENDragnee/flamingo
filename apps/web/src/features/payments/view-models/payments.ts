@@ -42,11 +42,21 @@ const LOCK_TEXT: Readonly<Record<Exclude<NonNullable<PaymentLock>, "closed">, st
   adjustment_pending: "Waiting for admin approval",
 };
 
-/** The part to pay next: a bill that is not split has one. One a guest is being charged for waits. */
-export const partToPay = ({ parts }: Pick<BillPayment, "parts">): BillPart | undefined => {
-  const due = parts.filter(({ status }) => status === "due");
-  return due.find(({ pendingCharge }) => !pendingCharge) ?? due[0];
-};
+/** Due, and no guest is being charged for it. */
+export const isPayable = ({ status, pendingCharge }: BillPart) =>
+  status === "due" && !pendingCharge;
+
+/**
+ * The part to pay: the one chosen while it can be paid, else the next one. A
+ * bill that is not split has one. One a guest is being charged for waits.
+ */
+export const partToPay = (
+  { parts }: Pick<BillPayment, "parts">,
+  chosen: string | null = null,
+): BillPart | undefined =>
+  parts.find((part) => part.id === chosen && isPayable(part)) ??
+  parts.find(isPayable) ??
+  parts.find(({ status }) => status === "due");
 
 /** What keeps payment from being taken now, or `null`. */
 export function blockedText({ bill, lock, parts }: BillPayment): string | null {

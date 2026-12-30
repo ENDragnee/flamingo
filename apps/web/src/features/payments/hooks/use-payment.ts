@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  getBillOptions,
   getBillPaymentOptions,
   getBillPaymentQueryKey,
   getBillQueryKey,
@@ -9,11 +10,13 @@ import {
   getTableBoardQueryKey,
   listOpenTabsQueryKey,
   recordPayment,
+  splitBill,
   type BillPayment,
   type GetBillPaymentResponse,
 } from "@waldo/api-client";
 import { useLayoutEffect, useRef } from "react";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
+import { linesOf, splitRefusalOf, splitText, type SentSplit } from "../view-models/split";
 import { paidText, paymentRefusalOf, type SentPayment } from "../view-models/payments";
 
 const pathOf = (id: string) => ({ path: { id } });
@@ -29,6 +32,37 @@ export function useBillPayment(billId: string, enabled: boolean) {
   return { payment: data?.data, error: data ? null : error };
 }
 
+/** The bill's lines, for a split by item; `undefined` until they are known. */
+export function useBillLines(billId: string, enabled: boolean) {
+  const { data, error } = useQuery({ ...getBillOptions(pathOf(billId)), enabled, staleTime: 0 });
+  return { lines: data && linesOf(data.data), error: data ? null : error };
+}
+
+/** `useQueueAction` for the sheet: one request at a time, and nothing said once the screen is left. */
+function useSheetAction<Action>(
+  options: Parameters<typeof useQueueAction<Action, BillPayment>>[0],
+) {
+  // Taps come faster than React draws the button as pending.
+  const sending = useRef(false);
+  const { act, clear, pending, refusal } = useQueueAction(options);
+
+  // Next keeps this screen when it is left; what it said is old by then.
+  useLayoutEffect(
+    () => () => {
+      sending.current = false;
+      clear();
+    },
+    [clear],
+  );
+
+  const send = (action: Action) => {
+    if (sending.current) return;
+    sending.current = true;
+    act(action, { onSettled: () => (sending.current = false) });
+  };
+  return { send, clear, pending: pending !== null, refusal };
+}
+
 /**
  * Pays one part of a bill (EPIC-04/D4). It belongs above the sheet's own
  * contents: a payment that got no answer keeps its `Idempotency-Key` when the
@@ -37,9 +71,7 @@ export function useBillPayment(billId: string, enabled: boolean) {
 export function useRecordPayment(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
   const queryClient = useQueryClient();
   const queryKey = getBillPaymentQueryKey(pathOf(billId));
-  // Taps come faster than React draws the button as pending.
-  const sending = useRef(false);
-  const { act, clear, pending, refusal } = useQueueAction<SentPayment, BillPayment>({
+  return useSheetAction<SentPayment>({
     name: "Not taken",
     send: async ({ partId, body }, headers) =>
       (await recordPayment({ ...pathOf(partId), body, headers })).data.data,
@@ -60,20 +92,21 @@ export function useRecordPayment(billId: string, onOutcome: (outcome: QueueOutco
       }
     },
   });
+}
 
-  // Next keeps this screen when it is left; what it said is old by then.
-  useLayoutEffect(
-    () => () => {
-      sending.current = false;
-      clear();
-    },
-    [clear],
-  );
-
-  const pay = (payment: SentPayment) => {
-    if (sending.current) return;
-    sending.current = true;
-    act(payment, { onSettled: () => (sending.current = false) });
-  };
-  return { pay, clear, pending: pending !== null, refusal };
+/** Splits the bill, or makes it one part again (EPIC-04/D3). It belongs beside `useRecordPayment`. */
+export function useSplitBill(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
+  const queryClient = useQueryClient();
+  const queryKey = getBillPaymentQueryKey(pathOf(billId));
+  return useSheetAction<SentSplit>({
+    name: "Not split",
+    send: async ({ body }, headers) =>
+      (await splitBill({ ...pathOf(billId), body, headers })).data.data,
+    doneText: splitText,
+    refusalOf: splitRefusalOf,
+    queryKey,
+    onOutcome,
+    onDone: (payment) =>
+      queryClient.setQueryData<GetBillPaymentResponse>(queryKey, { data: payment }),
+  });
 }
