@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK, type E2eAccount } from "./support/accounts.ts";
-import { test as inn } from "./support/inn-lock.ts";
+import { api, withLateCheckOut } from "./support/inn-check-out.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
@@ -14,7 +14,7 @@ import { signIn } from "./support/sign-in.ts";
 const address = (n: number) => `198.51.100.${210 + n}`;
 
 async function browserFor(browser: Browser, account: E2eAccount, n: number): Promise<Page> {
-  const { baseURL, viewport, isMobile, hasTouch } = inn.info().project.use;
+  const { baseURL, viewport, isMobile, hasTouch } = test.info().project.use;
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -27,64 +27,8 @@ async function browserFor(browser: Browser, account: E2eAccount, n: number): Pro
   return page;
 }
 
-/** Calls the API as the signed-in person, and returns the answer's data. */
-async function api<T = { id: string; version: number }>(
-  page: Page,
-  method: string,
-  path: string,
-  body?: object,
-): Promise<T> {
-  return page.evaluate(
-    async ([verb, url, json]) => {
-      const response = await fetch(url, {
-        method: verb,
-        headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
-        ...(json === null ? {} : { body: json }),
-      });
-      if (!response.ok) {
-        throw new Error(`${verb} ${url} answered ${response.status}: ${await response.text()}`);
-      }
-      return ((await response.json()) as { data: unknown }).data as never;
-    },
-    [method, `/api/v1/${path}`, body ? JSON.stringify(body) : null] as const,
-  );
-}
-
-interface Settings {
-  checkInTime: string;
-  checkOutTime: string;
-  version: number;
-}
-
-/**
- * Admin, while check-out is by 23:59. The night in progress is then
- * yesterday's at almost any hour, so a stay from yesterday to today can be
- * booked and is due out, not overdue. The times are the whole venue's: every
- * test that uses the inn holds it (`inn-lock.ts`), and a fixture puts them
- * back even when the test fails or runs out of time.
- */
-const test = inn.extend<{ adminBefore2359: Page }>({
-  adminBefore2359: [
-    async ({ browser, innHeld: _innHeld }, use) => {
-      const admin = await browserFor(browser, ADMIN, 0);
-      const before = await api<Settings>(admin, "GET", "inn/settings");
-      const { checkInTime, checkOutTime } = before;
-      await api(admin, "PATCH", "inn/settings", {
-        checkInTime,
-        checkOutTime: "23:59",
-        version: before.version,
-      });
-      try {
-        await use(admin);
-      } finally {
-        const { version } = await api<Settings>(admin, "GET", "inn/settings");
-        await api(admin, "PATCH", "inn/settings", { checkInTime, checkOutTime, version });
-        await admin.context().close();
-      }
-    },
-    { timeout: 60_000 },
-  ],
-});
+/** Its `adminBefore2359` sets the venue's check-out time, and puts it back. */
+const test = withLateCheckOut((browser) => browserFor(browser, ADMIN, 0));
 
 test.skip(({ viewport }) => viewport?.width !== 768, "At tablet width only");
 

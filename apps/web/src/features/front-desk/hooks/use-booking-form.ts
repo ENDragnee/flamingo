@@ -9,9 +9,11 @@ import {
 } from "@tanstack/react-query";
 import {
   ApiError,
+  cancelBooking,
   checkInBooking,
   createBooking,
   getInnAvailabilityOptions,
+  markBookingNoShow,
   updateBooking,
   type BookingWithContact,
   type CheckIn,
@@ -21,9 +23,10 @@ import {
 } from "@waldo/api-client";
 import { useRef, useState } from "react";
 import { isUnanswered, refusalReason } from "@/shared/api-refusal";
-import { useQueueAction } from "@/shared/queue-action.client";
+import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
 import { bookedText, bookingRefusalOf, isStale } from "../view-models/booking-form";
 import { checkedInText, checkInRefusalText } from "../view-models/check-in";
+import { closedText, closingRefusalOf, lateText, type Ending } from "../view-models/closing";
 
 /** Every open list and board, as a live signal reads them again (ARCH-007 §7). */
 const EVERYTHING = [] as const;
@@ -46,9 +49,9 @@ export function useAvailability(stay: { from: string; to: string } | null) {
 }
 
 /**
- * Sends one step of a new booking. While the first copy of a request is still
- * being handled, a retry of it is refused with a `conflict` that has no
- * reason. That is no answer either, and has to keep its `Idempotency-Key`.
+ * Sends a write that has an `Idempotency-Key`. While the first copy of a
+ * request is still being handled, a retry of it is refused with a `conflict`
+ * that has no reason. That is no answer either, and has to keep its key.
  */
 async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
   try {
@@ -164,6 +167,46 @@ export function useChangeBooking({ id }: BookingWithContact) {
     clear: change.reset,
     pending: change.isPending,
     error: change.error,
+  };
+}
+
+/**
+ * Closes a booking as cancelled or a no-show (EPIC-06/D10). `onOutcome` is
+ * for when it is over: done, or someone else was first. Any other refusal is
+ * `refusal`, for the form.
+ */
+export function useCloseBooking(
+  booking: BookingWithContact,
+  onOutcome: (outcome: QueueOutcome) => void,
+) {
+  const { act, clear, pending, refusal, error } = useQueueAction<Ending, BookingWithContact>({
+    name: booking.guest.fullName,
+    send: async (ending, headers) => {
+      const request = { path: { id: booking.id }, headers, throwOnError: true } as const;
+      try {
+        return await sendStep(
+          ending.kind === "cancelled"
+            ? cancelBooking({ ...request, body: ending.body })
+            : markBookingNoShow(request),
+        );
+      } catch (failure) {
+        const late = lateText(failure);
+        if (late) onOutcome({ done: null, refusal: late });
+        throw failure;
+      }
+    },
+    doneText: (ending) => closedText(booking, ending),
+    refusalOf: (failure) => closingRefusalOf(failure, booking),
+    queryKey: EVERYTHING,
+    onOutcome,
+  });
+  return {
+    send: act,
+    clear,
+    pending: pending !== null,
+    refusal,
+    /** No answer came: only the very same request may be sent again. */
+    unanswered: error !== null && isUnanswered(error),
   };
 }
 
