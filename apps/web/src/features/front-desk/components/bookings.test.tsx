@@ -142,8 +142,11 @@ describe("Booking", () => {
       expect(booking).toHaveTextContent(text);
     }
     expect(within(booking).queryByText("ID")).not.toBeInTheDocument();
-    // Cancel, check-in and the rest come later, with no button until then.
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Change"]);
+    // Check-in and the rest come later, with no button until then.
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Cancel or no-show",
+      "Change",
+    ]);
   });
 
   it("shows the ID and the room of a guest in house", async () => {

@@ -52,7 +52,7 @@ export function ChangeBooking({ booking, staffId }: ChangeBookingProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <>
       {changeable(booking) && (
         <Button
           type="button"
@@ -67,7 +67,7 @@ export function ChangeBooking({ booking, staffId }: ChangeBookingProps) {
         </Button>
       )}
       <output className="font-semibold text-ready empty:hidden">
-        {saved ? "The change is saved." : null}
+        {saved && changeable(booking) ? "The change is saved." : null}
       </output>
       <Sheet
         open={open}
@@ -87,7 +87,7 @@ export function ChangeBooking({ booking, staffId }: ChangeBookingProps) {
           }}
         />
       </Sheet>
-    </div>
+    </>
   );
 }
 

@@ -1,17 +1,20 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK, type E2eAccount } from "./support/accounts.ts";
-import { test } from "./support/inn-lock.ts";
+import { api, withLateCheckOut } from "./support/inn-check-out.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
- * The inn's booking form (FEATURE-0609, task 9.1) at tablet width, in the
- * tablet project only. Each test adds a room type of its own with one room,
+ * The inn's booking form (FEATURE-0609, task 9.1), and "Cancel or no-show" on
+ * a booking (task 9.2), at tablet width, in the tablet project only. Each test adds a room type of its own with one room,
  * looks only at that type and its guest, and removes what the API lets it: a
  * room type can't be removed in v1.
  */
 
 /** 198.51.100.230 to .239 are this file's, so it uses up no other spec's sign-in limit. */
 const address = (n: number) => `198.51.100.${230 + n}`;
+
+/** Its `adminBefore2359` lets a stay from yesterday be booked. */
+const test = withLateCheckOut((browser) => browserFor(browser, ADMIN, 8));
 
 test.skip(({ viewport }) => viewport?.width !== 768, "At tablet width only");
 
@@ -31,29 +34,6 @@ async function browserFor(browser: Browser, account: E2eAccount, n: number): Pro
   const page = await context.newPage();
   await signIn(page, account);
   return page;
-}
-
-/** Calls the API as the signed-in person, and returns the answer's data. */
-async function api<T = { id: string; version: number }>(
-  page: Page,
-  method: string,
-  path: string,
-  body?: object,
-): Promise<T> {
-  return page.evaluate(
-    async ([verb, url, json]) => {
-      const response = await fetch(url, {
-        method: verb,
-        headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
-        ...(json === null ? {} : { body: json }),
-      });
-      if (!response.ok) {
-        throw new Error(`${verb} ${url} answered ${response.status}: ${await response.text()}`);
-      }
-      return ((await response.json()) as { data: unknown }).data as never;
-    },
-    [method, `/api/v1/${path}`, body ? JSON.stringify(body) : null] as const,
-  );
 }
 
 /** Nine digits: a room number has at most ten characters. */
@@ -238,4 +218,103 @@ test("Book and check in: a walk-in gets a ready room", async ({ browser }) => {
   await removeRoom(admin, room.id);
   await desk.context().close();
   await admin.context().close();
+});
+
+/** Front desk's booking of any room of the type for one guest. */
+const book = (desk: Page, fullName: string, from: string, to: string, roomTypeId: string) =>
+  api(desk, "POST", "inn/bookings", {
+    fullName,
+    surname: "Haile",
+    phone: "+251911700800",
+    guests: 1,
+    checkInDate: from,
+    checkOutDate: to,
+    roomTypeId,
+  });
+
+/** How many rooms of the type are free on each night of `[from, to)`. */
+async function freeNights(desk: Page, roomTypeId: string, from: string, to: string) {
+  const { types } = await api<{ types: { nights: { free: number }[] }[] }>(
+    desk,
+    "GET",
+    `inn/availability?from=${from}&to=${to}&roomTypeId=${roomTypeId}`,
+  );
+  return types[0]!.nights.map(({ free }) => free);
+}
+
+const closing = (page: Page) => page.getByRole("dialog", { name: "Cancel or no-show" });
+
+/** The booking's page after it ended: nothing left to do with it. */
+async function expectClosed(page: Page, status: string) {
+  await expect(closing(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Booking", exact: true })).toContainText(status);
+  await expect(page.getByRole("button", { name: "Cancel or no-show" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
+}
+
+test("Guest cancels: the booking shows cancelled, its nights are free and the note is recorded", async ({
+  browser,
+}) => {
+  test.slow();
+  const id = unique();
+  const admin = await browserFor(browser, ADMIN, 6);
+  const { type, room } = await addTypeWithRoom(admin, id);
+  const desk = await browserFor(browser, FRONT_DESK, 7);
+  const now = await today(desk);
+  const [from, to] = [after(now, 7), after(now, 9)];
+  const booking = await book(desk, `Saba ${id}`, from, to, type.id);
+  expect(await freeNights(desk, type.id, from, to)).toEqual([0, 0]);
+
+  await desk.goto(`/bookings/${booking.id}`);
+  await desk.getByRole("button", { name: "Cancel or no-show" }).click();
+  await expect(closing(desk)).toContainText(`Saba ${id}, Any Double ${id}`);
+
+  // A week early, nobody can have failed to arrive.
+  await closing(desk).getByText("No-show", { exact: true }).click();
+  await closing(desk).getByRole("button", { name: "Close booking" }).click();
+  await expect(closing(desk).getByRole("alert")).toContainText("may still arrive today");
+
+  await closing(desk).getByText("Cancelled", { exact: true }).click();
+  await closing(desk).getByLabel("Note (optional)").fill("Changed plans");
+  await closing(desk).getByRole("button", { name: "Close booking" }).click();
+  await expectClosed(desk, "Cancelled");
+  expect(await freeNights(desk, type.id, from, to)).toEqual([1, 1]);
+
+  // The note is in the activity log only.
+  const { entries } = await api<{ entries: { id: string; action: string }[] }>(
+    admin,
+    "GET",
+    `audit?from=${after(now, -1)}&to=${after(now, 1)}&entityType=booking&entityId=${booking.id}`,
+  );
+  const cancelled = entries.find(({ action }) => action === "booking.cancelled")!;
+  const entry = await api<{ after: unknown }>(admin, "GET", `audit/${cancelled.id}`);
+  expect(entry.after).toMatchObject({ note: "Changed plans" });
+
+  await removeRoom(admin, room.id);
+  await desk.context().close();
+  await admin.context().close();
+});
+
+test("Guest never arrives: yesterday's booking shows no-show, and its night is free", async ({
+  browser,
+  adminBefore2359: admin,
+}) => {
+  test.slow();
+  const id = unique();
+  const { type, room } = await addTypeWithRoom(admin, id);
+  const desk = await browserFor(browser, FRONT_DESK, 9);
+  const now = await today(desk);
+  const yesterday = after(now, -1);
+  const booking = await book(desk, `Late ${id}`, yesterday, now, type.id);
+  expect(await freeNights(desk, type.id, yesterday, now)).toEqual([0]);
+
+  await desk.goto(`/bookings/${booking.id}`);
+  await desk.getByRole("button", { name: "Cancel or no-show" }).click();
+  await closing(desk).getByText("No-show", { exact: true }).click();
+  await closing(desk).getByRole("button", { name: "Close booking" }).click();
+  await expectClosed(desk, "No-show");
+  expect(await freeNights(desk, type.id, yesterday, now)).toEqual([1]);
+
+  await removeRoom(admin, room.id);
+  await desk.context().close();
 });

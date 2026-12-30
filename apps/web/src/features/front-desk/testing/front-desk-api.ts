@@ -152,6 +152,16 @@ export interface Write {
   body: unknown;
 }
 
+/** The API's words for why a booking can't be closed (EPIC-06/D10). */
+const CONFLICTS = {
+  checked_in: "The guest is checked in",
+  not_live: "The booking has ended",
+  not_started: "The guest may still arrive today",
+};
+
+const refuseConflict = (reason: keyof typeof CONFLICTS) =>
+  refuse(409, "conflict", CONFLICTS[reason], { reason });
+
 const nightsFrom = (from: string, to: string) => {
   const nights: string[] = [];
   for (let at = Date.parse(from); at < Date.parse(to); at += 86_400_000) {
@@ -183,7 +193,8 @@ export function createFrontDeskApi(inn: Inn = {}) {
   const reads: string[] = [];
   const writes: Write[] = [];
   const written = async (request: Request) => {
-    const body: unknown = await request.json();
+    const sent = await request.text();
+    const body: unknown = sent ? JSON.parse(sent) : null;
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     writes.push({
       route: `${request.method} ${path}`,
@@ -209,6 +220,19 @@ export function createFrontDeskApi(inn: Inn = {}) {
     });
     (state as Inn).booking = saved;
     return saved;
+  };
+  /** Ends a booking that is still booked, or refuses as the API does. */
+  const end = async (request: Request, status: "cancelled" | "no_show") => {
+    await written(request);
+    const booking = (state as Inn).booking!;
+    if (booking.status === "checked_in") return refuseConflict("checked_in");
+    if (booking.status !== "booked") return refuseConflict("not_live");
+    if (status === "no_show" && state.board.today <= booking.checkInDate) {
+      return refuseConflict("not_started");
+    }
+    const ended = { ...booking, status, endedAt: "2026-12-30T09:00:00.000Z" };
+    (state as Inn).booking = ended;
+    return HttpResponse.json({ data: ended });
   };
   return {
     /** What is saved, which a test may change as someone else would. */
@@ -250,6 +274,8 @@ export function createFrontDeskApi(inn: Inn = {}) {
         (state as Inn).booking = booking;
         return HttpResponse.json({ data: { booking, folio: {} } });
       }),
+      http.post("*/api/v1/inn/bookings/:id/cancel", ({ request }) => end(request, "cancelled")),
+      http.post("*/api/v1/inn/bookings/:id/no-show", ({ request }) => end(request, "no_show")),
       http.get("*/api/v1/inn/board", () => HttpResponse.json({ data: state.board })),
       http.get("*/api/v1/inn/bookings", ({ request }) => {
         const { searchParams } = new URL(request.url);
