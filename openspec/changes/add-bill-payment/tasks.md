@@ -18,7 +18,7 @@ Depends on: FEATURE-0401.
 - [x] 2.5 [backend] Close the bill when its last part is paid, freeing the table, and freeze the bill against new rounds once money is fixed (design.md D2, `bill_paying` in the service module); verify the "Last part paid" scenario on the table board and that adding a round to a part-paid bill is refused
 - [x] 2.6 [backend] Put payments on the open business day (design.md D4); verify the "Payment after midnight" scenario with a fixed clock
 - [x] 2.7 [backend] Add the routes, signals and `Idempotency-Key` of design.md D14 for this feature; verify a repeated payment with the same key returns the first answer and records one payment
-- [ ] 2.8 [frontend] Add the payment sheet (lock message, totals, cash, card with reference, manual, tip) on `/floor/bills/[id]` and `/cashier`; verify the "One ticket still preparing" and "Card payment with tip" scenarios with Playwright at phone width
+- [x] 2.8 [frontend] Add the payment sheet (lock message, totals, cash, card with reference, manual, tip) on `/floor/bills/[id]` and `/cashier`; verify the "One ticket still preparing" and "Card payment with tip" scenarios with Playwright at phone width
 
 ## 3. FEATURE-0403 · Split bills (bill-payment)
 

@@ -11,7 +11,7 @@ flowchart LR
   EPIC_01["EPIC-01<br/>add-staff-access<br/>done 10/10"]:::done
   EPIC_02["EPIC-02<br/>add-menu-and-venue<br/>done 9/9"]:::done
   EPIC_03["EPIC-03<br/>add-table-service<br/>done 9/9"]:::done
-  EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 4/12"]:::active
+  EPIC_04["EPIC-04<br/>add-bill-payment<br/>active 5/12"]:::active
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 2/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 6/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 6/11"]:::active
@@ -160,7 +160,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0401["FEATURE-0401<br/>Schema, permissions and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active 7/8<br/>be 7/7 · fe 0/1"]:::active
+  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>done 8/8<br/>be 7/7 · fe 1/1"]:::done
   FEATURE_0403["FEATURE-0403<br/>Split bills (bill-payment)<br/>active 3/4<br/>be 3/3 · fe 0/1"]:::active
   FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>active 4/5<br/>be 4/4 · fe 0/1"]:::active
   FEATURE_0405["FEATURE-0405<br/>Void a bill (bill-payment)<br/>active 1/2<br/>be 1/1 · fe 0/1"]:::active
@@ -232,7 +232,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>active"]:::active
+  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>done"]:::done
   FEATURE_0601["FEATURE-0601<br/>Schema, permissions, contracts and the module<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>active 5/6<br/>be 5/5 · fe 0/1"]:::active
   FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done

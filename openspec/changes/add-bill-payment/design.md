@@ -247,6 +247,10 @@ One migration, `bill_payment`, made with `--create-only`, adds what `init` lacks
 - Day close on `/cashier`: the open bills, the count, the difference and the note; closed days read-only.
 - `/admin/payments`: the review list; `/admin/payment-settings`: the discount limit and the provider per method.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-30, the user's choice, FEATURE-0402 (2.8):* the cashier reaches a bill from an "Open bills" list on `/cashier`, read from `GET /day/close` (D7), which has every open bill and tab with its total after discounts. The sheet opens there; the cashier has no `/floor/bills/[id]`. The list does not say which bills are fully served; the sheet's lock message does.
+
 ## Risks / Trade-offs
 
 - **[A provider confirms after the guest paid another way]** → Recorded and flagged, never lost (D9); the cashier is alerted and admin reviews it. Money goes back by hand (DEC-0042).

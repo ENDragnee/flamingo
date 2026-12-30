@@ -1,12 +1,13 @@
 import { santim } from "@waldo/shared";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Money } from "./money";
 import { PasswordInput } from "./password-input";
+import { Sheet } from "./sheet";
 
 describe("Button", () => {
   it("renders a native button that reports clicks", async () => {
@@ -75,5 +76,26 @@ describe("PasswordInput", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Show password" }));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sheet", () => {
+  it("starts on its title, and asks to close with the button or Escape", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Sheet open title="Take payment" description="Bill #1042" onClose={onClose}>
+        <input aria-label="Tip" />
+      </Sheet>,
+    );
+    const sheet = screen.getByRole("dialog", { name: "Take payment" });
+    expect(sheet).toHaveAccessibleDescription("Bill #1042");
+    await waitFor(() => expect(screen.getByRole("heading")).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // The caller decides: it was not told to close.
+    expect(sheet).toBeVisible();
   });
 });

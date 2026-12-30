@@ -15,7 +15,8 @@ import { test } from "./support/tables-lock.ts";
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
- * and bill at phone width (FEATURE-0306): the venue has one business day at a time, so
+ * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
+ * task 2.8): the venue has one business day at a time, so
  * every test that needs one is here. They run in one project only, one after
  * the other, and each closes the day it opened. Each browser signs in from
  * its own address, so these use up no other spec's sign-in limit.
@@ -153,7 +154,7 @@ async function addMenuAndTable(admin: Page) {
   const sectionId = (await send(admin, "venue/sections", { name: `Lounge ${id}` })).id;
   const label = `T2-${id.slice(-6)}`;
   const table = await send(admin, "venue/tables", { sectionId, label, seats: 4 });
-  return { beer, tibs, table: { id: table.id, label } };
+  return { categoryId, beer, tibs, table: { id: table.id, label } };
 }
 
 /** Sends a round of `lines` to the cashier, as the bill's owner, and returns its id. */
@@ -835,4 +836,144 @@ test("a ready ticket shows on the waiter's phone within 3 seconds", async ({ bro
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+/** Marks every ticket the stations have to prepare ready, through the API. */
+async function markReady(admin: Page, station: "bar" | "kitchen") {
+  const { queued } = await read<{ queued: { id: string }[] }>(admin, `stations/${station}/tickets`);
+  for (const { id } of queued) await send(admin, `tickets/${id}/ready`);
+}
+
+/** Has everything on the bill made and served, through the API. */
+async function serveAll(admin: Page, owner: Page, id: string) {
+  await markReady(admin, "bar");
+  await markReady(admin, "kitchen");
+  const { rounds } = await read<{
+    rounds: { tickets: { id: string; status: string }[] }[];
+  }>(owner, `bills/${id}`);
+  for (const ticket of rounds.flatMap(({ tickets }) => tickets)) {
+    if (ticket.status === "ready") await send(owner, `tickets/${ticket.id}/served`);
+  }
+}
+
+const paymentSheet = (page: Page, label: string) =>
+  page.getByRole("dialog", { name: `Take payment, ${label}` });
+
+test("One ticket still preparing: payment is locked, and opens once all is served", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.120");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.121");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 1],
+    [tibs, 1],
+  ]);
+  await send(admin, `rounds/${round}/approve`);
+  await markReady(admin, "bar");
+
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Mark served B-1" }).click();
+  await expect(waiter.getByText("B-1 is served.")).toBeVisible();
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  const sheet = paymentSheet(waiter, table.label);
+  await expect(sheet.getByText("Payment unlocks once every item is served")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toBeDisabled();
+  await expect(sheet).toContainText("Total570.00 ETB");
+  expect(await overflow(waiter)).toBe(0);
+
+  // No reload: the signals open it once the kitchen's ticket is served too.
+  await serveAll(admin, waiter, id);
+  await expect(sheet.getByRole("radio", { name: "Cash" })).toBeChecked();
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toBeEnabled();
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Card payment with tip: the tip is the waiter's, and the table is free", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.122");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, table } = await addMenuAndTable(admin);
+  const platter = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Platter ${unique()}`,
+    station: "kitchen",
+    price: 110_000,
+  });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.123");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[platter, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+
+  await waiter.goto(`/floor/bills/${id}`);
+  await waiter.getByRole("button", { name: "Take payment" }).click();
+  const sheet = paymentSheet(waiter, table.label);
+  await sheet.getByText("Card", { exact: true }).click();
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("Enter the POS approval reference")).toBeVisible();
+  await sheet.getByLabel("POS approval reference").fill("APP-48");
+  await sheet.getByLabel("Tip (ETB), optional").fill("100");
+  await expect(sheet).toContainText("To take from the guest1,200.00 ETB");
+  expect(await overflow(waiter)).toBe(0);
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("1,200.00 ETB taken by Card, with a 100.00 ETB tip.")).toBeVisible();
+  await expect(sheet.getByText("This bill is paid and closed.")).toBeVisible();
+
+  // Revenue is the bill; the tip is counted apart, on the owner's bill.
+  const { totals } = await read<{ totals: object[] }>(admin, "day/close");
+  expect(totals).toEqual([{ method: "card", amount: 110_000, tips: 10_000, count: 1 }]);
+  expect(await read(waiter, `bills/${id}/payment`)).toMatchObject({
+    bill: { status: "paid", owner: { name: WAITER.name } },
+    paid: 110_000,
+    tips: 10_000,
+  });
+
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(waiter.getByText("This bill is paid and closed.")).toBeVisible();
+  await waiter.getByRole("link", { name: "Back to the floor" }).click();
+  await expect(tableOn(waiter, table.label)).toContainText("Free");
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("the cashier takes cash on a waiter's bill from the open bills", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.124");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.125");
+  await cashier.goto("/cashier");
+  const bills = cashier.getByRole("region", { name: "Open bills" });
+  await expect(bills.getByText("No bills are open.")).toBeVisible();
+
+  // No reload: the signals bring the bill in, and its total.
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.126");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 2]])}/approve`);
+  await serveAll(admin, waiter, id);
+  const row = bills.getByRole("listitem").filter({ hasText: table.label });
+  await expect(row).toContainText(WAITER.name);
+  await expect(row).toContainText("240.00 ETB");
+
+  await row.getByRole("button", { name: `Take payment ${table.label}` }).click();
+  const sheet = paymentSheet(cashier, table.label);
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("240.00 ETB taken by Cash.")).toBeVisible();
+  await expect(sheet).toContainText(`Taken by ${CASHIER.name}`);
+  expect(await overflow(cashier)).toBe(0);
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(bills.getByText("No bills are open.")).toBeVisible();
+
+  await closeDay(admin);
+  for (const page of [waiter, cashier, admin]) await page.context().close();
 });

@@ -22,11 +22,27 @@ vi.mock("@/server/staff", () => ({}));
 
 const FLOOR = { path: "/floor", label: "Back to the floor" };
 
-function show(bill: Parameters<typeof createBillHandlers>[0] = {}, id = "bill-1") {
+/** Stands in for the payments slice: says whether there is something to pay. */
+const Payment = ({ billId, payable }: { billId: string; payable: boolean }) => (
+  <p data-testid="payment">{`${billId}: ${payable ? "payable" : "not payable"}`}</p>
+);
+
+function show(
+  bill: Parameters<typeof createBillHandlers>[0] = {},
+  id = "bill-1",
+  takesPayment: "any" | "own" | null = "own",
+) {
   const api = createBillHandlers(bill);
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <BillDetails billId={id} staffId={ME.id} back={FLOOR} Menu={OrderableMenu} />,
+    <BillDetails
+      billId={id}
+      staffId={ME.id}
+      takesPayment={takesPayment}
+      back={FLOOR}
+      Menu={OrderableMenu}
+      Payment={Payment}
+    />,
   );
   /** What a live signal does. */
   const refresh = () => queryClient.invalidateQueries();
@@ -116,6 +132,30 @@ describe("BillDetails", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("offers payment to whoever may take it, once something was ordered", async () => {
+    const ordered = [roundOf(1, "approved", [lineOf(MOJITO)])];
+    const { bill, refresh } = show({ rounds: [] });
+    expect(await screen.findByTestId("payment")).toHaveTextContent("bill-1: not payable");
+    bill.rounds.push(...ordered);
+    await refresh();
+    await waitFor(() => expect(screen.getByTestId("payment")).toHaveTextContent("bill-1: payable"));
+    // It stays to say what was paid.
+    bill.status = "paid";
+    await refresh();
+    await waitFor(() => expect(screen.getByTestId("payment")).toHaveTextContent("not payable"));
+  });
+
+  it("offers a waiter no payment on someone else's bill", async () => {
+    show({ owner: ABEL, rounds: [roundOf(1, "served", [lineOf(MOJITO)])] });
+    await region("Bill");
+    expect(screen.queryByTestId("payment")).not.toBeInTheDocument();
+  });
+
+  it("offers admin payment on any bill", async () => {
+    show({ owner: ABEL, rounds: [roundOf(1, "served", [lineOf(MOJITO)])] }, "bill-1", "any");
+    expect(await screen.findByTestId("payment")).toHaveTextContent("bill-1: payable");
+  });
+
   it("goes by its table once a tab was moved there", async () => {
     const { bill, refresh } = show({ kind: "tab", table: null, tabName: "Yonas" });
     expect(await screen.findByRole("heading", { name: "Yonas" })).toBeVisible();
@@ -133,7 +173,14 @@ describe("BillDetails", () => {
     createBillHandlers();
     server.use(http.get("*/api/v1/bills/:id", () => HttpResponse.json(null, { status: 500 })));
     renderWithProviders(
-      <BillDetails billId="bill-1" staffId={ME.id} back={FLOOR} Menu={OrderableMenu} />,
+      <BillDetails
+        billId="bill-1"
+        staffId={ME.id}
+        takesPayment="own"
+        back={FLOOR}
+        Menu={OrderableMenu}
+        Payment={Payment}
+      />,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the bill");
   });

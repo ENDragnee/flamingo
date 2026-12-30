@@ -5,7 +5,7 @@ import { santim } from "@waldo/shared";
 import { Badge } from "@waldo/ui/components/badge";
 import { Money } from "@waldo/ui/components/money";
 import Link from "next/link";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { useNow } from "@/shared/use-now.client";
 import { useBill } from "../hooks/use-bill";
 import { billName, canChange, newestFirst, readOnlyText, roundStatus } from "../view-models/bills";
@@ -20,12 +20,21 @@ export interface Ordering {
   onRemove: (serve: OrderableServe, item: OrderableItem) => void;
 }
 
+/** What taking payment needs: the bill, and whether there is something to pay on it. */
+export interface Paying {
+  billId: string;
+  payable: boolean;
+}
+
 interface BillDetailsProps {
   billId: string;
   staffId: string;
+  /** Whose bills they may take payment on (EPIC-04/D1); the API decides. */
+  takesPayment: "any" | "own" | null;
   /** The screen the bill was opened from. */
   back: { path: string; label: string };
   Menu: ComponentType<Ordering>;
+  Payment: ComponentType<Paying>;
 }
 
 /**
@@ -34,8 +43,16 @@ interface BillDetailsProps {
  * round with its status.
  * Anyone else sees it read-only.
  */
-export function BillDetails({ billId, staffId, back, Menu }: BillDetailsProps) {
+export function BillDetails({
+  billId,
+  staffId,
+  takesPayment,
+  back,
+  Menu,
+  Payment,
+}: BillDetailsProps) {
   const { bill, error } = useBill(billId);
+  const pays = takesPayment === "any" || (takesPayment === "own" && bill?.owner.id === staffId);
   return (
     <div className="flex flex-col gap-4">
       <Link
@@ -55,7 +72,14 @@ export function BillDetails({ billId, staffId, back, Menu }: BillDetailsProps) {
         <div aria-hidden="true" className="h-64 animate-pulse rounded-lg bg-secondary" />
       ) : (
         <>
-          <BillHeader bill={bill} staffId={staffId} />
+          <BillHeader bill={bill} staffId={staffId}>
+            {pays && (
+              <Payment
+                billId={bill.id}
+                payable={bill.status === "open" && bill.rounds.length > 0}
+              />
+            )}
+          </BillHeader>
           {bill.owner.id === staffId && <ReadyTickets bill={bill} />}
           {canChange(bill, staffId) ? (
             <BillOrder bill={bill} Menu={Menu} />
@@ -68,7 +92,13 @@ export function BillDetails({ billId, staffId, back, Menu }: BillDetailsProps) {
   );
 }
 
-function BillHeader({ bill, staffId }: { bill: Bill; staffId: string }) {
+interface BillHeaderProps {
+  bill: Bill;
+  staffId: string;
+  children: ReactNode;
+}
+
+function BillHeader({ bill, staffId, children }: BillHeaderProps) {
   const { number, owner, total, pendingTotal, rounds, status } = bill;
   const underWay = rounds.filter(({ status: at }) => at !== "draft" && at !== "served");
   return (
@@ -104,6 +134,7 @@ function BillHeader({ bill, staffId }: { bill: Bill; staffId: string }) {
         </ul>
       )}
       {!canChange(bill, staffId) && <p className="text-sm font-semibold">{readOnlyText(bill)}</p>}
+      {children}
     </section>
   );
 }
