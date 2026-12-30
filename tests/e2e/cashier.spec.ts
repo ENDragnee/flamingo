@@ -17,9 +17,11 @@ import { test } from "./support/tables-lock.ts";
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
- * (FEATURE-0404, task 4.5): the venue has one business day at a time, so every test that needs one is here. They run in one project only, one after
- * the other, and each closes the day it opened. Each browser signs in from
- * its own address, so these use up no other spec's sign-in limit.
+ * (FEATURE-0404, task 4.5), and admin's void on the bill (FEATURE-0405, task
+ * 5.2): the venue has one business day at a time, so every test that needs one
+ * is here. They run in one project only, one after the other, and each closes
+ * the day it opened. Each browser signs in from its own address, so these use
+ * up no other spec's sign-in limit.
  */
 test.describe.configure({ mode: "default" });
 test.skip(
@@ -1140,4 +1142,48 @@ test("Over the limit: a discount waits, and applies once admin approves it from 
 
   await closeDay(admin);
   for (const page of [cashier, waiter, admin]) await page.context().close();
+});
+
+test("admin voids a bill with a reason, and its table is free on the board", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.134");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.135");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 1]])}/approve`);
+  await waiter.goto(`/floor/bills/${id}`);
+  await expect(waiter.getByRole("region", { name: "Bill", exact: true })).toContainText(
+    table.label,
+  );
+  await expect(waiter.getByRole("button", { name: "Void bill" })).toHaveCount(0);
+
+  await admin.goto(`/floor/bills/${id}`);
+  await admin.getByRole("button", { name: "Void bill" }).click();
+  const sheet = admin.getByRole("dialog", { name: `Void the bill, ${table.label}?` });
+  await expect(sheet).toContainText("This can't be undone.");
+  await sheet.getByRole("button", { name: "Void this bill" }).click();
+  await expect(sheet.getByText("Say why the bill is voided")).toBeVisible();
+  // Nothing was sent without a reason.
+  expect(await read(admin, `bills/${id}`)).toMatchObject({ status: "open" });
+  await sheet.getByLabel("Reason").fill("Guests left before the beer came");
+  expect(await overflow(admin)).toBe(0);
+  await sheet.getByRole("button", { name: "Void this bill" }).click();
+  // The page behind says what became of the bill.
+  await expect(sheet).toHaveCount(0);
+  await expect(admin.getByText(`Bill voided. ${table.label} is free.`)).toBeVisible();
+  await expect(admin.getByText("This bill was voided.")).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Void bill" })).toHaveCount(0);
+
+  // The waiter hears of it without a reload, and the beer is no longer made.
+  await expect(waiter.getByText("This bill was voided.")).toBeVisible();
+  const { queued } = await read<{ queued: object[] }>(admin, "stations/bar/tickets");
+  expect(queued).toEqual([]);
+  await waiter.getByRole("link", { name: "Back to the floor" }).click();
+  await expect(tableOn(waiter, table.label)).toContainText("Free");
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
