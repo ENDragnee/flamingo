@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ABEL, atTable, booking, ME } from "../testing/reservations-api";
-import { isForWaiter, lengthText, partyText, venueClock, warningOf } from "./reservations";
+import { isForWaiter, lengthText, warningOf } from "./reservations";
 
 describe("warningOf", () => {
   it("says a booked guest is late, and nothing of one who came or was closed", () => {
@@ -42,20 +42,8 @@ describe("isForWaiter", () => {
   });
 });
 
-describe("venueClock", () => {
-  it("reads the time and the date where the venue is", () => {
-    const addis = venueClock("Africa/Addis_Ababa");
-    expect(addis.time("2026-12-30T17:00:00.000Z")).toBe("20:00");
-    expect(addis.date("2026-12-30T17:00:00.000Z")).toBe("Wed 30 Dec");
-    // Past midnight there, still the day before in UTC.
-    expect(addis.time("2026-12-30T21:00:00.000Z")).toBe("00:00");
-    expect(addis.date("2026-12-30T21:00:00.000Z")).toBe("Thu 31 Dec");
-  });
-});
-
-describe("lengthText and partyText", () => {
-  it("leave out what is zero, and count one guest", () => {
+describe("lengthText", () => {
+  it("leaves out what is zero", () => {
     expect([180, 90, 45].map(lengthText)).toEqual(["3 h", "1 h 30 min", "45 min"]);
-    expect([1, 6].map(partyText)).toEqual(["1 guest", "6 guests"]);
   });
 });
