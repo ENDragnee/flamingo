@@ -1,17 +1,26 @@
 import {
   configureApiClient,
+  type Availability,
   type BoardBooking,
   type BoardRoom,
   type BookingListEntry,
   type BookingListView,
   type BookingWithContact,
+  type CreateBooking,
   type RoomBoard,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
-import { refuse } from "@/shared/testing/refusals";
+import { changed, refuse } from "@/shared/testing/refusals";
 
 export const ME = "desk-1";
-export const DOUBLE = { id: "type-double", name: "Deluxe Double" };
+export const DOUBLE = { id: "00000000-0000-4000-8000-00000000d0b1", name: "Deluxe Double" };
+export const TWIN = { id: "00000000-0000-4000-8000-0000000072b1", name: "Twin" };
+
+/** A room as a booking names it, with an id the contract takes. */
+export const refOf = (number: string) => ({
+  id: `00000000-0000-4000-8000-${number.padStart(12, "0")}`,
+  number,
+});
 
 export const roomOf = (number: string, over: Partial<BoardRoom> = {}): BoardRoom => ({
   id: `room-${number}`,
@@ -117,7 +126,42 @@ export const detailsOf = (over: Partial<BookingWithContact> = {}): BookingWithCo
   ...over,
 });
 
+type TypeAvailability = Availability["types"][number];
+
+/** Two Deluxe Doubles, 104 ready and 105 not, free on each night of the stay unless `full`. */
+export const freeOf = (
+  over: Partial<TypeAvailability> & { full?: readonly string[] } = {},
+): Omit<TypeAvailability, "nights"> & { full: readonly string[] } => ({
+  roomType: DOUBLE,
+  maxGuests: 2,
+  nightlyRate: 350_000,
+  capacity: 2,
+  freeRooms: [
+    { ...refOf("104"), status: "ready" },
+    { ...refOf("105"), status: "dirty" },
+  ],
+  full: [],
+  ...over,
+});
+
+/** One write as the API got it. */
+export interface Write {
+  /** "POST /inn/bookings". */
+  route: string;
+  key: string | null;
+  body: unknown;
+}
+
+const nightsFrom = (from: string, to: string) => {
+  const nights: string[] = [];
+  for (let at = Date.parse(from); at < Date.parse(to); at += 86_400_000) {
+    nights.push(new Date(at).toISOString().slice(0, 10));
+  }
+  return nights;
+};
+
 interface Inn {
+  types?: ReturnType<typeof freeOf>[];
   board?: RoomBoard;
   lists?: Partial<Record<BookingListView, BookingListEntry[]>>;
   /** How many of Past come at once. */
@@ -128,14 +172,84 @@ interface Inn {
 /** The board's, the lists' and one booking's routes, for component tests. */
 export function createFrontDeskApi(inn: Inn = {}) {
   configureApiClient("http://localhost/api/v1");
-  const state = { board: boardOf(), lists: {}, pageSize: 50, ...inn } satisfies Inn;
+  const state = {
+    board: boardOf(),
+    lists: {},
+    pageSize: 50,
+    types: [freeOf()],
+    ...inn,
+  } satisfies Inn;
   /** Each read of a list as the API got it: "past?q=ali&cursor=2". */
   const reads: string[] = [];
+  const writes: Write[] = [];
+  const written = async (request: Request) => {
+    const body: unknown = await request.json();
+    const path = new URL(request.url).pathname.replace("/api/v1", "");
+    writes.push({
+      route: `${request.method} ${path}`,
+      key: request.headers.get("idempotency-key"),
+      body,
+    });
+    return body;
+  };
+  /** The booking as saved from what was sent. */
+  const save = (id: string, sent: CreateBooking & { version?: number }): BookingWithContact => {
+    const { fullName, surname, phone, roomId, note, version, ...rest } = sent;
+    const room = state.types.flatMap(({ freeRooms }) => freeRooms).find((one) => one.id === roomId);
+    const saved = detailsOf({
+      ...(state as Inn).booking,
+      id,
+      guest: { ...((state as Inn).booking ?? detailsOf()).guest, fullName, surname, phone },
+      guests: rest.guests,
+      checkInDate: rest.checkInDate,
+      checkOutDate: rest.checkOutDate,
+      room: room ? { id: room.id, number: room.number } : null,
+      note: note ?? null,
+      version: version === undefined ? 0 : version + 1,
+    });
+    (state as Inn).booking = saved;
+    return saved;
+  };
   return {
     /** What is saved, which a test may change as someone else would. */
     state,
     reads,
+    writes,
     handlers: [
+      http.get("*/api/v1/inn/availability", ({ request }) => {
+        const { searchParams } = new URL(request.url);
+        const [from, to] = [searchParams.get("from")!, searchParams.get("to")!];
+        const types = state.types.map(({ full, ...type }) => ({
+          ...type,
+          nights: nightsFrom(from, to).map((date) => ({
+            date,
+            free: full.includes(date) ? 0 : type.capacity,
+          })),
+        }));
+        return HttpResponse.json({ data: { from, to, types } });
+      }),
+      http.post("*/api/v1/inn/bookings", async ({ request }) =>
+        HttpResponse.json(
+          { data: save("booking-new", (await written(request)) as CreateBooking) },
+          { status: 201 },
+        ),
+      ),
+      http.patch("*/api/v1/inn/bookings/:id", async ({ request, params }) => {
+        const body = (await written(request)) as CreateBooking & { version: number };
+        if (body.version !== (state as Inn).booking?.version) return changed();
+        return HttpResponse.json({ data: save(String(params["id"]), body) });
+      }),
+      http.post("*/api/v1/inn/bookings/:id/check-in", async ({ request }) => {
+        const { roomId } = (await written(request)) as { roomId: string };
+        const number = String(Number(roomId.slice(-12)));
+        const booking = detailsOf({
+          ...(state as Inn).booking,
+          status: "checked_in",
+          room: { id: roomId, number },
+        });
+        (state as Inn).booking = booking;
+        return HttpResponse.json({ data: { booking, folio: {} } });
+      }),
       http.get("*/api/v1/inn/board", () => HttpResponse.json({ data: state.board })),
       http.get("*/api/v1/inn/bookings", ({ request }) => {
         const { searchParams } = new URL(request.url);

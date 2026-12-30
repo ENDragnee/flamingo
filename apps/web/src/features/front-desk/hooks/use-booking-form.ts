@@ -1,0 +1,188 @@
+"use client";
+
+import {
+  keepPreviousData,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  ApiError,
+  checkInBooking,
+  createBooking,
+  getInnAvailabilityOptions,
+  updateBooking,
+  type BookingWithContact,
+  type CheckIn,
+  type CreateBooking,
+  type Stay,
+  type UpdateBooking,
+} from "@waldo/api-client";
+import { useRef, useState } from "react";
+import { isUnanswered, refusalReason } from "@/shared/api-refusal";
+import { useQueueAction } from "@/shared/queue-action.client";
+import { bookedText, bookingRefusalOf, isStale } from "../view-models/booking-form";
+import { checkedInText, checkInRefusalText } from "../view-models/check-in";
+
+/** Every open list and board, as a live signal reads them again (ARCH-007 §7). */
+const EVERYTHING = [] as const;
+
+/** The free rooms per type for the nights `[from, to)`; no nights, no question (EPIC-06/D7). */
+export function useAvailability(stay: { from: string; to: string } | null) {
+  const { data, error, isPlaceholderData } = useQuery({
+    ...getInnAvailabilityOptions({ query: stay ?? { from: "", to: "" } }),
+    enabled: stay !== null,
+    // The types stay in place while other dates are read, without their counts.
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+  return {
+    types: data?.data.types,
+    /** The counts are for these dates. */
+    current: stay !== null && data !== undefined && !isPlaceholderData,
+    failed: stay !== null && !data && error !== null,
+  };
+}
+
+/**
+ * Sends one step of a new booking. While the first copy of a request is still
+ * being handled, a retry of it is refused with a `conflict` that has no
+ * reason. That is no answer either, and has to keep its `Idempotency-Key`.
+ */
+async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
+  try {
+    return (await request).data.data;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "conflict" && !refusalReason(error)) {
+      throw new ApiError(0, "in_progress", error.message);
+    }
+    throw error;
+  }
+}
+
+/** The ID and the ready room for a guest who stays from now. */
+export type Arrival = Omit<CheckIn, "version">;
+
+interface NewBookingOptions {
+  onDone: (text: string, booking: BookingWithContact) => void;
+  /** It is booked, and the check-in was refused. */
+  onNotCheckedIn: (booking: BookingWithContact, why: string) => void;
+}
+
+/**
+ * Books, and for a walk-in then checks in: two requests, each with its own
+ * `Idempotency-Key` (EPIC-06/D8, D11, D26). Once there is a booking, sending
+ * again only checks in, so it is never booked twice.
+ */
+export function useNewBooking({ onDone, onNotCheckedIn }: NewBookingOptions) {
+  const [booked, setBooked] = useState<BookingWithContact | null>(null);
+  const arrival = useRef<Arrival | null>(null);
+  // What became of it is said through `onDone`, and a refusal through `error`.
+  const quiet = {
+    name: "",
+    doneText: () => "",
+    refusalOf: bookingRefusalOf,
+    queryKey: EVERYTHING,
+    onOutcome: () => undefined,
+  };
+
+  const checkIn = useQueueAction<{ booking: BookingWithContact; arrival: Arrival }, Stay>({
+    ...quiet,
+    send: async ({ booking, arrival: body }, headers) => {
+      try {
+        return await sendStep(
+          checkInBooking({
+            path: { id: booking.id },
+            headers,
+            body: { ...body, version: booking.version },
+            throwOnError: true,
+          }),
+        );
+      } catch (error) {
+        if (!isUnanswered(error)) onNotCheckedIn(booking, checkInRefusalText(error));
+        throw error;
+      }
+    },
+    onDone: ({ booking }) => onDone(checkedInText(booking), booking),
+  });
+
+  const book = useQueueAction<CreateBooking, BookingWithContact>({
+    ...quiet,
+    send: (body, headers) => sendStep(createBooking({ body, headers, throwOnError: true })),
+    onDone: (booking) => {
+      if (!arrival.current) {
+        onDone(bookedText(booking), booking);
+        return;
+      }
+      setBooked(booking);
+      checkIn.act({ booking, arrival: arrival.current });
+    },
+  });
+
+  const error = checkIn.error ?? book.error;
+  return {
+    send: (details: CreateBooking, now: Arrival | null) => {
+      arrival.current = now;
+      if (booked && now) checkIn.act({ booking: booked, arrival: now });
+      else if (!booked) book.act(details);
+    },
+    clear: () => {
+      setBooked(null);
+      book.clear();
+      checkIn.clear();
+    },
+    /** Saved, with the check-in still to go through. */
+    booked,
+    pending: book.pending !== null || checkIn.pending !== null,
+    error,
+    /** No answer came: only the very same request may be sent again. */
+    unanswered: error !== null && isUnanswered(error),
+  };
+}
+
+/** Changes a booking, guarded by its version (EPIC-06/D9). */
+export function useChangeBooking({ id }: BookingWithContact) {
+  const queryClient = useQueryClient();
+  const change = useMutation({
+    mutationFn: (body: UpdateBooking) => updateBooking({ path: { id }, body, throwOnError: true }),
+    // Also after a refusal: the counts it was made from were old.
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+  return {
+    /** `onSettled` runs once the form should show what is saved. */
+    save: (
+      body: UpdateBooking,
+      { onSaved, onStale }: { onSaved: () => void; onStale: () => void },
+    ) =>
+      change.mutate(body, {
+        onSuccess: onSaved,
+        onError: (error) => {
+          if (isStale(error)) onStale();
+        },
+      }),
+    clear: change.reset,
+    pending: change.isPending,
+    error: change.error,
+  };
+}
+
+// ── What a booking's page says of the check-in that did not follow ────────
+
+const noticeKey = (id: string, staffId: string) => ["check-in-notice", id, staffId] as const;
+
+/** Leaves a word for the booking's own page, for this person and this browser only. */
+export function useLeaveNotice(staffId: string) {
+  const queryClient = useQueryClient();
+  return (id: string, text: string) =>
+    queryClient.setQueryData<string>(noticeKey(id, staffId), text);
+}
+
+export function useNotice(id: string, staffId: string): string | null {
+  const { data } = useQuery<string>({
+    queryKey: noticeKey(id, staffId),
+    queryFn: skipToken,
+    staleTime: Infinity,
+  });
+  return data ?? null;
+}

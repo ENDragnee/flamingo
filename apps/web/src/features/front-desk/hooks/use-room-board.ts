@@ -11,7 +11,7 @@ import { getRoomBoardOptions, getRoomBoardQueryKey } from "@waldo/api-client";
  * cached under their own id.
  */
 export function useRoomBoard(staffId: string) {
-  const { data, error } = useQuery({
+  const { data, error, isFetchedAfterMount } = useQuery({
     ...getRoomBoardOptions(),
     queryKey: [...getRoomBoardQueryKey(), staffId] as unknown as ReturnType<
       typeof getRoomBoardQueryKey
@@ -20,5 +20,10 @@ export function useRoomBoard(staffId: string) {
     // or that a guest is overdue by now, so it is read each time the screen opens.
     staleTime: 0,
   });
-  return { board: data?.data, error: data ? null : error };
+  return {
+    board: data?.data,
+    error: data ? null : error,
+    /** It was read since this opened, so its dates are not an old answer's. */
+    fresh: isFetchedAfterMount,
+  };
 }

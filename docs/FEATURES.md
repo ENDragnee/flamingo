@@ -241,7 +241,7 @@ flowchart LR
   FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0608["FEATURE-0608<br/>The room board and the booking lists (room-bookings)<br/>done 4/4<br/>be 3/3 · fe 1/1"]:::done
-  FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
   FEATURE_0610["FEATURE-0610<br/>Check-in, departure and moves (room-bookings)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0611["FEATURE-0611<br/>The folio and check-out (guest-folio)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0612["FEATURE-0612<br/>Charge to room in the payment sheet (guest-folio)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
@@ -329,7 +329,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>blocked"]:::blocked
+  FEATURE_0609["FEATURE-0609<br/>The booking form, cancel and no-show (room-bookings)<br/>active"]:::active
   FEATURE_0502["FEATURE-0502<br/>Booking: create, change, overlap and warnings (lounge-reservations)<br/>active"]:::active
   FEATURE_0208["FEATURE-0208<br/>Screens<br/>done"]:::done
   FEATURE_0801["FEATURE-0801<br/>Schema, permissions, contracts and the modules<br/>active 6/7<br/>be 6/6 · fe 0/1"]:::active

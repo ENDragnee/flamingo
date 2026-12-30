@@ -64,7 +64,7 @@ const FULL_DATE = new Intl.DateTimeFormat("en-GB", {
 export const fullDateText = (date: string): string =>
   FULL_DATE.format(new Date(`${date}T00:00:00Z`)).replace(",", "");
 
-const ID_DOCUMENT: Readonly<
+export const ID_DOCUMENT: Readonly<
   Record<NonNullable<BookingWithContact["guest"]["idDocumentType"]>, string>
 > = {
   national_id: "National ID",
