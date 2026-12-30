@@ -41,6 +41,7 @@ export function useQueueAction<Action, Answer = unknown>({
   const queryClient = useQueryClient();
   // An action that got no answer is sent again under the same key, so the
   // server replays its first answer instead of "already handled" (EPIC-03/D9).
+  // An answered one is over: the same action later is a new request.
   const unanswered = useRef<{ sent: string; key: string } | null>(null);
 
   const mutation = useMutation({
@@ -52,6 +53,8 @@ export function useQueueAction<Action, Answer = unknown>({
       return send(action, { "idempotency-key": unanswered.current.key });
     },
     onSuccess: (answer, action) => {
+      // Another action may have been sent since; its key stays.
+      if (unanswered.current?.sent === JSON.stringify(action)) unanswered.current = null;
       onOutcome({ done: doneText(action), refusal: null });
       onDone?.(answer);
     },

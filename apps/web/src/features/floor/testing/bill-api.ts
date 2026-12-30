@@ -236,6 +236,7 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
       sentAt: new Date().toISOString(),
       rejectReason: null,
       rejectNote: null,
+      version: round.version + 1,
     });
     return answer();
   };
@@ -323,6 +324,7 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
           }
           if (draft()) return refuse(409, "conflict", "Send or clear the current round first");
           round.status = "draft";
+          round.version += 1;
           return answer();
         }),
       ),

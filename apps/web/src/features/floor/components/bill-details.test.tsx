@@ -422,6 +422,33 @@ describe("a rejected round", () => {
     expect(bill.rounds).toHaveLength(1);
   });
 
+  it.each([
+    ["was answered", null],
+    ["went through, though its answer was lost", "lost"],
+  ] as const)("is sent again unchanged after a send that %s", async (_, fate) => {
+    const { user, bill, next, refresh, sendKeys } = show({
+      rounds: [roundOf(1, "draft", [lineOf(TIBS)])],
+    });
+    next.answer = fate;
+    await user.click(await sendButton());
+    expect(await round(1)).toHaveTextContent("Awaiting cashier");
+
+    // The cashier sends it back while the bill stays open here.
+    const sent = bill.rounds[0]!;
+    Object.assign(sent, { status: "rejected", rejectReason: "wrong_table" });
+    sent.version += 1;
+    await refresh();
+    await user.click(await button("Edit round 1"));
+    await waitFor(async () => expect(await inDraft()).toEqual(["1× Tibs"]));
+    await user.click(await sendButton());
+
+    await waitFor(() => expect(sendKeys).toHaveLength(2));
+    expect(await round(1)).toHaveTextContent("Awaiting cashier");
+    expect(bill.rounds[0]!.status).toBe("pending");
+    expect(await inDraft()).toEqual([]);
+    expect(sendKeys[1]).not.toBe(sendKeys[0]);
+  });
+
   it("waits while another round is being made", async () => {
     const { user } = show({ rounds: [rejected(), roundOf(2, "draft", [lineOf(MOJITO)])] });
     await user.click(await button("Edit round 1"));
