@@ -90,6 +90,8 @@ const book = (
     phone: PHONE_NUMBER,
     partySize: 4,
     minutes: 120,
+    // The section is small, and fills up with the test's own bookings (EPIC-05/D6).
+    confirmSectionFull: true,
     ...start,
     ...place,
   });
