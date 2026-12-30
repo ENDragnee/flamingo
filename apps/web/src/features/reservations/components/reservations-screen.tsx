@@ -12,6 +12,8 @@ export async function ReservationsScreen() {
       staffId={staff.id}
       // Only this role is given tables (DEC-0035).
       isWaiter={staff.role === "waiter"}
+      mayClose={staff.booksReservations}
+      maySeat={staff.seatsReservations}
       timeZone={env.VENUE_TIME_ZONE}
     />
   );

@@ -4,8 +4,8 @@ import { signIn } from "./support/sign-in.ts";
 import { test } from "./support/tables-lock.ts";
 
 /**
- * The Reservations list (FEATURE-0505, task 5.5) at phone and tablet width,
- * and the reservations on the waiters' table board (task 5.6) at 375 px.
+ * The Reservations list (FEATURE-0505, task 5.5) and closing a booking from
+ * it (FEATURE-0504, task 4.6) at phone and tablet width, and the reservations on the waiters' table board (task 5.6) at 375 px.
  * Both projects use the one venue at once, so each test makes its own section
  * and guests, looks only at those, and cancels its bookings. Each browser signs in
  * from its own address, so these use up no other spec's sign-in limit.
@@ -21,9 +21,12 @@ test.beforeEach(({ tablesHeld }) => tablesHeld);
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
-/** 198.51.100.100 to .119 are this file's: the first ten for the phone, the rest for the tablet. */
+/**
+ * 198.51.100.100 to .119 and .140 to .159 are this file's: of each twenty, the
+ * first ten for the phone and the rest for the tablet. `n` is 0 to 19.
+ */
 const address = (n: number) =>
-  `198.51.100.${(test.info().project.name === "phone" ? 100 : 110) + n}`;
+  `198.51.100.${(test.info().project.name === "phone" ? 100 : 110) + n + (n < 10 ? 0 : 30)}`;
 
 /** The width waiters use the floor at. */
 const PHONE = { width: 375, height: 812 };
@@ -210,6 +213,104 @@ test("Waiter's list: no phone numbers, and Today starts on their tables", async 
     await api(admin, "POST", `reservations/${reservation}/cancel`, {});
   }
   await waiter.context().close();
+  await admin.context().close();
+});
+
+/** Closes a guest's booking from the list, and waits for the sheet to be gone. */
+async function closeAs(page: Page, guestName: string, choice: "Cancelled" | "No-show") {
+  await row(page, guestName)
+    .getByRole("button", { name: `Close ${guestName}` })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Close this reservation?" });
+  await expect(sheet).toContainText(guestName);
+  await sheet.getByText(choice, { exact: true }).click();
+  if (choice === "Cancelled") {
+    await sheet.getByLabel("Note (optional)").fill("Called to cancel");
+  }
+  await sheet.getByRole("button", { name: "Close reservation" }).click();
+  await expect(sheet).toBeHidden();
+}
+
+test("Guest cancels: front desk closes the booking, and the table is free for that time", async ({
+  browser,
+}) => {
+  const id = unique();
+  const admin = await browserFor(browser, ADMIN, 8);
+  const section = await api(admin, "POST", "venue/sections", { name: `Lounge ${id}` });
+  const table = await api(admin, "POST", "venue/tables", {
+    sectionId: section.id,
+    label: `C-${id.slice(-6)}`,
+    seats: 4,
+  });
+  const start = startedAgo(5);
+  await book(admin, `Saba ${id}`, start, { tableId: table.id });
+
+  const desk = await browserFor(browser, FRONT_DESK, 9);
+  await desk.getByRole("navigation", { name: "Screens" }).getByText("Reservations").click();
+  await expect(row(desk, `Saba ${id}`)).toContainText("Booked");
+  // Nothing is wider than the screen.
+  expect(
+    await desk.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  await closeAs(desk, `Saba ${id}`, "Cancelled");
+  await expect(desk.getByText(`Saba ${id}: cancelled.`)).toBeVisible();
+  await expect(row(desk, `Saba ${id}`)).toContainText("Cancelled");
+  await expect(row(desk, `Saba ${id}`).getByRole("button")).toHaveCount(0);
+
+  // The same table at the same time, which two bookings can't have.
+  const next = await book(admin, `Rahel ${id}`, start, { tableId: table.id });
+  await api(admin, "POST", `reservations/${next.id}/cancel`, {});
+  await desk.context().close();
+  await admin.context().close();
+});
+
+test("Guest does not come: a no-show once the start has passed, and not before", async ({
+  browser,
+}) => {
+  const id = unique();
+  const admin = await browserFor(browser, ADMIN, 10);
+  const section = await api(admin, "POST", "venue/sections", { name: `Lounge ${id}` });
+  const table = await api(admin, "POST", "venue/tables", {
+    sectionId: section.id,
+    label: `N-${id.slice(-6)}`,
+    seats: 4,
+  });
+  // The API needs only that the start has passed, and books none that began over 30 minutes ago.
+  const start = startedAgo(5);
+  await book(admin, `Saba ${id}`, start, { tableId: table.id });
+
+  const desk = await browserFor(browser, FRONT_DESK, 11);
+  await desk.getByRole("navigation", { name: "Screens" }).getByText("Reservations").click();
+  await closeAs(desk, `Saba ${id}`, "No-show");
+  await expect(desk.getByText(`Saba ${id}: marked a no-show.`)).toBeVisible();
+  await expect(row(desk, `Saba ${id}`)).toContainText("No-show");
+
+  // The table is free for that time.
+  const again = await book(admin, `Rahel ${id}`, start, { tableId: table.id });
+  await api(admin, "POST", `reservations/${again.id}/cancel`, {});
+
+  // One still to come is refused in the API's words, and stays booked. After
+  // 21:00 it may start tomorrow, which "Coming up" has instead of Today.
+  const later = startsIn(180);
+  const early = await book(admin, `Early ${id}`, later, { tableId: table.id });
+  const view = later.date === startsIn(0).date ? "Today" : "Coming up";
+  await desk.getByRole("button", { name: new RegExp(`^${view}`) }).click();
+  const booked = desk
+    .getByRole("list", { name: view })
+    .getByRole("listitem")
+    .filter({ hasText: `Early ${id}` });
+  await booked.getByRole("button", { name: `Close Early ${id}` }).click();
+  const sheet = desk.getByRole("dialog", { name: "Close this reservation?" });
+  await sheet.getByText("No-show", { exact: true }).click();
+  await sheet.getByRole("button", { name: "Close reservation" }).click();
+  await expect(sheet.getByRole("alert")).toContainText("only once its start time has passed");
+  await sheet.getByRole("button", { name: "Keep it" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(booked).toContainText("Booked");
+
+  await api(admin, "POST", `reservations/${early.id}/cancel`, {});
+  await desk.context().close();
   await admin.context().close();
 });
 

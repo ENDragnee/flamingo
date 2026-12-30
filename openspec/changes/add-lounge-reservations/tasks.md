@@ -43,7 +43,7 @@ Depends on: FEATURE-0501.
 - [x] 4.3 [backend] Add `lounge.endWithBill(ctx, tx, billId)` and call it from `billing` where the last part is paid, where a charge settles and where a bill is voided (design.md D9); verify the "Bill paid" scenario, that a void completes the reservation too, and that a bill with no reservation is unchanged
 - [x] 4.4 [backend] Add `service.closeEmptyBill` and "Left without ordering" (design.md D9); verify the "Left without ordering" scenario, that a bill with a sent round is refused with `bill_has_rounds`, and that the day can close afterwards
 - [x] 4.5 [backend] Add the routes, the signals (with `endWithBill`'s inside billing's transaction), `Idempotency-Key` and the `reservation.cancelled`, `reservation.no-show` and `reservation.left` audit entries (design.md D13, D14); verify each entry and a replayed cancel
-- [ ] 4.6 [frontend] Add "Close" (Cancelled or No-show) and "Left without ordering" on `/reservations` (design.md D16); verify the "Guest cancels" and "Guest does not come" scenarios with Playwright
+- [x] 4.6 [frontend] Add "Close" (Cancelled or No-show) and "Left without ordering" on `/reservations` (design.md D16); verify the "Guest cancels" and "Guest does not come" scenarios with Playwright
 
 ## 5. FEATURE-0505 · The Reservations list and the table board (lounge-reservations)
 

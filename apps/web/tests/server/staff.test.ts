@@ -68,6 +68,16 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     }
   });
 
+  it("says who closes reservations and who seats them (EPIC-05/D12)", async () => {
+    for (const role of ["front_desk", "waiter", "cashier"] as const) {
+      visitAs((await signedInStaff(role, `${role}-reserves@test.example`)).cookie);
+      expect(await requireStaff()).toMatchObject({
+        booksReservations: role !== "cashier",
+        seatsReservations: role !== "cashier",
+      });
+    }
+  });
+
   it("refuses a missing permission, and records it", async () => {
     const waiter = await signedInStaff("waiter");
     visitAs(waiter.cookie);

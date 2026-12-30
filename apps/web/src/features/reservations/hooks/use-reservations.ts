@@ -2,12 +2,18 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
+  cancelReservation,
   getTableBoardOptions,
   listReservations,
   listReservationsQueryKey,
+  markReservationLeft,
+  markReservationNoShow,
+  type Reservation,
   type ReservationListView,
 } from "@waldo/api-client";
 import { useMemo } from "react";
+import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
+import { endedText, endingRefusalOf, type Ending } from "../view-models/closing";
 import { waitersOf } from "../view-models/reservations";
 
 /**
@@ -45,4 +51,31 @@ export function useTableWaiters(enabled: boolean) {
     waiters: useMemo(() => board && waitersOf(board), [board]),
     failed: !board && error !== null,
   };
+}
+
+/** Ends one reservation: cancelled, a no-show, or left without ordering (EPIC-05/D9, D10). */
+export function useEndReservation(
+  { id, guestName }: Reservation,
+  onOutcome: (outcome: QueueOutcome) => void,
+) {
+  const { act, clear, pending, refusal, error } = useQueueAction<Ending>({
+    name: guestName,
+    send: (ending, headers) => {
+      const request = { path: { id }, headers };
+      switch (ending.kind) {
+        case "cancelled":
+          return cancelReservation({ ...request, body: ending.body });
+        case "no_show":
+          return markReservationNoShow(request);
+        case "left":
+          return markReservationLeft(request);
+      }
+    },
+    doneText: (ending) => endedText(guestName, ending),
+    refusalOf: endingRefusalOf,
+    // Every view: a booking that ends may move from one to another.
+    queryKey: listReservationsQueryKey(),
+    onOutcome,
+  });
+  return { end: act, clear, pending: pending?.kind ?? null, refusal, error };
 }
