@@ -91,14 +91,14 @@ export function checkInRefusalText(error: unknown): string {
 type Dates = Pick<BookingWithContact, "checkInDate" | "checkOutDate">;
 
 /** The nights `[from, to)`. */
-function nightsBetween(from: string, to: string): string[] {
+export function nightsFrom(from: string, to: string): string[] {
   const nights: string[] = [];
   for (let night = from; night < to; night = daysAfter(night, 1)) nights.push(night);
   return nights;
 }
 
 const nightsNotCharged = (from: string, to: string): string => {
-  const nights = nightsBetween(from, to);
+  const nights = nightsFrom(from, to);
   return nights.length === 1
     ? `The night of ${nightsListText(nights)} is not charged.`
     : `The nights of ${nightsListText(nights)} are not charged.`;
@@ -217,6 +217,30 @@ export function lateCheckInText(error: unknown): string | null {
   }
 }
 
+interface Clash {
+  guestName: string;
+  checkInDate: string;
+  checkOutDate: string;
+}
+
+/** What `room_not_ready` and `room_booked` say of the room (EPIC-06/D11, D14). */
+export interface RoomRefusal {
+  status?: RoomStatus;
+  note?: string;
+  clash?: Clash;
+}
+
+export const roomRefusalOf = (error: unknown): RoomRefusal =>
+  (error instanceof ApiError ? (error.details ?? {}) : {}) as RoomRefusal;
+
+/** "Room 104 is booked for Sara from Thu 31 Dec to Sat 2 Jan.", from `room_booked`'s details. */
+export const clashText = (number: string, { clash }: RoomRefusal): string =>
+  `Room ${number} is booked${clash ? ` for ${clash.guestName} from ${dateText(clash.checkInDate)} to ${dateText(clash.checkOutDate)}` : " on a night of this stay"}.`;
+
+/** "Room 104 needs cleaning. ", from `room_not_ready`'s details; "" when they don't say. */
+export const notReadyText = (number: string, { status, note }: RoomRefusal): string =>
+  status && status !== "ready" ? `${waitText(number, status, note)} ` : "";
+
 /** Why a saved booking's check-in was refused; one about the room is under `readyRoom`. */
 export function checkInRefusalOf(
   error: unknown,
@@ -238,12 +262,7 @@ export function checkInRefusalOf(
     notFound: "This booking is no longer there.",
   });
   const aboutRoom = (text: string): Refusal => ({ message: text, fields: { readyRoom: text } });
-  // The reasons' own details, as `room_not_ready` and `room_booked` carry them (EPIC-06/D11).
-  const { status, note, clash } = (error instanceof ApiError ? (error.details ?? {}) : {}) as {
-    status?: RoomStatus;
-    note?: string;
-    clash?: { guestName: string; checkInDate: string; checkOutDate: string };
-  };
+  const details = roomRefusalOf(error);
   switch (refusalReason(error)) {
     case "room_not_ready": {
       if (readyNow) {
@@ -251,15 +270,12 @@ export function checkInRefusalOf(
           `Room ${room.number} was not ready a moment ago, but it is now. Check in again.`,
         );
       }
-      const why = status && status !== "ready" ? ` ${waitText(room.number, status, note)}` : "";
       return aboutRoom(
-        `${refusal.message}.${why} Choose another ready room, or wait for this one.`,
+        `${refusal.message}. ${notReadyText(room.number, details)}Choose another ready room, or wait for this one.`,
       );
     }
     case "room_booked":
-      return aboutRoom(
-        `Room ${room.number} is booked${clash ? ` for ${clash.guestName} from ${dateText(clash.checkInDate)} to ${dateText(clash.checkOutDate)}` : " on a night of this stay"}. Choose another ready room.`,
-      );
+      return aboutRoom(`${clashText(room.number, details)} Choose another ready room.`);
     case "not_arrived":
       return {
         ...refusal,

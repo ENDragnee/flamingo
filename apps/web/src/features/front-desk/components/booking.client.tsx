@@ -15,6 +15,7 @@ import {
   placeText,
 } from "../view-models/bookings";
 import { ChangeBooking } from "./change-booking.client";
+import { ChangeStay } from "./change-stay.client";
 import { CheckInBooking } from "./check-in-booking.client";
 import { CloseBooking } from "./close-booking.client";
 
@@ -97,6 +98,7 @@ function Details({ id, staffId }: BookingProps) {
       <div className="flex flex-wrap items-center gap-3">
         <CloseBooking booking={booking} details={details} />
         <ChangeBooking booking={booking} staffId={staffId} />
+        <ChangeStay booking={booking} staffId={staffId} details={details} />
         <CheckInBooking booking={booking} staffId={staffId} details={details} />
       </div>
     </>

@@ -6,12 +6,16 @@ import { signIn } from "./support/sign-in.ts";
 
 /**
  * Stays at the inn (FEATURE-0610): check-in of a saved booking (task 10.1),
- * at tablet width, in the tablet project only. Each test adds a room type and
+ * and "Change departure or move" (task 10.2), at tablet width, in the tablet
+ * project only. Each test adds a room type and
  * rooms of its own and looks only at those. A checked-in guest owes the first
  * night, so the stay is left as it is, with its room.
  */
 
-/** 198.51.100.250 to .254 are this file's, so it uses up no other spec's sign-in limit. */
+/**
+ * 198.51.100.250 to .254 are this file's, so it uses up no other spec's
+ * sign-in limit. Each serves at most two tests, well under it.
+ */
 const address = (n: number) => `198.51.100.${250 + n}`;
 
 test.skip(({ viewport }) => viewport?.width !== 768, "At tablet width only");
@@ -61,25 +65,51 @@ async function changeRoom(
   }
 }
 
-/** Front desk's booking for one guest from today, for two nights. */
-async function bookFromToday(
+async function removeRoom(admin: Page, id: string) {
+  const rooms = await api<{ id: string; version: number }[]>(admin, "GET", "inn/rooms");
+  const { version } = rooms.find((room) => room.id === id)!;
+  await api(admin, "DELETE", `inn/rooms/${id}`, { version });
+}
+
+/** The date `days` after a "YYYY-MM-DD" one. */
+function after(date: string, days: number) {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}
+
+const today = async (page: Page) => (await api<{ today: string }>(page, "GET", "inn/board")).today;
+
+/** Front desk's booking for one guest, from today for two nights unless said otherwise. */
+async function book(
   desk: Page,
   fullName: string,
   place: { roomId: string } | { roomTypeId: string },
+  { from = 0, nights = 2 } = {},
 ) {
-  const { today } = await api<{ today: string }>(desk, "GET", "inn/board");
-  const checkOut = new Date(`${today}T00:00:00Z`);
-  checkOut.setUTCDate(checkOut.getUTCDate() + 2);
+  const start = after(await today(desk), from);
   return api(desk, "POST", "inn/bookings", {
     fullName,
     surname: "Haile",
     phone: "+251911700800",
     guests: 1,
-    checkInDate: today,
-    checkOutDate: checkOut.toISOString().slice(0, 10),
+    checkInDate: start,
+    checkOutDate: after(start, nights),
     ...place,
   });
 }
+
+const statusOf = async (desk: Page, roomId: string) =>
+  (await api<{ rooms: { id: string; status: string }[] }>(desk, "GET", "inn/board")).rooms.find(
+    ({ id }) => id === roomId,
+  )?.status;
+
+const folioOf = (desk: Page, bookingId: string) =>
+  api<{ id: string; status: string; lines: { id: string; kind: string }[] }>(
+    desk,
+    "GET",
+    `inn/bookings/${bookingId}/folio`,
+  );
 
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Check in" });
 
@@ -101,7 +131,7 @@ test("Check in by room type: the room is occupied and the folio has the first ni
   const type = await addType(admin, `Double ${id}`);
   const room = await addRoom(admin, id, type.id);
   const desk = await browserFor(browser, FRONT_DESK, 1);
-  const booking = await bookFromToday(desk, `Saba ${id}`, { roomTypeId: type.id });
+  const booking = await book(desk, `Saba ${id}`, { roomTypeId: type.id });
 
   await desk.goto(`/bookings/${booking.id}`);
   await desk.getByRole("button", { name: "Check in", exact: true }).click();
@@ -125,17 +155,8 @@ test("Check in by room type: the room is occupied and the folio has the first ni
     `Passport EP${id}`,
   );
 
-  const { rooms } = await api<{ rooms: { id: string; status: string }[] }>(
-    desk,
-    "GET",
-    "inn/board",
-  );
-  expect(rooms.find((one) => one.id === room.id)?.status).toBe("occupied");
-  const folio = await api<{ status: string; lines: { kind: string }[] }>(
-    desk,
-    "GET",
-    `inn/bookings/${booking.id}/folio`,
-  );
+  expect(await statusOf(desk, room.id)).toBe("occupied");
+  const folio = await folioOf(desk, booking.id);
   expect(folio.status).toBe("open");
   expect(folio.lines.map(({ kind }) => kind)).toEqual(["night"]);
 
@@ -155,7 +176,7 @@ test("Room not ready: the booked room is refused, and another ready room is offe
   await addRoom(admin, other, type.id);
   await changeRoom(admin, room.id, ["out_of_order", "dirty"]);
   const desk = await browserFor(browser, FRONT_DESK, 3);
-  const booking = await bookFromToday(desk, `Yonas ${id}`, { roomId: room.id });
+  const booking = await book(desk, `Yonas ${id}`, { roomId: room.id });
 
   await desk.goto(`/bookings/${booking.id}`);
   await desk.getByRole("button", { name: "Check in", exact: true }).click();
@@ -192,9 +213,110 @@ test("Room not ready: the booked room is refused, and another ready room is offe
   await expect(desk.getByText(`Checked Yonas ${id} in to room ${other}.`)).toBeVisible();
 
   // The booked room is free of the stay, so it can go.
-  const rooms = await api<{ id: string; version: number }[]>(admin, "GET", "inn/rooms");
-  const { version } = rooms.find((one) => one.id === room.id)!;
-  await api(admin, "DELETE", `inn/rooms/${room.id}`, { version });
+  await removeRoom(admin, room.id);
+  await desk.context().close();
+  await admin.context().close();
+});
+
+/** A guest who is in `roomId` from today. */
+async function checkedIn(desk: Page, fullName: string, roomId: string, nights: number) {
+  const booking = await book(desk, fullName, { roomId }, { nights });
+  await api(desk, "POST", `inn/bookings/${booking.id}/check-in`, {
+    roomId,
+    idDocumentType: "passport",
+    idNumber: "EP1",
+    version: booking.version,
+  });
+  return booking;
+}
+
+/** Opens "Change departure or move" on the booking's page. */
+async function openChange(desk: Page, bookingId: string) {
+  await desk.goto(`/bookings/${bookingId}`);
+  await desk.getByRole("button", { name: "Change departure or move" }).click();
+  const dialog = desk.getByRole("dialog", { name: "Change departure or move" });
+  await expect(dialog.getByLabel("Check-out")).toBeVisible();
+  return dialog;
+}
+
+test("Room booked after the stay: the longer stay is refused, and a room move is offered", async ({
+  browser,
+}) => {
+  test.slow();
+  const id = unique();
+  const [own, other] = [`${id}A`, `${id}B`];
+  const admin = await browserFor(browser, ADMIN, 0);
+  const type = await addType(admin, `Double ${id}`);
+  const room = await addRoom(admin, own, type.id);
+  const free = await addRoom(admin, other, type.id);
+  const desk = await browserFor(browser, FRONT_DESK, 1);
+  const booking = await checkedIn(desk, `Yonas ${id}`, room.id, 1);
+  const next = await book(desk, `Next ${id}`, { roomId: room.id }, { from: 1, nights: 1 });
+  const longer = after(await today(desk), 2);
+
+  const dialog = await openChange(desk, booking.id);
+  await dialog.getByLabel("Check-out").fill(longer);
+  await dialog.getByRole("button", { name: "Save departure" }).click();
+  await expect(dialog).toContainText(`Room ${own} is booked for Next ${id}`);
+  await dialog
+    .getByRole("button", { name: `Move to room ${other}, Double ${id}`, exact: true })
+    .click();
+  await expect(dialog.getByLabel("Room", { exact: true })).toHaveValue(free.id);
+  await expect(dialog.getByLabel("Check-out")).toHaveValue(longer);
+  // Nothing is wider than the screen.
+  expect(
+    await desk.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await dialog.getByRole("button", { name: "Move guest" }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(desk.getByText(`Moved Yonas ${id} to room ${other}, until`)).toBeVisible();
+  const details = desk.getByRole("region", { name: "Booking", exact: true });
+  await expect(details).toContainText(`Room ${other}`);
+  await expect(details).toContainText("2 nights");
+  expect(await statusOf(desk, room.id)).toBe("dirty");
+
+  await api(desk, "POST", `inn/bookings/${next.id}/cancel`, {});
+  await removeRoom(admin, room.id);
+  await desk.context().close();
+  await admin.context().close();
+});
+
+test("Guest moves: the new room is occupied, the old one is dirty and the folio is unchanged", async ({
+  browser,
+}) => {
+  test.slow();
+  const id = unique();
+  const [own, other] = [`${id}A`, `${id}B`];
+  const admin = await browserFor(browser, ADMIN, 2);
+  const twin = await addType(admin, `Twin ${id}`);
+  const deluxe = await addType(admin, `Deluxe ${id}`);
+  const room = await addRoom(admin, own, twin.id);
+  const free = await addRoom(admin, other, deluxe.id);
+  const desk = await browserFor(browser, FRONT_DESK, 3);
+  const booking = await checkedIn(desk, `Saba ${id}`, room.id, 2);
+  const before = await folioOf(desk, booking.id);
+
+  const dialog = await openChange(desk, booking.id);
+  await dialog.getByLabel("Room", { exact: true }).selectOption(`Room ${other}, Deluxe ${id}`);
+  await dialog.getByRole("radio", { name: `Keep the Twin ${id} rate` }).check();
+  await dialog.getByLabel("Reason (optional)").fill("Noise");
+  await dialog.getByRole("button", { name: "Move guest" }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    desk.getByText(`Moved Saba ${id} to room ${other}. Room ${own} needs cleaning.`),
+  ).toBeVisible();
+  await expect(desk.getByRole("region", { name: "Booking", exact: true })).toContainText(
+    `Room ${other}, booked as Twin ${id}`,
+  );
+  expect(await statusOf(desk, free.id)).toBe("occupied");
+  expect(await statusOf(desk, room.id)).toBe("dirty");
+  const now = await folioOf(desk, booking.id);
+  expect(now.id).toBe(before.id);
+  expect(now.lines.map((line) => line.id)).toEqual(before.lines.map((line) => line.id));
+
+  await removeRoom(admin, room.id);
   await desk.context().close();
   await admin.context().close();
 });

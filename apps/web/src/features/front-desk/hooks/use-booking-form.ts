@@ -10,11 +10,13 @@ import {
 import {
   ApiError,
   cancelBooking,
+  changeBookingDeparture,
   checkInBooking,
   createBooking,
   getInnAvailabilityOptions,
   listCheckInRoomsOptions,
   markBookingNoShow,
+  moveBookingRoom,
   updateBooking,
   type BookingWithContact,
   type CheckIn,
@@ -33,6 +35,12 @@ import {
   startedLateText,
 } from "../view-models/check-in";
 import { closedText, closingRefusalOf, lateText, type Ending } from "../view-models/closing";
+import {
+  stayChangedText,
+  stayOverText,
+  type OtherRoom,
+  type StayChange,
+} from "../view-models/stay-change";
 
 /** Every open list and board, as a live signal reads them again (ARCH-007 §7). */
 const EVERYTHING = [] as const;
@@ -242,6 +250,49 @@ export function useChangeBooking({ id }: BookingWithContact) {
     clear: change.reset,
     pending: change.isPending,
     error: change.error,
+  };
+}
+
+/** A stay's change as it was sent, with the room it was for: another one, or the guest's own. */
+interface SentStayChange {
+  change: StayChange;
+  room: { number: string } | null;
+  typeName: OtherRoom["roomType"]["name"];
+}
+
+/**
+ * Changes a checked-in guest's departure, room or both, guarded by the
+ * booking's version (EPIC-06/D14, D15). Neither route takes an
+ * `Idempotency-Key`: a second copy is refused as changed. `onOutcome` is for
+ * when it is over: done, or the guest is no longer in.
+ */
+export function useChangeStay(
+  booking: BookingWithContact,
+  onOutcome: (outcome: QueueOutcome) => void,
+) {
+  const queryClient = useQueryClient();
+  const { mutate, reset, isPending, error, variables } = useMutation({
+    mutationFn: async ({ change }: SentStayChange): Promise<BookingWithContact> => {
+      const path = { id: booking.id };
+      return change.kind === "move"
+        ? (await moveBookingRoom({ path, body: change.body, throwOnError: true })).data.data
+        : (await changeBookingDeparture({ path, body: change.body, throwOnError: true })).data.data;
+    },
+    onSuccess: (now) => onOutcome({ done: stayChangedText(booking, now), refusal: null }),
+    onError: (failure) => {
+      const over = stayOverText(failure);
+      if (over) onOutcome({ done: null, refusal: over });
+    },
+    // Also after a refusal: the rooms and dates it was made from were old.
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+  return {
+    send: (sent: SentStayChange) => mutate(sent),
+    clear: reset,
+    pending: isPending,
+    error,
+    sent: variables ?? null,
+    unanswered: error !== null && isUnanswered(error),
   };
 }
 
