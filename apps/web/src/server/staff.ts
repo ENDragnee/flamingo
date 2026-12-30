@@ -141,6 +141,8 @@ export async function requireBillScreen(): Promise<{
   takesPayment: TakesPayment;
   /** They decide on discounts above the limit (EPIC-04/D5). */
   approvesDiscounts: boolean;
+  /** They may void an open bill (EPIC-04/D6). */
+  voidsBills: boolean;
 }> {
   await connection();
   const principal = await guard.identify(await headers());
@@ -160,6 +162,7 @@ export async function requireBillScreen(): Promise<{
     screens: screensFor(staff),
     takesPayment,
     approvesDiscounts: can(staff, "billing.adjustment.approve"),
+    voidsBills: can(staff, "billing.bill.void"),
   };
 }
 

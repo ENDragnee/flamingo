@@ -27,10 +27,16 @@ const Payment = ({ billId, payable }: { billId: string; payable: boolean }) => (
   <p data-testid="payment">{`${billId}: ${payable ? "payable" : "not payable"}`}</p>
 );
 
+/** And this for void: says which bill it would void. */
+const Void = ({ bill, name }: { bill: { id: string }; name: string }) => (
+  <p data-testid="void">{`${bill.id}: ${name}`}</p>
+);
+
 function show(
   bill: Parameters<typeof createBillHandlers>[0] = {},
   id = "bill-1",
   takesPayment: "any" | "own" | null = "own",
+  voidsBills = false,
 ) {
   const api = createBillHandlers(bill);
   server.use(...api.handlers);
@@ -40,9 +46,11 @@ function show(
       staffId={ME.id}
       takesPayment={takesPayment}
       approvesDiscounts={false}
+      voidsBills={voidsBills}
       back={FLOOR}
       Menu={OrderableMenu}
       Payment={Payment}
+      Void={Void}
     />,
   );
   /** What a live signal does. */
@@ -157,6 +165,18 @@ describe("BillDetails", () => {
     expect(await screen.findByTestId("payment")).toHaveTextContent("bill-1: payable");
   });
 
+  it("offers void to whoever may, on a bill they take no payment on", async () => {
+    show({ owner: ABEL, rounds: [] }, "bill-1", null, true);
+    expect(await screen.findByTestId("void")).toHaveTextContent(/^bill-1: \S+/);
+    expect(screen.queryByTestId("payment")).not.toBeInTheDocument();
+  });
+
+  it("offers void to nobody else, on their own bill either", async () => {
+    show();
+    await region("Bill");
+    expect(screen.queryByTestId("void")).not.toBeInTheDocument();
+  });
+
   it("goes by its table once a tab was moved there", async () => {
     const { bill, refresh } = show({ kind: "tab", table: null, tabName: "Yonas" });
     expect(await screen.findByRole("heading", { name: "Yonas" })).toBeVisible();
@@ -179,9 +199,11 @@ describe("BillDetails", () => {
         staffId={ME.id}
         takesPayment="own"
         approvesDiscounts={false}
+        voidsBills={false}
         back={FLOOR}
         Menu={OrderableMenu}
         Payment={Payment}
+        Void={Void}
       />,
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the bill");
