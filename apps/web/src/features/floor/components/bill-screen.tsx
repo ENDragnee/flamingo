@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { requireBillScreen } from "@/server/staff";
 import { wayBack } from "../view-models/bills";
-import { BillDetails, type Ordering, type Paying } from "./bill-details.client";
+import { BillDetails, type Ordering, type Paying, type Voiding } from "./bill-details.client";
 
 interface BillScreenProps {
   params: Promise<{ id: string }>;
@@ -9,10 +9,12 @@ interface BillScreenProps {
   Menu: ComponentType<Ordering>;
   /** The payments slice's `TakePayment`, from the route too. */
   Payment: ComponentType<Paying>;
+  /** And its `VoidBill`. */
+  Void: ComponentType<Voiding>;
 }
 
 /** One bill, for whoever opens bills or tabs: only its owner may change it, so it matters who looks. */
-export async function BillScreen({ params, Menu, Payment }: BillScreenProps) {
+export async function BillScreen({ params, Menu, Payment, Void }: BillScreenProps) {
   const staff = await requireBillScreen();
   const { id } = await params;
   return (
@@ -21,9 +23,11 @@ export async function BillScreen({ params, Menu, Payment }: BillScreenProps) {
       staffId={staff.id}
       takesPayment={staff.takesPayment}
       approvesDiscounts={staff.approvesDiscounts}
+      voidsBills={staff.voidsBills}
       back={wayBack(staff.screens)}
       Menu={Menu}
       Payment={Payment}
+      Void={Void}
     />
   );
 }

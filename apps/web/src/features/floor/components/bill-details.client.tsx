@@ -27,6 +27,12 @@ export interface Paying {
   approves: boolean;
 }
 
+/** What voiding needs: the bill and what it goes by. */
+export interface Voiding {
+  bill: Bill;
+  name: string;
+}
+
 interface BillDetailsProps {
   billId: string;
   staffId: string;
@@ -34,10 +40,13 @@ interface BillDetailsProps {
   takesPayment: "any" | "own" | null;
   /** They decide on discounts above the limit (EPIC-04/D5). */
   approvesDiscounts: boolean;
+  /** They may void any open bill (EPIC-04/D6). */
+  voidsBills: boolean;
   /** The screen the bill was opened from. */
   back: { path: string; label: string };
   Menu: ComponentType<Ordering>;
   Payment: ComponentType<Paying>;
+  Void: ComponentType<Voiding>;
 }
 
 /**
@@ -51,9 +60,11 @@ export function BillDetails({
   staffId,
   takesPayment,
   approvesDiscounts,
+  voidsBills,
   back,
   Menu,
   Payment,
+  Void,
 }: BillDetailsProps) {
   const { bill, error } = useBill(billId);
   const pays = takesPayment === "any" || (takesPayment === "own" && bill?.owner.id === staffId);
@@ -84,6 +95,7 @@ export function BillDetails({
                 approves={approvesDiscounts}
               />
             )}
+            {voidsBills && <Void bill={bill} name={billName(bill)} />}
           </BillHeader>
           {bill.owner.id === staffId && <ReadyTickets bill={bill} />}
           {canChange(bill, staffId) ? (

@@ -112,6 +112,7 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
         id,
         takesPayment: "own",
         approvesDiscounts: false,
+        voidsBills: false,
         screens: expect.arrayContaining([role === "waiter" ? "/floor" : "/station/bar"]),
       });
       await audit.flush();
@@ -119,11 +120,12 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     }
   });
 
-  it("lets admin take payment on any bill, and decide on its discounts", async () => {
+  it("lets admin take payment on any bill, decide on its discounts and void it", async () => {
     visitAs((await signedInStaff("admin", "admin-bill@test.example")).cookie);
     expect(await requireBillScreen()).toMatchObject({
       takesPayment: "any",
       approvesDiscounts: true,
+      voidsBills: true,
     });
   });
 

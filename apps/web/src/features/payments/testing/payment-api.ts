@@ -10,6 +10,7 @@ import {
   type RecordPayment,
   type RoundItem,
   type SplitBill,
+  type VoidBill,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
 import { refuse, refuseFields } from "@/shared/testing/refusals";
@@ -143,7 +144,7 @@ const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPaym
 
 /**
  * The payment routes for component tests, with the server's rules (EPIC-04/D2
- * to D5). `next` changes how the next write goes: `lost` makes it and loses the
+ * to D6). `next` changes how the next write goes: `lost` makes it and loses the
  * answer, `unmade` never reaches the server.
  */
 export function createPaymentHandlers(...start: BillPayment[]) {
@@ -151,6 +152,7 @@ export function createPaymentHandlers(...start: BillPayment[]) {
   const bills = structuredClone(start.length > 0 ? start : [billOf()]);
   const received: { partId: string; body: RecordPayment; key: string | null }[] = [];
   const splits: { body: SplitBill; key: string | null }[] = [];
+  const voids: { body: VoidBill; key: string | null }[] = [];
   const adjustments: {
     write: "apply" | "approve" | "decline" | "remove";
     id: string;
@@ -332,6 +334,30 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     return adjusted(view, 200);
   };
 
+  const voidIt = (billId: string): Response => {
+    const view = bills.find(({ bill }) => bill.id === billId);
+    if (!view) return refuse(404, "not_found", "No such bill");
+    if (view.bill.status !== "open") {
+      return refuse(409, "conflict", "This bill is closed", { reason: "closed" });
+    }
+    if (view.parts.some(({ payments }) => payments.length > 0)) {
+      return refuse(409, "conflict", "This bill has a payment, so it cannot be voided", {
+        reason: "bill_has_payments",
+      });
+    }
+    if (view.parts.some(({ pendingCharge }) => pendingCharge)) {
+      return refuse(
+        409,
+        "conflict",
+        "A charge is waiting for the guest on this part. Cancel it first",
+        { reason: "charge_pending" },
+      );
+    }
+    view.bill.status = "voided";
+    Object.assign(view, { lock: "closed", parts: [] });
+    return HttpResponse.json({ data: view });
+  };
+
   /** Reading an open bill makes its one part when it has none (EPIC-04/D3). */
   const read = (view: BillPayment): Response => {
     if (view.parts.length === 0 && view.lock === null) {
@@ -372,6 +398,7 @@ export function createPaymentHandlers(...start: BillPayment[]) {
     bills,
     received,
     splits,
+    voids,
     adjustments,
     /** Another person's change of the discounts, which no request of the screen makes. */
     change,
@@ -436,6 +463,14 @@ export function createPaymentHandlers(...start: BillPayment[]) {
           const body = await request.json();
           splits.push({ body, key });
           return answer(key, () => split(id, body));
+        },
+      ),
+      http.post<{ id: string }, VoidBill>(
+        "*/api/v1/bills/:id/void",
+        async ({ request, params: { id } }) => {
+          const key = request.headers.get("idempotency-key");
+          voids.push({ body: await request.json(), key });
+          return answer(key, () => voidIt(id));
         },
       ),
     ],

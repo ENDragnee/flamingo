@@ -11,10 +11,12 @@ import {
   getBillQueryKey,
   getDayClosePreviewQueryKey,
   getTableBoardQueryKey,
+  listApprovalsQueryKey,
   listOpenTabsQueryKey,
   recordPayment,
   removeAdjustment,
   splitBill,
+  voidBill,
   type BillPayment,
   type GetBillPaymentResponse,
 } from "@waldo/api-client";
@@ -30,6 +32,7 @@ import {
 } from "../view-models/adjustments";
 import { linesOf, splitRefusalOf, splitText, type SentSplit } from "../view-models/split";
 import { paidText, paymentRefusalOf, type SentPayment } from "../view-models/payments";
+import { voidRefusalOf } from "../view-models/void";
 
 const pathOf = (id: string) => ({ path: { id } });
 
@@ -171,5 +174,35 @@ export function useDecideAdjustment(billId: string, onOutcome: (outcome: QueueOu
     refusalOf: decisionRefusalOf,
     onOutcome,
     ...useShowAdjusted(billId),
+  });
+}
+
+/** Voids the bill, for whoever holds `billing.bill.void` (EPIC-04/D6). It belongs above the sheet's own contents. */
+export function useVoidBill(
+  billId: string,
+  { doneText, onOutcome }: { doneText: string; onOutcome: (outcome: QueueOutcome) => void },
+) {
+  const queryClient = useQueryClient();
+  return useSheetAction<{ reason: string }>({
+    name: "Not voided",
+    send: async (body, headers) => (await voidBill({ ...pathOf(billId), body, headers })).data.data,
+    doneText: () => doneText,
+    refusalOf: voidRefusalOf,
+    queryKey: getBillQueryKey(pathOf(billId)),
+    onOutcome,
+    onDone: (payment) => {
+      queryClient.setQueryData<GetBillPaymentResponse>(getBillPaymentQueryKey(pathOf(billId)), {
+        data: payment,
+      });
+      // The other lists the bill, or a round of it that waited, was on.
+      for (const key of [
+        getDayClosePreviewQueryKey(),
+        getTableBoardQueryKey(),
+        listOpenTabsQueryKey(),
+        listApprovalsQueryKey(),
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+    },
   });
 }
