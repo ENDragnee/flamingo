@@ -95,7 +95,8 @@ const test = mergeTests(tables, inn).extend<{
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
- * and bill at phone width (FEATURE-0306), and the payment sheet (FEATURE-0402,
+ * and bill at phone width (FEATURE-0306), what a guest sees on the page of a
+ * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
  * 5.2), charges to the guest's phone and admin's review of a payment entered
@@ -405,10 +406,15 @@ async function assign(admin: Page, tableId: string, { email }: E2eAccount) {
   await send(admin, `venue/tables/${tableId}/waiter`, { waiterId, version: 0 }, "PUT");
 }
 
+/** The link in a table's QR code. */
+async function qrLink(admin: Page, tableId: string) {
+  const codes = await read<{ id: string; link: string }[]>(admin, "venue/tables/qr-codes");
+  return codes.find(({ id }) => id === tableId)!.link;
+}
+
 /** A guest calls a waiter from the table's QR page. */
 async function callFrom(admin: Page, tableId: string) {
-  const codes = await read<{ id: string; link: string }[]>(admin, "venue/tables/qr-codes");
-  const code = codes.find(({ id }) => id === tableId)!.link.split("/t/")[1];
+  const code = (await qrLink(admin, tableId)).split("/t/")[1];
   await admin.evaluate(async (url) => {
     const response = await fetch(url, { method: "POST" });
     if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -668,6 +674,55 @@ test("a waiter attends a call, and another waiter's table stays locked", async (
 
   await closeDay(admin);
   for (const page of [waiter, other, admin]) await page.context().close();
+});
+
+test("Table page shows no staff data: neither the bill nor the waiter", async ({ browser }) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.96");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+  await assign(admin, table.id, WAITER);
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.97");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  const roundId = await sendRound(waiter, bill.id, [
+    [beer, 7],
+    [tibs, 3],
+  ]);
+  await send(admin, `rounds/${roundId}/approve`);
+  // What staff see, so what the guest must not.
+  await expect(tableOn(waiter, table.label)).toContainText("2,190.00 ETB");
+
+  // A guest: a browser that never signs in.
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: PHONE,
+    extraHTTPHeaders: { "x-forwarded-for": "198.51.100.98" },
+  });
+  const guest = await context.newPage();
+  const link = await qrLink(admin, table.id);
+  for (const size of [PHONE, { width: 1280, height: 800 }]) {
+    await guest.setViewportSize(size);
+    await guest.goto(link);
+    await expect(
+      guest.getByRole("heading", { level: 1, name: `Table ${table.label}`, exact: true }),
+    ).toBeVisible();
+    await expect(guest.getByText(beer.name)).toBeVisible();
+    await expect(guest.getByRole("button", { name: "Call waiter" })).toBeVisible();
+    for (const secret of [WAITER.name, ADMIN.name, "2,190.00"]) {
+      await expect(guest.locator("body")).not.toContainText(secret);
+    }
+  }
+  // Nor in what the page carries but does not draw.
+  const html = await (await guest.request.get(link)).text();
+  expect(html).toContain(table.label);
+  for (const secret of [WAITER.name, WAITER.email, ADMIN.name, bill.id, table.id]) {
+    expect(html).not.toContain(secret);
+  }
+
+  await closeDay(admin);
+  await context.close();
+  for (const page of [waiter, admin]) await page.context().close();
 });
 
 test("a guest moves from the bar to the lounge", async ({ browser }) => {

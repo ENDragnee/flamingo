@@ -1,12 +1,17 @@
-import { expect, type Browser, type Page } from "@playwright/test";
-import { ADMIN, KITCHEN } from "./support/accounts.ts";
-import { test } from "./support/inn-lock.ts";
+import { expect, mergeTests, type Browser, type Page } from "@playwright/test";
+import { ADMIN, KITCHEN, WAITER } from "./support/accounts.ts";
+import { test as inn } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
 import { SITE_ROOM } from "./support/site-room.ts";
+import { test as tables } from "./support/tables-lock.ts";
+
+const test = mergeTests(tables, inn);
 
 /**
- * The public home page (FEATURE-0807, task 7.1) and the menu (FEATURE-0808,
- * task 8.1) as a guest sees them, at 375 px and at desktop width. The site's facts are one setting for the whole venue,
+ * The public home page (FEATURE-0807, task 7.1), the menu and a table's page
+ * (FEATURE-0808, tasks 8.1 and 8.2) as a guest sees them, at 375 px and at
+ * desktop width. "Table page shows no staff data" needs an open bill, so it is
+ * in `cashier.spec.ts`. The site's facts are one setting for the whole venue,
  * so these run in the desktop project only (`playwright.config.ts`), one after
  * another, and the facts are put back at the end. Admin signs in once, from
  * an address of its own (ARCH-006 §2).
@@ -315,5 +320,206 @@ test.describe("the menu", () => {
     for (const secret of [ADMIN.name, KITCHEN.name, ADMIN.email, '\\"station\\"']) {
       expect(html).not.toContain(secret);
     }
+  });
+});
+
+test.describe("a table's page", () => {
+  const id = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const label = `QR-${id.slice(-10)}`;
+  const dish = `Doro wat ${id}`;
+  const ON_THE_WAY = "A waiter is on the way";
+  const OUT_OF_DATE = "This QR code is out of date. Please ask a member of staff.";
+
+  interface QrCode {
+    id: string;
+    link: string;
+    version: number;
+  }
+
+  let waiter: Page;
+  /** The guest at the table. Calls are limited per address, so this browser has its own. */
+  let caller: Page;
+  /** The one table these tests change, with its code. */
+  let table: QrCode | undefined;
+
+  /** Calls the staff API as the person signed in on `page`, and returns the answer's data. */
+  async function api<T>(page: Page, method: string, path: string, body?: object): Promise<T> {
+    return page.evaluate(
+      async ([verb, url, json]) => {
+        const response = await fetch(url, {
+          method: verb,
+          headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+          ...(json === null ? {} : { body: json }),
+        });
+        if (!response.ok) throw new Error(`${verb} ${url} answered ${response.status}`);
+        return ((await response.json()) as { data: T }).data;
+      },
+      [method, `/api/v1/${path}`, body ? JSON.stringify(body) : null] as const,
+    );
+  }
+
+  async function addTable(): Promise<QrCode> {
+    const section = await api<{ id: string }>(admin, "POST", "venue/sections", {
+      name: `Garden ${id}`,
+    });
+    const added = await api<{ id: string }>(admin, "POST", "venue/tables", {
+      sectionId: section.id,
+      label,
+      seats: 4,
+    });
+    return readCode(added.id);
+  }
+
+  async function readCode(tableId: string): Promise<QrCode> {
+    const codes = await api<QrCode[]>(admin, "GET", "venue/tables/qr-codes");
+    return codes.find((code) => code.id === tableId)!;
+  }
+
+  /** The table's open calls, as every waiter reads them. */
+  const openCalls = async () =>
+    (await api<{ id: string; table: { id: string } }[]>(waiter, "GET", "calls")).filter(
+      (call) => call.table.id === table?.id,
+    );
+
+  // Through the API: "Attend" on the screen would also open a bill while a day is open.
+  async function attendAll() {
+    for (const call of await openCalls()) await api(waiter, "POST", `calls/${call.id}/attend`);
+  }
+
+  const callButton = () => caller.getByRole("button", { name: "Call waiter" });
+  const heading = (name: string) => caller.getByRole("heading", { level: 1, name, exact: true });
+  const callCard = () =>
+    waiter
+      .getByRole("region", { name: "Guest calls" })
+      .getByRole("article", { name: label, exact: true });
+
+  /** Presses "Call waiter": again if the click came before the page was ready for it. */
+  async function press(answer: string) {
+    await expect(async () => {
+      await callButton().click({ timeout: 1_000 });
+      await expect(caller.getByText(answer)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+
+  /** The menu without a call button, at both widths. */
+  async function expectOutOfDate(link: string) {
+    for (const size of SIZES) {
+      await caller.setViewportSize(size);
+      await caller.goto(link);
+      await expect(heading("Menu")).toBeVisible();
+      await expect(caller.getByText(OUT_OF_DATE)).toBeVisible();
+      await expect(caller.getByText(dish)).toBeVisible();
+      await expect(callButton()).toHaveCount(0);
+      await expect(caller.getByText(label)).toHaveCount(0);
+      await expectNoSidewaysScrolling(caller);
+    }
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    waiter = await openPage(browser, "198.51.100.94");
+    caller = await openPage(browser, "198.51.100.95");
+    await signIn(waiter, WAITER);
+    await expect(waiter).toHaveURL(/\/floor$/);
+    const category = await api<{ id: string }>(admin, "POST", "menu/categories", {
+      name: `Stews ${id}`,
+    });
+    await api(admin, "POST", "menu/items", {
+      categoryId: category.id,
+      name: dish,
+      station: "kitchen",
+      price: 39_000,
+    });
+  });
+
+  // Other specs share out and check the tables: this one comes and goes only while they wait.
+  test.beforeEach(async ({ tablesHeld: _tablesHeld }) => {
+    table ??= await addTable();
+  });
+
+  // Also when a test failed before the last one removed the table.
+  test.afterAll(async () => {
+    if (table) {
+      await attendAll();
+      await api(admin, "DELETE", `venue/tables/${table.id}`);
+    }
+    await waiter?.context().close();
+    await caller?.context().close();
+  });
+
+  test("Guest calls from the QR page: the call reaches the waiters", async () => {
+    for (const size of SIZES) {
+      await caller.setViewportSize(size);
+      await caller.goto(table!.link);
+      await expect(heading(`Table ${label}`)).toBeVisible();
+      await expect(caller.getByText(dish)).toBeVisible();
+      await expectNoSidewaysScrolling(caller);
+
+      // In sight at the top of the menu; at its end, after the last item and above the footer.
+      await expect(callButton()).toBeInViewport({ ratio: 1 });
+      await expect(async () => {
+        await caller.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const last = await caller.getByRole("main").getByRole("listitem").last().boundingBox();
+        const bar = await caller.getByRole("region", { name: "Call a waiter" }).boundingBox();
+        const below = await footer(caller).boundingBox();
+        expect(bar!.y).toBeGreaterThanOrEqual(last!.y + last!.height - 1);
+        expect(below!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height - 1);
+      }).toPass({ timeout: 10_000 });
+
+      await expect(callCard()).toHaveCount(0);
+      await press(ON_THE_WAY);
+      // No reload: the signal brings it.
+      await expect(callCard()).toBeVisible();
+      await attendAll();
+      await expect(callCard()).toHaveCount(0);
+    }
+  });
+
+  test("Guest presses twice: the same answer, and still one call", async () => {
+    for (const size of SIZES) {
+      await caller.setViewportSize(size);
+      await caller.goto(table!.link);
+      await press(ON_THE_WAY);
+      const first = await openCalls();
+      expect(first).toHaveLength(1);
+
+      const answered = caller.waitForResponse(/\/api\/public\/tables\/[^/]+\/call$/);
+      await callButton().click();
+      expect((await answered).status()).toBe(200);
+      await expect(caller.getByText(ON_THE_WAY)).toBeVisible();
+      expect((await openCalls()).map((call) => call.id)).toEqual([first[0]!.id]);
+      await expect(callCard()).toHaveCount(1);
+
+      await attendAll();
+      await expect(callCard()).toHaveCount(0);
+    }
+  });
+
+  test("Old QR after replacement: the menu, and no way to call", async () => {
+    const old = await readCode(table!.id);
+    await caller.goto(old.link);
+    await expect(callButton()).toBeVisible();
+    table = await api<QrCode>(admin, "POST", `venue/tables/${old.id}/qr-code`, {
+      version: old.version,
+    });
+    expect(table.link).not.toBe(old.link);
+
+    // The page was open when the code was replaced: it finds out from the press.
+    await press(OUT_OF_DATE);
+    await expect(callButton()).toHaveCount(0);
+    expect(await openCalls()).toHaveLength(0);
+
+    await expectOutOfDate(old.link);
+    // One that never existed reads the same.
+    await expectOutOfDate("/t/made-up-code");
+    await caller.goto(table.link);
+    await expect(heading(`Table ${label}`)).toBeVisible();
+    await expect(callButton()).toBeVisible();
+  });
+
+  test("Removed table: the menu, and no way to call", async () => {
+    const { id: tableId, link } = table!;
+    await api(admin, "DELETE", `venue/tables/${tableId}`);
+    table = undefined;
+    await expectOutOfDate(link);
   });
 });

@@ -78,7 +78,7 @@ Depends on: FEATURE-0805.
 Depends on: FEATURE-0805, FEATURE-0806.
 
 - [x] 8.1 [frontend] Build `/menu` (design.md D22); verify the "Item sold out", "Price change", "Plain menu page" and "Public menu page" scenarios with Playwright, marking Kitfo sold out through the staff API and reloading
-- [ ] 8.2 [frontend] Build `/t/[qrCode]` with "Call waiter" (design.md D19, D22); verify the "Guest calls from the QR page" scenario with Playwright across two browsers (the call shows in the waiter's calls list), and the "Guest presses twice", "Old QR after replacement", "Removed table" and "Table page shows no staff data" scenarios
+- [x] 8.2 [frontend] Build `/t/[qrCode]` with "Call waiter" (design.md D19, D22); verify the "Guest calls from the QR page" scenario with Playwright across two browsers (the call shows in the waiter's calls list), and the "Guest presses twice", "Old QR after replacement", "Removed table" and "Table page shows no staff data" scenarios
 
 ## 9. FEATURE-0809 · The request forms (booking-requests)
 
