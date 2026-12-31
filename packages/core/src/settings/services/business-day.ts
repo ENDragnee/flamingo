@@ -13,12 +13,17 @@ import {
 } from "../repositories/business-days";
 
 const OPEN = "settings.day.open";
-/** Who may ask whether the day is open: whoever opens it or opens bills on it. */
+/**
+ * Who may ask whether the day is open: whoever opens it, opens bills or
+ * approves rounds on it, or reads the reports, whose presets count from its
+ * date (EPIC-07/D3).
+ */
 const READERS = [
   OPEN,
   "service.bill.open",
   "service.bill.open-tab",
   "service.round.approve",
+  "reporting.report.view",
 ] as const;
 
 const ALREADY_OPEN: DomainError = {

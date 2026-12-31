@@ -47,6 +47,7 @@
 
 - *2026-12-26, FEATURE-0309 task 9.1:* Until the day close exists, `pnpm db:seed` opens a demo day on a database that has never had one; no seed script closes days.
 - *2026-12-26, FEATURE-0302 (PR #45):* `day_not_open` is a `conflict` with `details.reason = "day_not_open"`, not a new error code. `businessDate` is the date in `VenueSettings.timezone`. `GET /api/v1/day` is readable by whoever opens the day or opens bills. Opening a bill or tab is not audited, as approval is not (D5).
+- *2026-12-31, the user's choice, FEATURE-0708 (8.1):* whoever holds `reporting.report.view` may read `GET /api/v1/day` too, because the reports' presets count from the open day's date (EPIC-07/D3). The answer is the whole day, so they also see its opening float and who opened it. While the `reporting` flag is off, that permission does not open it.
 
 ### D3. Opening bills and tabs
 - **Table bill:** look for the open bill on the table and return it if found. Otherwise insert one. If the insert hits `bill_one_open_per_table` (`P2002`) because another waiter opened it at the same moment, read the winner's bill and return it, which is the "Table already has a bill" scenario.

@@ -19,9 +19,7 @@ import { isRefused, reportRefusalOf } from "../view-models/report";
 
 /**
  * The current business date, which the presets count from (EPIC-07/D3): the
- * open day's, or the venue's calendar date with none open. The API tells the
- * open day only to whoever opens days or bills, or approves rounds. Admin does
- * all of them; for anyone else it is the calendar date, and `guessed` says so.
+ * open day's, or the venue's calendar date with none open.
  */
 export function useBusinessDate(timeZone: string) {
   const today = localDateOf(new Date(useNow()), timeZone);
@@ -29,12 +27,10 @@ export function useBusinessDate(timeZone: string) {
     ...getCurrentDayOptions(),
     retry: (failures, reason) => !isRefused(reason) && failures < 3,
   });
-  const guessed = !data && isRefused(error);
   return {
     /** `null` until it is known. */
-    current: data ? (data.data?.businessDate ?? today) : guessed ? today : null,
-    guessed,
-    failed: error !== null && !data && !guessed,
+    current: data ? (data.data?.businessDate ?? today) : null,
+    failed: error !== null && !data,
     retry: () => void refetch(),
   };
 }

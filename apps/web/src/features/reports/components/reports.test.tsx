@@ -3,11 +3,11 @@ import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { delay, http } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { refetchLive } from "@/shared/own-pace.client";
 import { refuse, refuseFields } from "@/shared/testing/refusals";
-import { createReportsApi, ME, revenueOf } from "../testing/reports-api";
+import { createReportsApi, ME, OPEN_DAY, revenueOf } from "../testing/reports-api";
 import { Reports } from "./reports.client";
 
 /** 01:00 on 31 December in Addis Ababa. */
@@ -59,13 +59,26 @@ describe("The dates", () => {
   it("counts from the venue's calendar date when no day is open", async () => {
     const { reads } = show({ day: null });
     await waitFor(() => expect(reads).toEqual(["?from=2026-12-25&to=2026-12-31"]));
-    expect(screen.queryByText(/calendar date/)).not.toBeInTheDocument();
   });
 
-  it("says so when the open day may not be read", async () => {
+  it("asks nothing when the business day can't be read, until it is tried again", async () => {
+    const { reads, user } = show({ day: "refused" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the business day");
+    expect(reads).toEqual([]);
+    server.use(http.get("*/api/v1/day", () => HttpResponse.json({ data: OPEN_DAY })));
+    await user.click(button("Try again"));
+    await waitFor(() => expect(reads).toEqual(["?from=2026-12-24&to=2026-12-30"]));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("takes dates typed by hand when the business day can't be read", async () => {
     const { reads } = show({ day: "refused" });
-    expect(await screen.findByText(/count from today's calendar date/)).toBeVisible();
-    await waitFor(() => expect(reads).toEqual(["?from=2026-12-25&to=2026-12-31"]));
+    await screen.findByRole("alert");
+    setDate("From", "2026-12-01");
+    setDate("To", "2026-12-15");
+    expect(await part("Revenue")).toHaveTextContent("4,190.00 ETB");
+    expect(reads).toEqual(["?from=2026-12-01&to=2026-12-15"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("sends dates typed by hand once both are there, with no preset chosen", async () => {
