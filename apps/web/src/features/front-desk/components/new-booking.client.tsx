@@ -12,7 +12,7 @@ import {
   useNewBooking,
   type Arrival,
 } from "../hooks/use-booking-form";
-import { useFocusProblem } from "../hooks/use-focus-problem";
+import { useFocusProblem } from "@/shared/focus-problem.client";
 import {
   bookingRefusalOf,
   newDraft,

@@ -8,7 +8,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ApiError,
   cancelBooking,
   changeBookingDeparture,
   checkInBooking,
@@ -25,8 +24,9 @@ import {
   type UpdateBooking,
 } from "@waldo/api-client";
 import { useRef, useState } from "react";
-import { isUnanswered, refusalReason } from "@/shared/api-refusal";
+import { isUnanswered } from "@/shared/api-refusal";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
+import { sendStep } from "@/shared/send-step";
 import { bookedText, bookingRefusalOf, isStale } from "../view-models/booking-form";
 import {
   checkedInText,
@@ -60,22 +60,6 @@ export function useAvailability(stay: { from: string; to: string } | null) {
     current: stay !== null && data !== undefined && !isPlaceholderData,
     failed: stay !== null && !data && error !== null,
   };
-}
-
-/**
- * Sends a write that has an `Idempotency-Key`. While the first copy of a
- * request is still being handled, a retry of it is refused with a `conflict`
- * that has no reason. That is no answer either, and has to keep its key.
- */
-export async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
-  try {
-    return (await request).data.data;
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "conflict" && !refusalReason(error)) {
-      throw new ApiError(0, "in_progress", error.message);
-    }
-    throw error;
-  }
 }
 
 /** The ID and the ready room for a guest who stays from now. */

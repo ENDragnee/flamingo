@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 /** For what takes the place of a control: it gets the focus when that control had it. */
 export function useFocusWhenLost<Element extends HTMLElement>() {
@@ -37,8 +37,11 @@ interface ChoiceProps<Value extends string> {
   legend: string;
   name: string;
   options: readonly { value: Value; label: string }[];
-  chosen: Value;
+  /** `null` until one is chosen. */
+  chosen: Value | null;
   onChoose: (value: Value) => void;
+  /** What is wrong with the choice. */
+  error?: string | undefined;
 }
 
 /** One of a few, each a button's size. */
@@ -48,9 +51,14 @@ export function Choice<Value extends string>({
   options,
   chosen,
   onChoose,
+  error,
 }: ChoiceProps<Value>) {
+  const errorId = useId();
   return (
-    <fieldset className="min-w-0">
+    <fieldset
+      className="min-w-0"
+      {...(error && { "aria-invalid": true, "aria-describedby": errorId })}
+    >
       <legend className="mb-2 font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(({ value, label }) => (
@@ -69,6 +77,11 @@ export function Choice<Value extends string>({
           </label>
         ))}
       </div>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

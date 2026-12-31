@@ -132,9 +132,16 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
       for (const role of ["bartender", "kitchen", "admin"] as const) {
         visitAs(staff[role].cookie);
         await expect(requireScreen("/stock")).resolves.toBeUndefined();
-        const { screens, stockStations } = await requireStaff();
+        const { screens, stockStations, ...person } = await requireStaff();
         expect(screens).toContain("/stock");
         expect(stockStations).toEqual(stations[role]);
+        const isAdmin = role === "admin";
+        expect(person).toMatchObject({
+          wasteStations: stations[role],
+          receivesStock: isAdmin,
+          countsStock: isAdmin,
+          managesStock: isAdmin,
+        });
         expect(await refusals(staff[role].id)).toEqual([]);
       }
       visitAs(staff.waiter.cookie);
@@ -152,9 +159,15 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     for (const role of ["bartender", "kitchen", "admin"] as const) {
       visitAs(staff[role].cookie);
       expect(await redirectOf(requireScreen("/stock"))).toBe(own[role]);
-      const { screens, stockStations } = await requireStaff();
+      const { screens, ...person } = await requireStaff();
+      expect(person).toMatchObject({
+        stockStations: [],
+        wasteStations: [],
+        receivesStock: false,
+        countsStock: false,
+        managesStock: false,
+      });
       expect(screens).not.toContain("/stock");
-      expect(stockStations).toEqual([]);
       expect(await refusals(staff[role].id)).toMatchObject([{ reason: "module-off" }]);
     }
   });

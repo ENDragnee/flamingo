@@ -53,6 +53,14 @@ export interface CurrentStaff {
   managesRecipes: boolean;
   /** The stations whose stock they may see; none while stock is off (EPIC-09/D10). */
   stockStations: Station[];
+  /** The stations whose waste they may log (EPIC-09/D10). */
+  wasteStations: Station[];
+  /** They may record deliveries (EPIC-09/D10). */
+  receivesStock: boolean;
+  /** They may record counts (EPIC-09/D10). */
+  countsStock: boolean;
+  /** They may add, edit, archive and restore stock items (EPIC-09/D10). */
+  managesStock: boolean;
   /** They may close the business day and read closed ones (EPIC-04/D1, D7). */
   closesDay: boolean;
   /** They decide on discounts above the limit (EPIC-04/D5). */
@@ -101,6 +109,12 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     stockStations: stationSchema.options.filter((scope) =>
       can(principal, "stock.item.view", { scope }),
     ),
+    wasteStations: stationSchema.options.filter((scope) =>
+      can(principal, "stock.waste.record", { scope }),
+    ),
+    receivesStock: can(principal, "stock.delivery.receive"),
+    countsStock: can(principal, "stock.count.record"),
+    managesStock: can(principal, "stock.item.manage"),
     closesDay: can(principal, "settings.day.close"),
     approvesDiscounts: can(principal, "billing.adjustment.approve"),
   };

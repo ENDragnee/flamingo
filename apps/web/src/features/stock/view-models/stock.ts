@@ -1,10 +1,47 @@
-import { ApiError, type StockItem, type StockItemList, type StockUnit } from "@waldo/api-client";
+import {
+  ApiError,
+  type Station,
+  type StockItem,
+  type StockItemList,
+  type StockUnit,
+} from "@waldo/api-client";
 import { fillStockMessage } from "@waldo/contracts";
 import { readRefusalOf } from "@/shared/read-refusal";
-import { venueClock } from "@/shared/venue-clock";
+import { venueClock, type VenueClock } from "@/shared/venue-clock";
 
 /** The day is the venue's date, "YYYY-MM-DD", so it is read as it stands. */
 const { date: dateText } = venueClock("UTC");
+
+export const STATIONS = [
+  { value: "bar", label: "Bar" },
+  { value: "kitchen", label: "Kitchen" },
+] as const satisfies readonly { value: Station; label: string }[];
+
+// ── What someone may do ──────────────────────────────────────────────────
+
+/** From the person's permissions, never their role (EPIC-09/D10). */
+export interface StockRights {
+  wasteStations: readonly Station[];
+  receives: boolean;
+  counts: boolean;
+  /** Add, edit, archive and restore items. */
+  manages: boolean;
+}
+
+export type StockAction = "waste" | "receive" | "count" | "edit";
+
+/** What the person may do with this item, in the order the card shows it. */
+export function actionsOf(
+  { station }: Pick<StockItem, "station">,
+  may: StockRights,
+): StockAction[] {
+  return [
+    ...(may.wasteStations.includes(station) ? (["waste"] as const) : []),
+    ...(may.receives ? (["receive"] as const) : []),
+    ...(may.counts ? (["count"] as const) : []),
+    ...(may.manages ? (["edit"] as const) : []),
+  ];
+}
 
 // ── What a card says ─────────────────────────────────────────────────────
 
@@ -16,7 +53,7 @@ export function amountText(amount: number, unit: StockUnit): string {
 }
 
 /** "bottles", "boxes", "cakes of 12". A label that ends in a size stays as admin typed it. */
-function packsWord(label: string): string {
+export function packsWord(label: string): string {
   const of = label.indexOf(" of ");
   const [name, rest] = of > 0 ? [label.slice(0, of), label.slice(of)] : [label, ""];
   if (!/[a-z]$/i.test(name) || /\d\s*[a-z]{1,2}$/i.test(name)) return label;
@@ -63,6 +100,10 @@ export function usageText(
   return `used ${amountText(usedToday, unit)} ${when} · waste ${amountText(wasteToday, unit)}`;
 }
 
+/** "Never counted", or when it last was: "Counted Wed 30 Dec, 12:00". */
+export const countedText = (countedAt: string | null, clock: VenueClock): string =>
+  countedAt ? `Counted ${clock.date(countedAt)}, ${clock.time(countedAt)}` : "Never counted";
+
 /** The day the cards' used and waste are of, said once above them. */
 export function dayText(day: StockItemList["day"]): string {
   if (!day) return "Used and waste show here once a business day has been opened.";
@@ -87,16 +128,17 @@ const matches = (item: StockItem, filter: StockFilter): boolean => {
   return `category:${item.category}` === filter;
 };
 
+/** The categories in use, by name. */
+export const categoriesOf = (items: readonly StockItem[]): string[] =>
+  [...new Set(items.flatMap(({ category }) => category ?? []))].sort((a, b) => a.localeCompare(b));
+
 /** All, Low, Count needed, then the categories by name, each with how many items it has. */
 export function stockFilters(items: readonly StockItem[]): FilterChip[] {
-  const categories = [...new Set(items.flatMap(({ category }) => category ?? []))].sort((a, b) =>
-    a.localeCompare(b),
-  );
   const chips: Omit<FilterChip, "count">[] = [
     { value: "all", label: "All" },
     { value: "low", label: "Low" },
     { value: "count", label: "Count needed" },
-    ...categories.map((name) => ({ value: `category:${name}` as const, label: name })),
+    ...categoriesOf(items).map((name) => ({ value: `category:${name}` as const, label: name })),
   ];
   return chips.map((chip) => ({
     ...chip,
@@ -118,6 +160,25 @@ export function emptyText(hasItems: boolean, filter: StockFilter, search: string
   if (!hasItems) return "There are no stock items here yet.";
   if (search.trim()) return "Nothing matches that search.";
   return filter === "count" ? "Nothing needs a count." : "Nothing is low.";
+}
+
+/**
+ * A list with one item as a write answered it, until it is read again. Live
+ * and archived items are two lists, so the item may join this one or leave it.
+ */
+export function withItem(list: StockItemList, item: StockItem, archived: boolean): StockItemList {
+  const has = list.items.some(({ id }) => id === item.id);
+  const items =
+    (item.archivedAt !== null) !== archived
+      ? list.items.filter(({ id }) => id !== item.id)
+      : has
+        ? list.items.map((one) => (one.id === item.id ? item : one))
+        : [...list.items, item];
+  return {
+    ...list,
+    items,
+    neverCounted: items.filter(({ countedAt }) => countedAt === null).length,
+  };
 }
 
 // ── Refusals ─────────────────────────────────────────────────────────────
