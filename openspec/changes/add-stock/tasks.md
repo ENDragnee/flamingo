@@ -81,7 +81,7 @@ Depends on: FEATURE-0901.
 
 Depends on: FEATURE-0902, FEATURE-0905, FEATURE-0906.
 
-- [ ] 8.1 [frontend] Build `/stock` (design.md D22): search, the chips, the cards with packs, Low, Count needed, the loss and used and waste today with their day, the Bar and Kitchen switch for admin, and the never-counted warning; verify the "Kitchen opens stock", "Spirit on hand", "Low list first" and "Warning before the first count" scenarios with Playwright at 768 px and 375 px
+- [x] 8.1 [frontend] Build `/stock` (design.md D22): search, the chips, the cards with packs, Low, Count needed, the loss and used and waste today with their day, the Bar and Kitchen switch for admin, and the never-counted warning; verify the "Kitchen opens stock", "Spirit on hand", "Low list first" and "Warning before the first count" scenarios with Playwright at 768 px and 375 px
 - [ ] 8.2 [frontend] Add "Log waste", "Receive" and "Count" with their errors and the moved-since-read confirmation, and admin's item form with "Archive" and "Restore" (design.md D13, D22); verify the "Dropped glass", "Case of beer delivered", "Count finds less than expected", "Count during service", "Add a spirit" and "Archive an item still in a recipe" scenarios with Playwright
 - [ ] 8.3 [frontend] Add the item sheet with its history, kind chips and "Load more" (design.md D14, D22), opened by the low-stock notification's link; verify the "Ledger always matches on hand" scenario and that the "Keg runs low during service" notification opens the item
 - [ ] 8.4 [frontend] Refresh the screen live on `bar` or `kitchen` (design.md D17); verify the "Stock screen updates live" scenario with Playwright across two browsers (a ticket marked ready in one changes the stock in the other within 3 seconds)

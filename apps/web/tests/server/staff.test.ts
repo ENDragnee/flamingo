@@ -126,12 +126,15 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
       return (await auditEntries("auth.denied", id)).map(({ metadata }) => metadata);
     };
 
+    const stations = { bartender: ["bar"], kitchen: ["kitchen"], admin: ["bar", "kitchen"] };
     await setStock(true, null);
     try {
       for (const role of ["bartender", "kitchen", "admin"] as const) {
         visitAs(staff[role].cookie);
         await expect(requireScreen("/stock")).resolves.toBeUndefined();
-        expect((await requireStaff()).screens).toContain("/stock");
+        const { screens, stockStations } = await requireStaff();
+        expect(screens).toContain("/stock");
+        expect(stockStations).toEqual(stations[role]);
         expect(await refusals(staff[role].id)).toEqual([]);
       }
       visitAs(staff.waiter.cookie);
@@ -149,7 +152,9 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     for (const role of ["bartender", "kitchen", "admin"] as const) {
       visitAs(staff[role].cookie);
       expect(await redirectOf(requireScreen("/stock"))).toBe(own[role]);
-      expect((await requireStaff()).screens).not.toContain("/stock");
+      const { screens, stockStations } = await requireStaff();
+      expect(screens).not.toContain("/stock");
+      expect(stockStations).toEqual([]);
       expect(await refusals(staff[role].id)).toMatchObject([{ reason: "module-off" }]);
     }
   });
