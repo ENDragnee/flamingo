@@ -1,17 +1,18 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { ADMIN, BARTENDER, KITCHEN, type E2eAccount } from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
 import { test as base } from "./support/stock-lock.ts";
 
 /**
- * The stock screen (FEATURE-0908, tasks 8.1 and 8.2) at 768 px and 375 px. The `stock`
+ * The stock screen (FEATURE-0908, tasks 8.1 to 8.3) at 768 px and 375 px. The `stock`
  * flag is one setting for the whole venue, so this runs in the desktop project
  * only (`playwright.config.ts`) and sets the two sizes itself. Each test adds
  * its own items; other specs leave theirs behind, so what is venue-wide is
- * compared with how it was. No amount falls past its low level: that would
- * notify accounts other specs use. "Used today" is in the component tests, as
- * it needs an open business day. What was recorded is read from the item's
- * history in the API, as no screen shows it yet (task 8.3).
+ * compared with how it was. An amount that falls past its low level notifies
+ * accounts other specs use, whose inboxes show the newest two: only "Keg runs
+ * low during service" does it, once, and takes the alert back at its end.
+ * "Used today" and "Load more" are in the component tests, as they need an
+ * open business day and more than 50 movements.
  */
 const SIZES = [
   { width: 768, height: 1024 },
@@ -79,6 +80,14 @@ async function browserFor(browser: Browser, account: E2eAccount, address: string
   return page;
 }
 
+/** One address may sign in only so often, and there are more tests here than that. */
+const ADMIN_ADDRESSES = ["198.51.100.62", "198.51.100.67", "198.51.100.68", "198.51.100.69"];
+let adminSignIns = 0;
+
+/** The next address in turn. Each worker starts at another, also the new one after a failed test. */
+const adminAddress = () =>
+  ADMIN_ADDRESSES[(base.info().workerIndex + adminSignIns++) % ADMIN_ADDRESSES.length]!;
+
 /**
  * `admin` is signed in while the `stock` flag is held and on for the three
  * roles. It is put back before the next test may have it, also when this one
@@ -87,7 +96,7 @@ async function browserFor(browser: Browser, account: E2eAccount, address: string
 const test = base.extend<{ admin: Page }>({
   admin: [
     async ({ browser, stockHeld: _stockHeld }, use) => {
-      const admin = await browserFor(browser, ADMIN, "198.51.100.62");
+      const admin = await browserFor(browser, ADMIN, adminAddress());
       try {
         await setStock(admin, true);
         await use(admin);
@@ -297,6 +306,16 @@ async function openForm(page: Page, name: string, action: string) {
   return sheet;
 }
 
+/** Finds the item and opens its own sheet, from its card. */
+async function openItem(page: Page, name: string) {
+  await page.getByRole("searchbox", { name: "Search the stock" }).fill(name);
+  await expect(cards(page)).toHaveCount(1);
+  await card(page, name).getByRole("link", { name }).click();
+  const sheet = page.getByRole("dialog", { name, exact: true });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
 /** The sheet is gone, so what is read next is on the page. */
 const expectClosed = (page: Page) => expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -454,12 +473,147 @@ test("Archive an item still in a recipe: it stays, and admin is told which serve
 
   for (const size of SIZES) {
     await openStock(admin, size);
-    const sheet = await openForm(admin, campari, "Edit");
+    const sheet = await openItem(admin, campari);
     await sheet.getByRole("button", { name: "Archive", exact: true }).click();
     await sheet.getByRole("button", { name: "Archive this item" }).click();
     await expect(sheet.getByText(`Remove it from these recipes first: ${negroni}`)).toBeVisible();
-    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await sheet.getByRole("button", { name: "Close" }).click();
     await expectClosed(admin);
     await expect(card(admin, campari)).toBeVisible();
   }
+});
+
+const numberOf = (text: string) => Number(text.replaceAll(",", ""));
+
+/** The rows of the open item's history: what each changed, and what was on hand after it. */
+async function historyOf(sheet: Locator) {
+  const rows = await sheet.getByRole("list", { name: "Movements" }).getByRole("listitem").all();
+  return Promise.all(
+    rows.map(async (row) => {
+      const [, change, after] =
+        /([+-][\d,]+) ml\s*(-?[\d,]+) ml after/.exec(await row.innerText()) ?? [];
+      return { change: numberOf(change!), after: numberOf(after!) };
+    }),
+  );
+}
+
+test("Ledger always matches on hand: the history adds up to it, row by row", async ({ admin }) => {
+  for (const size of SIZES) {
+    const whisky = `Johnnie Walker Black ${unique()}`;
+    const id = await addItem(admin, { name: whisky, onHand: 4_160 });
+    const waste = { quantity: 40, in: "units", reason: "Dropped glass" };
+    await call(admin, "POST", `stock/items/${id}/waste`, waste);
+    const count = { counted: 4_000, onHandSeen: 4_120, reason: "Bar count" };
+    await call(admin, "POST", `stock/items/${id}/counts`, count);
+
+    await openStock(admin, size);
+    const sheet = await openItem(admin, whisky);
+    await expect(admin).toHaveURL(new RegExp(`/stock\\?item=${id}$`));
+    const rows = sheet.getByRole("list", { name: "Movements" }).getByRole("listitem");
+    await expect(rows).toHaveCount(3);
+    await expect(sheet.getByText("4,000 ml", { exact: true })).toBeVisible();
+    const history = await historyOf(sheet);
+    expect(history).toEqual([
+      { change: -120, after: 4_000 },
+      { change: -40, after: 4_120 },
+      { change: 4_160, after: 4_160 },
+    ]);
+    expect(history.reduce((sum, { change }) => sum + change, 0)).toBe(4_000);
+    await expect(rows.first()).toContainText("Bar count");
+    await expect(rows.first()).toContainText(ADMIN.name);
+    await expectNoSidewaysScrolling(admin);
+
+    await sheet.getByRole("button", { name: "Waste", exact: true }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("Dropped glass");
+    await expect(rows).toContainText("4,120 ml after");
+
+    // The address keeps the item over a reload, and Back leads to the list.
+    await admin.reload();
+    await expect(admin.getByRole("dialog", { name: whisky, exact: true })).toBeVisible();
+    await admin.goBack();
+    await expectClosed(admin);
+    await expect(admin).toHaveURL(/\/stock$/);
+
+    const form = await openForm(admin, whisky, "Receive");
+    await form.getByLabel("How many bottles?").fill("1");
+    await form.getByRole("button", { name: "Save delivery" }).click();
+    await expectClosed(admin);
+    await openItem(admin, whisky);
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first()).toContainText("+750 ml");
+    await expect(rows.first()).toContainText("4,750 ml after");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expectClosed(admin);
+  }
+});
+
+test("Keg runs low during service: one alert each, and it opens the item", async ({
+  admin,
+  browser,
+}) => {
+  const draft = `Habesha draft ${unique()}`;
+  const id = await addItem(admin, {
+    name: draft,
+    packSize: 30_000,
+    packLabel: "keg",
+    lowAt: 30_000,
+    onHand: 30_200,
+  });
+  const bartender = await browserFor(browser, BARTENDER, "198.51.100.66");
+  await openStock(bartender, SIZES[0]!);
+  const search = bartender.getByRole("searchbox", { name: "Search the stock" });
+  await search.fill(draft);
+  await expect(card(bartender, draft).getByText("Low", { exact: true })).toHaveCount(0);
+
+  const title = `Low stock: ${draft}, 29,640 ml left`;
+  const alerts = async (page: Page) =>
+    (await call<{ title: string }[]>(page, "GET", "notifications")).filter(({ title: one }) =>
+      one.includes(draft),
+    );
+  const inbox = bartender.getByRole("region", { name: "Notifications" });
+  const alert = inbox.getByRole("link", { name: title });
+  /** The inbox shows the newest two; other specs may have sent some since. */
+  const openAlert = async () => {
+    const all = inbox.getByRole("button", { name: /^Show all/ });
+    await expect(alert.or(all).first()).toBeVisible();
+    if (!(await alert.isVisible())) await all.click();
+    await alert.click();
+    const sheet = bartender.getByRole("dialog", { name: draft, exact: true });
+    await expect(sheet).toBeVisible();
+    await expect(bartender).toHaveURL(new RegExp(`/stock\\?item=${id}$`));
+    return sheet;
+  };
+
+  try {
+    // In place of a pint: a ticket would need an open business day.
+    const pint = { quantity: 560, in: "units", reason: "Poured" };
+    await call(admin, "POST", `stock/items/${id}/waste`, pint);
+    for (const page of [bartender, admin]) {
+      await expect.poll(() => alerts(page)).toHaveLength(1);
+      expect((await alerts(page))[0]!.title).toBe(title);
+    }
+
+    // On the stock screen already: the item opens over it, and what was typed stays.
+    const sheet = await openAlert();
+    await expect(sheet.getByText("29,640 ml", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Low", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("listitem").first()).toContainText("-560 ml");
+    await expect(sheet.getByRole("button", { name: "Edit" })).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expectClosed(bartender);
+    await expect(bartender).toHaveURL(/\/stock$/);
+    await expect(search).toHaveValue(draft);
+
+    // From another screen, on a phone.
+    await bartender.setViewportSize(SIZES[1]!);
+    await bartender.goto("/station/bar");
+    await openAlert();
+    await expectNoSidewaysScrolling(bartender);
+  } finally {
+    // Above its low level again, so the alert goes for everyone.
+    await call(admin, "POST", `stock/items/${id}/receipts`, { quantity: 1, in: "packs" });
+  }
+  for (const page of [bartender, admin]) expect(await alerts(page)).toEqual([]);
+  await bartender.context().close();
 });

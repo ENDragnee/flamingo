@@ -5,11 +5,14 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { refuse } from "@/shared/testing/refusals";
 import { createStockBook, stockOf } from "../testing/stock-api";
 import type { StockRights } from "../view-models/stock";
 import { StockList } from "./stock-list.client";
+
+vi.mock("next/navigation", () => import("../testing/address"));
+beforeEach(() => window.history.replaceState(null, "", "/stock"));
 
 const ADMIN: StockRights = {
   wasteStations: ["bar", "kitchen"],
@@ -94,15 +97,10 @@ describe("what a card offers", () => {
     expect(screen.queryByRole("button", { name: "Archived items" })).toBeNull();
   });
 
-  it("offers admin all of it", async () => {
+  it("offers admin all three", async () => {
     await show([WHISKY]);
     const buttons = card("Johnnie Walker Black").getAllByRole("button");
-    expect(buttons.map((one) => one.textContent)).toEqual([
-      "Log waste",
-      "Receive",
-      "Count",
-      "Edit",
-    ]);
+    expect(buttons.map((one) => one.textContent)).toEqual(["Log waste", "Receive", "Count"]);
   });
 });
 

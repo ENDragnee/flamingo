@@ -27,15 +27,16 @@ import {
 } from "../view-models/movements";
 import { stockWriteRefusalOf } from "../view-models/refusals";
 import { withItem } from "../view-models/stock";
-import { ARCHIVED } from "./use-stock";
+import { ARCHIVED, stockItemKey } from "./use-stock";
 
 /** What follows a write that went through: the item as the API answers it, and what to say. */
 export type OnSaved = (item: StockItem, done: string) => void;
 
-/** Shows an item as a write answered it, before the lists are read again. */
+/** Shows an item as a write answered it, before the stock is read again. */
 function useShowItem() {
   const queryClient = useQueryClient();
   return (item: StockItem) => {
+    queryClient.setQueryData(stockItemKey(item.id), item);
     for (const archived of [false, true]) {
       queryClient.setQueryData<ListStockItemsResponse>(
         listStockItemsQueryKey(archived ? ARCHIVED : undefined),
@@ -53,7 +54,8 @@ interface StockWrite<Action> {
 
 /**
  * One write on the stock, for a form that stays open when it is refused, so
- * what was typed is kept. Every list of stock items is read again after it.
+ * what was typed is kept. The lists, the open item and its history are read
+ * again after it, as their keys all start with the list's.
  */
 function useStockWrite<Action>(
   { send, doneText, onSaved }: StockWrite<Action>,
