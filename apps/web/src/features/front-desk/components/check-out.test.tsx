@@ -91,6 +91,39 @@ describe("checking out", () => {
     expect(page.checkOut.sent).toEqual([]);
   });
 
+  it('is open once CBE Birr confirms the balance, with its reference (EPIC-04 spec "Check-out by CBE Birr")', async () => {
+    const page = show({ folio: folioOf({ lines: [lineOf("line-1"), LATER_NIGHT] }) });
+    const sheet = await page.open();
+    await page.user.click(await sheet.findByRole("radio", { name: "CBE Birr" }));
+    await page.user.type(sheet.getByLabelText("Guest's phone number"), "0911234568");
+    await page.press("Charge");
+    await sheet.findByRole("heading", { name: "Waiting for guest to approve" });
+    expect(page.folioApi.started.map(({ body }) => body)).toEqual([
+      { method: "cbe_birr", phone: "0911234568", amount: 700_000 },
+    ]);
+    noCheckOut(sheet);
+    const balance = () => sheet.getByText("Balance due").parentElement;
+    expect(balance()).toHaveTextContent("7,000.00 ETB");
+
+    const code = await sheet.findByLabelText("Code from the guest");
+    await page.user.type(code, "111111");
+    await page.press("Confirm the code");
+    await waitFor(() => expect(code).toHaveAccessibleDescription(/That code is not right/));
+    noCheckOut(sheet);
+    await page.user.clear(code);
+    await page.user.type(code, "123456");
+    await page.press("Confirm the code");
+
+    expect(
+      await sheet.findByText("7,000.00 ETB paid by CBE Birr. Reference SIM-charge-1."),
+    ).toHaveRole("status");
+    await canCheckOut(sheet);
+    expect(balance()).toHaveTextContent("Balance due 0.00 ETB");
+    expect(sheet.getByRole("list", { name: "Folio lines" })).toHaveTextContent(
+      "CBE Birr -7,000.00 ETB",
+    );
+  });
+
   it('closes the folio and says so (spec "Settled folio")', async () => {
     const page = show({ folio: settled() });
     const sheet = await page.open();

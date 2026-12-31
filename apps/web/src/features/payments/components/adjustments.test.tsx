@@ -174,6 +174,22 @@ it('makes an item free with its reason (spec "Comp a dessert")', async () => {
   expect(sheet).toHaveTextContent("1× Mojito (No sugar), freeBirthday");
 });
 
+it("shows an item made free at 0 ETB, with its reason, at once under the limit", async () => {
+  const { venue, view, press, choose, sheet } = await open();
+  venue.discountLimit = 100_000;
+  await press("Free item");
+  await view.findByRole("option", { name: /Mojito/ });
+  await choose("Item", "1× Mojito (No sugar), 300.00 ETB");
+  await choose("Reason", "Birthday");
+  await press("Make it free");
+  expect(await view.findByText("300.00 ETB taken off. The total is now 800.00 ETB.")).toBeVisible();
+  const row = within(view.getByRole("list", { name: "On this bill" })).getByRole("listitem");
+  await waitFor(() => expect(row).toHaveTextContent("1× Mojito (No sugar), free (0.00 ETB)"));
+  expect(row).toHaveTextContent("Birthday · Meron Cashier");
+  expect(row).toHaveTextContent("Applied -300.00 ETB");
+  expect(sheet).toHaveTextContent("Total800.00 ETB");
+});
+
 describe("a split bill", () => {
   const parts = [partOf(1, 55_000, { mode: "even" }), partOf(2, 55_000, { mode: "even" })];
 

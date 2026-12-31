@@ -76,6 +76,23 @@ describe("charging the guest's phone", () => {
     expect(reads).toHaveLength(read);
   }, 15_000);
 
+  it('waits on whatever the guest\'s phone shows (spec "Guest shows a success screen")', async () => {
+    const { view, sheet, charge, waits, bills, reads, refresh } = await open();
+    await charge();
+    await waits();
+    expect(sheet).toHaveTextContent(
+      "It is paid only once Telebirr confirms it, whatever the guest's phone shows.",
+    );
+    const read = reads.length;
+    await refresh();
+    await waitFor(() => expect(reads.length).toBeGreaterThan(read));
+    // The provider was asked again and has not confirmed.
+    await waits();
+    expect(view.queryByText(/paid by Telebirr/)).not.toBeInTheDocument();
+    expect(view.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument();
+    expect(bills[0]!.parts[0]).toMatchObject({ status: "due", payments: [] });
+  });
+
   it("asks for a phone number that can be charged", async () => {
     const { charge, view, started } = await open();
     await charge("0812");
