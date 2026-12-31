@@ -111,7 +111,7 @@ Depends on: FEATURE-0604, FEATURE-0608.
 
 Depends on: FEATURE-0604, FEATURE-0605, FEATURE-0608.
 
-- [ ] 11.1 [frontend] Add the folio on `/bookings/[id]` and the room tile: lines, balance, "Take a payment" (typed, and through the provider with the waiting-for-guest sheet), and "Reverse" with the reason and the room to move to (design.md D26); verify the "Deposit on arrival", "Telebirr on the folio" and "Wrong charge" scenarios with Playwright
+- [x] 11.1 [frontend] Add the folio on `/bookings/[id]` and the room tile: lines, balance, "Take a payment" (typed, and through the provider with the waiting-for-guest sheet), and "Reverse" with the reason and the room to move to (design.md D26); verify the "Deposit on arrival", "Telebirr on the folio" and "Wrong charge" scenarios with Playwright
 - [ ] 11.2 [frontend] Add check-out with the folio and "Take payment of {balance} by" (design.md D26); verify the "Balance due" and "Settled folio" scenarios with Playwright
 
 ## 12. FEATURE-0612 · Charge to room in the payment sheet (guest-folio)

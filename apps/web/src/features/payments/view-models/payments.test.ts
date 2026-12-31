@@ -1,7 +1,14 @@
 import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
 import { billOf, partOf } from "../testing/payment-api";
-import { blockedText, paidText, partToPay, paymentRefusalOf, readPayment } from "./payments";
+import {
+  blockedText,
+  paidText,
+  partToPay,
+  paymentRefusalOf,
+  readCharge,
+  readPayment,
+} from "./payments";
 
 type Taken = Parameters<typeof readPayment>[0];
 
@@ -56,6 +63,38 @@ describe("readPayment", () => {
     expect(readPayment(typed({ entry: "manual" }), false)).toEqual({
       problems: { reference: "Enter the reference", reason: "Say why it is entered by hand" },
     });
+  });
+});
+
+describe("readCharge", () => {
+  it("takes the guest's phone however it is written, and the tip in birr", () => {
+    expect(readCharge({ phone: "0911 234-567", tip: "" }, "telebirr")).toEqual({
+      body: { method: "telebirr", phone: "0911234567" },
+    });
+    expect(readCharge({ phone: "+251711234567", tip: "50" }, "cbe_birr")).toEqual({
+      body: { method: "cbe_birr", phone: "+251711234567", tip: 5_000 },
+    });
+  });
+
+  it("sends no phone number for a card, also when one was typed for another method", () => {
+    expect(readCharge({ phone: "0911234567", tip: "50" }, "card")).toEqual({
+      body: { method: "card", tip: 5_000 },
+    });
+    expect(readCharge({ phone: "", tip: "0" }, "card")).toEqual({ body: { method: "card" } });
+    expect(readCharge({ phone: "", tip: "x" }, "card")).toEqual({
+      problems: { tip: "Enter an amount in birr, like 100 or 100.50" },
+    });
+  });
+
+  it("says what is missing", () => {
+    for (const phone of ["", "0811234567", "091123456"]) {
+      expect(readCharge({ phone, tip: "x" }, "telebirr")).toEqual({
+        problems: {
+          phone: "Enter the guest's phone number, such as 0911 234 567",
+          tip: "Enter an amount in birr, like 100 or 100.50",
+        },
+      });
+    }
   });
 });
 

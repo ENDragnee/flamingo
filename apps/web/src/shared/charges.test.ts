@@ -1,6 +1,5 @@
 import { ApiError } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
-import { chargeOf, partOf, pendingOf } from "../testing/payment-api";
 import {
   cardForm,
   clockText,
@@ -8,68 +7,44 @@ import {
   failureText,
   followCharges,
   overText,
-  partCharge,
-  readCharge,
   secondsLeft,
+  shownCharge,
   unreadText,
-  type PartCharge,
+  type ChargeTarget,
+  type ShownCharge,
 } from "./charges";
+import { chargeOf, pendingOf } from "./testing/charges";
 
-const waiting = partOf(1, 110_000, { pendingCharge: pendingOf(chargeOf()) });
-
-describe("readCharge", () => {
-  it("takes the guest's phone however it is written, and the tip in birr", () => {
-    expect(readCharge({ phone: "0911 234-567", tip: "" }, "telebirr")).toEqual({
-      body: { method: "telebirr", phone: "0911234567" },
-    });
-    expect(readCharge({ phone: "+251711234567", tip: "50" }, "cbe_birr")).toEqual({
-      body: { method: "cbe_birr", phone: "+251711234567", tip: 5_000 },
-    });
-  });
-
-  it("sends no phone number for a card, also when one was typed for another method", () => {
-    expect(readCharge({ phone: "0911234567", tip: "50" }, "card")).toEqual({
-      body: { method: "card", tip: 5_000 },
-    });
-    expect(readCharge({ phone: "", tip: "0" }, "card")).toEqual({ body: { method: "card" } });
-    expect(readCharge({ phone: "", tip: "x" }, "card")).toEqual({
-      problems: { tip: "Enter an amount in birr, like 100 or 100.50" },
-    });
-  });
-
-  it("says what is missing", () => {
-    for (const phone of ["", "0811234567", "091123456"]) {
-      expect(readCharge({ phone, tip: "x" }, "telebirr")).toEqual({
-        problems: {
-          phone: "Enter the guest's phone number, such as 0911 234 567",
-          tip: "Enter an amount in birr, like 100 or 100.50",
-        },
-      });
-    }
-  });
+const targetOf = (index: number, over: Partial<ChargeTarget> = {}): ChargeTarget => ({
+  id: `part-${index}`,
+  status: "due",
+  pendingCharge: null,
+  ...over,
 });
 
-describe("a part's charge", () => {
-  it("is followed from the bill, and stays known once it is over", () => {
-    const followed = followCharges({}, [waiting, partOf(2, 100)]);
+const waiting = targetOf(1, { pendingCharge: pendingOf(chargeOf()) });
+
+describe("a target's charge", () => {
+  it("is followed from what it waits on, and stays known once it is over", () => {
+    const followed = followCharges({}, [waiting, targetOf(2)]);
     expect(followed).toEqual({ "part-1": "charge-1" });
     expect(followCharges(followed, [waiting])).toBe(followed);
-    expect(followCharges(followed, [partOf(1, 110_000)])).toBe(followed);
-    const next = partOf(1, 100, { pendingCharge: pendingOf(chargeOf({ id: "charge-2" })) });
+    expect(followCharges(followed, [targetOf(1)])).toBe(followed);
+    const next = targetOf(1, { pendingCharge: pendingOf(chargeOf({ id: "charge-2" })) });
     expect(followCharges(followed, [next])).toEqual({ "part-1": "charge-2" });
   });
 
-  it("goes by the charge as read, and until then by the bill", () => {
-    expect(partCharge(waiting, undefined)).toMatchObject({ state: "waiting", charge: null });
-    expect(partCharge(waiting, chargeOf())).toMatchObject({ state: "waiting", id: "charge-1" });
-    expect(partCharge(waiting, chargeOf({ status: "succeeded" }))?.state).toBe("confirmed");
+  it("goes by the charge as read, and until then by what it waits on", () => {
+    expect(shownCharge(waiting, undefined)).toMatchObject({ state: "waiting", charge: null });
+    expect(shownCharge(waiting, chargeOf())).toMatchObject({ state: "waiting", id: "charge-1" });
+    expect(shownCharge(waiting, chargeOf({ status: "succeeded" }))?.state).toBe("confirmed");
     for (const status of ["declined", "failed", "expired"] as const) {
-      expect(partCharge(waiting, chargeOf({ status }))?.state).toBe("ended");
+      expect(shownCharge(waiting, chargeOf({ status }))?.state).toBe("ended");
     }
-    expect(partCharge(waiting, chargeOf({ status: "cancelled" }))).toBeNull();
-    expect(partCharge(partOf(1, 100), undefined)).toBeNull();
-    const paid = partOf(1, 100, { status: "paid" });
-    expect(partCharge(paid, chargeOf({ status: "succeeded" }))).toBeNull();
+    expect(shownCharge(waiting, chargeOf({ status: "cancelled" }))).toBeNull();
+    expect(shownCharge(targetOf(1), undefined)).toBeNull();
+    const paid = targetOf(1, { status: "paid" });
+    expect(shownCharge(paid, chargeOf({ status: "succeeded" }))).toBeNull();
   });
 });
 
@@ -87,8 +62,8 @@ it("opens a card form on https only, once the charge has one", () => {
 it("counts down, never past the charge's own time when the device's clock is off", () => {
   const createdAt = "2026-12-30T18:00:00.000Z";
   const expiresAt = "2026-12-30T18:01:30.000Z";
-  const shown = partCharge(waiting, chargeOf({ createdAt, expiresAt })) as Extract<
-    PartCharge,
+  const shown = shownCharge(waiting, chargeOf({ createdAt, expiresAt })) as Extract<
+    ShownCharge,
     { state: "waiting" }
   >;
   const at = (time: string) => secondsLeft(shown, Date.parse(time));

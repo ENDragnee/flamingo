@@ -21,8 +21,9 @@ import {
 } from "react";
 import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
+import { METHOD_LABEL } from "@/shared/payment-methods";
 import type { QueueOutcome } from "@/shared/queue-action.client";
-import { useCharges, type Charging } from "../hooks/use-charge";
+import { useBillCharges, type BillCharging } from "../hooks/use-bill-charges";
 import { useRoomCharge, type RoomCharging } from "../hooks/use-room-charge";
 import {
   useAdjustBill,
@@ -36,13 +37,7 @@ import {
   settledText,
   type AdjustmentChoice,
 } from "../view-models/adjustments";
-import {
-  blockedText,
-  METHOD_LABEL,
-  partToPay,
-  paymentsOf,
-  type SentPayment,
-} from "../view-models/payments";
+import { blockedText, partToPay, paymentsOf, type SentPayment } from "../view-models/payments";
 import type { SentRoomCharge } from "../view-models/room-charge";
 import { canSplit, fixedText, isSplit, partSetOf } from "../view-models/split";
 import { AdjustStep } from "./adjust-step.client";
@@ -93,7 +88,7 @@ export function PaymentSheet({
     charging.clear();
     rooming.clear();
   };
-  const charging = useCharges(billId, {
+  const charging = useBillCharges(billId, {
     payment,
     open,
     onOutcome: setOutcome,
@@ -198,7 +193,7 @@ interface ContentsProps {
   paymentRefusal: Refusal | null;
   splitRefusal: Refusal | null;
   adjustRefusal: Refusal | null;
-  charging: Charging;
+  charging: BillCharging;
   rooming: RoomCharging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
@@ -401,7 +396,7 @@ function Contents({
                   onChargeRoom(sent);
                 }}
                 onCharge={(sent) => {
-                  setChosen(sent.partId);
+                  setChosen(sent.targetId);
                   onEdit();
                   charging.start(sent);
                 }}

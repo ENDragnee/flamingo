@@ -20,8 +20,8 @@ import {
   type BillPayment,
   type GetBillPaymentResponse,
 } from "@waldo/api-client";
-import { useLayoutEffect, useRef } from "react";
-import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
+import type { QueueOutcome } from "@/shared/queue-action.client";
+import { useSheetAction } from "@/shared/sheet-action.client";
 import {
   adjustedText,
   adjustmentRefusalOf,
@@ -61,41 +61,6 @@ export function useBillLines(billId: string, enabled: boolean) {
   return { lines: data && linesOf(data.data), error: data ? null : error };
 }
 
-/** `useQueueAction` for the sheet: one request at a time, and nothing said once the screen is left. */
-export function useSheetAction<Action, Answer = BillPayment>(
-  options: Parameters<typeof useQueueAction<Action, Answer>>[0],
-) {
-  // Taps come faster than React draws the button as pending.
-  const sending = useRef(false);
-  const { act, clear, pending, refusal, error } = useQueueAction(options);
-
-  // Next keeps this screen when it is left; what it said is old by then.
-  useLayoutEffect(
-    () => () => {
-      sending.current = false;
-      clear();
-    },
-    [clear],
-  );
-
-  const send = (action: Action) => {
-    if (sending.current) return;
-    sending.current = true;
-    act(action, { onSettled: () => (sending.current = false) });
-  };
-  return {
-    send,
-    /** Forgets the last refusal. What is being sent goes on. */
-    clear: () => {
-      if (!sending.current) clear();
-    },
-    pending: pending !== null,
-    refusal,
-    /** The refusal as it came, for its `details`. */
-    error,
-  };
-}
-
 /**
  * Pays one part of a bill (EPIC-04/D4). It belongs above the sheet's own
  * contents: a payment that got no answer keeps its `Idempotency-Key` when the
@@ -104,7 +69,7 @@ export function useSheetAction<Action, Answer = BillPayment>(
 export function useRecordPayment(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
   const queryClient = useQueryClient();
   const queryKey = getBillPaymentQueryKey(pathOf(billId));
-  return useSheetAction<SentPayment>({
+  return useSheetAction<SentPayment, BillPayment>({
     name: "Not taken",
     send: async ({ partId, body }, headers) =>
       (await recordPayment({ ...pathOf(partId), body, headers })).data.data,
@@ -125,7 +90,7 @@ export function useRecordPayment(billId: string, onOutcome: (outcome: QueueOutco
 export function useSplitBill(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
   const queryClient = useQueryClient();
   const queryKey = getBillPaymentQueryKey(pathOf(billId));
-  return useSheetAction<SentSplit>({
+  return useSheetAction<SentSplit, BillPayment>({
     name: "Not split",
     send: async ({ body }, headers) =>
       (await splitBill({ ...pathOf(billId), body, headers })).data.data,
@@ -157,7 +122,7 @@ function useShowAdjusted(billId: string) {
 
 /** Applies a discount or a free item, or removes one (EPIC-04/D5). It belongs beside `useRecordPayment`. */
 export function useAdjustBill(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
-  return useSheetAction<SentAdjustment>({
+  return useSheetAction<SentAdjustment, BillPayment>({
     name: "Not changed",
     send: async (sent, headers) =>
       (sent.type === "apply"
@@ -173,7 +138,7 @@ export function useAdjustBill(billId: string, onOutcome: (outcome: QueueOutcome)
 
 /** Admin's decision on a discount above the limit (EPIC-04/D5). */
 export function useDecideAdjustment(billId: string, onOutcome: (outcome: QueueOutcome) => void) {
-  return useSheetAction<SentDecision>({
+  return useSheetAction<SentDecision, BillPayment>({
     name: "Not saved",
     send: async ({ id, decision }, headers) =>
       (
@@ -195,7 +160,7 @@ export function useVoidBill(
   { doneText, onOutcome }: { doneText: string; onOutcome: (outcome: QueueOutcome) => void },
 ) {
   const queryClient = useQueryClient();
-  return useSheetAction<{ reason: string }>({
+  return useSheetAction<{ reason: string }, BillPayment>({
     name: "Not voided",
     send: async (body, headers) => (await voidBill({ ...pathOf(billId), body, headers })).data.data,
     doneText: () => doneText,

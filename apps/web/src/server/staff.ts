@@ -46,6 +46,8 @@ export interface CurrentStaff {
   paysOpenBills: boolean;
   /** They may charge a bill to a guest's room; nobody may while the inn is off (EPIC-06/D22). */
   chargesRooms: boolean;
+  /** They may see a guest's folio, take payment on it and correct it (EPIC-06/D22). */
+  managesFolios: boolean;
   /** They may close the business day and read closed ones (EPIC-04/D1, D7). */
   closesDay: boolean;
   /** They decide on discounts above the limit (EPIC-04/D5). */
@@ -89,6 +91,7 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
     chargesRooms: can(principal, "inn.folio.charge"),
+    managesFolios: can(principal, "inn.folio.manage"),
     closesDay: can(principal, "settings.day.close"),
     approvesDiscounts: can(principal, "billing.adjustment.approve"),
   };

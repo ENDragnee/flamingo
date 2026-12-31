@@ -6,11 +6,13 @@ import {
   getBillPaymentQueryKey,
   listChargeableRoomsOptions,
   listChargeableRoomsQueryKey,
+  type BillPayment,
   type GetBillPaymentResponse,
 } from "@waldo/api-client";
 import { useEffect, useEffectEvent, useState } from "react";
 import { isUnanswered, type Refusal } from "@/shared/api-refusal";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import { useSheetAction } from "@/shared/sheet-action.client";
 import {
   isSwitchedOff,
   roomChargedText,
@@ -18,7 +20,7 @@ import {
   roomsChanged,
   type SentRoomCharge,
 } from "../view-models/room-charge";
-import { paidBillKeys, pathOf, useSheetAction } from "./use-payment";
+import { paidBillKeys, pathOf } from "./use-payment";
 
 /** Charge to room, as the sheet offers and sends it. */
 export interface RoomCharging {
@@ -48,7 +50,7 @@ export function useRoomCharge(
   const queryClient = useQueryClient();
   const queryKey = getBillPaymentQueryKey(pathOf(billId));
   const [switchedOff, setSwitchedOff] = useState(false);
-  const { send, clear, pending, refusal, error } = useSheetAction<SentRoomCharge>({
+  const { send, clear, pending, refusal, error } = useSheetAction<SentRoomCharge, BillPayment>({
     name: "Not charged",
     send: async ({ partId, body }, headers) => {
       try {

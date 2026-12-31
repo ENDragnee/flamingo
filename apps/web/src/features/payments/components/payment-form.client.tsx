@@ -8,18 +8,24 @@ import { Money } from "@waldo/ui/components/money";
 import { useId, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Refusal } from "@/shared/api-refusal";
+import { ChargeFailed } from "@/shared/charge-failed.client";
+import { ChargeWaiting } from "@/shared/charge-waiting.client";
+import { methodDown } from "@/shared/charges";
+import { Choice, FormAlert, FormNote } from "@/shared/form-parts.client";
 import { Field, invalid } from "@/shared/panel-form.client";
-import type { Charging } from "../hooks/use-charge";
-import { useChargeableRooms, type RoomCharging } from "../hooks/use-room-charge";
-import { readCharge, type SentCharge } from "../view-models/charges";
 import {
-  ENTRIES,
   isCharged,
   MANUAL_METHODS,
   METHOD_LABEL,
+  type ManualMethod,
+} from "@/shared/payment-methods";
+import type { BillCharging } from "../hooks/use-bill-charges";
+import { useChargeableRooms, type RoomCharging } from "../hooks/use-room-charge";
+import {
+  ENTRIES,
+  readCharge,
   readPayment,
   readTip,
-  type ManualMethod,
   type PaymentField,
   type PaymentProblems,
   type SentPayment,
@@ -33,9 +39,6 @@ import {
   SWITCHED_OFF,
   type SentRoomCharge,
 } from "../view-models/room-charge";
-import { ChargeFailed } from "./charge-failed.client";
-import { ChargeWaiting } from "./charge-waiting.client";
-import { Choice, FormAlert, FormNote } from "./form-parts.client";
 import { RoomField } from "./room-field.client";
 
 interface PaymentFormProps {
@@ -46,11 +49,11 @@ interface PaymentFormProps {
   owner: string;
   pending: boolean;
   refusal: Refusal | null;
-  charging: Charging;
+  charging: BillCharging;
   rooming: RoomCharging;
   onEdit: () => void;
   onPay: (payment: SentPayment) => void;
-  onCharge: (charge: Omit<SentCharge, "after">) => void;
+  onCharge: (charge: Parameters<BillCharging["start"]>[0]) => void;
   onChargeRoom: (charge: SentRoomCharge) => void;
 }
 
@@ -139,7 +142,7 @@ export function PaymentForm({
     } else if (isCharged(entry)) {
       const charged = readCharge(typed, entry);
       if ("body" in charged) {
-        onCharge({ partId, body: charged.body });
+        onCharge({ targetId: partId, body: charged.body });
         return;
       }
       read = charged;
@@ -225,13 +228,8 @@ export function PaymentForm({
     return <p className="font-semibold">{by} confirmed the payment.</p>;
   }
   const failed = charge?.state === "ended" ? charge.charge : null;
-  // The method that can't be charged now, whichever way the API said so.
-  const down =
-    failed?.failure === "provider_unavailable"
-      ? failed.method
-      : charging.unavailable && isCharged(entry)
-        ? entry
-        : null;
+  const target = isSplit ? "This part" : "The bill";
+  const down = methodDown(failed, charging.unavailable, entry);
 
   // With the provider down it is the first thing offered.
   const referenceFirst = down === "card" && entry === "card";
@@ -296,7 +294,7 @@ export function PaymentForm({
     // No button here: a second tap on the last one must not pay another way.
     return (
       <form aria-label="Payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
-        {failed && <ChargeFailed key={failed.id} charge={failed} isSplit={isSplit} />}
+        {failed && <ChargeFailed key={failed.id} charge={failed} target={target} />}
         {choice}
         <FormNote key={noRooms}>{noRooms}</FormNote>
       </form>
@@ -305,7 +303,7 @@ export function PaymentForm({
 
   return (
     <form aria-label="Payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {failed && <ChargeFailed key={failed.id} charge={failed} isSplit={isSplit} />}
+      {failed && <ChargeFailed key={failed.id} charge={failed} target={target} />}
       {choice}
       {entry === "manual" && (
         <>
@@ -397,7 +395,7 @@ export function PaymentForm({
         (entry === "card" || (down === "card" && entry !== "manual")) &&
         typeReferenceButton
       )}
-      {down && down !== "card" && entry !== "manual" && isCharged(down) && (
+      {down && down !== "card" && entry !== "manual" && (
         <Button
           type="button"
           variant="outline"
