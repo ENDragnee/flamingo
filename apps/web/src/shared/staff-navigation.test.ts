@@ -83,6 +83,12 @@ describe("titleForPath", () => {
     expect(titleForPath("/bookings")?.label).toBe("Bookings");
   });
 
+  it("calls the tables' codes QR codes, and the list Tables", () => {
+    expect(titleForPath("/admin/tables/qr-codes")?.label).toBe("QR codes");
+    expect(titleForPath("/admin/tables/qr-codes/42")?.label).toBe("QR codes");
+    expect(titleForPath("/admin/tables")?.label).toBe("Tables");
+  });
+
   it("tells the payment review from the payment settings", () => {
     expect(titleForPath("/admin/payments")?.label).toBe("Payment review");
     expect(titleForPath("/admin/payment-settings")?.label).toBe("Payment settings");

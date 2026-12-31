@@ -17,6 +17,7 @@
     "@waldo/typescript-config": "workspace:*",
     "@waldo/web": "workspace:*",
     "pg": "^8.23.1",
+    "qr": "^0.7.3",
     "typescript": "^6.0.3"
   }
 }

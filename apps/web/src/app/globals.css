@@ -1,1 +1,13 @@
 @import "@waldo/ui/globals.css";
+
+@page {
+  margin: 12mm;
+}
+
+/* Paper is white in the dark theme too. */
+@media print {
+  html[data-theme="dark"] {
+    color-scheme: light;
+    --background: #ffffff;
+  }
+}

@@ -30,6 +30,8 @@ describe("destination", () => {
     ["a stock item running low", "/stock?item=s1", bartender, "/stock?item=s1"],
     ["a stock item for admin", "/stock?item=s1", admin, "/stock?item=s1"],
     ["a stock item for someone without the screen", "/stock?item=s1", waiter, null],
+    ["a table's code", "/admin/tables/qr-codes/t1", admin, "/admin/tables/qr-codes/t1"],
+    ["a table's code for someone who may not see it", "/admin/tables/qr-codes/t1", waiter, null],
     ["no link", null, admin, null],
     ["an address outside the app", "https://example.com/floor", admin, null],
     ["another host's path", "//example.com/floor", admin, null],
