@@ -11,14 +11,21 @@ export function MenuScreen() {
   return (
     <div className={`${PAGE_WIDTH} flex flex-col gap-5 py-12`}>
       <h1 className="text-[clamp(28px,4vw,40px)] font-extrabold">Menu</h1>
-      <Suspense
-        fallback={
-          <div aria-hidden="true" className="h-[60vh] animate-pulse rounded-lg bg-secondary" />
-        }
-      >
-        <GuestMenu />
-      </Suspense>
+      <MenuSection />
     </div>
+  );
+}
+
+/** The menu's place on a page: its shape until it is read. */
+export function MenuSection() {
+  return (
+    <Suspense
+      fallback={
+        <div aria-hidden="true" className="h-[60vh] animate-pulse rounded-lg bg-secondary" />
+      }
+    >
+      <GuestMenu />
+    </Suspense>
   );
 }
 
