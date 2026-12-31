@@ -9,9 +9,8 @@ import {
 import { BeingBuilt } from "./being-built";
 
 /**
- * A v4 screen that no epic plans yet (DEC-0031): the same message as
- * `PlaceholderScreen`. It holds no data and no permission opens it, so it
- * only checks that the role has it in its navigation; a real screen needs a
+ * A v4 screen that no epic plans yet (DEC-0031): what it is for, and that it
+ * is not built. It holds no data and no permission opens it, so it only checks that the role has it in its navigation; a real screen needs a
  * permission and `ScreenGuard`.
  */
 export function OptionalScreen({ path }: { path: OptionalScreenPath }) {

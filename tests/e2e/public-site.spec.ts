@@ -10,7 +10,8 @@ const test = mergeTests(tables, inn);
 /**
  * The public home page (FEATURE-0807, task 7.1), the menu and a table's page
  * (FEATURE-0808, tasks 8.1 and 8.2) and the request forms (FEATURE-0809, task
- * 9.1) as a guest sees them, at 375 px and at desktop width. "Requests switched
+ * 9.1) as a guest sees them, and `/admin/site`, where admin edits the facts
+ * (FEATURE-0811, task 11.1), at 375 px and at desktop width. "Requests switched
  * off" is in `feature-flags.spec.ts`. "Table page shows no staff data" needs an open bill, so it is
  * in `cashier.spec.ts`. The site's facts are one setting for the whole venue,
  * so these run in the desktop project only (`playwright.config.ts`), one after
@@ -171,6 +172,41 @@ test("Details not filled in yet: no empty phone line", async () => {
   await saveFacts(admin, { phone: FACTS.phone });
   await guest.reload();
   await expect(footer(guest).getByText("Call", { exact: true })).toBeVisible();
+});
+
+test("Admin changes the opening hours: the home page shows them on reload", async () => {
+  const form = admin.getByRole("form", { name: "Guest page" });
+  const saved = form.getByText("Saved. Guests see it on their next page load.");
+  try {
+    for (const [index, size] of SIZES.entries()) {
+      const hours = `Bar and lounge 0${7 + index}:30–23:00`;
+      await guest.setViewportSize(size);
+      await guest.goto("/");
+      await expect(footer(guest)).toBeVisible();
+      await expect(footer(guest)).not.toContainText(hours);
+
+      await admin.setViewportSize(size);
+      await admin.goto("/admin/site");
+      await expect(form.getByLabel("Phone")).toHaveValue(FACTS.phone);
+      await expectNoSidewaysScrolling(admin);
+      await form.getByLabel("Opening hours").fill(hours);
+      // Again if another of the venue's settings was saved meanwhile: the screen asks for that.
+      await expect(async () => {
+        if (await saved.isHidden()) {
+          await form.getByRole("button", { name: "Save" }).click({ timeout: 1_000 });
+        }
+        await expect(saved).toBeVisible({ timeout: 5_000 });
+      }).toPass({ timeout: 20_000 });
+
+      await guest.reload();
+      await expect(footer(guest)).toContainText(hours);
+      // The other facts are as they were.
+      await expect(footer(guest)).toContainText(FACTS.address);
+      await expect(footer(guest)).toContainText(FACTS.phone);
+    }
+  } finally {
+    await saveFacts(admin, { hours: FACTS.hours });
+  }
 });
 
 test("Staff arrives at work: the sign-in page is one click away", async () => {
