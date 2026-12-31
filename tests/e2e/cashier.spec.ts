@@ -1979,12 +1979,14 @@ test("Discounts this week: who gave it, the amount, the reason and who approved 
     amount: 30_000,
     reason: "Group booking",
   });
-  const { adjustments, parts } = await read<{
-    adjustments: { id: string }[];
-    parts: { id: string }[];
-  }>(admin, `bills/${id}/payment`);
+  const { adjustments } = await read<{ adjustments: { id: string }[] }>(
+    admin,
+    `bills/${id}/payment`,
+  );
   await send(admin, `adjustments/${adjustments[0]!.id}/approve`);
-  // It counts once its bill is paid.
+  // It counts once its bill is paid. The bill has no part to pay while a
+  // discount waits: reading it after the approval makes one of the new total.
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
   await send(waiter, `bill-parts/${parts[0]!.id}/payments`, { entry: "counter", method: "cash" });
 
   const { part, rows, row } = await openExceptions(admin, "Discount", table.label);
