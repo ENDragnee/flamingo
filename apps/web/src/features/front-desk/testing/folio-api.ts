@@ -160,7 +160,9 @@ export function createFolioApi(folio: Folio | null) {
       action:
         method === "card"
           ? { kind: "redirect", url: "https://simulated.invalid/card/SIM-1" }
-          : { kind: "ussd_push" },
+          : method === "cbe_birr"
+            ? { kind: "otp", length: 6 }
+            : { kind: "ussd_push" },
     });
     charges.push(made);
     state.folio = { ...state.folio!, pendingCharge: pendingOf(made) };
@@ -270,6 +272,15 @@ export function createFolioApi(folio: Folio | null) {
           ? HttpResponse.json({ data: found })
           : refuse(404, "not_found", "No such charge");
       }),
+      http.post<{ id: string }, { code: string }>(
+        "*/api/v1/charges/:id/otp",
+        async ({ request, params: { id } }) =>
+          (await request.json()).code === "123456"
+            ? HttpResponse.json({ data: settle(id, { status: "succeeded" }) })
+            : refuseFields(422, "validation", "Some fields are not valid", {
+                code: "That code is not right. Ask the guest to check it",
+              }),
+      ),
       http.post("*/api/v1/charges/:id/cancel", ({ params }) =>
         HttpResponse.json({ data: settle(String(params["id"]), { status: "cancelled" }) }),
       ),

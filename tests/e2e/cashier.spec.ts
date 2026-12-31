@@ -127,7 +127,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
  * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
  * 12.1), front desk's payments and corrections on a guest's folio
- * (FEATURE-0611, task 11.1) and the guest's check-out (task 11.2), the day's
+ * (FEATURE-0611, task 11.1) and the guest's check-out (task 11.2), also by
+ * CBE Birr (FEATURE-0412, task 12.3), the day's
  * close (FEATURE-0406, task 6.4), admin's
  * Overview of the day, open and closed (FEATURE-0707, task 7.1), and admin's
  * Reports with the day still open and its exceptions (FEATURE-0708): the
@@ -1631,13 +1632,13 @@ const roomNumber = () =>
   String(Date.now() % 1e6).padStart(6, "0") + String(Math.floor(Math.random() * 900) + 100);
 
 /** Checks a guest called Haile in to a new room, through the API. Beside it is an empty one. */
-async function checkIn(admin: Page) {
+async function checkIn(admin: Page, nightlyRate = 350_000) {
   const id = roomNumber();
   const [occupied, empty] = [`${id}A`, `${id}B`];
   const type = await send(admin, "inn/room-types", {
     name: `Double ${id}`,
     maxGuests: 2,
-    nightlyRate: 350_000,
+    nightlyRate,
   });
   const addRoom = (number: string) =>
     send(admin, "inn/rooms", { number, floor: 1, roomTypeId: type.id });
@@ -1981,6 +1982,62 @@ test("Balance due: a guest is not checked out until what is on the folio is paid
   await expect(sheet).toHaveCount(0);
   await expect(desk.getByText(`out of room ${occupied}.`)).toBeVisible();
   expect(await read(admin, `inn/bookings/${bookingId}`)).toMatchObject({ status: "checked_out" });
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
+});
+
+test("Check-out by CBE Birr: the balance is zero once the provider confirms, with its reference", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.41");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied } = await checkIn(admin, 700_000);
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.143");
+  await desk.goto(`/bookings/${bookingId}`);
+  await desk.getByRole("button", { name: "Check out" }).click();
+  const sheet = checkOutSheet(desk);
+  const checkOut = sheet.getByRole("button", { name: "Check out" });
+  await expect(sheet).toContainText("Balance due 7,000.00 ETB");
+
+  await sheet.getByText("CBE Birr", { exact: true }).click();
+  await sheet.getByLabel("Guest's phone number").fill("0911234568");
+  const answer = desk.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().endsWith("/charges"),
+  );
+  await sheet.getByRole("button", { name: "Charge", exact: true }).click();
+  const { data: charge } = (await (await answer).json()) as { data: { id: string } };
+  await expect(sheet.getByRole("heading", { name: "Waiting for guest to approve" })).toBeVisible();
+  await expect(sheet).toContainText("CBE Birr · 09•••••568 7,000.00 ETB");
+  // Nothing is paid before the provider confirms.
+  await expect(checkOut).toHaveCount(0);
+  expect((await folioOf(desk, bookingId)).balance).toBe(700_000);
+  expect(await overflow(desk)).toBe(0);
+
+  // The code the simulated provider sends the guest.
+  await sheet.getByLabel("Code from the guest").fill("123456");
+  await sheet.getByRole("button", { name: "Confirm the code" }).click();
+  await expect(sheet).toContainText("Balance due 0.00 ETB", GUEST_ANSWERS);
+  await expect(sheet.getByRole("listitem").nth(1)).toContainText("CBE Birr -7,000.00 ETB");
+  const { status, providerRef } = await read<{ status: string; providerRef: string }>(
+    desk,
+    `charges/${charge.id}`,
+  );
+  expect(status).toBe("succeeded");
+  expect(providerRef).toMatch(/^SIM-/);
+  await expect(
+    sheet.getByText(`7,000.00 ETB paid by CBE Birr. Reference ${providerRef}.`),
+  ).toBeVisible();
+  expect((await folioOf(desk, bookingId)).balance).toBe(0);
+  expect(await overflow(desk)).toBe(0);
+
+  await checkOut.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(desk.getByText(`out of room ${occupied}.`)).toBeVisible();
+  expect(await folioOf(desk, bookingId)).toMatchObject({ balance: 0, status: "closed" });
 
   await closeDay(admin);
   for (const page of [desk, admin]) await page.context().close();
