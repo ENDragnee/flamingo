@@ -10,6 +10,7 @@ import {
   ADMIN,
   BARTENDER,
   CASHIER,
+  FRONT_DESK,
   KITCHEN,
   OTHER_WAITER,
   WAITER,
@@ -100,13 +101,14 @@ const test = mergeTests(tables, inn).extend<{
  * 5.2), charges to the guest's phone and admin's review of a payment entered
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
  * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
- * 12.1), the day's close (FEATURE-0406, task 6.4), admin's Overview of the
- * day, open and closed (FEATURE-0707, task 7.1), and admin's Reports with the
- * day still open (FEATURE-0708, task 8.1): the
+ * 12.1), front desk's payments and corrections on a guest's folio
+ * (FEATURE-0611, task 11.1), the day's close (FEATURE-0406, task 6.4), admin's
+ * Overview of the day, open and closed (FEATURE-0707, task 7.1), and admin's
+ * Reports with the day still open (FEATURE-0708, task 8.1): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
- * other spec's sign-in limit. The tests that charge a room hold the inn too:
+ * other spec's sign-in limit. The tests of a room's folio hold the inn too:
  * always the tables first, then the inn, so no two tests wait for each other.
  */
 test.describe.configure({ mode: "default" });
@@ -1462,6 +1464,161 @@ test("Inn switched off: a charge to a room is refused, and is not offered any mo
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+/** The folio on the booking's page, and the sheets it opens. */
+const folioOn = (page: Page) => page.getByRole("region", { name: "Folio" });
+
+/** A folio's lines and balance, as the API has them. */
+const folioOf = (page: Page, bookingId: string) =>
+  read<{ balance: number; lines: { kind: string; amount: number; reversed: boolean }[] }>(
+    page,
+    `inn/bookings/${bookingId}/folio`,
+  );
+
+test("Deposit on arrival: front desk takes cash on the folio, and not more than is due", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.174");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied } = await checkIn(admin);
+
+  // The room's tile opens the booking, and its folio with it.
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.175");
+  await desk.goto("/rooms");
+  await desk
+    .getByRole("listitem")
+    .filter({ has: desk.getByText(occupied, { exact: true }) })
+    .getByRole("link")
+    .click();
+  await expect(desk).toHaveURL(new RegExp(`/bookings/${bookingId}$`));
+  const folio = folioOn(desk);
+  await expect(folio.getByRole("listitem")).toHaveCount(1);
+  await expect(folio).toContainText("Balance due 3,500.00 ETB");
+
+  await folio.getByRole("button", { name: "Take a payment" }).click();
+  const sheet = desk.getByRole("dialog", { name: "Take a payment" });
+  const amount = sheet.getByLabel("Amount (ETB)");
+  await expect(amount).toHaveValue("3500");
+  await amount.fill("5000");
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("The folio has 3,500.00 ETB due")).toBeVisible();
+  await expect(amount).toHaveValue("5000");
+  expect(await overflow(desk)).toBe(0);
+  expect((await folioOf(desk, bookingId)).balance).toBe(350_000);
+
+  await amount.fill("3,500");
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(folio.getByText("3,500.00 ETB taken by Cash.")).toBeVisible();
+  await expect(folio.getByRole("listitem")).toHaveCount(2);
+  await expect(folio.getByRole("listitem").nth(1)).toContainText("Cash -3,500.00 ETB");
+  await expect(folio.getByRole("listitem").nth(1)).toContainText(FRONT_DESK.name);
+  await expect(folio).toContainText("Balance due 0.00 ETB");
+  await expect(folio.getByRole("button", { name: "Take a payment" })).toHaveCount(0);
+  expect(await overflow(desk)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
+});
+
+test("Telebirr on the folio: the sheet waits for the guest, also after a reload, then the balance drops", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.176");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId } = await checkIn(admin);
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.177");
+  await desk.goto(`/bookings/${bookingId}`);
+  const folio = folioOn(desk);
+  await folio.getByRole("button", { name: "Take a payment" }).click();
+  const sheet = desk.getByRole("dialog", { name: "Take a payment" });
+
+  // 3: the simulated guest declines.
+  await sheet.getByText("Telebirr", { exact: true }).click();
+  await sheet.getByLabel("Guest's phone number").fill("0911234563");
+  await sheet.getByRole("button", { name: "Charge", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "Waiting for guest to approve" })).toBeVisible();
+  await expect(sheet).toContainText("Telebirr · 09•••••563 3,500.00 ETB");
+  expect(await overflow(desk)).toBe(0);
+  await expect(sheet.getByText("Declined by guest")).toBeVisible(GUEST_ANSWERS);
+  expect((await folioOf(desk, bookingId)).balance).toBe(350_000);
+
+  // 8: the simulated guest approves.
+  await sheet.getByLabel("Guest's phone number").fill("0911234568");
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  await expect(sheet.getByRole("heading", { name: "Waiting for guest to approve" })).toBeVisible();
+  // The page is opened anew while the charge waits, and picks it up.
+  await desk.reload();
+  await expect(folio).toContainText("Balance due 0.00 ETB", GUEST_ANSWERS);
+  await expect(folio.getByRole("listitem").nth(1)).toContainText("Telebirr -3,500.00 ETB");
+  expect((await folioOf(desk, bookingId)).balance).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
+});
+
+test("Wrong charge: front desk moves a bill to the right room, and the first line stays", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.178");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const wrong = await checkIn(admin);
+  const right = await checkIn(admin);
+  // Admin's own bill, charged to the wrong room through the API.
+  const { id } = await chargeable(admin, admin);
+  const { parts } = await read<{ parts: { id: string }[] }>(admin, `bills/${id}/payment`);
+  const { rooms } = await read<{ rooms: { id: string; number: string }[] }>(admin, "inn/board");
+  await send(admin, `bill-parts/${parts[0]!.id}/room-charge`, {
+    roomId: rooms.find(({ number }) => number === wrong.occupied)!.id,
+    surname: "Haile",
+  });
+
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.179");
+  await desk.goto(`/bookings/${wrong.bookingId}`);
+  const folio = folioOn(desk);
+  const lines = folio.getByRole("listitem");
+  await expect(lines).toHaveCount(2);
+  await expect(folio).toContainText("Balance due 4,600.00 ETB");
+  await lines
+    .nth(1)
+    .getByRole("button", { name: /^Reverse / })
+    .click();
+  const sheet = desk.getByRole("dialog", { name: "Reverse" });
+  await sheet.getByLabel("Why is it reversed?").fill("Charged to the wrong room");
+  await sheet
+    .getByLabel("Which room does it belong to? (optional)")
+    .selectOption(`Room ${right.occupied}`);
+  await sheet.getByLabel(`Surname of the guest in room ${right.occupied}`).fill("HAILE");
+  expect(await overflow(desk)).toBe(0);
+  await sheet.getByRole("button", { name: `Move to room ${right.occupied}` }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(1)).toContainText("1,100.00 ETB");
+  await expect(lines.nth(1).getByText("Reversed", { exact: true })).toBeVisible();
+  await expect(lines.nth(1).getByRole("button")).toHaveCount(0);
+  await expect(lines.nth(2)).toContainText("-1,100.00 ETB");
+  await expect(lines.nth(2)).toContainText("Reason: Charged to the wrong room");
+  await expect(folio).toContainText("Balance due 3,500.00 ETB");
+  expect(await overflow(desk)).toBe(0);
+
+  await desk.goto(`/bookings/${right.bookingId}`);
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(1)).toContainText(`from room ${wrong.occupied}`);
+  await expect(folio).toContainText("Balance due 4,600.00 ETB");
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
 });
 
 test("Over the limit: a discount waits, and applies once admin approves it from the notification", async ({

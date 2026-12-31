@@ -1,17 +1,9 @@
-import type { MoneyReceived, PaymentMethod } from "@waldo/api-client";
+import type { MoneyReceived } from "@waldo/api-client";
 import { santim } from "@waldo/shared";
 import { Money } from "@waldo/ui/components/money";
 import { useId } from "react";
 import { counted } from "./counted";
-
-const METHOD_LABEL: Readonly<Record<PaymentMethod, string>> = {
-  cash: "Cash",
-  card: "Card",
-  telebirr: "Telebirr",
-  cbe_birr: "CBE Birr",
-  mpesa: "M-Pesa",
-  room: "Room",
-};
+import { METHOD_LABEL } from "./payment-methods";
 
 interface MoneyReceivedProps {
   received: MoneyReceived;
