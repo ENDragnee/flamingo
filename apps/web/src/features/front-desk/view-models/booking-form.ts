@@ -12,7 +12,7 @@ import {
   nightsBetween,
 } from "@waldo/contracts";
 import { refusalOf, refusalReason, isGone, type Refusal } from "@/shared/api-refusal";
-import { dateText, stayText } from "@/shared/inn-words";
+import { daysAfter, nightsListText, stayText } from "@/shared/inn-words";
 import { placeText } from "./bookings";
 
 /** Messages by field, named as the server names them. */
@@ -31,14 +31,6 @@ export interface BookingDraft {
   /** One room of the type, or `null` for any. Its number is kept for when it stops being free. */
   room: { id: string; number: string } | null;
   note: string;
-}
-
-/** The date `days` after a "YYYY-MM-DD" one, or "" when that is no date. */
-export function daysAfter(date: string, days: number): string {
-  const moved = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(moved.getTime())) return "";
-  moved.setUTCDate(moved.getUTCDate() + days);
-  return moved.toISOString().slice(0, 10);
 }
 
 /** One night from today, which is the API's: the browser's clock decides nothing. */
@@ -198,19 +190,6 @@ const fullNights = ({ nights }: TypeAvailability): string[] =>
   nights.filter(({ free }) => free <= 0).map(({ date }) => date);
 
 export const isFull = (type: TypeAvailability): boolean => fullNights(type).length > 0;
-
-/** "Sun 13 Dec", "Sun 13 Dec to Tue 15 Dec, Thu 17 Dec": nights in a row are one. */
-export function nightsListText(dates: readonly string[]): string {
-  const runs: { from: string; to: string }[] = [];
-  for (const date of dates) {
-    const last = runs.at(-1);
-    if (last && daysAfter(last.to, 1) === date) last.to = date;
-    else runs.push({ from: date, to: date });
-  }
-  return runs
-    .map(({ from, to }) => (from === to ? dateText(from) : `${dateText(from)} to ${dateText(to)}`))
-    .join(", ");
-}
 
 /** How many of a type are free on every night of the stay, or the nights it is full. */
 export function freeText(type: TypeAvailability): string {

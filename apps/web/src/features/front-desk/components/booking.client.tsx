@@ -4,6 +4,7 @@ import type { BookingWithContact } from "@waldo/api-client";
 import { Badge } from "@waldo/ui/components/badge";
 import Link from "next/link";
 import { useMemo, useRef, type ReactNode } from "react";
+import { nightsText } from "@/shared/inn-words";
 import { partyText } from "@/shared/reservation-words";
 import { venueClock } from "@/shared/venue-clock";
 import { useNotice } from "../hooks/use-booking-form";
@@ -15,7 +16,6 @@ import {
   bookingRefusalText,
   fullDateText,
   idText,
-  nightsText,
   placeText,
 } from "../view-models/bookings";
 import { ChangeBooking } from "./change-booking.client";

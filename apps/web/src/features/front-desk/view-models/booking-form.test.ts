@@ -8,7 +8,6 @@ import {
   freeText,
   isBookingChanged,
   newDraft,
-  nightsListText,
   readBooking,
   roomsToChoose,
   stayOf,
@@ -124,9 +123,6 @@ describe("the free counts", () => {
       "Full on the night of Sun 13 Dec",
     );
     expect(freeText(type({ "2026-12-12": 0 }, { capacity: 0 }))).toBe("No rooms in service");
-    expect(nightsListText(["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-17"])).toBe(
-      "Sun 13 Dec to Tue 15 Dec, Thu 17 Dec",
-    );
   });
 
   it("offers no room of a full type: bookings for any room need it", () => {

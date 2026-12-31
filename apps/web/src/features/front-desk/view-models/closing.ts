@@ -1,7 +1,6 @@
 import type { BookingWithContact, CancelBooking } from "@waldo/api-client";
 import { refusalOf, refusalReason, type Refusal } from "@/shared/api-refusal";
-import { dateText, stayText } from "@/shared/inn-words";
-import { daysAfter } from "./booking-form";
+import { dateText, daysAfter, stayText } from "@/shared/inn-words";
 import { placeText } from "./bookings";
 
 /** How a booking ends before check-in (EPIC-06/D10). */

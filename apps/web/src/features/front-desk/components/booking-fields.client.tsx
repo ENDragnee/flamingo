@@ -5,11 +5,10 @@ import { santim } from "@waldo/shared";
 import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
 import { useId } from "react";
-import { dateText, ROOM_STATUS } from "@/shared/inn-words";
+import { dateText, daysAfter, nightsText, ROOM_STATUS } from "@/shared/inn-words";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import { partyText } from "@/shared/reservation-words";
 import {
-  daysAfter,
   freeText,
   isFull,
   lastStart,
@@ -21,7 +20,6 @@ import {
   type Problems,
   type TypeAvailability,
 } from "../view-models/booking-form";
-import { nightsText } from "../view-models/bookings";
 import { nightsBetween } from "@waldo/contracts";
 
 interface FieldsProps {

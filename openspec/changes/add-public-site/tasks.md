@@ -90,7 +90,7 @@ Depends on: FEATURE-0802, FEATURE-0805.
 
 Depends on: FEATURE-0803, FEATURE-0804, FEATURE-0609, FEATURE-0502 (2.8).
 
-- [ ] 10.1 [frontend] Build `/requests`: the chips, the cards with availability, "Load more" and live updates on the `requests` topic (design.md D15, D22); verify the "Oldest first" and "Date passed" scenarios, and the "Queue updates live" scenario with Playwright across two browsers (a request sent from the public form shows within 5 seconds), at 768 px and 375 px
+- [x] 10.1 [frontend] Build `/requests`: the chips, the cards with availability, "Load more" and live updates on the `requests` topic (design.md D15, D22); verify the "Oldest first" and "Date passed" scenarios, and the "Queue updates live" scenario with Playwright across two browsers (a request sent from the public form shows within 5 seconds), at 768 px and 375 px
 - [ ] 10.2 [frontend] Add "Make booking" and "Make reservation" with EPIC-06's and EPIC-05's forms pre-filled, "Link a booking already made" and the decline sheet with its preset reasons (design.md D11 to D13, D22); verify the "Confirm a room request", "Confirm a lounge request", "Booking refused", "Link a booking made by hand", "Decline without reason" and "Request decided elsewhere" scenarios with Playwright
 
 ## 11. FEATURE-0811 · Guest page settings and QR codes (public-site)
