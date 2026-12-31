@@ -14,8 +14,8 @@ interface AskUsProps {
 
 /**
  * Stands in for a public page that is not built yet, so no link is dead: it
- * tells a guest how to get the same thing now. `/menu` is replaced by
- * EPIC-08's task 8.1, the request pages by 9.1.
+ * tells a guest how to get the same thing now. EPIC-08's task 9.1
+ * replaces the request pages.
  */
 export function AskUsScreen({ title, ...words }: AskUsProps) {
   return (
