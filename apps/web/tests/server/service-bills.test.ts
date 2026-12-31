@@ -3,7 +3,7 @@ import { newId } from "@waldo/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
-import { auditEntries, signedInStaff } from "./helpers";
+import { auditEntries, putFlag, signedInStaff } from "./helpers";
 import { call, dataOf, errorOf, listen, openBill, openDay, openTab } from "./service-helpers";
 import { addSection, addTable, put } from "./venue-helpers";
 
@@ -23,6 +23,15 @@ const cashier = await signedInStaff("cashier", "bills-cashier@example.et");
 const abebe = await signedInStaff("waiter", "bills-abebe@example.et");
 const hana = await signedInStaff("waiter", "bills-hana@example.et");
 const bartender = await signedInStaff("bartender", "bills-bar@example.et");
+await db.role.create({
+  data: {
+    key: "report_viewer",
+    name: "Report viewer",
+    permissions: { create: [{ permission: "reporting.report.view" }] },
+  },
+});
+const viewer = await signedInStaff("report_viewer", "bills-viewer@example.et");
+const housekeeper = await signedInStaff("housekeeping", "bills-hk@example.et");
 
 const lounge = await addSection("Lounge", admin.cookie);
 const [l1, l2, l3, l4, l5] = await Promise.all(
@@ -58,6 +67,16 @@ describe("Bills need an open business day", () => {
     expect(await db.bill.count()).toBe(0);
   });
 
+  it("tells a report viewer that no day is open, and does not let them open one", async () => {
+    const response = await call("GET", "/api/v1/day", viewer.cookie);
+    expect(response.status).toBe(200);
+    expect(await dataOf<CurrentDay>(response)).toBeNull();
+    expect((await call("POST", "/api/v1/day", viewer.cookie, { openingFloat: 0 })).status).toBe(
+      403,
+    );
+    expect(await db.businessDay.count()).toBe(0);
+  });
+
   it("is opened by the cashier with the float in santim, audited, and signalled", async () => {
     expect((await call("POST", "/api/v1/day", abebe.cookie, { openingFloat: 0 })).status).toBe(403);
 
@@ -84,6 +103,22 @@ describe("Bills need an open business day", () => {
     });
 
     expect(await dataOf<CurrentDay>(await call("GET", "/api/v1/day", abebe.cookie))).toEqual(day);
+  });
+
+  it("is read by a report viewer while reports are on, and by nobody without a permission for it", async () => {
+    const read = (cookie: string) => call("GET", "/api/v1/day", cookie);
+    expect(await dataOf<CurrentDay>(await read(viewer.cookie))).toEqual(
+      await dataOf<CurrentDay>(await read(cashier.cookie)),
+    );
+    expect((await read(housekeeper.cookie)).status).toBe(403);
+
+    expect((await putFlag("reporting", { defaultValue: false }, admin.cookie)).status).toBe(200);
+    expect((await read(viewer.cookie)).status).toBe(403);
+    expect((await read(cashier.cookie)).status).toBe(200);
+    expect(
+      (await putFlag("reporting", { defaultValue: true, version: 0 }, admin.cookie)).status,
+    ).toBe(200);
+    expect((await read(viewer.cookie)).status).toBe(200);
   });
 
   it("refuses a second open day", async () => {

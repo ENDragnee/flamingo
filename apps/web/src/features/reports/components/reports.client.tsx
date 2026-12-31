@@ -27,7 +27,7 @@ import { RevenuePerDay } from "./revenue-per-day.client";
 export function Reports({ staffId, timeZone }: { staffId: string; timeZone: string }) {
   const [choice, setChoice] = useState<Choice>({ preset: "last-7-days" });
   const [business, setBusiness] = useState<Business>("all");
-  const { current, guessed, failed, retry } = useBusinessDate(timeZone);
+  const { current, failed, retry } = useBusinessDate(timeZone);
 
   const onScreen = datesOf(choice, current);
   // A date is typed key by key; a preset is ready at once.
@@ -57,12 +57,6 @@ export function Reports({ staffId, timeZone }: { staffId: string; timeZone: stri
           onChange={(next) => setChoice({ dates: next })}
         />
       </div>
-      {guessed && "preset" in choice && (
-        <p className="text-sm text-muted-foreground">
-          These dates count from today&apos;s calendar date. After midnight, the business day may
-          still be yesterday&apos;s.
-        </p>
-      )}
       <Chips
         legend="Business"
         options={BUSINESSES}
