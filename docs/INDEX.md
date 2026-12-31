@@ -99,7 +99,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0709](../openspec/changes/add-reporting/tasks.md#9-feature-0709--the-activity-log-screen-reporting) | The Activity log screen (reporting) | EPIC-07 | done | be 0/0 · fe 1/1 | done | FEATURE-0706 | FEATURE-0711 |
 | [FEATURE-0710](../openspec/changes/add-reporting/tasks.md#10-feature-0710--demo-history) | Demo history | EPIC-07 | done | be 1/1 · fe 0/0 | done | FEATURE-0701 | FEATURE-0711 |
 | [FEATURE-0711](../openspec/changes/add-reporting/tasks.md#11-feature-0711--finish-and-full-check) | Finish and full check | EPIC-07 | 1/3 | be 1/3 · fe 1/3 | active | FEATURE-0702, FEATURE-0703, FEATURE-0704, FEATURE-0705, FEATURE-0706, FEATURE-0707, FEATURE-0708, FEATURE-0709, FEATURE-0710 | — |
-| [FEATURE-0801](../openspec/changes/add-public-site/tasks.md#1-feature-0801--schema-permissions-contracts-and-the-modules) | Schema, permissions, contracts and the modules | EPIC-08 | 6/7 | be 6/6 · fe 0/1 | active | — | FEATURE-0802, FEATURE-0803, FEATURE-0804, FEATURE-0805, FEATURE-0806, FEATURE-0812 |
+| [FEATURE-0801](../openspec/changes/add-public-site/tasks.md#1-feature-0801--schema-permissions-contracts-and-the-modules) | Schema, permissions, contracts and the modules | EPIC-08 | done | be 6/6 · fe 1/1 | done | — | FEATURE-0802, FEATURE-0803, FEATURE-0804, FEATURE-0805, FEATURE-0806, FEATURE-0812 |
 | [FEATURE-0802](../openspec/changes/add-public-site/tasks.md#2-feature-0802--request-forms-booking-requests) | Request forms (booking-requests) | EPIC-08 | done | be 5/5 · fe 0/0 | done | FEATURE-0801 | FEATURE-0809, FEATURE-0813 |
 | [FEATURE-0803](../openspec/changes/add-public-site/tasks.md#3-feature-0803--the-request-queue-and-decline-booking-requests) | The request queue and decline (booking-requests) | EPIC-08 | done | be 4/4 · fe 0/0 | done | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
 | [FEATURE-0804](../openspec/changes/add-public-site/tasks.md#4-feature-0804--confirm-and-link-booking-requests) | Confirm and link (booking-requests) | EPIC-08 | done | be 4/4 · fe 0/0 | done | FEATURE-0801 | FEATURE-0810, FEATURE-0813 |
@@ -195,7 +195,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-29 |
 | [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-29 |
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-30 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-30 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-31 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-31 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-29 |

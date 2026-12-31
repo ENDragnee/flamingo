@@ -25,6 +25,7 @@ const ADMIN_AREAS: readonly { group: string; paths: readonly string[] }[] = [
       "/reservations",
       "/rooms",
       "/bookings",
+      "/requests",
       "/housekeeping",
       "/admin/rooms",
     ],
@@ -39,6 +40,7 @@ const ADMIN_AREAS: readonly { group: string; paths: readonly string[] }[] = [
     paths: [
       "/admin/menu",
       "/admin/payment-settings",
+      "/admin/site",
       "/admin/maintenance",
       "/admin/targets",
       "/admin/audit",

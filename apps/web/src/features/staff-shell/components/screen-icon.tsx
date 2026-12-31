@@ -11,6 +11,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   rooms: "M3 21V5h12v16M15 9h6v12M7 9h4M7 13h4M7 17h4M3 21h18",
   bookings: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3",
   reservations: "M4 11V8a3 3 0 013-3h10a3 3 0 013 3v3M3 11h3v4h12v-4h3v7H3zM5 18v2M19 18v2",
+  requests: "M3 13l3-8h12l3 8v6H3zM3 13h5l2 3h4l2-3h5",
   housekeeping: "M7 21l2-9h6l2 9M9 12V4h6v8M5 21h14",
   staff: "M12 11a4 4 0 100-8 4 4 0 000 8M4 21a8 8 0 0116 0",
   roles: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
@@ -21,6 +22,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   payments: "M3 6h18v12H3zM3 10h18M7 14h4",
   "payment-settings":
     "M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 100-4M8 15a2 2 0 100 4 2 2 0 100-4",
+  site: "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",
   "room-setup": "M3 20V8l9-5 9 5v12M9 20v-6h6v6",
   roster: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 10v10M15 10v10",
   tasks: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",

@@ -30,6 +30,7 @@ export type ScreenIcon =
   | "rooms"
   | "bookings"
   | "reservations"
+  | "requests"
   | "housekeeping"
   | "staff"
   | "roles"
@@ -39,6 +40,7 @@ export type ScreenIcon =
   | "tables"
   | "payments"
   | "payment-settings"
+  | "site"
   | "room-setup"
   | "roster"
   | "tasks"
@@ -150,6 +152,14 @@ export const STAFF_SCREENS = [
     icon: "payment-settings",
   },
   {
+    path: "/admin/site",
+    label: "Guest page",
+    description: "The website's headline, address, hours and phone, and its limit on requests",
+    group: "Manage",
+    tone: "stock",
+    icon: "site",
+  },
+  {
     path: "/floor",
     label: "Floor",
     description: "Your tables, open tabs and guest calls",
@@ -204,6 +214,14 @@ export const STAFF_SCREENS = [
     group: "Lounge",
     tone: "front-desk",
     icon: "reservations",
+  },
+  {
+    path: "/requests",
+    label: "Requests",
+    description: "Room and table requests from the website",
+    group: "Website",
+    tone: "front-desk",
+    icon: "requests",
   },
   {
     path: "/housekeeping",

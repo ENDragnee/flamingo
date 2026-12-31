@@ -22,6 +22,7 @@ describe("navigationFor admin", () => {
       "/reservations",
       "/rooms",
       "/bookings",
+      "/requests",
       "/housekeeping",
     ]);
     expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
@@ -29,6 +30,7 @@ describe("navigationFor admin", () => {
       "/reservations",
       "/rooms",
       "/bookings",
+      "/requests",
       "/housekeeping",
       "/admin/rooms",
     ]);
@@ -52,13 +54,14 @@ describe("navigationFor admin", () => {
     expect(firstScreen(off)).toBe("/admin/staff");
   });
 
-  it("has the payment review and reports under Money, and payment settings under Business setup", () => {
+  it("has the payment review and reports under Money, and payment settings and the guest page under Business setup", () => {
     const areaOf = (path: string) =>
       navigationFor("admin", every).find(({ screens }) => screens.some((one) => one.path === path))
         ?.group;
     expect(areaOf("/admin/payments")).toBe("Money");
     expect(areaOf("/admin/reports")).toBe("Money");
     expect(areaOf("/admin/payment-settings")).toBe("Business setup");
+    expect(areaOf("/admin/site")).toBe("Business setup");
   });
 
   it("leaves out an admin screen whose permission is refused", () => {
@@ -87,6 +90,19 @@ describe("navigationFor other roles", () => {
       "/reservations",
       "/my-day",
     ]);
+  });
+
+  it("gives front desk Requests last, so they land where they did, with the inn or the lounge off too", () => {
+    const paths = ["/requests", "/reservations", "/rooms", "/bookings"];
+    expect(pathsOf("front_desk", paths)).toEqual([
+      "/rooms",
+      "/bookings",
+      "/reservations",
+      "/requests",
+      "/my-day",
+    ]);
+    expect(firstScreen(paths)).toBe("/rooms");
+    expect(firstScreen(["/requests", "/reservations"])).toBe("/reservations");
   });
 
   it("lists their own screens, then My day in their colour", () => {

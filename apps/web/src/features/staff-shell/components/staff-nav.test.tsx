@@ -1,6 +1,6 @@
 import { OpenFeatureTestProvider } from "@openfeature/react-sdk";
-import { screensFor, SYSTEM_ROLES } from "@waldo/capabilities";
-import { FEATURE_FLAG_KEYS } from "@waldo/contracts";
+import { screensFor, SYSTEM_ROLES, type SystemRoleKey } from "@waldo/capabilities";
+import { FEATURE_FLAG_KEYS, type FeatureFlagKey } from "@waldo/contracts";
 import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,6 +17,31 @@ const adminNav = (flagValueMap: Record<string, boolean> = {}) => (
     <StaffNav groups={navigationGroups(STAFF_SCREENS.map((s) => s.path))} showHeadings />
   </OpenFeatureTestProvider>
 );
+
+/** The names in a role's sidebar, from its permissions, with the flags in `off` switched off. */
+function sidebarOf(role: SystemRoleKey, off: readonly FeatureFlagKey[] = []) {
+  const on = FEATURE_FLAG_KEYS.filter((key) => !off.includes(key));
+  const screens = screensFor({
+    id: role,
+    role,
+    grants: SYSTEM_ROLES[role].grants,
+    flags: new Set(on),
+    mustChangePassword: false,
+  });
+  const { unmount } = renderWithProviders(
+    <OpenFeatureTestProvider
+      domain="flamingo-staff"
+      flagValueMap={Object.fromEntries(on.map((key) => [key, true]))}
+    >
+      <StaffNav groups={navigationFor(role, screens)} showHeadings={role === "admin"} />
+    </OpenFeatureTestProvider>,
+  );
+  const names = within(screen.getAllByRole("navigation", { name: "Screens" })[0]!)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+  unmount();
+  return names;
+}
 
 beforeEach(() => {
   pathname = "/admin/staff";
@@ -96,29 +121,44 @@ describe("StaffNav and feature flags", () => {
   });
 
   it("has Overview and Reports for admin, and neither for a cashier", () => {
-    const on = Object.fromEntries(FEATURE_FLAG_KEYS.map((key) => [key, true]));
-    const sidebarOf = (role: "admin" | "cashier") => {
-      const screens = screensFor({
-        id: role,
-        role,
-        grants: SYSTEM_ROLES[role].grants,
-        flags: new Set(FEATURE_FLAG_KEYS),
-        mustChangePassword: false,
-      });
-      const { unmount } = renderWithProviders(
-        <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={on}>
-          <StaffNav groups={navigationFor(role, screens)} showHeadings={role === "admin"} />
-        </OpenFeatureTestProvider>,
-      );
-      const names = within(screen.getAllByRole("navigation", { name: "Screens" })[0]!)
-        .getAllByRole("link")
-        .map((link) => link.textContent);
-      unmount();
-      return names;
-    };
     expect(sidebarOf("admin")[0]).toBe("Overview");
     expect(sidebarOf("admin")).toContain("Reports");
     expect(sidebarOf("cashier")).toEqual(["Approvals", "My day"]);
+  });
+
+  it("has Requests for front desk, Requests and Guest page for admin, and neither for a waiter", () => {
+    expect(sidebarOf("front_desk")).toEqual([
+      "Room board",
+      "Bookings",
+      "Reservations",
+      "Requests",
+      "My day",
+    ]);
+    expect(sidebarOf("admin")).toEqual(expect.arrayContaining(["Requests", "Guest page"]));
+    expect(sidebarOf("waiter")).toEqual(["Floor", "Reservations", "My day"]);
+  });
+
+  it("leaves out Requests while they are off, for front desk and admin, and keeps Guest page", () => {
+    expect(sidebarOf("front_desk", ["requests"])).toEqual([
+      "Room board",
+      "Bookings",
+      "Reservations",
+      "My day",
+    ]);
+    expect(sidebarOf("admin", ["requests"])).not.toContain("Requests");
+    expect(sidebarOf("admin", ["requests"])).toContain("Guest page");
+  });
+
+  it("drops Requests when the browser loads the flag as off, in the sidebar and the tab bar", async () => {
+    renderWithProviders(
+      <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={{ requests: false }}>
+        <StaffNav groups={navigationGroups(["/rooms", "/requests"])} showHeadings={false} />
+      </OpenFeatureTestProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Requests" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByRole("link", { name: "Room board" })).toHaveLength(2);
   });
 
   it("shows every listed screen while the flags are on", () => {

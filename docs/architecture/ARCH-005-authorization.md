@@ -2,7 +2,7 @@
 id: ARCH-005
 title: Authorization: modules, permissions, roles and rules
 status: draft
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # ARCH-005 · Authorization: modules, permissions, roles and rules
@@ -61,7 +61,7 @@ Inn stays (EPIC-06/D22, migration `inn_permissions`) keep `inn.room.view`, `inn.
 
 Reporting (EPIC-07/D2) adds two permissions behind the `reporting` flag, with no migration: `reporting.dashboard.view` (the dashboard) and `reporting.report.view` (the revenue, tips and exceptions reports and their exports). No system role but admin holds them, through `*`; admin may give them to a custom role. The audit log viewer and its export stay on `staff.audit.view`, in the required `staff` module, so they still answer while `reporting` is off. `reporting.dashboard.view` opens `/admin/today` (ARCH-007 §22) and `reporting.report.view` opens `/admin/reports`. Each route checks its permission in its middleware before the query is read.
 
-Booking requests (EPIC-08/D8, migration `public_site_permissions`) add `requests.request.view` and `requests.request.handle`, behind the `requests` flag, granted to front desk (admin holds them through `*`), and `settings.site.manage` in the `settings` module, which no flag switches off and only admin holds. Replacing a table's QR code uses the existing `venue.table.manage`. Guests have no actor: the public routes read flags with `guestFlag` (`ApiDeps`), which evaluates a flag with no subject, so a guest gets the flag's default whatever its user or role targets (`guestFlags()` in `apps/web/src/server/feature-flags.ts`).
+Booking requests (EPIC-08/D8, migration `public_site_permissions`) add `requests.request.view` and `requests.request.handle`, behind the `requests` flag, granted to front desk (admin holds them through `*`), and `settings.site.manage` in the `settings` module, which no flag switches off and only admin holds. They open `/requests` (the view permission) and `/admin/site`. Replacing a table's QR code uses the existing `venue.table.manage`. Guests have no actor: the public routes read flags with `guestFlag` (`ApiDeps`), which evaluates a flag with no subject, so a guest gets the flag's default whatever its user or role targets (`guestFlags()` in `apps/web/src/server/feature-flags.ts`).
 
 Stock (EPIC-09/D10, migration `stock_permissions`) adds six permissions behind the `stock` flag. `stock.item.view` and `stock.waste.record` are scoped `bar` and `kitchen`, granted to the bartender for `bar` and the kitchen for `kitchen`; `stock.delivery.receive`, `stock.count.record`, `stock.item.manage` and `stock.recipe.manage` are admin's only, through `*`. A scoped route checks with `requirePermissionInAnyScope` (`@waldo/api`'s middleware: granted in some scope), and the use case then checks the item's own station. Whether tickets use stock, servings left are counted and items sell out by themselves follows the `stock` flag's value for the venue (`venueFlag` in `apps/web/src/server/feature-flags.ts`, a flag with no subject, as `guestFlag`), not the acting person's flags; the permissions follow the person's, as every other module's do.
 

@@ -141,17 +141,23 @@ export const PERMISSIONS = [
     screens: [{ path: "/admin/reports" }],
   },
   // Website requests (EPIC-08/D8), behind the `requests` flag. Confirming
-  // also needs `inn.booking.manage` or `lounge.reservation.book`. The
-  // screens (`/requests`, `/admin/site`) are declared with the screens
-  // themselves (FEATURE-0801 task 1.7). Replacing a table's QR code stays on
-  // `venue.table.manage`.
-  { key: "requests.request.view", name: "See the website's booking requests" },
+  // also needs `inn.booking.manage` or `lounge.reservation.book`. Replacing a
+  // table's QR code stays on `venue.table.manage`.
+  {
+    key: "requests.request.view",
+    name: "See the website's booking requests",
+    screens: [{ path: "/requests" }],
+  },
   {
     key: "requests.request.handle",
     name: "Confirm and decline the website's booking requests",
   },
   // Admin only, through `*`: the public site's facts and the per-phone limit (D17).
-  { key: "settings.site.manage", name: "Edit the public site's details" },
+  {
+    key: "settings.site.manage",
+    name: "Edit the public site's details",
+    screens: [{ path: "/admin/site" }],
+  },
   // Stock (EPIC-09/D10), behind the `stock` flag. The two scoped ones go to
   // the station that uses the stock; the use case checks the item's own
   // station. The rest are admin's only, through `*`. The screen (`/stock`,
