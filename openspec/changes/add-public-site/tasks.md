@@ -98,7 +98,7 @@ Depends on: FEATURE-0803, FEATURE-0804, FEATURE-0609, FEATURE-0502 (2.8).
 Depends on: FEATURE-0805, FEATURE-0806, FEATURE-0208 (8.2).
 
 - [x] 11.1 [frontend] Build `/admin/site` (design.md D17, D22): the facts, the requests per phone, the facts still unset, "See the guest page" and the link to the `requests` flag; verify the "Admin changes the opening hours" scenario with Playwright (saved in one browser, the home page shows it on reload)
-- [ ] 11.2 [frontend] Add "QR code", "Print all codes" and "Replace code" with its confirmation to `/admin/tables` (design.md D19, D22); verify the "Print a table's QR code" scenario (each printed code's link is its table's page) and the "Old QR after replacement" scenario end to end with Playwright
+- [x] 11.2 [frontend] Add "QR code", "Print all codes" and "Replace code" with its confirmation to `/admin/tables` (design.md D19, D22); verify the "Print a table's QR code" scenario (each printed code's link is its table's page) and the "Old QR after replacement" scenario end to end with Playwright
 
 ## 12. FEATURE-0812 · Demo seed
 

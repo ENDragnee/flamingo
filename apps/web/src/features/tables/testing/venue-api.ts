@@ -5,6 +5,7 @@ import {
   type DiningTable,
   type Section,
   type StaffMember,
+  type TableQrCode,
 } from "@waldo/api-client";
 import { changed, refuse, refuseFields, sameName, type Fields } from "@/shared/testing/refusals";
 
@@ -80,6 +81,21 @@ export function createVenueHandlers(staff: readonly StaffMember[] = STAFF) {
   let sections = structuredClone(sampleSections);
   let tables = structuredClone(sampleTables);
   let nextId = 1;
+  /** How often each table's code was replaced. */
+  const replacements = new Map<string, number>();
+
+  const codeOf = ({ id, label, sectionId, version }: DiningTable): TableQrCode => {
+    const times = replacements.get(id) ?? 0;
+    const section = sections.find((one) => one.id === sectionId);
+    return {
+      id,
+      label,
+      section: { id: sectionId, name: section?.name ?? "" },
+      link: `http://localhost:3000/t/${label}-code-${times}`,
+      qrIssuedAt: `2026-12-30T10:00:0${times}.000Z`,
+      version,
+    };
+  };
 
   const sectionRefusal = (name: string, ownId?: string) => {
     if (!name.trim()) return invalidFields({ name: "Enter a name" });
@@ -103,6 +119,21 @@ export function createVenueHandlers(staff: readonly StaffMember[] = STAFF) {
   return [
     http.get("*/api/v1/venue/sections", () => HttpResponse.json({ data: sections })),
     http.get("*/api/v1/venue/tables", () => HttpResponse.json({ data: tables })),
+
+    http.get("*/api/v1/venue/tables/qr-codes", () =>
+      HttpResponse.json({ data: tables.map(codeOf) }),
+    ),
+    // As the API: guarded by the version alone, with no `Idempotency-Key`.
+    http.post("*/api/v1/venue/tables/:id/qr-code", async ({ params, request }) => {
+      const { version } = (await request.json()) as { version: number };
+      const table = tables.find(({ id }) => id === params["id"]);
+      if (!table) return refuse(404, "not_found", "No such table");
+      if (version !== table.version) return changed();
+      const saved = { ...table, version: version + 1 };
+      tables = tables.map((other) => (other.id === saved.id ? saved : other));
+      replacements.set(saved.id, (replacements.get(saved.id) ?? 0) + 1);
+      return HttpResponse.json({ data: codeOf(saved) });
+    }),
 
     http.get("*/api/v1/staff", () => HttpResponse.json({ data: staff })),
 
