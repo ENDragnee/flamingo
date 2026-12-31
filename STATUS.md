@@ -63,18 +63,18 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 
 ## Epics
 
-| Epic    | Change                    | State                                                                         |
-| ------- | ------------------------- | ----------------------------------------------------------------------------- |
-| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive                                     |
-| EPIC-02 | `add-menu-and-venue`      | Done: every task ticked; ready to archive                                     |
-| EPIC-03 | `add-table-service`       | Done: every task ticked; ready to archive                                     |
-| EPIC-04 | `add-bill-payment`        | In progress: backend and screens done; the full check (12.3) left             |
-| EPIC-05 | `add-lounge-reservations` | In progress: backend, demo seed, list, board and closing done; screens left   |
-| EPIC-06 | `add-inn-stays`           | In progress: backend, seed and every screen; the full check (14.2) is left    |
-| EPIC-07 | `add-reporting`           | In progress: backend, history and every screen done; 11.1, 11.3 (finish) left |
-| EPIC-08 | `add-public-site`         | In progress: backend and guest pages done; front desk and admin screens left  |
-| EPIC-09 | `add-stock`               | In progress: backend, recipe form, `/stock` done; 0910, 0912 left; flagged    |
-| EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                                     |
+| Epic    | Change                    | State                                                                           |
+| ------- | ------------------------- | ------------------------------------------------------------------------------- |
+| EPIC-01 | `add-staff-access`        | Done: every task ticked; ready to archive                                       |
+| EPIC-02 | `add-menu-and-venue`      | Done: every task ticked; ready to archive                                       |
+| EPIC-03 | `add-table-service`       | Done: every task ticked; ready to archive                                       |
+| EPIC-04 | `add-bill-payment`        | In progress: backend and screens done; the full check (12.3) left               |
+| EPIC-05 | `add-lounge-reservations` | In progress: backend, demo seed, list, board and closing done; screens left     |
+| EPIC-06 | `add-inn-stays`           | In progress: backend, seed and every screen; the full check (14.2) is left      |
+| EPIC-07 | `add-reporting`           | In progress: backend, history and every screen done; 11.1, 11.3 (finish) left   |
+| EPIC-08 | `add-public-site`         | In progress: backend and guest pages done; front desk and admin screens left    |
+| EPIC-09 | `add-stock`               | In progress: backend, recipe form, live `/stock` done; 0910, 0912 left; flagged |
+| EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                                       |
 
 ## Blockers
 
