@@ -187,9 +187,9 @@ test("Admin changes the opening hours: the home page shows them on reload", asyn
 
       await admin.setViewportSize(size);
       await admin.goto("/admin/site");
-      await expect(form.getByLabel("Phone")).toHaveValue(FACTS.phone);
+      await expect(form.getByLabel("Phone", { exact: true })).toHaveValue(FACTS.phone);
       await expectNoSidewaysScrolling(admin);
-      await form.getByLabel("Opening hours").fill(hours);
+      await form.getByLabel("Opening hours", { exact: true }).fill(hours);
       // Again if another of the venue's settings was saved meanwhile: the screen asks for that.
       await expect(async () => {
         if (await saved.isHidden()) {
