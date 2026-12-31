@@ -43,7 +43,8 @@ export function PublicFrame({ children }: { children: ReactNode }) {
           </ButtonLink>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      {/* A column, so a page can fill it down to the footer (`TableScreen`). */}
+      <main className="flex flex-1 flex-col">{children}</main>
       <Suspense fallback={null}>
         <SiteFooter />
       </Suspense>

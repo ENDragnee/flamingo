@@ -2,7 +2,7 @@ import type { PublicMenu } from "@waldo/contracts";
 import { io } from "next/cache";
 import { cache } from "react";
 import { guestFlags } from "./feature-flags";
-import { bookableRoomTypes, publicMenuRead, siteFacts } from "./public-site";
+import { bookableRoomTypes, publicMenuRead, siteFacts, tableForCode } from "./public-site";
 
 /**
  * How the public pages read what they show (EPIC-08/D18). The build has no
@@ -39,5 +39,23 @@ export const guestMenu = cache(async (): Promise<PublicMenu | null> => {
   } catch (error) {
     console.error("public site: reading the menu failed", error);
     return null;
+  }
+});
+
+/** What a table's QR code opens. `unread`: the read failed, so nobody knows if the code is good. */
+export type GuestTable =
+  | { state: "live"; label: string }
+  | { state: "outOfDate" }
+  | { state: "unread" };
+
+/** The table of a QR code, never cached, so a replaced code stops at once (D19). */
+export const guestTable = cache(async (qrCode: string): Promise<GuestTable> => {
+  await io();
+  try {
+    const table = await tableForCode(qrCode);
+    return table ? { state: "live", label: table.label } : { state: "outOfDate" };
+  } catch (error) {
+    console.error("public site: reading a table failed", error);
+    return { state: "unread" };
   }
 });
