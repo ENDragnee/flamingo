@@ -28,7 +28,9 @@ function show(
   const api = createReportsApi(world);
   server.use(...first, ...api.handlers);
   const queryClient = new QueryClient();
-  renderWithProviders(<Reports staffId={ME} timeZone="Africa/Addis_Ababa" />, { queryClient });
+  renderWithProviders(<Reports staffId={ME} timeZone="Africa/Addis_Ababa" filtersStaff={false} />, {
+    queryClient,
+  });
   return { ...api, queryClient, user: userEvent.setup() };
 }
 

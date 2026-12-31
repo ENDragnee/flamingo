@@ -5,12 +5,12 @@ import { cn } from "@waldo/ui/lib/utils";
 interface ChipsProps<T extends string> {
   /** What is being chosen, for screen readers. */
   legend: string;
-  options: readonly { value: T; label: string; count?: number | undefined }[];
+  options: readonly { value: T; label: string; count?: number | string | undefined }[];
   selected: T;
   onSelect: (value: T) => void;
 }
 
-/** A row of buttons, one of them chosen, each with its count if it has one. */
+/** A row of buttons, one of them chosen, each with its count, or what it comes to, if it has one. */
 export function Chips<T extends string>({ legend, options, selected, onSelect }: ChipsProps<T>) {
   return (
     <fieldset className="flex flex-wrap gap-2">

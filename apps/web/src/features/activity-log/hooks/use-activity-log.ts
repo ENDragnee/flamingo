@@ -4,8 +4,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   getAuditEntry,
   getAuditEntryQueryKey,
-  listAuditActors,
-  listAuditActorsQueryKey,
   listAuditEntries,
   listAuditEntriesQueryKey,
 } from "@waldo/api-client";
@@ -86,16 +84,6 @@ export function useLatestEntries(
       error && !data ? logRefusalOf(error, "Couldn't load the latest activity.").message : null,
     retry: () => void refetch(),
   };
-}
-
-/** Every staff account, for the filter. */
-export function useActors(staffId: string) {
-  const { data, isError } = useQuery({
-    queryKey: [...listAuditActorsQueryKey(), staffId],
-    queryFn: async ({ signal }) =>
-      (await listAuditActors({ signal, throwOnError: true })).data.data.actors,
-  });
-  return { actors: data ?? [], failed: isError && !data };
 }
 
 /** One entry with its changes and its request. An entry never changes, so it is read once. */

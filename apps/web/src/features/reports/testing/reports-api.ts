@@ -1,21 +1,25 @@
 import {
   configureApiClient,
+  type AuditActors,
   type CurrentDay,
+  type Exception,
+  type ExceptionsReport,
   type RevenueReport,
   type TipsReport,
 } from "@waldo/api-client";
+import { EXCEPTION_KINDS } from "@waldo/contracts";
 import { http, HttpResponse } from "msw";
 import { refuse } from "@/shared/testing/refusals";
 
 export const ME = "admin-1";
 
-const HANA = {
+export const HANA = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "Hana Girma",
   role: { key: "waiter", name: "Waiter" },
   deactivated: false,
 };
-const ABEL = {
+export const ABEL = {
   id: "22222222-2222-4222-8222-222222222222",
   name: "Abel Bekele",
   role: { key: "bartender", name: "Bartender" },
@@ -82,7 +86,39 @@ export const tipsOf = (change: Partial<TipsReport> = {}): TipsReport => ({
   ...change,
 });
 
+/** Hana's cash discount of 300 ETB on Table 4, at 20:00 on 29 December in Addis Ababa. */
+export const exceptionOf = (id: string, change: Partial<Exception> = {}): Exception => ({
+  id,
+  kind: "discount",
+  date: "2026-12-29",
+  at: "2026-12-29T17:00:00.000Z",
+  staff: { id: HANA.id, name: HANA.name },
+  amount: 30_000,
+  reason: "Group booking",
+  label: "Table 4",
+  billId: "b-1",
+  folioId: null,
+  item: null,
+  approvedBy: null,
+  owner: null,
+  roundNumber: null,
+  note: null,
+  // The API sends `null` for the other kinds, which its generated type leaves out.
+  method: null as unknown as Exception["method"],
+  reference: null,
+  reviewedBy: null,
+  reviewedAt: null,
+  expectedCash: null,
+  countedCash: null,
+  reversedKind: null,
+  movedTo: null,
+  ...change,
+});
+
 interface ReportsWorld {
+  exceptions?: Exception[];
+  actors?: AuditActors["actors"];
+  pageSize?: number;
   day?: CurrentDay | "refused" | "down" | null;
   revenue?: RevenueReport;
   tips?: TipsReport;
@@ -93,10 +129,15 @@ export function createReportsApi({
   day = OPEN_DAY,
   revenue = revenueOf(),
   tips = tipsOf(),
+  exceptions = [],
+  actors = [HANA, ABEL].map(({ id, name, deactivated }) => ({ id, name, deactivated })),
+  pageSize = 50,
 }: ReportsWorld = {}) {
   configureApiClient("http://localhost/api/v1");
   const reads: string[] = [];
   const tipReads: string[] = [];
+  const exceptionReads: string[] = [];
+  const actorReads: string[] = [];
   const exports: string[] = [];
   const file = (report: string) =>
     http.get(`*/api/v1/reports/${report}/export`, ({ request }) => {
@@ -111,6 +152,8 @@ export function createReportsApi({
   return {
     reads,
     tipReads,
+    exceptionReads,
+    actorReads,
     exports,
     handlers: [
       http.get("*/api/v1/day", () => {
@@ -128,6 +171,35 @@ export function createReportsApi({
       }),
       file("revenue"),
       file("tips"),
+      file("exceptions"),
+      // As the API does: the totals are of the kinds asked for, whatever the page.
+      http.get("*/api/v1/reports/exceptions", ({ request }) => {
+        const { search, searchParams } = new URL(request.url);
+        exceptionReads.push(search);
+        const [kinds, by] = [searchParams.get("kinds")?.split(","), searchParams.get("staffId")];
+        const start = Number(searchParams.get("cursor") ?? 0);
+        const found = exceptions.filter(
+          ({ kind, staff }) => (!kinds || kinds.includes(kind)) && (!by || staff?.id === by),
+        );
+        const end = start + pageSize;
+        const data: ExceptionsReport = {
+          from: searchParams.get("from")!,
+          to: searchParams.get("to")!,
+          includesOpenDay: false,
+          exceptions: found.slice(start, end),
+          totals: EXCEPTION_KINDS.filter((kind) => !kinds || kinds.includes(kind)).map((kind) => {
+            const same = found.filter((one) => one.kind === kind);
+            const amount = same.reduce((sum, one) => sum + (one.amount ?? 0), 0);
+            return { kind, count: same.length, amount };
+          }),
+          nextCursor: end < found.length ? String(end) : null,
+        };
+        return HttpResponse.json({ data });
+      }),
+      http.get("*/api/v1/audit/actors", () => {
+        actorReads.push("read");
+        return HttpResponse.json({ data: { actors } });
+      }),
     ],
   };
 }

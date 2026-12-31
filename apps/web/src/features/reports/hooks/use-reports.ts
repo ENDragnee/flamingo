@@ -2,6 +2,7 @@
 
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import {
+  exportExceptionsReport,
   exportRevenueReport,
   exportTipsReport,
   getCurrentDayOptions,
@@ -15,6 +16,7 @@ import { useCsvDownload } from "@/shared/csv-download.client";
 import type { Dates } from "@/shared/date-range";
 import { NOT_LIVE } from "@/shared/own-pace.client";
 import { useNow } from "@/shared/use-now.client";
+import type { ExportQuery } from "../view-models/exceptions";
 import { isRefused, reportRefusalOf } from "../view-models/report";
 
 /**
@@ -62,7 +64,7 @@ function useReport<T>(options: {
 }
 
 /** What is asked while the dates are not known; it is never sent. */
-const NO_DATES: Dates = { from: "", to: "" };
+export const NO_DATES: Dates = { from: "", to: "" };
 
 /** Next keeps the query cache when someone else signs in, so answers are cached under the person's id. */
 export function useRevenue(dates: Dates | null, staffId: string) {
@@ -85,11 +87,12 @@ export function useTips(dates: Dates | null, staffId: string) {
   });
 }
 
-type ExportOptions = { query: Dates; parseAs: "blob"; throwOnError: true };
+type ExportOptions = { query: ExportQuery; parseAs: "blob"; throwOnError: true };
 
 const EXPORTS = {
   revenue: (options: ExportOptions) => exportRevenueReport(options),
   tips: (options: ExportOptions) => exportTipsReport(options),
+  exceptions: (options: ExportOptions) => exportExceptionsReport(options),
 };
 export type ExportedReport = keyof typeof EXPORTS;
 

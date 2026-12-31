@@ -1,3 +1,4 @@
+import { Button } from "@waldo/ui/components/button";
 import { cn } from "@waldo/ui/lib/utils";
 import { useId, type ReactNode } from "react";
 
@@ -25,6 +26,22 @@ export function Part({ title, action, className, children }: PartProps) {
       </header>
       {children}
     </section>
+  );
+}
+
+/** Why something can't be shown, with "Try again" when that may help. */
+export function Failed({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
+      <p role="alert" className="font-medium text-destructive">
+        {message}
+      </p>
+      {onRetry && (
+        <Button type="button" variant="outline" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
   );
 }
 

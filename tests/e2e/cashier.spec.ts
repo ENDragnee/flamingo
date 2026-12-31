@@ -105,7 +105,7 @@ const test = mergeTests(tables, inn).extend<{
  * (FEATURE-0611, task 11.1) and the guest's check-out (task 11.2), the day's
  * close (FEATURE-0406, task 6.4), admin's
  * Overview of the day, open and closed (FEATURE-0707, task 7.1), and admin's
- * Reports with the day still open (FEATURE-0708, task 8.1): the
+ * Reports with the day still open and its exceptions (FEATURE-0708): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
@@ -1939,6 +1939,105 @@ test("Station split, Open day in the range: this week's report has the open day'
   await revenue.getByRole("button", { name: "Refresh" }).click();
   await expect(changes).toHaveCount(0);
   for (const page of [waiter, admin, setUp]) await page.context().close();
+});
+
+/** This week's exceptions of one kind on admin's Reports, and the rows about one table. */
+async function openExceptions(admin: Page, kind: string, tableLabel: string) {
+  await admin.goto("/admin/reports");
+  await admin.getByRole("button", { name: "This week" }).click();
+  const part = admin.getByRole("region", { name: "Exceptions", exact: true });
+  const chip = part.getByRole("button", { name: new RegExp(`^${kind}`) });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  const rows = part.getByRole("list", { name: "Exceptions" }).getByRole("listitem");
+  const row = rows.filter({ hasText: tableLabel });
+  await expect(row).toHaveCount(1);
+  // Earlier tests leave exceptions of every kind on the same dates.
+  await expect(rows.filter({ hasNotText: `${kind} · ` })).toHaveCount(0);
+  return { part, rows, row };
+}
+
+test("Discounts this week: who gave it, the amount, the reason and who approved it", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.195");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, tibs, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.196");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, id, [
+    [beer, 1],
+    [tibs, 1],
+  ]);
+  await send(admin, `rounds/${round}/approve`);
+  await serveAll(admin, waiter, id);
+  // Above the limit of 200 ETB, so admin approves it.
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.197");
+  await send(cashier, `bills/${id}/adjustments`, {
+    kind: "discount_amount",
+    amount: 30_000,
+    reason: "Group booking",
+  });
+  const { adjustments } = await read<{ adjustments: { id: string }[] }>(
+    admin,
+    `bills/${id}/payment`,
+  );
+  await send(admin, `adjustments/${adjustments[0]!.id}/approve`);
+  // It counts once its bill is paid. The bill has no part to pay while a
+  // discount waits: reading it after the approval makes one of the new total.
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, { entry: "counter", method: "cash" });
+
+  const { part, rows, row } = await openExceptions(admin, "Discount", table.label);
+  await expect(row).toContainText(`Given by ${CASHIER.name}`);
+  await expect(row).toContainText("300.00 ETB");
+  await expect(row).toContainText("Reason: Group booking");
+  await expect(row).toContainText(`Approved by: ${ADMIN.name}`);
+  expect(await overflow(admin)).toBe(0);
+
+  // Only the cashier's, then only the waiter's, who gave none here.
+  await part.getByLabel("Staff member").selectOption(CASHIER.name);
+  await expect(row).toHaveCount(1);
+  await expect(rows.filter({ hasNotText: `Given by ${CASHIER.name}` })).toHaveCount(0);
+  await part.getByLabel("Staff member").selectOption(WAITER.name);
+  await expect(row).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [cashier, waiter, admin]) await page.context().close();
+});
+
+test("Manual payments to review: the method, reference, reason and staff member", async ({
+  browser,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.198");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.199");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, id, [[beer, 1]])}/approve`);
+  await serveAll(admin, waiter, id);
+  const { parts } = await read<{ parts: { id: string }[] }>(waiter, `bills/${id}/payment`);
+  const reference = `TB-${unique()}`;
+  await send(waiter, `bill-parts/${parts[0]!.id}/payments`, {
+    entry: "manual",
+    method: "telebirr",
+    reference,
+    reason: "Telebirr was down",
+  });
+
+  const { row } = await openExceptions(admin, "Manual payment", table.label);
+  await expect(row).toContainText("Method: Telebirr");
+  await expect(row).toContainText(`Reference: ${reference}`);
+  await expect(row).toContainText("Reason: Telebirr was down");
+  await expect(row).toContainText(`Taken by ${WAITER.name}`);
+  await expect(row).toContainText("120.00 ETB");
+  await expect(row).toContainText("Reviewed: Not yet");
+  expect(await overflow(admin)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
 
 test("admin voids a bill with a reason, and its table is free on the board", async ({
