@@ -84,7 +84,7 @@ Depends on: FEATURE-0805, FEATURE-0806.
 
 Depends on: FEATURE-0802, FEATURE-0805.
 
-- [ ] 9.1 [frontend] Build `/request/room` and `/request/lounge` with the token, the hidden field, one `Idempotency-Key` per filled form and the errors under their fields (design.md D4, D5, D22); verify the "Request sent", "Check-out before check-in", "Date in the past" and "Sixth request" scenarios with Playwright, and the "Requests switched off" scenario's page half
+- [x] 9.1 [frontend] Build `/request/room` and `/request/lounge` with the token, the hidden field, one `Idempotency-Key` per filled form and the errors under their fields (design.md D4, D5, D22); verify the "Request sent", "Check-out before check-in", "Date in the past" and "Sixth request" scenarios with Playwright, and the "Requests switched off" scenario's page half
 
 ## 10. FEATURE-0810 · The requests screen (booking-requests)
 

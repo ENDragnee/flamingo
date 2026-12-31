@@ -9,8 +9,9 @@ const test = mergeTests(tables, inn);
 
 /**
  * The public home page (FEATURE-0807, task 7.1), the menu and a table's page
- * (FEATURE-0808, tasks 8.1 and 8.2) as a guest sees them, at 375 px and at
- * desktop width. "Table page shows no staff data" needs an open bill, so it is
+ * (FEATURE-0808, tasks 8.1 and 8.2) and the request forms (FEATURE-0809, task
+ * 9.1) as a guest sees them, at 375 px and at desktop width. "Requests switched
+ * off" is in `feature-flags.spec.ts`. "Table page shows no staff data" needs an open bill, so it is
  * in `cashier.spec.ts`. The site's facts are one setting for the whole venue,
  * so these run in the desktop project only (`playwright.config.ts`), one after
  * another, and the facts are put back at the end. Admin signs in once, from
@@ -521,5 +522,253 @@ test.describe("a table's page", () => {
     await api(admin, "DELETE", `venue/tables/${tableId}`);
     table = undefined;
     await expectOutOfDate(link);
+  });
+});
+
+test.describe("the request forms", () => {
+  const RECEIVED = "Request received. We will call you to confirm.";
+  /** A new number for each run and retry: 5 requests in 24 hours are all one may send. */
+  const newPhone = () => `+2519${String(Date.now() + Math.floor(Math.random() * 1e6)).slice(-8)}`;
+
+  /** This test's guest: each test and each retry has an address of its own, for the 10 sends an hour. */
+  let asker: Page;
+  let phone: string;
+  /** The stay these tests ask for. */
+  let nights: { from: string; to: string };
+  let tests = 0;
+
+  /** The venue's date, `days` from today. */
+  function venueDate(days: number): string {
+    const date = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Addis_Ababa",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(Date.now() + days * 86_400_000);
+    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    return date;
+  }
+
+  /** Reads or changes something as admin. */
+  const asAdmin = <T>(method: "GET" | "POST", path: string, body?: object): Promise<T> =>
+    admin.evaluate(
+      async ([verb, url, json]) => {
+        const response = await fetch(url, {
+          method: verb,
+          headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+          ...(json === null ? {} : { body: json }),
+        });
+        if (!response.ok) throw new Error(`${verb} ${url} answered ${response.status}`);
+        return ((await response.json()) as { data: T }).data;
+      },
+      [method, `/api/v1/${path}`, body ? JSON.stringify(body) : null] as const,
+    );
+
+  interface Request {
+    id: string;
+    phone: string;
+    version: number;
+    guestName: string;
+    partySize: number;
+    note: string | null;
+    room: { checkInDate: string; checkOutDate: string; roomType: { name: string } | null } | null;
+  }
+
+  /** This test's open requests, as front desk reads them. */
+  async function openRequests(): Promise<Request[]> {
+    const { requests } = await asAdmin<{ requests: Request[] }>("GET", "requests?view=open");
+    return requests.filter((request) => request.phone === phone);
+  }
+
+  /**
+   * Declines them. Each open one is a notice on admin's and front desk's
+   * screens, where other specs look for theirs, so none is left waiting. It
+   * still counts as one of the phone's five.
+   */
+  async function declineAll() {
+    for (const { id, version } of await openRequests()) {
+      await asAdmin("POST", `requests/${id}/decline`, { version, reason: "A test" });
+    }
+  }
+
+  const form = (name: string) => asker.getByRole("form", { name });
+  const send = () => asker.getByRole("button", { name: "Send request" }).click();
+
+  /** Fills the fields by their labels, once the page is ready to take them. */
+  async function fill(name: string, fields: Record<string, string>) {
+    for (const [label, value] of Object.entries(fields)) {
+      await form(name).getByLabel(label).fill(value);
+    }
+  }
+
+  /** Counts the requests this page sends from now on. */
+  function countSends() {
+    const sends: string[] = [];
+    asker.on("request", (request) => {
+      if (request.method() === "POST" && request.url().includes("/api/public/requests/")) {
+        sends.push(request.url());
+      }
+    });
+    return sends;
+  }
+
+  // The switch for the inn or for requests is never off under them.
+  test.beforeEach(async ({ browser, innHeld: _innHeld }) => {
+    // 198.51.100.10 to .36: nine tests at most, three tries each.
+    asker = await openPage(browser, `198.51.100.${10 + tests * 3 + test.info().retry}`);
+    tests += 1;
+    phone = newPhone();
+    nights = { from: venueDate(40), to: venueDate(42) };
+  });
+
+  test.afterEach(async ({ innHeld: _innHeld }) => {
+    await declineAll();
+    await asker?.context().close();
+  });
+
+  test("Request sent: received, and the rooms are as free as before", async () => {
+    // Two forms, each at least 3 seconds old before it goes.
+    test.setTimeout(60_000);
+    const siteRooms = async () => {
+      const { types } = await asAdmin<{ types: { roomType: { name: string } }[] }>(
+        "GET",
+        `inn/availability?from=${nights.from}&to=${nights.to}`,
+      );
+      return types.find(({ roomType }) => roomType.name === SITE_ROOM.type);
+    };
+    const freeBefore = await siteRooms();
+    expect(freeBefore).toBeDefined();
+
+    for (const size of SIZES) {
+      await asker.setViewportSize(size);
+      await asker.goto("/request/room");
+      await expect(asker.getByText("Nothing is booked until then.")).toBeVisible();
+      await fill("Ask for a room", {
+        "Your name": "Abebe Kebede",
+        Phone: phone,
+        "Check-in": nights.from,
+        "Check-out": nights.to,
+        "Anything else?": `At ${size.width} px`,
+      });
+      await form("Ask for a room")
+        .getByLabel("Room type")
+        .selectOption({ label: `${SITE_ROOM.type}, up to 2 guests` });
+      await expectNoSidewaysScrolling(asker);
+      await send();
+      await expect(asker.getByText(RECEIVED)).toBeVisible({ timeout: 15_000 });
+      await expect(form("Ask for a room")).toHaveCount(0);
+      await expectNoSidewaysScrolling(asker);
+
+      // It did reach front desk: a request thrown away reads the same to the guest.
+      const [request, ...others] = await openRequests();
+      expect(others).toHaveLength(0);
+      expect(request).toMatchObject({
+        guestName: "Abebe Kebede",
+        partySize: 2,
+        note: `At ${size.width} px`,
+        room: {
+          checkInDate: nights.from,
+          checkOutDate: nights.to,
+          roomType: { name: SITE_ROOM.type },
+        },
+      });
+      expect(await siteRooms()).toEqual(freeBefore);
+      await declineAll();
+
+      await asker.getByRole("main").getByRole("link", { name: "Back to the site" }).click();
+      await expect(asker).toHaveURL("/");
+    }
+  });
+
+  test("Check-out before check-in: flagged, and nothing is sent", async () => {
+    const sends = countSends();
+    for (const size of SIZES) {
+      await asker.setViewportSize(size);
+      await asker.goto("/request/room");
+      await fill("Ask for a room", {
+        "Your name": "Abebe Kebede",
+        Phone: phone,
+        "Check-in": nights.to,
+        "Check-out": nights.from,
+      });
+      await send();
+      const checkOut = form("Ask for a room").getByLabel("Check-out");
+      await expect(checkOut).toHaveAccessibleDescription("Check-out must be after check-in");
+      await expect(checkOut).toBeFocused();
+      await expect(form("Ask for a room").getByLabel("Your name")).toHaveValue("Abebe Kebede");
+      await expectNoSidewaysScrolling(asker);
+    }
+    expect(sends).toHaveLength(0);
+    expect(await openRequests()).toHaveLength(0);
+  });
+
+  test("Date in the past: the table's date is flagged, and nothing is saved", async () => {
+    test.setTimeout(60_000);
+    for (const size of SIZES) {
+      await asker.setViewportSize(size);
+      await asker.goto("/request/lounge");
+      await fill("Ask for a table", {
+        "Your name": "Saba Tesfaye",
+        Phone: phone,
+        Date: venueDate(-1),
+        Time: "20:00",
+        "Number of guests": "6",
+      });
+      await send();
+      // Only the server knows the date at the venue.
+      const date = form("Ask for a table").getByLabel("Date");
+      await expect(date).toHaveAccessibleDescription("Choose today or a later date", {
+        timeout: 15_000,
+      });
+      await expect(date).toBeFocused();
+      await expect(form("Ask for a table").getByLabel("Time")).toHaveValue("20:00");
+      await expectNoSidewaysScrolling(asker);
+    }
+    expect(await openRequests()).toHaveLength(0);
+  });
+
+  test("Sixth request: refused, with a message to call", async () => {
+    test.setTimeout(90_000);
+    // The first five without the page. A token younger than 3 seconds is a bot's:
+    // its request would be answered the same and never counted.
+    const token = await asker.request.get("/api/public/requests/token");
+    expect(token.status()).toBe(200);
+    const { data } = (await token.json()) as { data: { token: string } };
+    await asker.waitForTimeout(3_500);
+    for (let sent = 1; sent <= 5; sent++) {
+      const answer = await asker.request.post("/api/public/requests/lounge", {
+        data: {
+          guestName: `Saba Tesfaye ${sent}`,
+          phone,
+          date: venueDate(7),
+          time: "20:00",
+          partySize: 6,
+          formToken: data.token,
+        },
+      });
+      expect(answer.status()).toBe(201);
+      expect(await openRequests()).toHaveLength(1);
+      await declineAll();
+    }
+
+    for (const size of SIZES) {
+      await asker.setViewportSize(size);
+      await asker.goto("/request/lounge");
+      await fill("Ask for a table", {
+        "Your name": "Saba Tesfaye",
+        Phone: phone,
+        Date: venueDate(7),
+        Time: "20:00",
+      });
+      await send();
+      await expect(
+        asker.getByText(
+          `You have sent 5 requests in 24 hours. Please call Flamingo on ${FACTS.phone} instead.`,
+        ),
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(form("Ask for a table").getByLabel("Your name")).toHaveValue("Saba Tesfaye");
+      await expectNoSidewaysScrolling(asker);
+    }
+    expect(await openRequests()).toHaveLength(0);
   });
 });

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
 import { SITE_AREAS, SITE_HEADLINE, type SiteArea } from "@/content/site";
 import { publicRooms, publicSite } from "@/server/public-page";
+import { closedMessage, NOT_A_BOOKING } from "../view-models/requests";
 import {
   BOOKING_ID,
   bookingAction,
@@ -148,9 +149,7 @@ export async function Booking() {
         {links.length === 1 ? links[0]!.label : "Book a room or table"}
       </h2>
       <p className="mt-2 max-w-[56ch] text-muted-foreground">
-        {links.length > 0
-          ? "The front desk calls you to confirm. Nothing is booked until then."
-          : `Online requests are closed. Please call Flamingo on ${facts.phone}.`}
+        {links.length > 0 ? NOT_A_BOOKING : closedMessage(facts.phone)}
       </p>
       <div className="mt-4 flex flex-wrap gap-2.5">
         {links.map(({ href, label }) => (

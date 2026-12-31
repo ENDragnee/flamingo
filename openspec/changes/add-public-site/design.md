@@ -111,6 +111,7 @@ Submits also accept an `Idempotency-Key` with the caller `ip:{address}`, as the 
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-29, FEATURE-0802 (PR #113):* the phone window counts requests with `createdAt` after now − 24 h, and `createdAt` is written from `ctx.clock`, so a request exactly 24 hours old no longer counts. The lock is `pg_advisory_xact_lock(hashtext('flamingo:request-phone:' || phone))`; the 429 carries `details: { reason: "phone_limit", retryAfter }` in seconds to the oldest request's 24 hours, and the route sets `Retry-After` from it.
+- *2026-12-31, FEATURE-0809:* the form never shows "This form has expired. Reload the page and send it again.", because a reload would lose what the guest typed: a token that is about to expire, or that the server refuses, is replaced and the request sent again. The form holds a request back until its token is 3 seconds old, so a guest whose browser fills the fields at once is not taken for a bot. "One key per filled form" covers the token too, since the server compares the whole body: the same request tried again after no answer keeps its token and its key, and anything changed, the token included, has a new key.
 
 ### D6. The public API routes
 All under `/api/public` (D1), tag `public`, answering the `{ data }` and `{ error }` envelopes of `/api/v1`:

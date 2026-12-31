@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { AskUsScreen } from "@/features/public-site";
+import { LoungeRequestScreen } from "@/features/public-site";
 
-export const metadata: Metadata = { title: "Book a table" };
+export const metadata: Metadata = {
+  title: "Book a table",
+  description: "Ask Flamingo for a table in the lounge: the front desk calls you to confirm",
+};
 
-/** Until task 9.1 of EPIC-08 builds the real page. */
+/** The guests' form to ask for a table (FEATURE-0809, task 9.1). */
 export default function LoungeRequestPage() {
-  return (
-    <AskUsScreen
-      title="Book a table"
-      call="Call us to book a table in the lounge."
-      ask="Ask at the front desk to book a table in the lounge."
-    />
-  );
+  return <LoungeRequestScreen />;
 }

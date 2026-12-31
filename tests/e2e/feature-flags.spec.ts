@@ -11,7 +11,9 @@ const test = mergeTests(inn, stock);
  * one setting for the whole venue, so these run in the desktop project only
  * (`playwright.config.ts`) and one after another; each leaves the flag as it
  * found it. "Inn switched off" looks at the Overview too (FEATURE-0707, task 7.1). The two that switch the inn off hold it meanwhile (`inn-lock.ts`),
- * and the ones on the stock flag hold that (`stock-lock.ts`).
+ * and so does the one that switches online requests off, since the tests that
+ * look for the request links and forms hold it too. The ones on the stock flag
+ * hold that (`stock-lock.ts`).
  */
 test.describe.configure({ mode: "serial" });
 
@@ -112,27 +114,29 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Features" })).toBeVisible();
 });
 
-/** Puts the inn back on for everyone when a test failed, or ran out of time, with it off. */
+/** Puts the inn and online requests back on for everyone when a test failed, or ran out of time, with one off. */
 test.afterEach(async ({ page }, { status, expectedStatus }) => {
   if (status === expectedStatus) return;
   await page.evaluate(async () => {
     const flags = (await (await fetch("/api/v1/feature-flags")).json()) as {
       data?: { key: string; stored: { defaultValue: boolean; version: number } | null }[];
     };
-    const stored = flags.data?.find(({ key }) => key === "inn")?.stored;
-    if (!stored || stored.defaultValue) return;
-    await fetch("/api/v1/feature-flags/inn", {
-      method: "PUT",
-      headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
-      body: JSON.stringify({
-        enabled: true,
-        defaultValue: true,
-        startsAt: null,
-        endsAt: null,
-        targets: [],
-        version: stored.version,
-      }),
-    });
+    for (const key of ["inn", "requests"]) {
+      const stored = flags.data?.find((one) => one.key === key)?.stored;
+      if (!stored || stored.defaultValue) continue;
+      await fetch(`/api/v1/feature-flags/${key}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+        body: JSON.stringify({
+          enabled: true,
+          defaultValue: true,
+          startsAt: null,
+          endsAt: null,
+          targets: [],
+          version: stored.version,
+        }),
+      });
+    }
   });
 });
 
@@ -238,4 +242,71 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await expectOversight(page, 1);
   await expectOverviewInn(page, 1);
   await expectRoomLink(page, 1);
+});
+
+test("Requests switched off: the request pages ask guests to call, and a form left open can't send", async ({
+  page,
+  browser,
+  innHeld: _innHeld,
+}) => {
+  // Four page loads at two widths, and the form's own 3 seconds before it may send.
+  test.setTimeout(60_000);
+  const { baseURL } = test.info().project.use;
+  // An address of its own: sends are limited to 10 an hour from one.
+  const context = await browser.newContext({
+    baseURL,
+    extraHTTPHeaders: { "x-forwarded-for": `198.51.100.${37 + test.info().retry}` },
+  });
+  const guest = await context.newPage();
+  const requestPages = [
+    { path: "/request/room", title: "Book a room", form: "Ask for a room" },
+    { path: "/request/lounge", title: "Book a table", form: "Ask for a table" },
+  ];
+  // The phone is `public-site.spec.ts`'s to change, so it may be there or not.
+  const closed = guest.getByText(/^Online requests are closed\. Please call Flamingo( on .+)?\.$/);
+
+  // The page may be from before this test held the flag.
+  await page.reload();
+  await guest.goto("/request/room");
+  const form = guest.getByRole("form", { name: "Ask for a room" });
+  await form.getByLabel("Your name").fill("Abebe Kebede");
+  await form.getByLabel("Phone").fill("0911 000 000");
+  await form.getByLabel("Check-in").fill("2030-01-12");
+  await form.getByLabel("Check-out").fill("2030-01-14");
+
+  await flag(page, "Website requests").getByLabel("Default", { exact: true }).selectOption("Off");
+  await save(page, "Website requests");
+
+  // Sent anyway, from the page that was already open: refused.
+  const refused = guest.waitForResponse(/\/api\/public\/requests\/room$/);
+  await form.getByRole("button", { name: "Send request" }).click();
+  expect((await refused).status()).toBe(403);
+  await expect(closed).toBeVisible();
+  await expect(form).toHaveCount(0);
+
+  for (const size of [
+    { width: 375, height: 812 },
+    { width: 1280, height: 800 },
+  ]) {
+    await guest.setViewportSize(size);
+    for (const { path, title } of requestPages) {
+      await guest.goto(path);
+      await expect(guest.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await expect(closed).toBeVisible();
+      await expect(guest.getByRole("form")).toHaveCount(0);
+      await expect(guest.locator('a[href^="/request/"]')).toHaveCount(0);
+      const wider = await guest.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(wider).toBe(0);
+    }
+  }
+
+  await flag(page, "Website requests").getByLabel("Default", { exact: true }).selectOption("On");
+  await save(page, "Website requests");
+  for (const { path, form: name } of requestPages) {
+    await guest.goto(path);
+    await expect(guest.getByRole("form", { name })).toBeVisible();
+  }
+  await context.close();
 });

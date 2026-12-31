@@ -1,4 +1,4 @@
-import type { SiteSettingsPublic } from "@waldo/contracts";
+import type { RequestKind, SiteSettingsPublic } from "@waldo/contracts";
 import { etb, santim } from "@waldo/shared";
 
 /** What the public pages decide from the site's facts and flags; no React. */
@@ -15,11 +15,15 @@ export interface SiteLink {
   label: string;
 }
 
-/** The request pages a guest is offered: each needs `requests` and its own module on (D7). */
-export function bookingLinks({ requests, inn, lounge }: GuestFlags): SiteLink[] {
+/** Whether a guest may ask for one: each needs `requests` and its own module on (D7). */
+export const isOffered = ({ requests, inn, lounge }: GuestFlags, kind: RequestKind): boolean =>
+  requests && (kind === "room" ? inn : lounge);
+
+/** The request pages a guest is offered. */
+export function bookingLinks(flags: GuestFlags): SiteLink[] {
   return [
-    ...(requests && inn ? [{ href: "/request/room", label: "Book a room" }] : []),
-    ...(requests && lounge ? [{ href: "/request/lounge", label: "Book a table" }] : []),
+    ...(isOffered(flags, "room") ? [{ href: "/request/room", label: "Book a room" }] : []),
+    ...(isOffered(flags, "lounge") ? [{ href: "/request/lounge", label: "Book a table" }] : []),
   ];
 }
 
