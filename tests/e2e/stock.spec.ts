@@ -80,6 +80,14 @@ async function browserFor(browser: Browser, account: E2eAccount, address: string
   return page;
 }
 
+/** One address may sign in only so often, and there are more tests here than that. */
+const ADMIN_ADDRESSES = ["198.51.100.62", "198.51.100.67", "198.51.100.68", "198.51.100.69"];
+let adminSignIns = 0;
+
+/** The next address in turn. Each worker starts at another, also the new one after a failed test. */
+const adminAddress = () =>
+  ADMIN_ADDRESSES[(base.info().workerIndex + adminSignIns++) % ADMIN_ADDRESSES.length]!;
+
 /**
  * `admin` is signed in while the `stock` flag is held and on for the three
  * roles. It is put back before the next test may have it, also when this one
@@ -88,7 +96,7 @@ async function browserFor(browser: Browser, account: E2eAccount, address: string
 const test = base.extend<{ admin: Page }>({
   admin: [
     async ({ browser, stockHeld: _stockHeld }, use) => {
-      const admin = await browserFor(browser, ADMIN, "198.51.100.62");
+      const admin = await browserFor(browser, ADMIN, adminAddress());
       try {
         await setStock(admin, true);
         await use(admin);
