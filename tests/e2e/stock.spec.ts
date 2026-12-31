@@ -4,13 +4,14 @@ import { signIn } from "./support/sign-in.ts";
 import { test as base } from "./support/stock-lock.ts";
 
 /**
- * The stock screen (FEATURE-0908, task 8.1) at 768 px and 375 px. The `stock`
+ * The stock screen (FEATURE-0908, tasks 8.1 and 8.2) at 768 px and 375 px. The `stock`
  * flag is one setting for the whole venue, so this runs in the desktop project
  * only (`playwright.config.ts`) and sets the two sizes itself. Each test adds
  * its own items; other specs leave theirs behind, so what is venue-wide is
  * compared with how it was. No amount falls past its low level: that would
  * notify accounts other specs use. "Used today" is in the component tests, as
- * it needs an open business day.
+ * it needs an open business day. What was recorded is read from the item's
+ * history in the API, as no screen shows it yet (task 8.3).
  */
 const SIZES = [
   { width: 768, height: 1024 },
@@ -105,12 +106,15 @@ interface NewItem {
   name: string;
   station?: "bar" | "kitchen";
   category?: string;
+  unit?: "ml" | "g" | "piece";
+  packSize?: number;
+  packLabel?: string;
   lowAt?: number;
   /** Received once it is added; left out, there is nothing on hand. */
   onHand?: number;
 }
 
-/** Adds a 750 ml bottle. It starts low, with nothing on hand, so receiving never crosses downwards. */
+/** Adds a 750 ml bottle, unless told otherwise. It starts low, with nothing on hand, so receiving never crosses downwards. */
 async function addItem(admin: Page, { onHand, ...item }: NewItem): Promise<string> {
   const { id } = await call<{ id: string }>(admin, "POST", "stock/items", {
     station: "bar",
@@ -263,4 +267,199 @@ test("Warning before the first count: it counts what was never counted, and goes
     await call(admin, "POST", `stock/items/${id}/counts`, { counted: 0, onHandSeen: 0 });
   }
   await expectWarning(before);
+});
+
+interface Movement {
+  kind: string;
+  quantity: number;
+  reason: string | null;
+}
+
+/** The item's last movement, as its history has it. */
+async function lastMovement(page: Page, id: string): Promise<Movement> {
+  const { movements } = await call<{ movements: Movement[] }>(
+    page,
+    "GET",
+    `stock/items/${id}/movements`,
+  );
+  const { kind, quantity, reason } = movements[0]!;
+  return { kind, quantity, reason };
+}
+
+/** Finds the item and opens one of its forms. */
+async function openForm(page: Page, name: string, action: string) {
+  await page.getByRole("searchbox", { name: "Search the stock" }).fill(name);
+  await expect(cards(page)).toHaveCount(1);
+  await card(page, name).getByRole("button", { name: action, exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await expectNoSidewaysScrolling(page);
+  return sheet;
+}
+
+/** The sheet is gone, so what is read next is on the page. */
+const expectClosed = (page: Page) => expect(page.getByRole("dialog")).toHaveCount(0);
+
+test("Dropped glass: the waste comes off, with its reason in the history", async ({
+  admin,
+  browser,
+}) => {
+  const bartender = await browserFor(browser, BARTENDER, "198.51.100.65");
+  for (const size of SIZES) {
+    const whisky = `Johnnie Walker Black ${unique()}`;
+    const id = await addItem(admin, { name: whisky, onHand: 4_160 });
+    await openStock(bartender, size);
+    const sheet = await openForm(bartender, whisky, "Log waste");
+    await sheet.getByLabel("How many ml?").fill("40");
+    await sheet.getByRole("button", { name: "Log waste" }).click();
+    await expect(sheet.getByText("Enter why it was wasted")).toBeVisible();
+    // The radio itself is only for screen readers; its label is what is tapped.
+    await sheet.getByText("Dropped glass", { exact: true }).click();
+    await sheet.getByRole("button", { name: "Log waste" }).click();
+    await expectClosed(bartender);
+
+    await expect(card(bartender, whisky).getByText("4,120 ml", { exact: true })).toBeVisible();
+    await expect(card(bartender, whisky).getByRole("button")).toHaveText(["Log waste"]);
+    expect(await lastMovement(bartender, id)).toEqual({
+      kind: "waste",
+      quantity: -40,
+      reason: "Dropped glass",
+    });
+  }
+  await bartender.context().close();
+});
+
+test("Case of beer delivered: one case adds 24 pieces", async ({ admin }) => {
+  for (const size of SIZES) {
+    const beer = `St. George ${unique()}`;
+    const id = await addItem(admin, {
+      name: beer,
+      unit: "piece",
+      packSize: 24,
+      packLabel: "case",
+      onHand: 6,
+    });
+    await openStock(admin, size);
+    const sheet = await openForm(admin, beer, "Receive");
+    await sheet.getByLabel("How many cases?").fill("1");
+    await sheet.getByRole("button", { name: "Save delivery" }).click();
+    await expectClosed(admin);
+
+    await expect(card(admin, beer).getByText("30 pieces", { exact: true })).toBeVisible();
+    expect(await lastMovement(admin, id)).toEqual({ kind: "receive", quantity: 24, reason: null });
+  }
+});
+
+test("Count finds less than expected: on hand is corrected, with why", async ({ admin }) => {
+  for (const size of SIZES) {
+    const draft = `Habesha draft ${unique()}`;
+    const id = await addItem(admin, { name: draft, onHand: 9_200 });
+    await openStock(admin, size);
+    await expect(card(admin, draft).getByText("Never counted")).toBeVisible();
+    const sheet = await openForm(admin, draft, "Count");
+    await sheet.getByLabel("And ml").fill("8700");
+    await expect(sheet.getByText("500 ml less than expected")).toBeVisible();
+    await sheet.getByLabel("Why does the count differ?").fill("Keg line flushed");
+    await sheet.getByRole("button", { name: "Save count" }).click();
+    await expectClosed(admin);
+
+    await expect(card(admin, draft).getByText("8,700 ml", { exact: true })).toBeVisible();
+    await expect(card(admin, draft).getByText("Never counted")).toHaveCount(0);
+    expect(await lastMovement(admin, id)).toEqual({
+      kind: "count_adjust",
+      quantity: -500,
+      reason: "Keg line flushed",
+    });
+  }
+});
+
+test("Count during service: the stock moved, so admin is asked first", async ({ admin }) => {
+  for (const size of SIZES) {
+    const draft = `Habesha draft ${unique()}`;
+    const id = await addItem(admin, { name: draft, onHand: 9_200 });
+    await openStock(admin, size);
+    const sheet = await openForm(admin, draft, "Count");
+    await expect(sheet.getByText("9,200 ml")).toBeVisible();
+    // In place of a pint: a ticket would need an open business day.
+    const pint = { quantity: 560, in: "units", reason: "Poured" };
+    await call(admin, "POST", `stock/items/${id}/waste`, pint);
+    await sheet.getByLabel("And ml").fill("8700");
+    await sheet.getByLabel("Why does the count differ?").fill("Keg line flushed");
+    await sheet.getByRole("button", { name: "Save count" }).click();
+
+    await expect(
+      sheet.getByText("Stock moved while you counted: it is now 8,640 ml. Save your count anyway?"),
+    ).toBeVisible();
+    expect((await lastMovement(admin, id)).kind).toBe("waste");
+    await sheet.getByRole("button", { name: "Save anyway" }).click();
+    await expectClosed(admin);
+    await expect(card(admin, draft).getByText("8,700 ml", { exact: true })).toBeVisible();
+    expect(await lastMovement(admin, id)).toEqual({
+      kind: "count_adjust",
+      quantity: 60,
+      reason: "Keg line flushed",
+    });
+  }
+});
+
+test("Add a spirit: it is on the bar's list with nothing on hand, never counted", async ({
+  admin,
+}) => {
+  for (const size of SIZES) {
+    const whisky = `Johnnie Walker Black ${unique()}`;
+    await openStock(admin, size);
+    await admin.getByRole("button", { name: "Add item" }).click();
+    const sheet = admin.getByRole("dialog", { name: "Add a stock item" });
+    await sheet.getByLabel("Name", { exact: true }).fill(whisky);
+    await sheet.getByText("Bar", { exact: true }).click();
+    await sheet.getByText("ml", { exact: true }).click();
+    await sheet.getByLabel("Pack (optional)").fill("bottle");
+    await sheet.getByLabel("Pack size (ml)").fill("750");
+    await sheet.getByLabel("Low at (ml)").fill("1500");
+    await expectNoSidewaysScrolling(admin);
+    await sheet.getByRole("button", { name: "Add item" }).click();
+    await expectClosed(admin);
+
+    await expect(card(admin, whisky).getByText("0 ml", { exact: true })).toBeVisible();
+    await expect(card(admin, whisky).getByText("Never counted")).toBeVisible();
+  }
+});
+
+test("Archive an item still in a recipe: it stays, and admin is told which serve uses it", async ({
+  admin,
+}) => {
+  const id = unique();
+  const campari = `Campari ${id}`;
+  const negroni = `Negroni ${id}`;
+  const stockItemId = await addItem(admin, { name: campari });
+  const category = await call<{ id: string }>(admin, "POST", "menu/categories", {
+    name: `Aperitifs ${id}`,
+  });
+  const drink = await call<{ serves: { id: string; version: number }[] }>(
+    admin,
+    "POST",
+    "menu/items",
+    {
+      categoryId: category.id,
+      name: negroni,
+      station: "bar",
+      price: 45_000,
+    },
+  );
+  const { id: serveId, version } = drink.serves[0]!;
+  await call(admin, "PUT", `stock/recipes/${serveId}`, {
+    version,
+    components: [{ stockItemId, quantity: 30 }],
+  });
+
+  for (const size of SIZES) {
+    await openStock(admin, size);
+    const sheet = await openForm(admin, campari, "Edit");
+    await sheet.getByRole("button", { name: "Archive", exact: true }).click();
+    await sheet.getByRole("button", { name: "Archive this item" }).click();
+    await expect(sheet.getByText(`Remove it from these recipes first: ${negroni}`)).toBeVisible();
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await expectClosed(admin);
+    await expect(card(admin, campari)).toBeVisible();
+  }
 });

@@ -6,7 +6,7 @@ import { Sheet } from "@waldo/ui/components/sheet";
 import { useLayoutEffect, useState, type FormEvent, type RefObject } from "react";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useCheckIn, useCheckInRooms } from "../hooks/use-booking-form";
-import { useFocusProblem } from "../hooks/use-focus-problem";
+import { useFocusProblem } from "@/shared/focus-problem.client";
 import { useRoomBoard } from "../hooks/use-room-board";
 import type { Problems } from "../view-models/booking-form";
 import {

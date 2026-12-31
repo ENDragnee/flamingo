@@ -7,7 +7,7 @@ import { useLayoutEffect, useState, type FormEvent } from "react";
 import { stayText } from "@/shared/inn-words";
 import { partyText } from "@/shared/reservation-words";
 import { useAvailability, useChangeBooking } from "../hooks/use-booking-form";
-import { useFocusProblem } from "../hooks/use-focus-problem";
+import { useFocusProblem } from "@/shared/focus-problem.client";
 import { useRoomBoard } from "../hooks/use-room-board";
 import {
   allowedDraft,

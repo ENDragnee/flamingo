@@ -10,7 +10,7 @@ import { FormAlert, FormNote } from "@/shared/form-parts.client";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useReverseLine } from "../hooks/use-folio";
-import { useFocusProblem } from "../hooks/use-focus-problem";
+import { useFocusProblem } from "@/shared/focus-problem.client";
 import { useRoomBoard } from "../hooks/use-room-board";
 import {
   NO_REVERSAL,

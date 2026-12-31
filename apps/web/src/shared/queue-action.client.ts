@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type NetworkMode,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useRef } from "react";
 import { isGone, isUnanswered, type Refusal } from "./api-refusal";
 
@@ -22,6 +27,8 @@ interface QueueActionOptions<Action, Answer> {
   onOutcome: (outcome: QueueOutcome) => void;
   /** What follows an action that went through, with the server's answer. */
   onDone?: (answer: Answer) => void;
+  /** "always" is refused at once with no connection; by default it waits for one, unsaid. */
+  networkMode?: NetworkMode;
 }
 
 /**
@@ -37,6 +44,7 @@ export function useQueueAction<Action, Answer = unknown>({
   queryKey,
   onOutcome,
   onDone,
+  networkMode = "online",
 }: QueueActionOptions<Action, Answer>) {
   const queryClient = useQueryClient();
   // An action that got no answer is sent again under the same key, so the
@@ -45,6 +53,7 @@ export function useQueueAction<Action, Answer = unknown>({
   const unanswered = useRef<{ sent: string; key: string } | null>(null);
 
   const mutation = useMutation({
+    networkMode,
     mutationFn: async (action: Action) => {
       const sent = JSON.stringify(action);
       if (unanswered.current?.sent !== sent) {

@@ -9,6 +9,9 @@ import { refuse } from "@/shared/testing/refusals";
 import { createStockApi, stockOf } from "../testing/stock-api";
 import { StockList } from "./stock-list.client";
 
+const ONLY_READS = { wasteStations: [], receives: false, counts: false, manages: false };
+const READER = { may: ONLY_READS, timeZone: "Africa/Addis_Ababa" };
+
 async function show(
   items: StockItem[],
   {
@@ -17,7 +20,7 @@ async function show(
   }: { stations?: ("bar" | "kitchen")[]; day?: StockItemList["day"] } = {},
 ) {
   server.use(...createStockApi(items, day));
-  const { queryClient } = renderWithProviders(<StockList stations={stations} />);
+  const { queryClient } = renderWithProviders(<StockList stations={stations} {...READER} />);
   await waitFor(() => expect(document.querySelector(".animate-pulse")).toBeNull());
   return {
     user: userEvent.setup(),
@@ -52,6 +55,10 @@ describe("the cards", () => {
     expect(whisky.queryByText(/line loss/)).toBeNull();
     expect(within(card("Habesha draft")).getByText("12% line loss")).toBeVisible();
     expect(within(card("Tonic")).getByText("Low")).toBeVisible();
+    expect(whisky.getByText("Counted Wed 30 Dec, 12:00")).toBeVisible();
+    // Someone who only reads has nothing to press on a card.
+    expect(whisky.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add item" })).toBeNull();
   });
 
   it("shows only the base units below zero, and that a count is needed", async () => {
@@ -152,7 +159,7 @@ describe("when the list does not come", () => {
   ])("says so when %s", async (_case, answer, message) => {
     createStockApi([]);
     server.use(http.get("*/api/v1/stock/items", answer));
-    renderWithProviders(<StockList stations={["bar"]} />);
+    renderWithProviders(<StockList stations={["bar"]} {...READER} />);
     expect(await screen.findByText(message)).toHaveRole("alert");
   });
 

@@ -1,12 +1,30 @@
 import type { StockItem, StockItemList } from "@waldo/api-client";
 import { Badge } from "@waldo/ui/components/badge";
-import { useId } from "react";
-import { amountText, lossText, markOf, packsText, usageText } from "../view-models/stock";
+import { useId, type ReactNode } from "react";
+import type { VenueClock } from "@/shared/venue-clock";
+import {
+  amountText,
+  countedText,
+  lossText,
+  markOf,
+  packsText,
+  usageText,
+} from "../view-models/stock";
 
-/** One stock item: what is on hand, whether it runs low, and what the day used of it. */
-export function StockCard({ item, day }: { item: StockItem; day: StockItemList["day"] }) {
+interface StockCardProps {
+  item: StockItem;
+  day: StockItemList["day"];
+  clock: VenueClock;
+  /** What became of the last thing done with it here. */
+  said?: string | undefined;
+  /** What the person may do with it. */
+  children?: ReactNode;
+}
+
+/** One stock item: what is on hand, whether it runs low, when it was counted, and what the day used of it. */
+export function StockCard({ item, day, clock, said, children }: StockCardProps) {
   const titleId = useId();
-  const mark = markOf(item);
+  const mark = item.archivedAt ? ({ label: "Archived", tone: "neutral" } as const) : markOf(item);
   const packs = packsText(item);
   const loss = lossText(item.lossPercent);
   const usage = usageText(item, day);
@@ -36,12 +54,13 @@ export function StockCard({ item, day }: { item: StockItem; day: StockItemList["
           {amountText(item.onHand, item.unit)}
         </p>
       </div>
-      {(loss || usage) && (
-        <div className="mt-auto text-sm text-muted-foreground">
-          {loss && <p>{loss}</p>}
-          {usage && <p>{usage}</p>}
-        </div>
-      )}
+      <div className="mt-auto text-sm text-muted-foreground">
+        {loss && <p>{loss}</p>}
+        {usage && <p>{usage}</p>}
+        <p>{countedText(item.countedAt, clock)}</p>
+      </div>
+      <output className="font-semibold text-ready empty:hidden">{said}</output>
+      {children}
     </article>
   );
 }

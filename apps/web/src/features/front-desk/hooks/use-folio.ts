@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import { isUnanswered } from "@/shared/api-refusal";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import { sendStep } from "@/shared/send-step";
 import { useSheetAction } from "@/shared/sheet-action.client";
 import { useCharges, type Charging } from "@/shared/use-charges.client";
 import {
@@ -27,7 +28,6 @@ import {
   takenText,
   type SentReversal,
 } from "../view-models/folio";
-import { sendStep } from "./use-booking-form";
 
 /** Every open list and board: a balance is on the room board and the bookings too. */
 const EVERYTHING = [] as const;

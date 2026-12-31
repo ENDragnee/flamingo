@@ -3,9 +3,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { checkOutBooking, type BookingWithContact, type Folio, type Stay } from "@waldo/api-client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import { sendStep } from "@/shared/send-step";
 import { useSheetAction } from "@/shared/sheet-action.client";
 import { checkedOutText, checkOutRefusalText } from "../view-models/check-out";
-import { sendStep } from "./use-booking-form";
 import { bookingKey } from "./use-bookings";
 import { useShowFolio } from "./use-folio";
 

@@ -17,7 +17,7 @@ import {
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useAvailability, useChangeStay } from "../hooks/use-booking-form";
-import { useFocusProblem } from "../hooks/use-focus-problem";
+import { useFocusProblem } from "@/shared/focus-problem.client";
 import type { Problems } from "../view-models/booking-form";
 import { closingName } from "../view-models/closing";
 import {
