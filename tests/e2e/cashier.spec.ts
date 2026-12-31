@@ -118,7 +118,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), the stock a ready ticket uses
- * (FEATURE-0908, task 8.4), what a guest sees on the page of a
+ * (FEATURE-0908, task 8.4) and the servings left of it on the bill's menu
+ * (FEATURE-0910, task 10.1), what a guest sees on the page of a
  * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
@@ -1023,14 +1024,19 @@ test("a ready ticket shows on the waiter's phone within 3 seconds", async ({ bro
 });
 
 /**
- * Has a drink's one serve use `quantity` ml of a stock item of its own, with
- * `onHand` ml received. Its low level is 0, so nobody is told it runs low.
- * Only while the test holds the stock and has it on.
+ * Has a drink use a stock item of its own, with `onHand` ml received: its one
+ * serve `quantity` ml, or each of its serves, in order, its own of several.
+ * The low level is 0, so nobody is told it runs low while some is left. Only
+ * while the test holds the stock and has it on.
  */
 async function addRecipe(
   admin: Page,
   drink: MenuItem,
-  { onHand, quantity, lossPercent = 0 }: { onHand: number; quantity: number; lossPercent?: number },
+  {
+    onHand,
+    quantity,
+    lossPercent = 0,
+  }: { onHand: number; quantity: number | readonly number[]; lossPercent?: number },
 ) {
   const name = `Keg ${unique()}`;
   const { id: stockItemId } = await send(admin, "stock/items", {
@@ -1045,9 +1051,11 @@ async function addRecipe(
     admin,
     `stock/recipes?itemId=${drink.id}`,
   );
-  const [{ serveId, version }] = serves as [{ serveId: string; version: number }];
-  const components = [{ stockItemId, quantity }];
-  await send(admin, `stock/recipes/${serveId}`, { version, components }, "PUT");
+  for (const [index, used] of [quantity].flat().entries()) {
+    const { serveId, version } = serves[index]!;
+    const components = [{ stockItemId, quantity: used }];
+    await send(admin, `stock/recipes/${serveId}`, { version, components }, "PUT");
+  }
   return { id: stockItemId, name };
 }
 
@@ -1080,6 +1088,167 @@ test("Stock screen updates live: a pint marked ready lowers the keg on another s
 
   await closeDay(admin);
   for (const page of [bartender, admin]) await page.context().close();
+});
+
+/** Adds a whisky of which a single takes 40 ml and a double 80 ml, with `onHand` ml of it. */
+async function addWhisky(admin: Page, categoryId: string, onHand: number) {
+  const whisky = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Whisky ${unique()}`,
+    station: "bar",
+    serves: [
+      { name: "Single", price: 25_000 },
+      { name: "Double", price: 48_000 },
+    ],
+  });
+  const bottle = await addRecipe(admin, whisky, { onHand, quantity: [40, 80] });
+  return { whisky, bottle };
+}
+
+/** An item with several serves on the bill's menu. */
+const tileOn = (page: Page, item: MenuItem) =>
+  page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("button", { name: new RegExp(`serves of ${item.name}$`) }) });
+
+/** One serve of an item on the bill's menu, once the item's serves are open. */
+function serveOn(page: Page, item: MenuItem, serve: string) {
+  const label = `${item.name}, ${serve}`;
+  const add = page.getByRole("button", { name: `Add one ${label}`, exact: true });
+  return {
+    add,
+    remove: page.getByRole("button", { name: `Remove one ${label}`, exact: true }),
+    inRound: page.getByRole("status", { name: `${label} in the round`, exact: true }),
+    // The item's tile has the button too; the serve's own row is inside it.
+    row: page.getByRole("listitem").filter({ has: add }).last(),
+  };
+}
+
+test("Last singles in the bottle, then Serve with none left: a waiter sees what is left, and can't add at 0", async ({
+  browser,
+  stockTracking,
+}) => {
+  // Several sign-ins and a whole order: longer than one test gets.
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.162");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await stockTracking.switchOn(admin);
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, beer, table } = await addMenuAndTable(admin);
+  const { whisky, bottle } = await addWhisky(admin, categoryId, 200);
+  const spill = (quantity: number) =>
+    send(admin, `stock/items/${bottle.id}/waste`, { quantity, in: "units", reason: "Spilled" });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.163");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  await openListening(waiter, `/floor/bills/${bill.id}`);
+  await waiter.getByRole("button", { name: `Choose serves of ${whisky.name}` }).click();
+  const single = serveOn(waiter, whisky, "Single");
+  const double = serveOn(waiter, whisky, "Double");
+  await expect(single.row).toContainText("5 left");
+  await expect(double.row).toContainText("2 left");
+  expect(await overflow(waiter)).toBe(0);
+  // The beer has no recipe.
+  const beerTile = waiter
+    .getByRole("listitem")
+    .filter({ has: waiter.getByRole("button", { name: `Add one ${beer.name}` }) });
+  await expect(beerTile).not.toContainText("left");
+
+  // An old screen: until the waiter adds something, it is told what was left before.
+  const before = await read(waiter, "stock/servings-left");
+  let old = true;
+  await waiter.route("**/api/v1/stock/servings-left", (route) =>
+    old ? route.fulfill({ json: { data: before } }) : route.continue(),
+  );
+  await waiter.route("**/draft/items", (route) => {
+    old = false;
+    return route.continue();
+  });
+  // 70 ml are left: a single, and no double. So the item itself is not sold out.
+  await spill(130);
+  await expect(double.row).toContainText("2 left");
+  await double.add.click();
+  await expect(waiter.getByText(`${whisky.name}, Double: none left in stock`)).toBeVisible();
+  await expect(double.row).toContainText("None left");
+  await expect(double.add).toBeDisabled();
+  await expect(double.inRound).toHaveText("0");
+  await expect(single.row).toContainText("1 left");
+  await expect(tileOn(waiter, whisky).getByText("Sold out")).toHaveCount(0);
+
+  // More than are left can be ordered.
+  await single.add.click();
+  await single.add.click();
+  await expect(single.inRound).toHaveText("2");
+  const drafted = async () => {
+    const { rounds } = await read<{ rounds: { items: { quantity: number }[] }[] }>(
+      waiter,
+      `bills/${bill.id}`,
+    );
+    return rounds.flatMap(({ items }) => items.map(({ quantity }) => quantity));
+  };
+  await expect.poll(drafted).toEqual([2]);
+  await expect(single.row).toContainText("1 left");
+  await expect(single.add).toBeEnabled();
+
+  // 30 ml are left: too little for any serve, so the server marks the item sold out as well.
+  await spill(40);
+  await expect(single.row).toContainText("None left");
+  await expect(tileOn(waiter, whisky).getByText("Sold out")).toBeVisible();
+  await expect(single.add).toBeDisabled();
+  // What is in the round can still be taken out.
+  await single.remove.click();
+  await expect(single.inRound).toHaveText("1");
+  await expect.poll(drafted).toEqual([1]);
+
+  const draft = waiter.getByRole("region", { name: "Current round" });
+  await draft.getByRole("button", { name: "Send to cashier" }).click();
+  await expect(draft).toContainText("Not available any more");
+  expect(await overflow(waiter)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Servings left update live: the last double poured at the bar shows on the waiter's menu within 3 seconds", async ({
+  browser,
+  stockTracking,
+}) => {
+  // Several sign-ins and a whole order: longer than one test gets.
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.164");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await stockTracking.switchOn(admin);
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, table } = await addMenuAndTable(admin);
+  // One double and, once it is poured, 70 ml: a single is left, so the item is not sold out.
+  const { whisky } = await addWhisky(admin, categoryId, 150);
+  const [, doubleServe] = whisky.serves;
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.165");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  const round = await sendRound(waiter, bill.id, [[{ ...whisky, serves: [doubleServe!] }, 1]]);
+  await send(admin, `rounds/${round}/approve`);
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.166");
+  await bartender.goto("/station/bar");
+
+  await openListening(waiter, `/floor/bills/${bill.id}`);
+  await waiter.getByRole("button", { name: `Choose serves of ${whisky.name}` }).click();
+  const single = serveOn(waiter, whisky, "Single");
+  const double = serveOn(waiter, whisky, "Double");
+  await expect(single.row).toContainText("3 left");
+  await expect(double.row).toContainText("1 left");
+
+  // No reload: the `stock.changed` signal has the servings read again.
+  await expectLive(bartender.getByRole("button", { name: "Ready B-1" }), (within) => [
+    expect(double.row).toContainText("None left", within),
+    expect(double.add).toBeDisabled(within),
+    expect(single.row).toContainText("1 left", within),
+  ]);
+  await expect(single.add).toBeEnabled();
+  await expect(tileOn(waiter, whisky).getByText("Sold out")).toHaveCount(0);
+
+  await closeDay(admin);
+  for (const page of [waiter, bartender, admin]) await page.context().close();
 });
 
 /** Marks every ticket the stations have to prepare ready, through the API. */

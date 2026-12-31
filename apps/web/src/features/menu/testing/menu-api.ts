@@ -392,6 +392,14 @@ export function createMenuHandlers() {
       return HttpResponse.json({ data: recipeList(saved) });
     }),
 
+    http.get("*/api/v1/stock/servings-left", () => {
+      const serves = items
+        .filter(({ hiddenAt }) => hiddenAt === null)
+        .flatMap((item) => recipeList(item).serves)
+        .flatMap(({ serveId, left }) => (left === null ? [] : [{ serveId, left }]));
+      return HttpResponse.json({ data: { tracking: true, serves } });
+    }),
+
     http.get("*/api/v1/menu", () => HttpResponse.json({ data: orderableMenu() })),
 
     http.get("*/api/v1/menu/categories", () => HttpResponse.json({ data: categories })),

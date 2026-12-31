@@ -6,6 +6,8 @@ import {
   getBill,
   getBillOptions,
   getBillQueryKey,
+  getOrderableMenuQueryKey,
+  getServingsLeftQueryKey,
   getTableBoardQueryKey,
   listOpenTabsQueryKey,
   markTicketServed,
@@ -18,7 +20,7 @@ import {
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isGone, isUnanswered } from "@/shared/api-refusal";
 import { useQueueAction, type QueueOutcome } from "@/shared/queue-action.client";
-import { draftOf, roundRefusalOf, serveRefusalOf } from "../view-models/bills";
+import { draftOf, roundRefusalOf, sendProblemOf, serveRefusalOf } from "../view-models/bills";
 import { useOneAtATime } from "./use-one-at-a-time";
 
 const pathOf = (id: string) => ({ path: { id } });
@@ -77,6 +79,15 @@ export function useBillCache(id: string) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
     },
+    /**
+     * After the API refused something the menu offered: it sold out, ran out or
+     * has another price. Not everyone hears that signal (ARCH-007 §13).
+     */
+    refreshMenu: () => {
+      for (const key of [getOrderableMenuQueryKey(), getServingsLeftQueryKey()]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+    },
   };
 }
 
@@ -99,7 +110,7 @@ export function useSendRound(
   saved: () => Promise<boolean>,
   onOutcome: (outcome: QueueOutcome) => void,
 ) {
-  const { current, save } = useBillCache(bill.id);
+  const { current, save, refreshMenu } = useBillCache(bill.id);
   const { run, pending: saving } = useOneAtATime();
   const [sentId, setSentId] = useState<string | null>(null);
   const draft = draftOf(bill);
@@ -107,7 +118,14 @@ export function useSendRound(
   useLayoutEffect(() => () => setSentId(null), []);
   const { act, pending, refusal, error } = useQueueAction<SentDraft, Bill>({
     name: draft ? `Round ${draft.seq}` : "This round",
-    send: async ({ id }, headers) => (await sendRound({ ...pathOf(id), headers })).data.data,
+    send: async ({ id }, headers) => {
+      try {
+        return (await sendRound({ ...pathOf(id), headers })).data.data;
+      } catch (refused) {
+        if (sendProblemOf(refused)) refreshMenu();
+        throw refused;
+      }
+    },
     doneText: ({ seq }) => `Round ${seq} was sent to the cashier.`,
     refusalOf: roundRefusalOf,
     queryKey: getBillQueryKey(pathOf(bill.id)),

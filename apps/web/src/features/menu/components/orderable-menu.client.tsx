@@ -9,6 +9,7 @@ import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useId, useState } from "react";
 import { useOrderableMenu } from "../hooks/use-orderable-menu";
+import { useServingsLeft } from "../hooks/use-servings-left";
 import {
   findOrderable,
   itemQuantity,
@@ -17,6 +18,7 @@ import {
   serveLabel,
   type Quantities,
 } from "../view-models/orderable-menu";
+import { leftText, noneLeft, type LeftByServe } from "../view-models/servings-left";
 import { CategoryChips } from "./category-chips.client";
 
 interface Ordering {
@@ -29,10 +31,12 @@ interface Ordering {
 /**
  * The menu staff order from (FEATURE-0205, task 5.3). An item with one serve
  * is added in one tap; one with several asks which. The screen that shows it
- * holds the round.
+ * holds the round. A serve with a recipe says how many are left, and can't be
+ * added at 0 (FEATURE-0910); a round with more than are left is allowed.
  */
 export function OrderableMenu(ordering: Ordering) {
   const { menu, error } = useOrderableMenu();
+  const left = useServingsLeft();
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
 
@@ -85,7 +89,7 @@ export function OrderableMenu(ordering: Ordering) {
           </h3>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] gap-2.5">
             {section.items.map((item) => (
-              <ItemTile key={item.id} item={item} {...ordering} />
+              <ItemTile key={item.id} item={item} left={left} {...ordering} />
             ))}
           </ul>
         </section>
@@ -94,12 +98,18 @@ export function OrderableMenu(ordering: Ordering) {
   );
 }
 
-function ItemTile({ item, ...ordering }: Ordering & { item: OrderableItem }) {
+interface TileProps extends Ordering {
+  item: OrderableItem;
+  left: LeftByServe;
+}
+
+function ItemTile({ item, left, ...ordering }: TileProps) {
   const [choosing, setChoosing] = useState(false);
   const servesId = useId();
   const [onlyServe, ...others] = item.serves;
   const hasChoice = others.length > 0;
   const quantity = itemQuantity(item, ordering.quantities);
+  const unavailable = item.soldOut || noneLeft(item, left);
 
   return (
     <li
@@ -122,7 +132,11 @@ function ItemTile({ item, ...ordering }: Ordering & { item: OrderableItem }) {
           {hasChoice && <span className="text-muted-foreground">from </span>}
           <Money amount={santim(lowestPrice(item))} />
         </span>
-        {item.soldOut && <Badge tone="trouble">Sold out</Badge>}
+        {unavailable ? (
+          <Badge tone="trouble">{item.soldOut ? "Sold out" : "None left"}</Badge>
+        ) : (
+          !hasChoice && onlyServe && <Left left={left.get(onlyServe.id)} />
+        )}
       </div>
       {hasChoice ? (
         <>
@@ -134,7 +148,7 @@ function ItemTile({ item, ...ordering }: Ordering & { item: OrderableItem }) {
             aria-controls={servesId}
             aria-label={`${choosing ? "Close" : "Choose"} serves of ${item.name}`}
             // What is already in the round can still be taken out.
-            disabled={item.soldOut && quantity === 0 && !choosing}
+            disabled={unavailable && quantity === 0 && !choosing}
             onClick={() => setChoosing(!choosing)}
           >
             {choosing ? "Close" : "Choose"}
@@ -145,27 +159,56 @@ function ItemTile({ item, ...ordering }: Ordering & { item: OrderableItem }) {
               <li key={serve.id} className="flex items-center gap-3 py-2 last:pb-0">
                 <span className="min-w-0 flex-1 break-words">
                   <span className="block font-semibold">{serve.name}</span>
-                  <Money amount={santim(serve.price)} className="text-sm" />
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Money amount={santim(serve.price)} className="text-sm" />
+                    <Left left={left.get(serve.id)} />
+                  </span>
                 </span>
-                <Stepper item={item} serve={serve} className="w-32" {...ordering} />
+                <Stepper
+                  item={item}
+                  serve={serve}
+                  canAdd={!item.soldOut && left.get(serve.id) !== 0}
+                  className="w-32"
+                  {...ordering}
+                />
               </li>
             ))}
           </ul>
         </>
       ) : (
-        onlyServe && <Stepper item={item} serve={onlyServe} className="mt-auto" {...ordering} />
+        onlyServe && (
+          <Stepper
+            item={item}
+            serve={onlyServe}
+            canAdd={!unavailable}
+            className="mt-auto"
+            {...ordering}
+          />
+        )
       )}
     </li>
+  );
+}
+
+/** "5 left" beside a tracked serve, and "None left" at 0. */
+function Left({ left }: { left: number | undefined }) {
+  const text = leftText(left);
+  if (text === null) return null;
+  return left === 0 ? (
+    <Badge tone="trouble">{text}</Badge>
+  ) : (
+    <span className="text-sm text-muted-foreground tabular-nums">{text}</span>
   );
 }
 
 interface StepperProps extends Ordering {
   item: OrderableItem;
   serve: OrderableServe;
+  canAdd: boolean;
   className: string;
 }
 
-function Stepper({ item, serve, quantities, onAdd, onRemove, className }: StepperProps) {
+function Stepper({ item, serve, canAdd, quantities, onAdd, onRemove, className }: StepperProps) {
   const quantity = quantities[serve.id] ?? 0;
   const label = serveLabel(item, serve);
   return (
@@ -190,7 +233,7 @@ function Stepper({ item, serve, quantities, onAdd, onRemove, className }: Steppe
         size="icon"
         className="text-xl"
         aria-label={`Add one ${label}`}
-        disabled={item.soldOut}
+        disabled={!canAdd}
         onClick={() => onAdd(serve, item)}
       >
         +

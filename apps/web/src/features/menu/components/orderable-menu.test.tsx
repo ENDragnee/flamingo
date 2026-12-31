@@ -1,6 +1,6 @@
 import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
@@ -27,6 +27,22 @@ function Round({ start = {} }: { start?: Quantities }) {
 
 const tile = async (name: string) =>
   within((await screen.findByText(name, { selector: "b" })).closest("li")!);
+
+/** Johnnie Walker Black, with a single, a double and a bottle. */
+const WHISKY = "category-7-item-1";
+
+/** Has the API answer these servings left, by serve id. */
+const servingsLeft = (serves: Record<string, number>, tracking = true) =>
+  server.use(
+    http.get("*/api/v1/stock/servings-left", () =>
+      HttpResponse.json({
+        data: {
+          tracking,
+          serves: Object.entries(serves).map(([serveId, left]) => ({ serveId, left })),
+        },
+      }),
+    ),
+  );
 
 describe("OrderableMenu", () => {
   it("adds an item with one serve in one tap, and takes it out again", async () => {
@@ -81,6 +97,93 @@ describe("OrderableMenu", () => {
 
     await user.type(screen.getByRole("searchbox", { name: "Search the menu" }), "firfir");
     expect(screen.getByText("Nothing matches that search.")).toBeVisible();
+  });
+
+  it("says how many are left beside each tracked serve, and lets more than that be added", async () => {
+    servingsLeft({ [`${WHISKY}-serve-1`]: 5, [`${WHISKY}-serve-2`]: 2 });
+    renderWithProviders(<Round />);
+    const user = userEvent.setup();
+    const whisky = await tile("Johnnie Walker Black");
+    await user.click(whisky.getByRole("button", { name: /^Choose serves/ }));
+    expect(await whisky.findByText("5 left")).toBeVisible();
+    expect(whisky.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
+      expect.stringMatching(/^Single.*5 left/),
+      expect.stringMatching(/^Double.*2 left/),
+      // It has no recipe.
+      expect.not.stringContaining("left"),
+    ]);
+
+    const add = whisky.getByRole("button", { name: "Add one Johnnie Walker Black, Double" });
+    for (let tap = 0; tap < 3; tap++) await user.click(add);
+    expect(whisky.getByRole("status", { name: /Double in the round/ })).toHaveTextContent("3");
+    expect(whisky.getByText("2 left")).toBeVisible();
+  });
+
+  it("doesn't let a serve with none left be added, only taken out", async () => {
+    servingsLeft({ [`${WHISKY}-serve-1`]: 1, [`${WHISKY}-serve-2`]: 0 });
+    renderWithProviders(<Round start={{ [`${WHISKY}-serve-2`]: 1 }} />);
+    const user = userEvent.setup();
+    const whisky = await tile("Johnnie Walker Black");
+    await user.click(whisky.getByRole("button", { name: /^Choose serves/ }));
+    expect(await whisky.findByText("None left")).toBeVisible();
+    expect(whisky.getByRole("button", { name: /^Add one .* Double$/ })).toBeDisabled();
+    expect(whisky.getByRole("button", { name: /^Add one .* Single$/ })).toBeEnabled();
+
+    await user.click(whisky.getByRole("button", { name: /^Remove one .* Double$/ }));
+    expect(whisky.getByRole("status", { name: /Double in the round/ })).toHaveTextContent("0");
+  });
+
+  it("shows an item with one serve on its tile", async () => {
+    servingsLeft({ "category-5-item-1-serve-1": 4, "category-5-item-2-serve-1": 0 });
+    renderWithProviders(<Round />);
+    const mojito = await tile("Mojito");
+    const gin = await tile("Gin and tonic");
+    expect(await mojito.findByText("4 left")).toBeVisible();
+    expect(gin.getByText("None left")).toBeVisible();
+    expect(gin.getByRole("button", { name: "Add one Gin and tonic" })).toBeDisabled();
+  });
+
+  it("offers no choice of serves when none of them is left", async () => {
+    const RED = "category-8-item-1";
+    servingsLeft({ [`${RED}-serve-1`]: 0, [`${RED}-serve-2`]: 0 });
+    renderWithProviders(<Round />);
+    const red = await tile("Rift Valley red");
+    const choose = red.getByRole("button", { name: /^Choose serves/ });
+    await waitFor(() => expect(choose).toBeDisabled());
+    expect(red.getAllByText("None left")[0]).toBeVisible();
+  });
+
+  it("calls an item sold out, not how many are left of it", async () => {
+    servingsLeft({ "category-2-item-3-serve-1": 6, "category-5-item-1-serve-1": 4 });
+    renderWithProviders(<Round />);
+    await screen.findByText("4 left");
+    const kitfo = await tile("Kitfo");
+    expect(kitfo.getByText("Sold out")).toBeVisible();
+    expect(kitfo.queryByText("6 left")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing while the venue does not track its stock", async () => {
+    servingsLeft({ "category-5-item-1-serve-1": 0 }, false);
+    const { queryClient } = renderWithProviders(<Round />);
+    const mojito = await tile("Mojito");
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(mojito.getByRole("button", { name: "Add one Mojito" })).toBeEnabled();
+    expect(screen.queryByText(/\bleft$/)).not.toBeInTheDocument();
+  });
+
+  it("goes on taking orders when the servings can't be read, whatever they were", async () => {
+    servingsLeft({ "category-5-item-1-serve-1": 0 });
+    const { queryClient } = renderWithProviders(<Round />);
+    const mojito = await tile("Mojito");
+    const add = mojito.getByRole("button", { name: "Add one Mojito" });
+    await waitFor(() => expect(add).toBeDisabled());
+
+    server.use(
+      http.get("*/api/v1/stock/servings-left", () => HttpResponse.json(null, { status: 500 })),
+    );
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(mojito.queryByText("None left")).not.toBeInTheDocument();
   });
 
   it("says so when the menu cannot be loaded", async () => {
