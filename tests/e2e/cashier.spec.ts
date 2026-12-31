@@ -102,7 +102,8 @@ const test = mergeTests(tables, inn).extend<{
  * by hand (FEATURE-0410, tasks 10.9 and 10.10), a card on the provider's form
  * (FEATURE-0411, task 11.4), a charge to a guest's room (FEATURE-0612, task
  * 12.1), front desk's payments and corrections on a guest's folio
- * (FEATURE-0611, task 11.1), the day's close (FEATURE-0406, task 6.4), admin's
+ * (FEATURE-0611, task 11.1) and the guest's check-out (task 11.2), the day's
+ * close (FEATURE-0406, task 6.4), admin's
  * Overview of the day, open and closed (FEATURE-0707, task 7.1), and admin's
  * Reports with the day still open and its exceptions (FEATURE-0708): the
  * venue has one business day at a time, so every test that needs one is here.
@@ -1471,10 +1472,11 @@ const folioOn = (page: Page) => page.getByRole("region", { name: "Folio" });
 
 /** A folio's lines and balance, as the API has them. */
 const folioOf = (page: Page, bookingId: string) =>
-  read<{ balance: number; lines: { kind: string; amount: number; reversed: boolean }[] }>(
-    page,
-    `inn/bookings/${bookingId}/folio`,
-  );
+  read<{
+    balance: number;
+    status: string;
+    lines: { kind: string; amount: number; reversed: boolean }[];
+  }>(page, `inn/bookings/${bookingId}/folio`);
 
 test("Deposit on arrival: front desk takes cash on the folio, and not more than is due", async ({
   browser,
@@ -1616,6 +1618,111 @@ test("Wrong charge: front desk moves a bill to the right room, and the first lin
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(1)).toContainText(`from room ${wrong.occupied}`);
   await expect(folio).toContainText("Balance due 4,600.00 ETB");
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
+});
+
+/** The check-out sheet on the booking's page. */
+const checkOutSheet = (page: Page) => page.getByRole("dialog", { name: "Check out" });
+
+test("Balance due: a guest is not checked out until what is on the folio is paid", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.185");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied } = await checkIn(admin);
+
+  // It hears no live updates, so what is charged meanwhile is not on its folio yet.
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.186");
+  await desk.route("**/api/realtime/**", (route) => route.abort());
+  await desk.goto(`/bookings/${bookingId}`);
+  await desk.getByRole("button", { name: "Check out" }).click();
+  const sheet = checkOutSheet(desk);
+  const checkOut = sheet.getByRole("button", { name: "Check out" });
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await expect(sheet).toContainText("Balance due 3,500.00 ETB");
+  await expect(sheet.getByRole("group", { name: "Take payment of 3,500.00 ETB by" })).toBeVisible();
+  await expect(checkOut).toHaveCount(0);
+  expect(await overflow(desk)).toBe(0);
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await expect(sheet.getByText("3,500.00 ETB taken by Cash.")).toBeVisible();
+  await expect(checkOut).toBeVisible();
+
+  // Admin's own bill is charged to the room before the guest leaves.
+  const { id } = await chargeable(admin, admin);
+  const { parts } = await read<{ parts: { id: string }[] }>(admin, `bills/${id}/payment`);
+  const { rooms } = await read<{ rooms: { id: string; number: string }[] }>(admin, "inn/board");
+  await send(admin, `bill-parts/${parts[0]!.id}/room-charge`, {
+    roomId: rooms.find(({ number }) => number === occupied)!.id,
+    surname: "Haile",
+  });
+  await checkOut.click();
+  await expect(sheet.getByText("Not checked out: the folio had 1,100.00 ETB due.")).toBeVisible();
+  await expect(sheet).toContainText("Balance due 1,100.00 ETB");
+  await expect(checkOut).toHaveCount(0);
+  expect(await overflow(desk)).toBe(0);
+  expect(await read(admin, `inn/bookings/${bookingId}`)).toMatchObject({ status: "checked_in" });
+  expect(await folioOf(desk, bookingId)).toMatchObject({ balance: 110_000, status: "open" });
+
+  await sheet.getByRole("button", { name: "Take payment of 1,100.00 ETB" }).click();
+  await sheet.getByRole("button", { name: "Record payment" }).click();
+  await checkOut.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(desk.getByText(`out of room ${occupied}.`)).toBeVisible();
+  expect(await read(admin, `inn/bookings/${bookingId}`)).toMatchObject({ status: "checked_out" });
+
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
+});
+
+test("Settled folio: the booking is checked out, its folio is closed and the room needs cleaning", async ({
+  browser,
+  innHeld: _innHeld,
+}) => {
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.187");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { bookingId, occupied } = await checkIn(admin);
+  const { id: folioId } = await read<{ id: string }>(admin, `inn/bookings/${bookingId}/folio`);
+  await send(admin, `inn/folios/${folioId}/payments`, {
+    entry: "counter",
+    method: "cash",
+    amount: 350_000,
+  });
+
+  const desk = await tabletFor(browser, FRONT_DESK, "198.51.100.188");
+  await desk.goto(`/bookings/${bookingId}`);
+  await desk.getByRole("button", { name: "Check out" }).click();
+  const sheet = checkOutSheet(desk);
+  await expect(sheet).toContainText("Balance due 0.00 ETB");
+  await expect(sheet.getByRole("button", { name: "Record payment" })).toHaveCount(0);
+  expect(await overflow(desk)).toBe(0);
+  await sheet.getByRole("button", { name: "Check out" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await expect(desk.getByText(`out of room ${occupied}.`)).toBeVisible();
+  const booking = desk.getByRole("region", { name: "Booking" });
+  await expect(booking.getByText("Checked out", { exact: true })).toBeVisible();
+  await expect(desk.getByRole("button", { name: "Check out" })).toHaveCount(0);
+  // The folio can still be read, and nothing on it changed.
+  const folio = folioOn(desk);
+  await expect(folio.getByText("Closed", { exact: true })).toBeVisible();
+  await expect(folio.getByRole("listitem")).toHaveCount(2);
+  await expect(folio.getByRole("button")).toHaveCount(0);
+  expect(await overflow(desk)).toBe(0);
+  expect(await folioOf(desk, bookingId)).toMatchObject({ balance: 0, status: "closed" });
+
+  await desk.goto("/rooms");
+  const tile = desk
+    .getByRole("listitem")
+    .filter({ has: desk.getByText(occupied, { exact: true }) });
+  await expect(tile).toContainText("Needs cleaning");
+  await expect(tile).toContainText("Vacant");
 
   await closeDay(admin);
   for (const page of [desk, admin]) await page.context().close();

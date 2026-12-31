@@ -138,6 +138,10 @@ const FOLIO_GONE = {
 /** Why a payment was not taken, in the API's words. */
 export const folioPaymentRefusalOf = (error: unknown): Refusal => refusalOf(error, FOLIO_GONE);
 
+/** Why the folio can't be shown. */
+export const folioErrorText = (error: unknown): string =>
+  `Couldn't load the folio: ${folioPaymentRefusalOf(error).message}`;
+
 // ── Reversing a line (EPIC-06/D18) ────────────────────────────────────────
 
 /** The longest reason the API takes. */
