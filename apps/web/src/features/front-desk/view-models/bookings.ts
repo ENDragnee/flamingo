@@ -48,10 +48,6 @@ export function markOf({
 export const placeText = ({ room, roomType }: Pick<BoardBooking, "room" | "roomType">): string =>
   room ? `Room ${room.number}` : `Any ${roomType.name}`;
 
-/** "1 night", "3 nights". */
-export const nightsText = (nights: number): string =>
-  `${nights} ${nights === 1 ? "night" : "nights"}`;
-
 const FULL_DATE = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",

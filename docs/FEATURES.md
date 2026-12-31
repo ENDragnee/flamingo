@@ -341,7 +341,7 @@ flowchart LR
   FEATURE_0807["FEATURE-0807<br/>The public layout and home page (public-site)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0808["FEATURE-0808<br/>The public menu and the table page (public-site)<br/>done 2/2<br/>be 0/0 · fe 2/2"]:::done
   FEATURE_0809["FEATURE-0809<br/>The request forms (booking-requests)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
-  FEATURE_0810["FEATURE-0810<br/>The requests screen (booking-requests)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0810["FEATURE-0810<br/>The requests screen (booking-requests)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
   FEATURE_0811["FEATURE-0811<br/>Guest page settings and QR codes (public-site)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0812["FEATURE-0812<br/>Demo seed<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0813["FEATURE-0813<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked

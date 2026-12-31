@@ -1,6 +1,5 @@
 import type { BoardRoom, RoomBoard, RoomStatus } from "@waldo/api-client";
-import { dateText } from "@/shared/inn-words";
-import { daysAfter } from "./booking-form";
+import { dateText, daysAfter } from "@/shared/inn-words";
 
 export type RoomFilter =
   | "all"

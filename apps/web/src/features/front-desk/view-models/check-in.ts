@@ -7,9 +7,9 @@ import {
   type RoomStatus,
 } from "@waldo/api-client";
 import { isUnanswered, refusalOf, refusalReason, type Refusal } from "@/shared/api-refusal";
-import { dateText } from "@/shared/inn-words";
+import { dateText, daysAfter, nightsListText } from "@/shared/inn-words";
 import { ID_DOCUMENT } from "./bookings";
-import { daysAfter, nightsListText, type Problems } from "./booking-form";
+import type { Problems } from "./booking-form";
 
 /** The guest's ID as typed (EPIC-06/D11). */
 export interface IdDraft {

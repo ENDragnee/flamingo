@@ -7,8 +7,8 @@ import type {
 } from "@waldo/api-client";
 import { MAX_STAY_NIGHTS, nightsBetween } from "@waldo/contracts";
 import { refusalOf, refusalReason, type Refusal } from "@/shared/api-refusal";
-import { dateText } from "@/shared/inn-words";
-import { daysAfter, isFull, nightsListText, type Problems } from "./booking-form";
+import { dateText, daysAfter, nightsListText } from "@/shared/inn-words";
+import { isFull, type Problems } from "./booking-form";
 import { clashText, nightsFrom, notReadyText, roomRefusalOf, type RoomRefusal } from "./check-in";
 
 /** A checked-in guest's new departure, another room, or both (EPIC-06/D14, D15). */
