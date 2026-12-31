@@ -18,8 +18,12 @@ const adminNav = (flagValueMap: Record<string, boolean> = {}) => (
   </OpenFeatureTestProvider>
 );
 
-/** The names in a role's sidebar, from its permissions, with the flags in `off` switched off. */
-function sidebarOf(role: SystemRoleKey, off: readonly FeatureFlagKey[] = []) {
+/** What `read` finds in a role's sidebar, from its permissions, with the flags in `off` switched off. */
+function inSidebarOf<T>(
+  role: SystemRoleKey,
+  off: readonly FeatureFlagKey[],
+  read: (sidebar: HTMLElement) => T,
+): T {
   const on = FEATURE_FLAG_KEYS.filter((key) => !off.includes(key));
   const screens = screensFor({
     id: role,
@@ -36,12 +40,18 @@ function sidebarOf(role: SystemRoleKey, off: readonly FeatureFlagKey[] = []) {
       <StaffNav groups={navigationFor(role, screens)} showHeadings={role === "admin"} />
     </OpenFeatureTestProvider>,
   );
-  const names = within(screen.getAllByRole("navigation", { name: "Screens" })[0]!)
-    .getAllByRole("link")
-    .map((link) => link.textContent);
+  const found = read(screen.getAllByRole("navigation", { name: "Screens" })[0]!);
   unmount();
-  return names;
+  return found;
 }
+
+/** The names in a role's sidebar, in order. */
+const sidebarOf = (role: SystemRoleKey, off: readonly FeatureFlagKey[] = []) =>
+  inSidebarOf(role, off, (sidebar) =>
+    within(sidebar)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  );
 
 beforeEach(() => {
   pathname = "/admin/staff";
@@ -159,6 +169,38 @@ describe("StaffNav and feature flags", () => {
       expect(screen.queryByRole("link", { name: "Requests" })).not.toBeInTheDocument(),
     );
     expect(screen.getAllByRole("link", { name: "Room board" })).toHaveLength(2);
+  });
+
+  it("has Stock for the bartender, the kitchen and admin's Business setup, and not for a waiter or a cashier", () => {
+    expect(sidebarOf("bartender")).toEqual(["Bar queue", "Stock", "My day"]);
+    expect(sidebarOf("kitchen")).toEqual(["Kitchen queue", "Stock", "My day"]);
+    expect(sidebarOf("waiter")).not.toContain("Stock");
+    expect(sidebarOf("cashier")).not.toContain("Stock");
+    const area = inSidebarOf(
+      "admin",
+      [],
+      (sidebar) => within(sidebar).getByText("Business setup").parentElement!.textContent,
+    );
+    expect(area).toContain("Stock");
+  });
+
+  it("leaves out Stock while it is off, for the stations and admin, and keeps the Menu", () => {
+    expect(sidebarOf("bartender", ["stock"])).toEqual(["Bar queue", "My day"]);
+    expect(sidebarOf("kitchen", ["stock"])).toEqual(["Kitchen queue", "My day"]);
+    expect(sidebarOf("admin", ["stock"])).not.toContain("Stock");
+    expect(sidebarOf("admin", ["stock"])).toContain("Menu");
+  });
+
+  it("drops Stock when the browser loads the flag as off, in the sidebar and the tab bar", async () => {
+    renderWithProviders(
+      <OpenFeatureTestProvider domain="flamingo-staff" flagValueMap={{ stock: false }}>
+        <StaffNav groups={navigationGroups(["/station/kitchen", "/stock"])} showHeadings={false} />
+      </OpenFeatureTestProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Stock" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByRole("link", { name: "Kitchen queue" })).toHaveLength(2);
   });
 
   it("shows every listed screen while the flags are on", () => {

@@ -6,7 +6,7 @@ import { notice } from "../testing/inbox-api";
 import { DETAIL_PAGES, destination, rowsOf, type Opens } from "./inbox";
 
 const waiter: Opens = { screens: ["/floor"], opensTabs: true };
-const bartender: Opens = { screens: ["/station/bar"], opensTabs: true };
+const bartender: Opens = { screens: ["/station/bar", "/stock"], opensTabs: true };
 const cashier: Opens = { screens: ["/cashier"], opensTabs: false };
 const frontDesk: Opens = { screens: ["/rooms", "/bookings", "/requests"], opensTabs: false };
 const admin: Opens = { screens: STAFF_SCREENS.map((screen) => screen.path), opensTabs: true };
@@ -27,7 +27,9 @@ describe("destination", () => {
     ["a request: the list of requests", "/requests/r1", frontDesk, "/requests"],
     ["a request for admin", "/requests/r1", admin, "/requests"],
     ["a request for someone without its screen", "/requests/r1", waiter, null],
-    ["a stock item, which has no screen yet", "/stock?item=s1", bartender, null],
+    ["a stock item running low", "/stock?item=s1", bartender, "/stock?item=s1"],
+    ["a stock item for admin", "/stock?item=s1", admin, "/stock?item=s1"],
+    ["a stock item for someone without the screen", "/stock?item=s1", waiter, null],
     ["no link", null, admin, null],
     ["an address outside the app", "https://example.com/floor", admin, null],
     ["another host's path", "//example.com/floor", admin, null],

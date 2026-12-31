@@ -13,7 +13,7 @@ import {
   requireStaff,
 } from "@/server/staff";
 import { OPTIONAL_SCREENS, STAFF_SCREENS } from "@/shared/staff-navigation";
-import { auditEntries, ORIGIN, signedInStaff, visitAs } from "./helpers";
+import { auditEntries, ORIGIN, putFlag, signedInStaff, visitAs } from "./helpers";
 
 afterAll(async () => {
   await audit.shutdown();
@@ -109,6 +109,49 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     visitAs((await signedInStaff("cashier")).cookie);
     await expect(requireScreen("/cashier")).resolves.toBeUndefined();
     expect(await redirectOf(requireScreen("/admin/staff"))).toBe("/cashier");
+  });
+
+  it("opens /stock to either station and admin, with nothing recorded as refused, and to nobody while it is off (EPIC-09/D10)", async () => {
+    const boss = await signedInStaff("admin", "admin-stock@test.example");
+    const setStock = async (defaultValue: boolean, version: number | null) =>
+      expect((await putFlag("stock", { defaultValue, version }, boss.cookie)).status).toBe(200);
+    const staff = {
+      bartender: await signedInStaff("bartender", "bartender-stock@test.example"),
+      kitchen: await signedInStaff("kitchen", "kitchen-stock@test.example"),
+      admin: boss,
+      waiter: await signedInStaff("waiter", "waiter-stock@test.example"),
+    };
+    const refusals = async (id: string) => {
+      await audit.flush();
+      return (await auditEntries("auth.denied", id)).map(({ metadata }) => metadata);
+    };
+
+    await setStock(true, null);
+    try {
+      for (const role of ["bartender", "kitchen", "admin"] as const) {
+        visitAs(staff[role].cookie);
+        await expect(requireScreen("/stock")).resolves.toBeUndefined();
+        expect((await requireStaff()).screens).toContain("/stock");
+        expect(await refusals(staff[role].id)).toEqual([]);
+      }
+      visitAs(staff.waiter.cookie);
+      expect(await redirectOf(requireScreen("/stock"))).toBe("/floor");
+      expect(await refusals(staff.waiter.id)).toMatchObject([
+        { permission: "stock.item.view", reason: "not-granted" },
+      ]);
+      visitAs("");
+      expect(await redirectOf(requireScreen("/stock"))).toBe("/sign-in");
+    } finally {
+      await setStock(false, 0);
+    }
+
+    const own = { bartender: "/station/bar", kitchen: "/station/kitchen", admin: "/admin/today" };
+    for (const role of ["bartender", "kitchen", "admin"] as const) {
+      visitAs(staff[role].cookie);
+      expect(await redirectOf(requireScreen("/stock"))).toBe(own[role]);
+      expect((await requireStaff()).screens).not.toContain("/stock");
+      expect(await refusals(staff[role].id)).toMatchObject([{ reason: "module-off" }]);
+    }
   });
 
   it("opens a bill to waiters and bartenders, with nothing recorded as refused", async () => {
