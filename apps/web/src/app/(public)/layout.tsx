@@ -1,4 +1,6 @@
-/** The guests' pages (EPIC-08/D22). Empty until task 7.1 adds the site's header and footer. */
+import { PublicFrame } from "@/features/public-site";
+
+/** The guests' pages sit in the public site's frame (EPIC-08/D22). */
 export default function PublicLayout({ children }: LayoutProps<"/">) {
-  return children;
+  return <PublicFrame>{children}</PublicFrame>;
 }

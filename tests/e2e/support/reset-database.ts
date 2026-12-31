@@ -1,5 +1,6 @@
 // Replaces the end-to-end database with a fresh one: every migration, then
-// the accounts in `accounts.ts` and the audit entries in `history.ts`.
+// the accounts in `accounts.ts`, the audit entries in `history.ts` and the
+// home page's room type in `site-room.ts`.
 // `playwright.config.ts` runs it before it starts the app, which it points at
 // this database. It uses only the server TEST_DATABASE_URL names (the
 // `postgres-test` service), never DATABASE_URL.
@@ -12,6 +13,7 @@ import { newId } from "@waldo/shared";
 import { Client } from "pg";
 import { ACCOUNTS, E2E_DATABASE, e2eDatabaseUrl } from "./accounts.ts";
 import { HISTORY, historyTimes } from "./history.ts";
+import { SITE_ROOM } from "./site-room.ts";
 
 const migrationsDir = fileURLToPath(
   new URL("../../../packages/db/prisma/migrations", import.meta.url),
@@ -91,6 +93,10 @@ async function seed(url: string): Promise<void> {
           actorLabel: account.name,
         })),
       ),
+    });
+    const { type, number, floor, maxGuests, nightlyRate } = SITE_ROOM;
+    await db.roomType.create({
+      data: { name: type, maxGuests, nightlyRate, rooms: { create: { number, floor } } },
     });
   } finally {
     await db.$disconnect();

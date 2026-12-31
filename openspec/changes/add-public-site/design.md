@@ -266,6 +266,7 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0805 (PR #112):* `{ kind: "site" }` reaches only Next's `site` tag; `access-cache` skips it, since nothing else caches the site's facts. In `apps/web/src/server/public-site.ts` the menu is tagged `menu` and the site facts `site`; the room types and sections expire after 5 minutes, and the table read is not cached. Under Vitest `cacheTag` and `cacheLife` throw, so the tests mock `next/cache` and check only that the tags are expired.
+- *2026-12-31, FEATURE-0807:* the build has no database, and a `use cache` read without request data would run during it. So the pages read through `apps/web/src/server/public-page.ts`, which waits for a request (`io()` from `next/cache`) before each cached read. The static shell holds only the fixed parts; the facts, the links and the rates are holes in `<Suspense>`, still cached as above once the server runs.
 
 ### D19. Table QR codes and the table page
 - **The link** is `{origin}/t/{qrCode}`, where `origin` is `BETTER_AUTH_URL`'s, the address the app is served at (ARCH-006 §8). The code is 16 random bytes in base64url, never derived from the label (EPIC-02/D7; spec "Code not from the label").
@@ -310,6 +311,10 @@ One migration, `public_site`, made with `--create-only`; `public_site_permission
 - **`/requests`** (front desk, 768 px and 375 px; admin's Oversight; v4's `webV`): chips Open (with the count), Confirmed and Declined, and Room, Table; cards with the name, the kind badge, the dates or time and party, the phone as a `tel:` link, the note, the age ("3 h ago") and the availability ("Free", "Not available on 13 Jan", "Date passed"); "Decline" (the preset reasons, D13) and "Make booking" or "Make reservation", which open EPIC-06's booking form (FEATURE-0609) or EPIC-05's reservation form (FEATURE-0502, 2.8) pre-filled from `prefill` and saved through D11; and "Link a booking already made", which searches `GET /inn/bookings?q=` by the phone, or the lounge's Today and Coming up lists. Live (D15).
 - **`/admin/site`** (Business setup; v4's "Guest page" card): the five facts and the requests per phone, "See the guest page", and a link to the `requests` flag.
 - **`/admin/tables`** (EPIC-02's screen, FEATURE-0208): "QR code" on each table, opening its printable code, "Print all codes", and "Replace code", which asks "The printed code for V1 will stop working. Replace it?".
+
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-31, FEATURE-0807:* the home page's location, hours and contact are the layout's footer ("Find us"), as in v4, not a second copy above it. While no headline is set, the page shows v4's, from `content/site.ts`, so it always has a heading. "Book a room or table" leads to the two request links further down the page, or straight to the only one offered.
 
 ### D23. Demo seed
 `pnpm db:seed` adds demo requests and site facts (FEATURE-0812, `apps/web/scripts/demo-requests.ts`, after the lounge and inn steps), relative to today in the venue's time zone:

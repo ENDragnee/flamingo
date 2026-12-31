@@ -71,7 +71,7 @@ Depends on: FEATURE-0801.
 
 Depends on: FEATURE-0805.
 
-- [ ] 7.1 [frontend] Build the public layout and `/` with `apps/web/src/content/site.ts`, the placeholder photos in `apps/web/public/site/` and the build warning for placeholders (design.md D17, D22); verify the "Visitor opens the site", "Room rates on the home page", "Details not filled in yet" and "Staff arrives at work" scenarios with Playwright at 375 px and at desktop width, and that with `inn` off the room link is gone (the "Inn switched off on the site" scenario's page half)
+- [x] 7.1 [frontend] Build the public layout and `/` with `apps/web/src/content/site.ts`, the placeholder photos in `apps/web/public/site/` and the build warning for placeholders (design.md D17, D22); verify the "Visitor opens the site", "Room rates on the home page", "Details not filled in yet" and "Staff arrives at work" scenarios with Playwright at 375 px and at desktop width, and that with `inn` off the room link is gone (the "Inn switched off on the site" scenario's page half)
 
 ## 8. FEATURE-0808 · The public menu and the table page (public-site)
 

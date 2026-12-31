@@ -48,7 +48,9 @@ pnpm build
 
 `next.config.ts` checks the settings during the build too, so the build needs them set. Only their shape matters at build time: no secret is built into the output, and the server reads the real values when it starts. The Dockerfile uses placeholders for this.
 
-`output: "standalone"` makes `apps/web/.next/standalone`, a server that runs without `node_modules` installed. Its tracing starts at the repository root, so the folder mirrors the monorepo and the server is `apps/web/server.js` inside it. Next leaves the static files out of it; the app's build copies `.next/static` (and `public`, when there is one) in afterwards (`apps/web/scripts/copy-standalone-assets.mjs`), so the folder runs as it is.
+`output: "standalone"` makes `apps/web/.next/standalone`, a server that runs without `node_modules` installed. Its tracing starts at the repository root, so the folder mirrors the monorepo and the server is `apps/web/server.js` inside it. Next leaves the static files out of it; the app's build copies `.next/static` and `public` in afterwards (`apps/web/scripts/copy-standalone-assets.mjs`), so the folder runs as it is.
+
+The build ends with a warning that names each photo of the public site that is still a placeholder (ARCH-007 §24). It does not fail.
 
 Start the server with the settings in its environment:
 

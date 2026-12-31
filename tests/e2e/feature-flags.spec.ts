@@ -78,6 +78,18 @@ async function expectOverviewInn(page: Page, count: 0 | 1) {
   await page.setViewportSize(desktop);
 }
 
+/**
+ * The request links a guest is offered on the home page (FEATURE-0807, EPIC-08's
+ * "Inn switched off on the site"): the table's stays when the room's goes.
+ */
+async function expectRoomLink(page: Page, count: 0 | 1) {
+  await page.goto("/");
+  const site = page.getByRole("navigation", { name: "Site" });
+  await expect(site.getByRole("link", { name: "Book a table" })).toBeVisible();
+  await expect(site.getByRole("link", { name: "Book a room" })).toHaveCount(count);
+  await expect(page.locator('a[href="/request/room"]')).toHaveCount(count * 2);
+}
+
 /** The inn's screens under Oversight in admin's sidebar, read again from the server. */
 async function expectOversight(page: Page, count: 0 | 1) {
   await page.goto("/admin/flags");
@@ -196,6 +208,7 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await save(page, "Inn");
   await expectInnScreens(desk, 0);
   await expectOversight(page, 0);
+  await expectRoomLink(page, 0);
 
   // The API refuses its permissions to front desk, and to admin too.
   for (const { request } of [desk, page]) {
@@ -224,4 +237,5 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await expectInnScreens(desk, 1);
   await expectOversight(page, 1);
   await expectOverviewInn(page, 1);
+  await expectRoomLink(page, 1);
 });
