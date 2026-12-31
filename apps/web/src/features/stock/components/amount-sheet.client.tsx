@@ -5,7 +5,7 @@ import { MAX_STOCK_REASON } from "@waldo/contracts";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Sheet } from "@waldo/ui/components/sheet";
-import { useId, useState, type FormEvent, type RefObject } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useFocusProblem } from "@/shared/focus-problem.client";
 import { Choice, FormAlert } from "@/shared/form-parts.client";
 import { Field, invalid } from "@/shared/panel-form.client";
@@ -37,7 +37,8 @@ interface AmountSheetProps {
   kind: AmountKind;
   /** The item as it is now, or `null` while the sheet is closed. */
   item: StockItem | null;
-  finalFocus: RefObject<HTMLElement | null>;
+  /** Finds what gets the focus once it is closed. */
+  finalFocus: () => HTMLElement | null;
   onClose: () => void;
   onSaved: OnSaved;
 }

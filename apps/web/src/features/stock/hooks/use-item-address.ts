@@ -18,17 +18,34 @@ export function useItemAddress() {
   const itemId = useSearchParams().get("item") || null;
   // Going back takes a moment, and a second tap would leave the screen.
   const leaving = useRef(false);
+  /** The item opened from the list. A live refresh redraws the page, and Next then drops the mark. */
+  const fromList = useRef<string | null>(null);
   useEffect(() => {
-    if (itemId === null) leaving.current = false;
+    if (itemId === null) {
+      leaving.current = false;
+      fromList.current = null;
+      return;
+    }
+    const state = window.history.state as Record<string, unknown> | null;
+    if (state?.[FROM_LIST]) fromList.current = itemId;
   }, [itemId]);
+  // Next keeps this screen when it is left, and another may lead back to the item.
+  useEffect(
+    () => () => {
+      fromList.current = null;
+    },
+    [],
+  );
   return {
     itemId,
-    openItem: (id: string) => window.history.pushState({ [FROM_LIST]: true }, "", itemAddress(id)),
+    openItem: (id: string) => {
+      fromList.current = id;
+      window.history.pushState({ [FROM_LIST]: true }, "", itemAddress(id));
+    },
     closeItem: () => {
       if (leaving.current) return;
       leaving.current = true;
-      const state = window.history.state as Record<string, unknown> | null;
-      if (state?.[FROM_LIST]) window.history.back();
+      if (fromList.current === itemId) window.history.back();
       // Opened by a link: what is before it may be another screen.
       else window.history.replaceState(null, "", "/stock");
     },

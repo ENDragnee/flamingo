@@ -8,6 +8,7 @@ import {
   type ListStockItemsResponse,
   type StockItem,
 } from "@waldo/api-client";
+import { OWN_PACE, useOwnPace } from "@/shared/own-pace.client";
 import { historyRefusalOf, type HistoryFilter } from "../view-models/history";
 import { ARCHIVED, stockItemKey } from "./use-stock";
 
@@ -42,19 +43,14 @@ export function useStockItem(id: string) {
 /**
  * The item's movements, newest first, 50 a page (EPIC-09/D14). Each kind is
  * a list of its own. After a write every page that was loaded is read again,
- * so the amounts after each row still add up.
+ * so the amounts after each row still add up. On live signals that is done at
+ * a pace of its own (ARCH-007 §7): it is one request per page, and a signal
+ * must not stop the page someone just asked for.
  */
 export function useStockHistory(id: string, filter: HistoryFilter) {
-  const {
-    data,
-    error,
-    refetch,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = useInfiniteQuery({
+  const history = useInfiniteQuery({
     ...READ,
+    meta: OWN_PACE,
     queryKey: [...listStockItemsQueryKey(), "history", id, filter],
     queryFn: async ({ pageParam, signal }) =>
       (
@@ -71,13 +67,22 @@ export function useStockHistory(id: string, filter: HistoryFilter) {
     initialPageParam: null as string | null,
     getNextPageParam: ({ nextCursor }) => nextCursor,
   });
+  useOwnPace(history);
+  const { data, error, refetch, fetchNextPage, isFetchNextPageError } = history;
+
+  const loadMore = async () => {
+    // The page asked for goes first: it stops a read under way, which is then done again.
+    const stopped = history.isFetching;
+    const { isFetchNextPageError: refused } = await fetchNextPage();
+    if (stopped && !refused) void refetch();
+  };
   return {
     movements: data?.pages.flatMap((page) => page.movements),
     refusal: error && !data ? historyRefusalOf(error, "Couldn't load the history.") : null,
     retry: () => void refetch(),
-    hasMore: hasNextPage,
-    loadMore: () => void fetchNextPage(),
-    loadingMore: isFetchingNextPage,
+    hasMore: history.hasNextPage,
+    loadMore: () => void loadMore(),
+    loadingMore: history.isFetchingNextPage,
     moreRefusal: isFetchNextPageError
       ? historyRefusalOf(error, "Couldn't load more of the history. Try again.")
       : null,

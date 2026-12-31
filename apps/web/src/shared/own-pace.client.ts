@@ -15,7 +15,8 @@ export const AT_LEAST_EVERY_MS = 60_000;
 /** A read that has taken this long hangs, and is started again. */
 const HANGS_AFTER_MS = 20_000;
 
-const OWN_PACE = { ownPace: true };
+/** The `meta` of a query that `useOwnPace` reads: a signal does not have it read at once. */
+export const OWN_PACE = { ownPace: true };
 /**
  * The `meta` of a query that is not live (EPIC-07/D7): a signal does not have
  * it read again, and nothing tells it of one.
@@ -27,7 +28,7 @@ const listening = new Set<() => void>();
 
 /**
  * Refetches the open screen's queries for `useLiveRefresh`, on a signal and on
- * each connection. The queries of `useOwnPaceQuery` are only told.
+ * each connection. The queries with a pace of their own are only told.
  */
 export function refetchLive(queryClient: QueryClient): Promise<void> {
   for (const tell of listening) tell();
@@ -52,7 +53,21 @@ export function useOwnPaceQuery<T>(options: { queryKey: QueryKey; queryFn: Query
     // The next read comes by itself, and one that took too long would only do so again.
     retry: false,
   });
-  const { refetch, isFetching } = query;
+  useOwnPace(query);
+  return query;
+}
+
+/**
+ * Reads a query at the pace of `useOwnPaceQuery`, for one that is made another
+ * way (an infinite one). Give the query `meta: OWN_PACE`, and no retry.
+ */
+export function useOwnPace({
+  refetch,
+  isFetching,
+}: {
+  refetch: () => Promise<unknown>;
+  isFetching: boolean;
+}) {
   const reading = useRef(isFetching);
   useEffect(() => {
     reading.current = isFetching;
@@ -88,6 +103,4 @@ export function useOwnPaceQuery<T>(options: { queryKey: QueryKey; queryFn: Query
       clearTimeout(timer);
     };
   }, [refetch]);
-
-  return query;
 }
