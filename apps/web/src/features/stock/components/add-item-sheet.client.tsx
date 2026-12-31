@@ -2,7 +2,6 @@
 
 import type { StockItem } from "@waldo/api-client";
 import { Sheet } from "@waldo/ui/components/sheet";
-import type { RefObject } from "react";
 import { useSaveItem, type OnSaved } from "../hooks/use-stock-writes";
 import { ItemForm } from "./item-form.client";
 
@@ -11,7 +10,8 @@ interface AddItemSheetProps {
   /** Where the item starts. */
   station: StockItem["station"];
   categories: readonly string[];
-  finalFocus: RefObject<HTMLElement | null>;
+  /** Finds what gets the focus once it is closed. */
+  finalFocus: () => HTMLElement | null;
   onClose: () => void;
   onAdded: OnSaved;
 }

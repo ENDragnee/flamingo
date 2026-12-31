@@ -282,6 +282,10 @@ All under `/api/v1/stock`, tag `stock`, declared by the base (FEATURE-0901) with
 - `stock.changed` is `{ type, id }` (DEC-0039) and adds **no realtime area**: the stock screen listens on `bar` or `kitchen`, which bartenders and kitchen staff already hold (admin holds every area), and the ordering screens on `floor` or `cashier`. Each screen refetches at most once every 3 seconds, the last signal always followed by a fetch, and on reconnect (`useLiveRefresh`, ARCH-007 §7) (spec "Stock screen updates live", "Servings left update live").
 - A ticket's own `ticket.changed` is unchanged (EPIC-03/D9).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2026-12-31, FEATURE-0908 (8.4):* on `/stock` only an item's history is read at most once every 3 seconds. The list and the open item are read on every signal, as every board is (ARCH-007 §7): at the slower pace a change just after a read would show after 3 seconds and the time of the read, which is later than the spec allows.
+
 ### D18. Audit
 
 Transactional entries (ARCH-006 §7), entity type `stock-item` unless said:

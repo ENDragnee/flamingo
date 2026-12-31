@@ -81,8 +81,8 @@ interface SentWrite {
 /**
  * The stock with its writes (EPIC-09/D12, D13). `sent` has every write asked
  * for, and `refusals` what the next ones answer instead of being done; `item`
- * reads one, and `change` is someone else's hand. `history` has the
- * movements of every item, newest first, and grows with each write.
+ * reads one, and `change` and `move` are someone else's hand. `history` has
+ * the movements of every item, newest first, and grows with each write.
  */
 export function createStockBook(
   start: readonly StockItem[],
@@ -110,6 +110,17 @@ export function createStockBook(
     });
   };
 
+  /** Adds what a write moved to the item's history. */
+  const record = (name: string, over: Partial<StockMovement>) => {
+    const rows = (history[name] ??= []);
+    rows.unshift(movementOf(rows.length + 1, { balanceAfter: item(name).onHand, ...over }));
+  };
+  /** A ticket or someone else uses `quantity` of an item. */
+  const move = (name: string, quantity: number) => {
+    change(name, { onHand: item(name).onHand - quantity });
+    record(name, { kind: "consume", quantity: -quantity });
+  };
+
   const write = (
     what: string,
     done: (one: StockItem, body: Record<string, never>) => Partial<StockItem>,
@@ -124,15 +135,11 @@ export function createStockBook(
       change(one.name, done(one, body));
       const now = items.find(({ id }) => id === one.id)!;
       if (now.onHand !== one.onHand) {
-        const rows = (history[one.name] ??= []);
-        rows.unshift(
-          movementOf(rows.length + 1, {
-            kind: KINDS[what]!,
-            quantity: now.onHand - one.onHand,
-            balanceAfter: now.onHand,
-            reason: body["reason"] ?? body["note"] ?? null,
-          }),
-        );
+        record(one.name, {
+          kind: KINDS[what]!,
+          quantity: now.onHand - one.onHand,
+          reason: body["reason"] ?? body["note"] ?? null,
+        });
       }
       return HttpResponse.json({ data: items.find(({ id }) => id === one.id) });
     };
@@ -158,12 +165,13 @@ export function createStockBook(
       const kinds = query.get("kinds")?.split(",");
       const name = items.find(({ id }) => id === params["id"])!.name;
       const rows = (history[name] ?? []).filter(({ kind }) => !kinds || kinds.includes(kind));
-      const from = Number(query.get("cursor") ?? 0);
+      // The cursor is the last row of the page before, as in the API: rows added since move nothing.
+      const from = rows.findIndex(({ id }) => id === query.get("cursor")) + 1;
       const more = rows.length > from + PAGE;
       return HttpResponse.json({
         data: {
           movements: rows.slice(from, from + PAGE),
-          nextCursor: more ? String(from + PAGE) : null,
+          nextCursor: more ? rows[from + PAGE - 1]!.id : null,
         },
       });
     }),
@@ -217,5 +225,5 @@ export function createStockBook(
       write("restore", (one) => ({ archivedAt: null, version: one.version + 1 })),
     ),
   ];
-  return { handlers, sent, refusals, item, change };
+  return { handlers, sent, refusals, item, change, move };
 }

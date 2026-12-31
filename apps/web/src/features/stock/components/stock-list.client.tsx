@@ -31,7 +31,7 @@ import { CountSheet } from "./count-sheet.client";
 import { ItemSheet } from "./item-sheet.client";
 import { StockCard } from "./stock-card";
 
-/** The form open over the list, with the item as it was when it was opened. */
+/** The form open over the list, with its item as the list last had it. */
 type Open = { form: StockAction; item: StockItem } | { form: "add" };
 
 interface StockListProps {
@@ -41,10 +41,10 @@ interface StockListProps {
 }
 
 /**
- * The stock screen (FEATURE-0908, tasks 8.1 to 8.3; EPIC-09/D22): what the
- * person's station has on hand, low items first, and what they may do with
- * it. Someone who may see both stations switches between them. The address
- * says which item is open over it.
+ * The stock screen (FEATURE-0908; EPIC-09/D22): what the person's station has
+ * on hand, low items first, and what they may do with it. Someone who may see
+ * both stations switches between them. The address says which item is open
+ * over it, and the staff frame's listener keeps it live (ARCH-007 §7).
  */
 export function StockList({ stations, may, timeZone }: StockListProps) {
   const { stock, error } = useStock();
@@ -58,6 +58,8 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
   const [outcome, setOutcome] = useState<{ item: StockItem; done: string } | null>(null);
   /** Where focus goes when a form closes: its button, or what was done once the card has left. */
   const returnTo = useRef<HTMLElement | null>(null);
+  /** The item last opened from its card. */
+  const opened = useRef<string | null>(null);
   const said = useRef<HTMLOutputElement>(null);
   const linkIds = useId();
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
@@ -107,18 +109,22 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
     linkId: linkId(id),
     onOpen: () => {
       setOutcome(null);
+      opened.current = id;
       openItem(id);
     },
   });
-  /** The open item's card, or what was done with it once the card has left. */
+  /** The open item's card, or the line above the list once the card has left. */
   const itemFocus = () =>
     (itemId && document.getElementById(linkId(itemId))) ||
-    (outcome?.item.id === itemId ? said.current : null);
+    (itemId === opened.current || itemId === outcome?.item.id ? said.current : null);
+  /** The button that opened the form, or the line above the list once the button has left. */
+  const formFocus = () => (returnTo.current?.isConnected ? returnTo.current : said.current);
 
+  // The open form follows its item, and keeps it as it last was once it has left the list.
   const live = open && "item" in open && stock?.items.find(({ id }) => id === open.item.id);
-  /** The open form's item as it is now, or as it last was once it has left the list. */
-  const itemFor = (form: StockAction) => (open?.form === form ? live || open.item : null);
-  const forms = { finalFocus: returnTo, onClose: () => setOpen(null), onSaved: saved };
+  if (live && live !== open.item) setOpen({ ...open, item: live });
+  const itemFor = (form: StockAction) => (open?.form === form ? open.item : null);
+  const forms = { finalFocus: formFocus, onClose: () => setOpen(null), onSaved: saved };
 
   const categories = categoriesOf(stock?.items ?? []);
   const found = findStock(items, { filter, search });
@@ -232,7 +238,7 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
         open={open?.form === "add"}
         station={station}
         categories={categories}
-        finalFocus={returnTo}
+        finalFocus={formFocus}
         onClose={() => setOpen(null)}
         onAdded={added}
       />
