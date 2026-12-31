@@ -84,7 +84,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0608](../openspec/changes/add-inn-stays/tasks.md#8-feature-0608--the-room-board-and-the-booking-lists-room-bookings) | The room board and the booking lists (room-bookings) | EPIC-06 | done | be 3/3 · fe 1/1 | done | FEATURE-0601 | FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0614 |
 | [FEATURE-0609](../openspec/changes/add-inn-stays/tasks.md#9-feature-0609--the-booking-form-cancel-and-no-show-room-bookings) | The booking form, cancel and no-show (room-bookings) | EPIC-06 | done | be 0/0 · fe 2/2 | done | FEATURE-0603, FEATURE-0608 | FEATURE-0614, FEATURE-0810 |
 | [FEATURE-0610](../openspec/changes/add-inn-stays/tasks.md#10-feature-0610--check-in-departure-and-moves-room-bookings) | Check-in, departure and moves (room-bookings) | EPIC-06 | done | be 0/0 · fe 2/2 | done | FEATURE-0604, FEATURE-0608 | FEATURE-0614 |
-| [FEATURE-0611](../openspec/changes/add-inn-stays/tasks.md#11-feature-0611--the-folio-and-check-out-guest-folio) | The folio and check-out (guest-folio) | EPIC-06 | todo | be 0/0 · fe 0/2 | blocked | FEATURE-0604, FEATURE-0605, FEATURE-0608 | FEATURE-0614 |
+| [FEATURE-0611](../openspec/changes/add-inn-stays/tasks.md#11-feature-0611--the-folio-and-check-out-guest-folio) | The folio and check-out (guest-folio) | EPIC-06 | 1/2 | be 0/0 · fe 1/2 | active | FEATURE-0604, FEATURE-0605, FEATURE-0608 | FEATURE-0614 |
 | [FEATURE-0612](../openspec/changes/add-inn-stays/tasks.md#12-feature-0612--charge-to-room-in-the-payment-sheet-guest-folio) | Charge to room in the payment sheet (guest-folio) | EPIC-06 | done | be 0/0 · fe 1/1 | done | FEATURE-0606, FEATURE-0402 | FEATURE-0614 |
 | [FEATURE-0613](../openspec/changes/add-inn-stays/tasks.md#13-feature-0613--seed-data) | Seed data | EPIC-06 | done | be 1/1 · fe 0/0 | done | FEATURE-0601 | FEATURE-0614 |
 | [FEATURE-0614](../openspec/changes/add-inn-stays/tasks.md#14-feature-0614--finish-and-full-check) | Finish and full check | EPIC-06 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0602, FEATURE-0603, FEATURE-0604, FEATURE-0605, FEATURE-0606, FEATURE-0607, FEATURE-0608, FEATURE-0609, FEATURE-0610, FEATURE-0611, FEATURE-0612, FEATURE-0613 | — |
@@ -197,7 +197,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-30 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-30 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-30 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2026-12-31 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-29 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-29 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-29 |

@@ -4,6 +4,7 @@ import type { ApplyAdjustment, BillPayment } from "@waldo/api-client";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Choice, FormAlert } from "@/shared/form-parts.client";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import { useBillLines } from "../hooks/use-payment";
@@ -19,7 +20,6 @@ import {
   type TypedAdjustment,
 } from "../view-models/adjustments";
 import { isSplit } from "../view-models/split";
-import { Choice, FormAlert } from "./form-parts.client";
 
 interface AdjustStepProps {
   choice: AdjustmentChoice;

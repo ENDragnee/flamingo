@@ -3,7 +3,8 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { billOf, chargeOf, createPaymentHandlers, partOf, pendingOf } from "../testing/payment-api";
+import { chargeOf, pendingOf } from "@/shared/testing/charges";
+import { billOf, createPaymentHandlers, partOf } from "../testing/payment-api";
 import { OpenBills } from "./open-bills.client";
 import { TakePayment } from "./take-payment.client";
 

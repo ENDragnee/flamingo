@@ -16,6 +16,7 @@ import {
   type VoidBill,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
+import { chargeOf, pendingOf } from "@/shared/testing/charges";
 import { refuse, refuseFields } from "@/shared/testing/refusals";
 
 export const ADMIN = { id: "staff-sara", name: "Sara Admin" };
@@ -116,25 +117,6 @@ export const waitingOf = (adjustment: Partial<Adjustment> = {}): Adjustment => (
   ...adjustment,
 });
 
-/** A Telebirr charge of 1,100 ETB on the first part, waiting for the guest. */
-export const chargeOf = (charge: Partial<Charge> = {}): Charge => ({
-  id: "charge-1",
-  billPartId: "part-1",
-  method: "telebirr",
-  provider: "simulated",
-  amount: 110_000,
-  tip: 0,
-  phoneMasked: "09•••••678",
-  status: "pending",
-  failure: null,
-  action: { kind: "ussd_push" },
-  providerRef: null,
-  createdAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + 90_000).toISOString(),
-  settledAt: null,
-  ...charge,
-});
-
 /** The rooms with a checked-in guest, whose surnames the API never tells. */
 const ROOMS = [
   { roomId: "room-104", number: "104", surname: "Ali" },
@@ -143,14 +125,6 @@ const ROOMS = [
 
 /** Where the simulated provider's card form is; it never loads. */
 export const CARD_FORM = "https://simulated.invalid/card/SIM-1";
-
-/** What the bill says of a charge that waits on one of its parts. */
-export const pendingOf = ({ id, method, amount, expiresAt }: Charge) => ({
-  id,
-  method,
-  amount,
-  expiresAt,
-});
 
 /** The bill as its own route sends it, with one round that was served. */
 const billViewOf = ({ bill: { kind, label, ...bill }, total, version }: BillPayment): Bill => ({

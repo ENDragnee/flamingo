@@ -67,7 +67,7 @@ export function useAvailability(stay: { from: string; to: string } | null) {
  * request is still being handled, a retry of it is refused with a `conflict`
  * that has no reason. That is no answer either, and has to keep its key.
  */
-async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
+export async function sendStep<T>(request: Promise<{ data: { data: T } }>): Promise<T> {
   try {
     return (await request).data.data;
   } catch (error) {

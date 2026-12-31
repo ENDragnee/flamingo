@@ -6,26 +6,20 @@ import { Input } from "@waldo/ui/components/input";
 import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useId, useState, type FormEvent } from "react";
-import type { Refusal } from "@/shared/api-refusal";
-import { Field, invalid } from "@/shared/panel-form.client";
-import { useSeconds, type Charging } from "../hooks/use-charge";
-import {
-  cardForm,
-  clockText,
-  guestTask,
-  secondsLeft,
-  type PartCharge,
-} from "../view-models/charges";
-import { METHOD_LABEL } from "../view-models/payments";
+import type { Refusal } from "./api-refusal";
+import { Field, invalid } from "./panel-form.client";
+import { cardForm, clockText, guestTask, secondsLeft, type ShownCharge } from "./charges";
 import { FormAlert, useFocusWhenLost } from "./form-parts.client";
+import { METHOD_LABEL } from "./payment-methods";
+import { useSeconds, type Charging } from "./use-charges.client";
 
 interface ChargeWaitingProps {
-  shown: Extract<PartCharge, { state: "waiting" }>;
+  shown: Extract<ShownCharge, { state: "waiting" }>;
   /** Why it can't be read now. */
   unread: string | null;
   /** Why something else was not done: this charge was already waiting. */
   refusal: Refusal | null;
-  charging: Charging;
+  charging: Pick<Charging<unknown>, "enterCode" | "cancel" | "codeRefusal" | "cancelRefusal">;
   /** Something of the sheet is being sent. */
   pending: boolean;
   onEdit: () => void;
@@ -35,7 +29,8 @@ interface ChargeWaitingProps {
  * A charge that waits for the guest (FEATURE-0410, task 10.9): what they must
  * do, how long they have, and "Cancel the charge". A card has the link to the
  * provider's form (FEATURE-0411), which can be opened as often as needed. It
- * takes the payment form's place, so nothing else is paid on the part meanwhile.
+ * takes the payment form's place, so nothing else is paid on the same part or
+ * folio meanwhile.
  */
 export function ChargeWaiting({
   shown,

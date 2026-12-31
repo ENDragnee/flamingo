@@ -5,12 +5,12 @@ import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
 import { Sheet } from "@waldo/ui/components/sheet";
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { FormAlert } from "@/shared/form-parts.client";
 import type { Refusal } from "@/shared/api-refusal";
 import { Field, invalid } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { useVoidBill } from "../hooks/use-payment";
 import { closedText, voidedText, voidEffects } from "../view-models/void";
-import { FormAlert } from "./form-parts.client";
 
 const NOTHING_YET: QueueOutcome = { done: null, refusal: null };
 

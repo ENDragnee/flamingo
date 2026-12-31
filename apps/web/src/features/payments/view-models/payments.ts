@@ -1,31 +1,21 @@
 import type {
   BillPart,
   BillPayment,
-  GatewayMethod,
   Payment,
   PaymentLock,
-  PaymentMethod,
   RecordPayment,
+  StartCharge,
 } from "@waldo/api-client";
+import { guestPhoneSchema } from "@waldo/contracts";
 import { etb, parseEtb, santim, type Santim } from "@waldo/shared";
 import { refusalOf } from "@/shared/api-refusal";
-
-export const METHOD_LABEL: Readonly<Record<PaymentMethod, string>> = {
-  cash: "Cash",
-  card: "Card",
-  telebirr: "Telebirr",
-  cbe_birr: "CBE Birr",
-  mpesa: "M-Pesa",
-  room: "Room",
-};
-
-/** What is charged through a provider: the guest's phone, or a card on the provider's form (EPIC-04/D8). */
-export const CHARGED_METHODS = [
-  "telebirr",
-  "cbe_birr",
-  "card",
-] as const satisfies readonly GatewayMethod[];
-export type ChargedMethod = (typeof CHARGED_METHODS)[number];
+import {
+  METHOD_LABEL,
+  readTaken,
+  type ChargedMethod,
+  type ManualMethod,
+  type TakenEntry,
+} from "@/shared/payment-methods";
 
 /** How a part is paid: a charge through a provider or to a room (EPIC-06/D19), or taken by staff themselves (EPIC-04/D4). */
 export const ENTRIES = [
@@ -38,17 +28,6 @@ export const ENTRIES = [
 ] as const;
 /** `pos` is Card too, with the POS reference typed in instead (DEC-0043). */
 export type Entry = (typeof ENTRIES)[number]["entry"] | "pos";
-
-export const isCharged = (entry: PaymentMethod | Entry): entry is ChargedMethod =>
-  CHARGED_METHODS.some((method) => method === entry);
-
-/** What can be entered by hand when its provider or the POS line is down (EPIC-04/D10). */
-export const MANUAL_METHODS = [
-  "telebirr",
-  "cbe_birr",
-  "card",
-] as const satisfies readonly GatewayMethod[];
-export type ManualMethod = (typeof MANUAL_METHODS)[number];
 
 /** Why payment is locked, in the API's words (EPIC-04/D2). */
 const LOCK_TEXT: Readonly<Record<Exclude<NonNullable<PaymentLock>, "closed">, string>> = {
@@ -104,46 +83,45 @@ export const TIP_PROBLEM = "Enter an amount in birr, like 100 or 100.50";
 export const readTip = (typed: string): Santim | null =>
   typed.trim() ? parseEtb(typed) : santim(0);
 
-/**
- * The payment staff take themselves, or what is missing from it. `cardReason`: a provider
- * is set for Card, so typing one in needs a reason (EPIC-04/D10, DEC-0043).
- */
+/** The payment staff take themselves, with its tip, or what is missing from it (`readTaken`). */
 export function readPayment(
-  {
-    entry,
-    method,
-    tip: typedTip,
-    ...typed
-  }: TypedPayment & {
-    entry: Exclude<Entry, ChargedMethod | "room">;
-  },
+  { tip: typedTip, ...typed }: TypedPayment & { entry: TakenEntry },
   cardReason: boolean,
 ): { body: RecordPayment } | { problems: PaymentProblems } {
-  const problems: PaymentProblems = {};
   const tip = readTip(typedTip);
-  const reference = typed.reference.trim();
-  const reason = typed.reason.trim();
-  const asksReason = entry === "manual" || (entry === "pos" && cardReason);
-
-  if (tip === null) problems.tip = TIP_PROBLEM;
-  if (entry !== "counter" && !reference) {
-    problems.reference =
-      entry === "pos" ? "Enter the POS approval reference" : "Enter the reference";
+  const read = readTaken(typed, cardReason);
+  if (tip === null || "problems" in read) {
+    return {
+      problems: {
+        ...(tip === null && { tip: TIP_PROBLEM }),
+        ...("problems" in read && read.problems),
+      },
+    };
   }
-  if (asksReason && !reason) {
-    problems.reason =
-      entry === "pos"
-        ? "Say why the card is not charged through the provider"
-        : "Say why it is entered by hand";
-  }
-  if (tip === null || Object.keys(problems).length > 0) return { problems };
+  return { body: { ...read.taken, ...(tip > 0 && { tip }) } };
+}
 
-  const tipped = tip > 0 ? { tip } : {};
-  if (entry === "counter") return { body: { entry, method: "cash", ...tipped } };
-  if (entry === "manual") return { body: { entry, method, reference, reason, ...tipped } };
-  return {
-    body: { entry, method: "card", reference, ...(asksReason ? { reason } : {}), ...tipped },
-  };
+/** The charge as typed, or what is missing from it. */
+export function readCharge(
+  { phone: typedPhone, tip: typedTip }: Pick<TypedPayment, "phone" | "tip">,
+  method: ChargedMethod,
+): { body: StartCharge } | { problems: PaymentProblems } {
+  const tip = readTip(typedTip);
+  const tipped = tip ? { tip } : {};
+  // The API refuses a phone number for a card: its form opens on the staff phone.
+  if (method === "card") {
+    return tip === null ? { problems: { tip: TIP_PROBLEM } } : { body: { method, ...tipped } };
+  }
+  const phone = guestPhoneSchema.safeParse(typedPhone);
+  if (tip === null || !phone.success) {
+    return {
+      problems: {
+        ...(phone.success ? {} : { phone: phone.error.issues[0]!.message }),
+        ...(tip === null ? { tip: TIP_PROBLEM } : {}),
+      },
+    };
+  }
+  return { body: { method, phone: phone.data, ...tipped } };
 }
 
 /** A payment as it is sent. What the part comes to is only for what is said after. */

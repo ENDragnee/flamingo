@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { getStaff } from "@/server/staff";
 import { Booking } from "./booking.client";
 import { Bookings } from "./bookings.client";
@@ -22,10 +23,17 @@ export async function BookingsScreen() {
   return <Bookings key={staff.id} staffId={staff.id} />;
 }
 
-/** One booking at its own address. */
+/** One booking at its own address, with its folio for whoever may see it (EPIC-06/D22). */
 export async function BookingScreen({ params }: { params: Promise<{ id: string }> }) {
   const staff = await getStaff();
   const { id } = await params;
   if (!staff) return null;
-  return <Booking key={id} id={id} staffId={staff.id} />;
+  return (
+    <Booking
+      key={id}
+      id={id}
+      staffId={staff.id}
+      {...(staff.managesFolios && { folio: { timeZone: env.VENUE_TIME_ZONE } })}
+    />
+  );
 }

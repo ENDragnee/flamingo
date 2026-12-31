@@ -18,14 +18,17 @@ import { ChangeBooking } from "./change-booking.client";
 import { ChangeStay } from "./change-stay.client";
 import { CheckInBooking } from "./check-in-booking.client";
 import { CloseBooking } from "./close-booking.client";
+import { Folio } from "./folio.client";
 
 interface BookingProps {
   id: string;
   staffId: string;
+  /** For whoever holds `inn.folio.manage`, with the venue's time zone for its dates. */
+  folio?: { timeZone: string };
 }
 
-/** One booking (EPIC-06/D26): the guest with their phone and ID, the room and the dates. */
-export function Booking({ id, staffId }: BookingProps) {
+/** One booking (EPIC-06/D26): the guest with their phone and ID, the room, the dates and the folio. */
+export function Booking(props: BookingProps) {
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <Link
@@ -34,12 +37,12 @@ export function Booking({ id, staffId }: BookingProps) {
       >
         All bookings
       </Link>
-      <Details id={id} staffId={staffId} />
+      <Details {...props} />
     </div>
   );
 }
 
-function Details({ id, staffId }: BookingProps) {
+function Details({ id, staffId, folio }: BookingProps) {
   const { booking, error } = useBooking(id, staffId);
   const notice = useNotice(id, staffId);
   const details = useRef<HTMLElement>(null);
@@ -101,6 +104,10 @@ function Details({ id, staffId }: BookingProps) {
         <ChangeStay booking={booking} staffId={staffId} details={details} />
         <CheckInBooking booking={booking} staffId={staffId} details={details} />
       </div>
+      {/* It opens at check-in (EPIC-06/D16). */}
+      {folio && booking.folioId && (
+        <Folio booking={booking} staffId={staffId} timeZone={folio.timeZone} />
+      )}
     </>
   );
 }

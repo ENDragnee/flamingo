@@ -1,25 +1,20 @@
-import type { BillPart, Charge, PaymentMethod, StartCharge } from "@waldo/api-client";
-import { guestPhoneSchema } from "@waldo/contracts";
+import type { BillPart, Charge, PaymentMethod } from "@waldo/api-client";
 import { etb, santim } from "@waldo/shared";
-import { isUnanswered, refusalOf } from "@/shared/api-refusal";
-import {
-  METHOD_LABEL,
-  readTip,
-  TIP_PROBLEM,
-  type ChargedMethod,
-  type PaymentProblems,
-  type TypedPayment,
-} from "./payments";
+import { isUnanswered, refusalOf } from "./api-refusal";
+import { isCharged, METHOD_LABEL, type ChargedMethod } from "./payment-methods";
 
-/** How often a waiting charge is read while the sheet is open (EPIC-04/D8). */
+/** What a guest can be charged for: a bill's part (EPIC-04/D8), or a folio (EPIC-06/D17). */
+export type ChargeTarget = Pick<BillPart, "id" | "status" | "pendingCharge">;
+
+/** How often a waiting charge is read while it is followed (EPIC-04/D8). */
 export const READ_EVERY_MS = 3_000;
 
-/** The last charge seen on each part, by the part's id. */
+/** The last charge seen on each target, by the target's id. */
 export type Followed = Readonly<Record<string, string>>;
 
-/** `followed` with the charges that wait on `parts`; the same object when there is none new. */
-export function followCharges(followed: Followed, parts: readonly BillPart[]): Followed {
-  const found = parts.filter(
+/** `followed` with the charges that wait on `targets`; the same object when there is none new. */
+export function followCharges(followed: Followed, targets: readonly ChargeTarget[]): Followed {
+  const found = targets.filter(
     ({ id, pendingCharge }) => pendingCharge && followed[id] !== pendingCharge.id,
   );
   return found.length === 0
@@ -27,8 +22,8 @@ export function followCharges(followed: Followed, parts: readonly BillPart[]): F
     : { ...followed, ...Object.fromEntries(found.map((one) => [one.id, one.pendingCharge!.id])) };
 }
 
-/** What the sheet shows of a due part's last charge. */
-export type PartCharge =
+/** What the sheet shows of the last charge on what is due. */
+export type ShownCharge =
   | {
       state: "waiting";
       id: string;
@@ -38,20 +33,20 @@ export type PartCharge =
       /** `null` until the charge itself is read. */
       charge: Charge | null;
     }
-  /** The provider confirmed it, and the bill is being read again. */
+  /** The provider confirmed it, and the bill or folio is being read again. */
   | { state: "confirmed"; method: PaymentMethod }
-  /** It took nothing, and the part is still due. */
+  /** It took nothing, and what it was for is still due. */
   | { state: "ended"; charge: Charge };
 
 /**
- * The part's last charge, by the charge as last read; until then by what the
- * bill says waits. `null` when there is nothing to show: none was made, or
+ * The target's last charge, by the charge as last read; until then by what the
+ * bill or folio says waits. `null` when there is nothing to show: none was made, or
  * staff cancelled it.
  */
-export function partCharge(
-  { status, pendingCharge }: BillPart,
+export function shownCharge(
+  { status, pendingCharge }: Pick<ChargeTarget, "status" | "pendingCharge">,
   charge: Charge | undefined,
-): PartCharge | null {
+): ShownCharge | null {
   if (status !== "due") return null;
   if (!charge) return pendingCharge && { state: "waiting", ...pendingCharge, charge: null };
   switch (charge.status) {
@@ -68,38 +63,15 @@ export function partCharge(
   }
 }
 
-/** The charge as typed, or what is missing from it. */
-export function readCharge(
-  { phone: typedPhone, tip: typedTip }: Pick<TypedPayment, "phone" | "tip">,
-  method: ChargedMethod,
-): { body: StartCharge } | { problems: PaymentProblems } {
-  const tip = readTip(typedTip);
-  const tipped = tip ? { tip } : {};
-  // The API refuses a phone number for a card: its form opens on the staff phone.
-  if (method === "card") {
-    return tip === null ? { problems: { tip: TIP_PROBLEM } } : { body: { method, ...tipped } };
-  }
-  const phone = guestPhoneSchema.safeParse(typedPhone);
-  if (tip === null || !phone.success) {
-    return {
-      problems: {
-        ...(phone.success ? {} : { phone: phone.error.issues[0]!.message }),
-        ...(tip === null ? { tip: TIP_PROBLEM } : {}),
-      },
-    };
-  }
-  return { body: { method, phone: phone.data, ...tipped } };
-}
-
 /**
- * A charge as it is sent. `after` is the last charge seen on the part: the
+ * A charge as it is sent. `after` is the last charge seen on the target: the
  * same charge once that one is over is a new request, under a new
  * `Idempotency-Key`, also when the first one's answer was lost.
  */
-export interface SentCharge {
-  partId: string;
+export interface SentCharge<Body> {
+  targetId: string;
   after: string | null;
-  body: StartCharge;
+  body: Body;
 }
 
 export interface SentCode {
@@ -116,7 +88,7 @@ export function cardForm(charge: Charge | null): { url: string } | "not_ready" |
 }
 
 /** What the guest must do, in words for the staff member beside them. */
-export function guestTask({ method, charge }: Extract<PartCharge, { state: "waiting" }>): string {
+export function guestTask({ method, charge }: Extract<ShownCharge, { state: "waiting" }>): string {
   if (method === "card") {
     switch (cardForm(charge)) {
       case "not_ready":
@@ -141,7 +113,7 @@ export function guestTask({ method, charge }: Extract<PartCharge, { state: "wait
 
 /** Seconds until the charge runs out. The device's clock may differ from the server's. */
 export function secondsLeft(
-  { expiresAt, charge }: Extract<PartCharge, { state: "waiting" }>,
+  { expiresAt, charge }: Extract<ShownCharge, { state: "waiting" }>,
   now: number,
 ): number {
   const end = Date.parse(expiresAt);
@@ -179,6 +151,20 @@ export function failureText({ failure, method }: Pick<Charge, "failure" | "metho
     default:
       return "The charge did not go through";
   }
+}
+
+/**
+ * The method that can't be charged now, whichever way the API said so: the
+ * last charge failed for it, or starting one by `entry` was refused.
+ */
+export function methodDown(
+  failed: Pick<Charge, "failure" | "method"> | null,
+  unavailable: boolean,
+  entry: string,
+): ChargedMethod | null {
+  const down =
+    failed?.failure === "provider_unavailable" ? failed.method : unavailable ? entry : null;
+  return down !== null && isCharged(down) ? down : null;
 }
 
 /** What to say once a charge is over, or `null` for one that failed: the form says why. */
