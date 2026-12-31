@@ -1,7 +1,8 @@
+import type { PublicMenu } from "@waldo/contracts";
 import { io } from "next/cache";
 import { cache } from "react";
 import { guestFlags } from "./feature-flags";
-import { bookableRoomTypes, siteFacts } from "./public-site";
+import { bookableRoomTypes, publicMenuRead, siteFacts } from "./public-site";
 
 /**
  * How the public pages read what they show (EPIC-08/D18). The build has no
@@ -25,4 +26,18 @@ export const publicSite = cache(async () => {
 export const publicRooms = cache(async () => {
   await io();
   return bookableRoomTypes();
+});
+
+/**
+ * The menu as it is now: every menu write expires its cached copy. `null` when
+ * it cannot be read, so the page around it stays and says so.
+ */
+export const guestMenu = cache(async (): Promise<PublicMenu | null> => {
+  await io();
+  try {
+    return await publicMenuRead();
+  } catch (error) {
+    console.error("public site: reading the menu failed", error);
+    return null;
+  }
 });

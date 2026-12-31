@@ -8,12 +8,22 @@ interface ChipsProps<T extends string> {
   options: readonly { value: T; label: string; count?: number | string | undefined }[];
   selected: T;
   onSelect: (value: T) => void;
+  className?: string;
+  /** The chosen chip's colours; front desk's unless the screen has its own. */
+  selectedClassName?: string;
 }
 
 /** A row of buttons, one of them chosen, each with its count, or what it comes to, if it has one. */
-export function Chips<T extends string>({ legend, options, selected, onSelect }: ChipsProps<T>) {
+export function Chips<T extends string>({
+  legend,
+  options,
+  selected,
+  onSelect,
+  className,
+  selectedClassName = "border-role-front-desk bg-role-front-desk text-on-tone",
+}: ChipsProps<T>) {
   return (
-    <fieldset className="flex flex-wrap gap-2">
+    <fieldset className={cn("flex flex-wrap gap-2", className)}>
       <legend className="sr-only">{legend}</legend>
       {options.map(({ value, label, count }) => (
         <button
@@ -24,7 +34,7 @@ export function Chips<T extends string>({ legend, options, selected, onSelect }:
           className={cn(
             "min-h-11 shrink-0 rounded-md border px-3.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
             value === selected
-              ? "border-role-front-desk bg-role-front-desk text-on-tone"
+              ? selectedClassName
               : "bg-card text-muted-foreground hover:text-foreground",
           )}
         >
