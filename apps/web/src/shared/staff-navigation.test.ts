@@ -41,6 +41,8 @@ describe("flagForScreen", () => {
     expect(flagForScreen("/reservations")).toBe("lounge");
     expect(flagForScreen("/admin/today")).toBe("reporting");
     expect(flagForScreen("/admin/reports")).toBe("reporting");
+    expect(flagForScreen("/requests")).toBe("requests");
+    expect(flagForScreen("/admin/site")).toBeUndefined();
     expect(flagForScreen("/admin/audit")).toBeUndefined();
     expect(flagForScreen("/floor")).toBeUndefined();
     expect(flagForScreen("/nowhere")).toBeUndefined();

@@ -297,6 +297,10 @@ describe("SYSTEM_ROLES", () => {
       .flatMap(({ grants }) => (grants === "*" ? [] : grants))
       .filter(({ permission }) => permission === "settings.site.manage");
     expect(granted).toEqual([]);
+    const seen = (path: string) =>
+      SYSTEM_ROLE_KEYS.filter((role) => screensFor(as(role)).includes(path));
+    expect(seen("/requests")).toEqual(["admin", "front_desk"]);
+    expect(seen("/admin/site")).toEqual(["admin"]);
   });
 
   it("refuses every requests permission with module-off while the requests flag is off", () => {
@@ -310,9 +314,11 @@ describe("SYSTEM_ROLES", () => {
           reason: "module-off",
         });
       }
+      expect(screensFor(as(role, { flags: off }))).not.toContain("/requests");
     }
     // The site settings are `settings`', which no flag switches off.
     expect(can(as("admin", { flags: off }), "settings.site.manage")).toBe(true);
+    expect(screensFor(as("admin", { flags: off }))).toContain("/admin/site");
     // Front desk hears `requests` only while the flag is on, whatever inn and lounge say.
     expect(topicsFor(as("front_desk"))).toContain("requests");
     expect(topicsFor(as("front_desk", { flags: off }))).toEqual(["lounge", "frontdesk", "user:u1"]);

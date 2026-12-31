@@ -8,7 +8,7 @@ import { DETAIL_PAGES, destination, rowsOf, type Opens } from "./inbox";
 const waiter: Opens = { screens: ["/floor"], opensTabs: true };
 const bartender: Opens = { screens: ["/station/bar"], opensTabs: true };
 const cashier: Opens = { screens: ["/cashier"], opensTabs: false };
-const frontDesk: Opens = { screens: ["/rooms", "/bookings"], opensTabs: false };
+const frontDesk: Opens = { screens: ["/rooms", "/bookings", "/requests"], opensTabs: false };
 const admin: Opens = { screens: STAFF_SCREENS.map((screen) => screen.path), opensTabs: true };
 
 describe("destination", () => {
@@ -24,7 +24,9 @@ describe("destination", () => {
     ["a booking for admin", "/bookings/k1", admin, "/bookings/k1"],
     ["a page not built under a screen they have: that screen", "/rooms/r1", frontDesk, "/rooms"],
     ["a booking for someone without its screen", "/bookings/k1", cashier, null],
-    ["a request, which has no screen yet", "/requests/r1", frontDesk, null],
+    ["a request: the list of requests", "/requests/r1", frontDesk, "/requests"],
+    ["a request for admin", "/requests/r1", admin, "/requests"],
+    ["a request for someone without its screen", "/requests/r1", waiter, null],
     ["a stock item, which has no screen yet", "/stock?item=s1", bartender, null],
     ["no link", null, admin, null],
     ["an address outside the app", "https://example.com/floor", admin, null],
