@@ -4,10 +4,13 @@ import { renderWithProviders } from "@waldo/testing/render";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { refuse } from "@/shared/testing/refusals";
 import { createStockApi, stockOf } from "../testing/stock-api";
 import { StockList } from "./stock-list.client";
+
+vi.mock("next/navigation", () => import("../testing/address"));
+beforeEach(() => window.history.replaceState(null, "", "/stock"));
 
 const ONLY_READS = { wasteStations: [], receives: false, counts: false, manages: false };
 const READER = { may: ONLY_READS, timeZone: "Africa/Addis_Ababa" };

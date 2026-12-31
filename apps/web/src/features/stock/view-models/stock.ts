@@ -28,9 +28,9 @@ export interface StockRights {
   manages: boolean;
 }
 
-export type StockAction = "waste" | "receive" | "count" | "edit";
+export type StockAction = "waste" | "receive" | "count";
 
-/** What the person may do with this item, in the order the card shows it. */
+/** What the card offers the person, in its order; editing is in the item's sheet. */
 export function actionsOf(
   { station }: Pick<StockItem, "station">,
   may: StockRights,
@@ -39,7 +39,6 @@ export function actionsOf(
     ...(may.wasteStations.includes(station) ? (["waste"] as const) : []),
     ...(may.receives ? (["receive"] as const) : []),
     ...(may.counts ? (["count"] as const) : []),
-    ...(may.manages ? (["edit"] as const) : []),
   ];
 }
 
@@ -51,6 +50,10 @@ export function amountText(amount: number, unit: StockUnit): string {
   if (unit === "piece") return `${number} ${Math.abs(amount) === 1 ? "piece" : "pieces"}`;
   return `${number} ${unit}`;
 }
+
+/** "+24 pieces" or "-40 ml", for what a movement changed. */
+export const signedText = (change: number, unit: StockUnit): string =>
+  `${change > 0 ? "+" : ""}${amountText(change, unit)}`;
 
 /** "bottles", "boxes", "cakes of 12". A label that ends in a size stays as admin typed it. */
 export function packsWord(label: string): string {
@@ -83,9 +86,17 @@ export function markOf({ low, countNeeded }: Pick<StockItem, "low" | "countNeede
   return low ? ({ label: "Low", tone: "waiting" } as const) : null;
 }
 
+/** An archived item is only that: nobody acts on its amount. */
+export const cardMark = (item: Pick<StockItem, "low" | "countNeeded" | "archivedAt">) =>
+  item.archivedAt ? ({ label: "Archived", tone: "neutral" } as const) : markOf(item);
+
 /** "12% line loss", or `null` for an item with none. */
 export const lossText = (percent: number): string | null =>
   percent > 0 ? `${percent}% line loss` : null;
+
+/** "today", or "on Wed 30 Dec" once that day is closed (EPIC-09/D11). */
+export const dayWhen = ({ open, businessDate }: NonNullable<StockItemList["day"]>): string =>
+  open ? "today" : `on ${dateText(businessDate)}`;
 
 /**
  * "used 480 ml today · waste 40 ml"; with a closed day its date in place of
@@ -96,8 +107,7 @@ export function usageText(
   day: StockItemList["day"],
 ): string | null {
   if (!day) return null;
-  const when = day.open ? "today" : `on ${dateText(day.businessDate)}`;
-  return `used ${amountText(usedToday, unit)} ${when} · waste ${amountText(wasteToday, unit)}`;
+  return `used ${amountText(usedToday, unit)} ${dayWhen(day)} · waste ${amountText(wasteToday, unit)}`;
 }
 
 /** "Never counted", or when it last was: "Counted Wed 30 Dec, 12:00". */

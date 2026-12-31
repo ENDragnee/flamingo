@@ -1,11 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { listStockItemsOptions } from "@waldo/api-client";
+import { listStockItemsOptions, listStockItemsQueryKey } from "@waldo/api-client";
 import { isRefused } from "../view-models/stock";
 
 /** The query for the archived items, which are a list of their own. */
 export const ARCHIVED = { query: { archived: "true" } } as const;
+
+/** One item's own query. Like its history's, it is read again whenever the lists are. */
+export const stockItemKey = (id: string) => [...listStockItemsQueryKey(), "item", id];
 
 /**
  * The stock of every station the person may see, in the API's order

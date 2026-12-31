@@ -11,32 +11,35 @@ interface ArchiveItemProps {
   /** The item as it is now. */
   item: StockItem;
   archiving: ReturnType<typeof useArchiveItem>;
-  /** Something else of the item is being saved. */
-  busy: boolean;
+  onAsk: () => void;
 }
 
-/** "Archive", asked about once (EPIC-09/D12). A refusal names the serves that use the item. */
-export function ArchiveItem({ item, archiving, busy }: ArchiveItemProps) {
+/**
+ * "Archive", asked about once (EPIC-09/D12). A refusal names the serves that
+ * use the item. It stands in a row of buttons, and takes a row once it asks.
+ */
+export function ArchiveItem({ item, archiving, onAsk }: ArchiveItemProps) {
   const { pending, refusal, error } = archiving;
   /** The version they were asked about. */
   const [asked, setAsked] = useState<number | null>(null);
-  const blocked = pending || busy;
   return (
-    <div className="flex flex-col gap-3 border-t pt-4">
+    <>
       {asked === null ? (
         <Button
           type="button"
           variant="outline"
-          className="self-start border-destructive text-destructive"
-          aria-disabled={blocked}
+          className="border-destructive text-destructive"
+          aria-disabled={pending}
           onClick={() => {
-            if (!blocked) setAsked(item.version);
+            if (pending) return;
+            onAsk();
+            setAsked(item.version);
           }}
         >
           Archive
         </Button>
       ) : (
-        <>
+        <div className="flex w-full flex-col gap-3">
           <FormNote>
             {item.name} leaves the stock list, and takes no deliveries, waste or counts. Its history
             and what is on hand are kept, and you can restore it.
@@ -60,9 +63,9 @@ export function ArchiveItem({ item, archiving, busy }: ArchiveItemProps) {
               type="button"
               variant="destructive"
               className="min-w-0 flex-1 whitespace-normal"
-              aria-disabled={blocked}
+              aria-disabled={pending}
               onClick={() => {
-                if (blocked) return;
+                if (pending) return;
                 // Once they were told that it changed, it is the item as it is now.
                 const version = isChangedElsewhere(error) ? item.version : asked;
                 setAsked(version);
@@ -72,8 +75,8 @@ export function ArchiveItem({ item, archiving, busy }: ArchiveItemProps) {
               {pending ? "Archiving…" : "Archive this item"}
             </Button>
           </div>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }

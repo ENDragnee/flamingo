@@ -395,7 +395,7 @@ flowchart LR
   FEATURE_0905["FEATURE-0905<br/>Deliveries, waste and counts (stock-control)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0906["FEATURE-0906<br/>Item history (stock-control)<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0907["FEATURE-0907<br/>The `stock-sync` job (stock-usage)<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
-  FEATURE_0908["FEATURE-0908<br/>The stock screen (stock-control)<br/>active 2/4<br/>be 0/0 · fe 2/4"]:::active
+  FEATURE_0908["FEATURE-0908<br/>The stock screen (stock-control)<br/>active 3/4<br/>be 0/0 · fe 3/4"]:::active
   FEATURE_0909["FEATURE-0909<br/>Recipes on the menu item form (stock-usage)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0910["FEATURE-0910<br/>Servings left on the ordering menus (stock-usage)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0911["FEATURE-0911<br/>Demo stock<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done

@@ -42,8 +42,6 @@ const FIELDS = [
 interface ItemFormProps {
   /** The item as it is now; `null` adds one. */
   item: StockItem | null;
-  /** Someone else archived it while it was open here. */
-  gone: boolean;
   /** Where a new item starts. */
   station: StockItem["station"];
   /** The categories in use, offered while typing. */
@@ -54,9 +52,9 @@ interface ItemFormProps {
 
 /**
  * Adds or edits a stock item (FEATURE-0908, task 8.2; EPIC-09/D12). It holds
- * no sheet of its own, so any may show it.
+ * no sheet of its own: adding has one, and editing is in the item's.
  */
-export function ItemForm({ item, gone, station, categories, saving, onCancel }: ItemFormProps) {
+export function ItemForm({ item, station, categories, saving, onCancel }: ItemFormProps) {
   const { pending, refusal, error } = saving;
   /** What was typed, and the item it was typed over. The other fields follow the saved item. */
   const [typed, setTyped] = useState<{ fields: Partial<ItemDraft>; over: StockItem | null }>({
@@ -178,8 +176,8 @@ export function ItemForm({ item, gone, station, categories, saving, onCancel }: 
         )}
       </div>
       <FormAlert>
-        {lost && gone
-          ? "Someone else archived this item meanwhile, so nothing was saved. Restore it from the archived items first."
+        {lost && item?.archivedAt
+          ? "Someone else archived this item meanwhile, so nothing was saved. Cancel, then restore it first."
           : lost && meanwhile
             ? `${message} ${meanwhile}`
             : message}

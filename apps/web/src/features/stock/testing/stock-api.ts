@@ -1,6 +1,11 @@
-import { configureApiClient, type StockItem, type StockItemList } from "@waldo/api-client";
+import {
+  configureApiClient,
+  type StockItem,
+  type StockItemList,
+  type StockMovement,
+} from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
-import { changed } from "@/shared/testing/refusals";
+import { changed, refuse } from "@/shared/testing/refusals";
 
 /** A bottle at the bar, well above its low level, "stock-Campari" for Campari. */
 export const stockOf = (name: string, over: Partial<StockItem> = {}): StockItem => ({
@@ -26,6 +31,23 @@ export const stockOf = (name: string, over: Partial<StockItem> = {}): StockItem 
   ...over,
 });
 
+/** A movement of an item, "move-7" for 7; the newer, the higher its number. */
+export const movementOf = (number: number, over: Partial<StockMovement> = {}): StockMovement => ({
+  id: `move-${number}`,
+  at: new Date(Date.UTC(2026, 11, 30, 9, number)).toISOString(),
+  kind: "receive",
+  quantity: 750,
+  balanceAfter: 750 * number,
+  reason: null,
+  ticket: null,
+  actor: { id: "staff-1", name: "Selam" },
+  businessDate: "2026-12-30",
+  ...over,
+});
+
+/** The size of a page of history (EPIC-09/D14). */
+const PAGE = 50;
+
 export const OPEN_DAY = { businessDate: "2026-12-31", open: true };
 
 const listOf = (items: readonly StockItem[], day: StockItemList["day"]) =>
@@ -43,6 +65,12 @@ export function createStockApi(items: readonly StockItem[], day: StockItemList["
   return [http.get("*/api/v1/stock/items", () => listOf(items, day))];
 }
 
+const KINDS: Record<string, StockMovement["kind"]> = {
+  waste: "waste",
+  receipts: "receive",
+  counts: "count_adjust",
+};
+
 interface SentWrite {
   /** "waste", "receipts", "counts", "archive", "restore", "create" or "edit". */
   what: string;
@@ -53,9 +81,13 @@ interface SentWrite {
 /**
  * The stock with its writes (EPIC-09/D12, D13). `sent` has every write asked
  * for, and `refusals` what the next ones answer instead of being done; `item`
- * reads one, and `change` is someone else's hand.
+ * reads one, and `change` is someone else's hand. `history` has the
+ * movements of every item, newest first, and grows with each write.
  */
-export function createStockBook(start: readonly StockItem[]) {
+export function createStockBook(
+  start: readonly StockItem[],
+  history: Record<string, StockMovement[]> = {},
+) {
   configureApiClient("http://localhost/api/v1");
   let items = [...start];
   const sent: SentWrite[] = [];
@@ -90,6 +122,18 @@ export function createStockBook(start: readonly StockItem[]) {
       const one = items.find(({ id }) => id === params.id)!;
       if ("version" in body && body["version"] !== one.version) return changed();
       change(one.name, done(one, body));
+      const now = items.find(({ id }) => id === one.id)!;
+      if (now.onHand !== one.onHand) {
+        const rows = (history[one.name] ??= []);
+        rows.unshift(
+          movementOf(rows.length + 1, {
+            kind: KINDS[what]!,
+            quantity: now.onHand - one.onHand,
+            balanceAfter: now.onHand,
+            reason: body["reason"] ?? body["note"] ?? null,
+          }),
+        );
+      }
       return HttpResponse.json({ data: items.find(({ id }) => id === one.id) });
     };
   const units = (one: StockItem, body: { quantity?: number; in?: string }) =>
@@ -102,6 +146,26 @@ export function createStockBook(start: readonly StockItem[]) {
         items.filter(({ archivedAt }) => (archivedAt !== null) === archived),
         OPEN_DAY,
       );
+    }),
+    http.get("*/api/v1/stock/items/:id", ({ params }) => {
+      const one = items.find(({ id }) => id === params["id"]);
+      return one
+        ? HttpResponse.json({ data: one })
+        : refuse(404, "not_found", "No such stock item");
+    }),
+    http.get("*/api/v1/stock/items/:id/movements", ({ request, params }) => {
+      const query = new URL(request.url).searchParams;
+      const kinds = query.get("kinds")?.split(",");
+      const name = items.find(({ id }) => id === params["id"])!.name;
+      const rows = (history[name] ?? []).filter(({ kind }) => !kinds || kinds.includes(kind));
+      const from = Number(query.get("cursor") ?? 0);
+      const more = rows.length > from + PAGE;
+      return HttpResponse.json({
+        data: {
+          movements: rows.slice(from, from + PAGE),
+          nextCursor: more ? String(from + PAGE) : null,
+        },
+      });
     }),
     http.post("*/api/v1/stock/items", async ({ request }) => {
       const body = (await request.json()) as Partial<StockItem> & { name: string };

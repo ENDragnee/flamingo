@@ -3,11 +3,14 @@ import { server } from "@waldo/testing/msw";
 import { renderWithProviders } from "@waldo/testing/render";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { changed, refuse } from "@/shared/testing/refusals";
 import { createStockBook, stockOf } from "../testing/stock-api";
 import { StockList } from "./stock-list.client";
+
+vi.mock("next/navigation", () => import("../testing/address"));
+beforeEach(() => window.history.replaceState(null, "", "/stock"));
 
 const ADMIN = {
   wasteStations: ["bar", "kitchen"],
@@ -34,6 +37,11 @@ const press = (name: string) => sheet().getByRole("button", { name });
 /** A text field, or one with suggestions, by its label. */
 const field = (label: string) => sheet().getByLabelText(label);
 const pick = (name: string) => sheet().getByRole("radio", { name });
+/** Opens the item's sheet from its card. */
+const openItem = async (name: string, user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(card(name).getByRole("link", { name }));
+  await waitFor(() => expect(sheet().getByText(/Nothing has gone in or out/)).toBeVisible());
+};
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 const CAMPARI = stockOf("Campari", { version: 3 });
@@ -111,8 +119,10 @@ describe("Add item", () => {
 });
 
 describe("Edit", () => {
-  const open = async (user: ReturnType<typeof userEvent.setup>) =>
-    user.click(card("Campari").getByRole("button", { name: "Edit" }));
+  const open = async (user: ReturnType<typeof userEvent.setup>) => {
+    await openItem("Campari", user);
+    await user.click(press("Edit"));
+  };
 
   it("sends only what changed", async () => {
     const { user, sent } = await show([CAMPARI]);
@@ -121,8 +131,12 @@ describe("Edit", () => {
     await user.clear(field("Low at (ml)"));
     await user.type(field("Low at (ml)"), "900");
     await user.click(press("Save"));
-    await closed();
+    // The same sheet shows the item again, as it is now.
+    expect(await sheet().findByText("Saved")).toHaveFocus();
+    expect(sheet().getByText("900 ml")).toBeVisible();
     expect(sent.map(({ body }) => body)).toEqual([{ version: 3, lowAt: 900 }]);
+    await user.click(press("Close"));
+    await closed();
     expect(card("Campari").getByText("Saved")).toBeVisible();
   });
 
@@ -139,7 +153,7 @@ describe("Edit", () => {
     expect(field("Low at (ml)")).toHaveValue("900");
     expect(field("Category (optional)")).toHaveValue("Aperitifs");
     await user.click(press("Save"));
-    await closed();
+    expect(await sheet().findByText("Saved")).toBeVisible();
     // Their category is not touched.
     expect(sent[1]!.body).toEqual({ version: 4, lowAt: 900 });
   });
@@ -155,6 +169,40 @@ describe("Edit", () => {
     await user.click(press("Save"));
     expect(await sheet().findByText(/Someone else archived this item meanwhile/)).toBeVisible();
     expect(field("Name")).toHaveValue("Campari Bitter");
+    // The same sheet has "Restore".
+    await user.click(press("Cancel"));
+    expect(press("Restore")).toBeVisible();
+  });
+
+  it("goes back to the item on Cancel, with the focus where it was", async () => {
+    const { user } = await show([CAMPARI]);
+    await open(user);
+    expect(screen.getByRole("dialog", { name: "Edit Campari" })).toBeVisible();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await user.click(press("Cancel"));
+    expect(press("Edit")).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Campari" })).toBeVisible();
+  });
+
+  it("keeps what was typed when stock is switched off meanwhile", async () => {
+    const { user, refusals } = await show([CAMPARI]);
+    await open(user);
+    await user.type(field("Name"), " Bitter");
+    refusals.push(() => {
+      server.use(
+        http.get("*/api/v1/stock/items", () => refuse(403, "forbidden", "No")),
+        http.get("*/api/v1/stock/items/:id", () => refuse(403, "forbidden", "No")),
+      );
+      return refuse(403, "forbidden", "No");
+    });
+    await user.click(press("Save"));
+    expect(await sheet().findByText(/so nothing was saved. Stock is switched off/)).toBeVisible();
+    await waitFor(() => expect(press("Save")).toBeEnabled());
+    expect(field("Name")).toHaveValue("Campari Bitter");
+    // Nothing of the item is left once the form is.
+    await user.click(press("Cancel"));
+    expect(sheet().getByText(/You can't see the stock/)).toBeVisible();
+    expect(sheet().queryByText("On hand")).toBeNull();
   });
 
   it("says why the unit can't change", async () => {
@@ -177,20 +225,25 @@ describe("Archive and Restore", () => {
         serves: [{ itemName: "Negroni", serveName: "Regular" }],
       }),
     );
-    await user.click(card("Campari").getByRole("button", { name: "Edit" }));
+    await openItem("Campari", user);
     await user.click(press("Archive"));
     await user.click(press("Archive this item"));
     expect(await sheet().findByText("Remove it from these recipes first: Negroni")).toBeVisible();
-    await user.click(press("Cancel"));
+    await user.click(press("Close"));
     await closed();
     expect(cards()).toEqual(["Campari"]);
   });
 
   it("takes the item off the list, and says so where its card was", async () => {
     const { user, sent } = await show([CAMPARI, stockOf("Gin")]);
-    await user.click(card("Campari").getByRole("button", { name: "Edit" }));
+    await openItem("Campari", user);
     await user.click(press("Archive"));
     await user.click(press("Archive this item"));
+    await waitFor(() => expect(press("Restore")).toBeVisible());
+    expect(
+      sheet().getByText(/This item is archived, so it is not on the stock list/),
+    ).toBeVisible();
+    await user.click(press("Close"));
     await closed();
     expect(sent).toMatchObject([{ what: "archive", body: { version: 3 } }]);
     expect(cards()).toEqual(["Gin"]);
@@ -204,8 +257,14 @@ describe("Archive and Restore", () => {
     expect(await screen.findByRole("article", { name: "Hennessy VS" })).toBeVisible();
     expect(cards()).toEqual(["Hennessy VS"]);
     expect(card("Hennessy VS").getByText("Archived")).toBeVisible();
-    await user.click(card("Hennessy VS").getByRole("button", { name: "Restore" }));
-    expect(await screen.findByText("Hennessy VS: Restored")).toBeVisible();
+    expect(card("Hennessy VS").queryByRole("button")).toBeNull();
+    await openItem("Hennessy VS", user);
+    await user.click(press("Restore"));
+    expect(await sheet().findByText("Restored")).toHaveFocus();
+    expect(await sheet().findByRole("button", { name: "Archive" })).toBeVisible();
+    await user.click(press("Close"));
+    await closed();
+    await waitFor(() => expect(screen.getByText("Hennessy VS: Restored")).toHaveFocus());
     expect(sent).toMatchObject([{ what: "restore", body: { version: 7 } }]);
     expect(screen.getByText("Nothing is archived here.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Archived items" }));
