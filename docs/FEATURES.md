@@ -339,7 +339,7 @@ flowchart LR
   FEATURE_0805["FEATURE-0805<br/>Public reads and site settings (public-site)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0806["FEATURE-0806<br/>Table QR codes (public-site)<br/>done 2/2<br/>be 2/2 · fe 0/0"]:::done
   FEATURE_0807["FEATURE-0807<br/>The public layout and home page (public-site)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
-  FEATURE_0808["FEATURE-0808<br/>The public menu and the table page (public-site)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0808["FEATURE-0808<br/>The public menu and the table page (public-site)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
   FEATURE_0809["FEATURE-0809<br/>The request forms (booking-requests)<br/>blocked 0/1<br/>be 0/0 · fe 0/1"]:::blocked
   FEATURE_0810["FEATURE-0810<br/>The requests screen (booking-requests)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
   FEATURE_0811["FEATURE-0811<br/>Guest page settings and QR codes (public-site)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked

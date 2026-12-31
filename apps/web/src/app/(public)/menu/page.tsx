@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { AskUsScreen } from "@/features/public-site";
+import { MenuScreen } from "@/features/public-site";
 
-export const metadata: Metadata = { title: "Menu" };
+export const metadata: Metadata = {
+  title: "Menu",
+  description: "What Flamingo's bar and kitchen serve, with prices",
+};
 
-/** Until task 8.1 of EPIC-08 builds the real page. */
+/** The guests' menu (FEATURE-0808, task 8.1). */
 export default function MenuPage() {
-  return (
-    <AskUsScreen
-      title="Menu"
-      call="Call us to hear what the bar and the kitchen are serving today, or ask when you visit."
-      ask="Ask our staff what the bar and the kitchen are serving today."
-    />
-  );
+  return <MenuScreen />;
 }
