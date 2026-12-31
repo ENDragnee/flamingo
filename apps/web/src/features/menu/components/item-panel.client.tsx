@@ -17,7 +17,10 @@ import {
   type Problems,
   type ServeDraft,
 } from "../view-models/item-form";
+import { servePrices } from "../view-models/menu-admin";
+import { createServeVersions, type ServeVersions } from "../view-models/serve-versions";
 import { DetailsFields, ServeFields } from "./fields.client";
+import { ServeRecipe } from "./serve-recipe.client";
 
 const NONE: Problems = {};
 
@@ -108,15 +111,27 @@ export function AddItemPanel({ categories, categoryId, onClose }: AddItemPanelPr
 interface EditItemPanelProps {
   item: MenuItem;
   categories: readonly MenuCategory[];
+  /** Whether each serve shows its recipe (EPIC-09/D22). */
+  managesRecipes?: boolean;
   onClose: () => void;
 }
 
 /** Everything admin can do to one item, each part with its own save and its own refusal. */
-export function EditItemPanel({ item, categories, onClose }: EditItemPanelProps) {
-  const actions = useItemActions(item);
+export function EditItemPanel({
+  item,
+  categories,
+  managesRecipes = false,
+  onClose,
+}: EditItemPanelProps) {
+  const [versions] = useState(createServeVersions);
+  const actions = useItemActions(item, versions);
   return (
     <Panel title={item.name} label={`Edit ${item.name}`} onClose={onClose}>
-      <ServesForm item={item} actions={actions.serves} />
+      <ServesForm
+        item={item}
+        actions={actions.serves}
+        recipeVersions={managesRecipes ? versions : null}
+      />
       <DetailsForm item={item} categories={categories} actions={actions.details} />
       <Listing item={item} actions={actions.listing} onDeleted={onClose} />
     </Panel>
@@ -125,7 +140,14 @@ export function EditItemPanel({ item, categories, onClose }: EditItemPanelProps)
 
 type Actions = ReturnType<typeof useItemActions>;
 
-function ServesForm({ item, actions }: { item: MenuItem; actions: Actions["serves"] }) {
+interface ServesFormProps {
+  item: MenuItem;
+  actions: Actions["serves"];
+  /** For the recipes under the serves; `null` shows none. */
+  recipeVersions: ServeVersions | null;
+}
+
+function ServesForm({ item, actions, recipeVersions }: ServesFormProps) {
   /** What was typed, and the item it started from. Until then the form follows the saved item. */
   const [edit, setEdit] = useState<{ drafts: ServeDraft[]; loaded: MenuItem } | null>(null);
   const loaded = edit?.loaded ?? item;
@@ -151,6 +173,18 @@ function ServesForm({ item, actions }: { item: MenuItem; actions: Actions["serve
             setFound(NONE);
             actions.clear();
           }}
+          renderUnder={
+            recipeVersions
+              ? (serveId) => (
+                  <ServeRecipe
+                    item={item}
+                    serveId={serveId}
+                    name={servePrices(item).find(({ id }) => id === serveId)?.name ?? null}
+                    versions={recipeVersions}
+                  />
+                )
+              : undefined
+          }
         />
         <p className="text-sm text-muted-foreground">
           A new price applies to orders sent from now on. Orders already sent keep the old one.

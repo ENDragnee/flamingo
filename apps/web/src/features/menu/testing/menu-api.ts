@@ -9,7 +9,12 @@ import {
   type MenuServeInput,
   type OrderableItem,
   type OrderableMenu,
+  type RecipeComponent,
+  type RecipeList,
+  type SetRecipe,
   type Station,
+  type StockItem,
+  type StockUnit,
   type UpdateMenuCategory,
   type UpdateMenuItem,
   type UpdateMenuServe,
@@ -136,17 +141,54 @@ const sampleItems: MenuItem[] = Object.entries(ITEMS).flatMap(([category, sample
   });
 });
 
+/** Sample stock: name, station, unit, and what is on hand. */
+const STOCK: readonly (readonly [string, Station, StockUnit, number])[] = [
+  ["Johnnie Walker stock", "bar", "ml", 400],
+  ["Campari stock", "bar", "ml", 700],
+  ["Hennessy stock", "bar", "ml", 100],
+  ["Injera stock", "kitchen", "piece", 60],
+];
+
+const sampleStock: StockItem[] = STOCK.map(([name, station, unit, onHand], index) => ({
+  id: `stock-${index + 1}`,
+  name,
+  station,
+  category: null,
+  unit,
+  packSize: null,
+  packLabel: null,
+  onHand,
+  packs: null,
+  lowAt: 0,
+  lossPercent: 0,
+  low: false,
+  countNeeded: false,
+  countedAt: null,
+  usedToday: 0,
+  wasteToday: 0,
+  recipeCount: 0,
+  archivedAt: name === "Hennessy stock" ? "2026-12-01T08:00:00.000Z" : null,
+  version: 0,
+}));
+
+/** Rift Valley red's Glass starts with an archived stock item in its recipe. */
+const sampleRecipes: Record<string, SetRecipe["components"]> = {
+  [`${categoryId("Wine and tej")}-item-1-serve-1`]: [{ stockItemId: "stock-3", quantity: 50 }],
+};
+
 /** Items that count as sold before, so deleting them is refused. */
 const ON_A_BILL = new Set(["Beef tibs", "Doro wat", "St. George", "Mojito"]);
 
 /**
- * The menu routes (EPIC-02), for component tests: each call has its own copy
- * of the samples, which writes change.
+ * The menu routes (EPIC-02) and the stock ones its recipes use (EPIC-09/D9),
+ * for component tests: each call has its own copy of the samples, which
+ * writes change.
  */
 export function createMenuHandlers() {
   configureApiClient("http://localhost/api/v1");
   let categories = structuredClone(sampleCategories);
   let items = structuredClone(sampleItems);
+  let recipes = structuredClone(sampleRecipes);
   let nextId = 1;
 
   const save = (item: MenuItem) => {
@@ -238,6 +280,51 @@ export function createMenuHandlers() {
       : null;
   };
 
+  const recipeList = (item: MenuItem): RecipeList => ({
+    item: { id: item.id, name: item.name, station: item.station },
+    serves: item.serves
+      .filter(({ retiredAt }) => retiredAt === null)
+      .map(({ id, name, version }) => {
+        const used = (recipes[id] ?? []).map(({ stockItemId, quantity }) => {
+          const stock = sampleStock.find((other) => other.id === stockItemId)!;
+          return { stock, quantity };
+        });
+        const components = used.map(({ stock, quantity }): RecipeComponent => ({
+          stockItemId: stock.id,
+          name: stock.name,
+          unit: stock.unit,
+          archived: stock.archivedAt !== null,
+          quantity,
+        }));
+        const left = used.map(({ stock, quantity }) => Math.floor(stock.onHand / quantity));
+        return {
+          serveId: id,
+          name,
+          components,
+          left: left.length > 0 ? Math.min(...left) : null,
+          version,
+        };
+      }),
+  });
+
+  /** The refusal for a stock item that can't be in this recipe, or `null` (EPIC-09/D9). */
+  const recipeRefusal = (station: Station, { components }: SetRecipe) => {
+    const problems: Fields = {};
+    components.forEach(({ stockItemId }, index) => {
+      const stock = sampleStock.find(({ id }) => id === stockItemId);
+      const field = `components.${index}.stockItemId`;
+      if (!stock) problems[field] = "Choose a stock item from the list";
+      else if (components.findIndex((other) => other.stockItemId === stockItemId) < index) {
+        problems[field] = `${stock.name} is already in the recipe`;
+      } else if (stock.archivedAt) problems[field] = `${stock.name} is archived`;
+      else if (stock.station !== station) {
+        problems[field] = `${stock.name} is kitchen stock; a bar drink can only use bar stock`;
+      }
+    });
+    const [first] = Object.values(problems);
+    return first ? refuseFields(422, "validation", first, problems) : null;
+  };
+
   /** A category's items as ordering screens get them: no hidden ones, live serves only. */
   const orderable = (inCategory: string): OrderableItem[] =>
     items
@@ -268,6 +355,43 @@ export function createMenuHandlers() {
   };
 
   return [
+    http.get("*/api/v1/stock/items", ({ request }) => {
+      const station = new URL(request.url).searchParams.get("station");
+      const listed = sampleStock.filter(
+        (stock) => stock.archivedAt === null && (!station || stock.station === station),
+      );
+      return HttpResponse.json({ data: { day: null, neverCounted: 0, items: listed } });
+    }),
+
+    http.get("*/api/v1/stock/recipes", ({ request }) =>
+      withItem(new URL(request.url).searchParams.get("itemId"), (item) =>
+        HttpResponse.json({ data: recipeList(item) }),
+      ),
+    ),
+
+    http.put("*/api/v1/stock/recipes/:serveId", async ({ params, request }) => {
+      const body = (await request.json()) as SetRecipe;
+      const item = items.find(({ serves }) => serves.some(({ id }) => id === params["serveId"]));
+      const serve = item?.serves.find(({ id }) => id === params["serveId"]);
+      if (!item || !serve) return refuse(404, "not_found", "No such serve");
+      if (serve.retiredAt) {
+        const message = "This serve is retired, so its recipe cannot change";
+        return refuse(409, "conflict", message, { reason: "serve_retired" });
+      }
+      if (body.version !== serve.version) return changed();
+      const refused = recipeRefusal(item.station, body);
+      if (refused) return refused;
+      recipes = { ...recipes, [serve.id]: body.components };
+      const saved = {
+        ...item,
+        serves: item.serves.map((other) =>
+          other.id === serve.id ? { ...other, version: other.version + 1 } : other,
+        ),
+      };
+      items = items.map((other) => (other.id === saved.id ? saved : other));
+      return HttpResponse.json({ data: recipeList(saved) });
+    }),
+
     http.get("*/api/v1/menu", () => HttpResponse.json({ data: orderableMenu() })),
 
     http.get("*/api/v1/menu/categories", () => HttpResponse.json({ data: categories })),

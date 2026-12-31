@@ -90,7 +90,7 @@ Depends on: FEATURE-0902, FEATURE-0905, FEATURE-0906.
 
 Depends on: FEATURE-0903, FEATURE-0208 (8.1).
 
-- [ ] 9.1 [frontend] Add the recipe section per serve to `/admin/menu`'s item form, for a holder of `stock.recipe.manage` (design.md D9, D22); verify the "Single and double whisky" and "Station mismatch" scenarios with Playwright at desktop width, and that with `stock` off the section is gone
+- [x] 9.1 [frontend] Add the recipe section per serve to `/admin/menu`'s item form, for a holder of `stock.recipe.manage` (design.md D9, D22); verify the "Single and double whisky" and "Station mismatch" scenarios with Playwright at desktop width, and that with `stock` off the section is gone
 
 ## 10. FEATURE-0910 · Servings left on the ordering menus (stock-usage)
 

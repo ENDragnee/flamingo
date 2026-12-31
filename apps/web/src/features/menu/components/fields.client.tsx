@@ -2,7 +2,7 @@
 
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
 import type { MenuCategory } from "@waldo/api-client";
 import {
@@ -80,10 +80,12 @@ interface ServeFieldsProps {
   drafts: readonly ServeDraft[];
   problems: Problems;
   onChange: (drafts: ServeDraft[]) => void;
+  /** What goes under a serve that is saved, given its id. */
+  renderUnder?: ((serveId: string) => ReactNode) | undefined;
 }
 
 /** One price, or a name and a price for each serve. */
-export function ServeFields({ drafts, problems, onChange }: ServeFieldsProps) {
+export function ServeFields({ drafts, problems, onChange, renderUnder }: ServeFieldsProps) {
   const id = useId();
   const [added, setAdded] = useState(0);
   const named = showsServeNames(drafts);
@@ -165,6 +167,7 @@ export function ServeFields({ drafts, problems, onChange }: ServeFieldsProps) {
                 </Button>
               </div>
             )}
+            {draft.id !== undefined && renderUnder?.(draft.id)}
           </fieldset>
         );
       })}

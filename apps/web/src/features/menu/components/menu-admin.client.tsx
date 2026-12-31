@@ -24,9 +24,10 @@ import { AddItemPanel, EditItemPanel } from "./item-panel.client";
 /**
  * Admin's menu screen (FEATURE-0208, task 8.1): every item under its
  * category, found by search or by category, with the form that adds or edits
- * one, or the category tools, beside the list.
+ * one, or the category tools, beside the list. The recipes are for whoever
+ * may set them while stock is on (FEATURE-0909, task 9.1).
  */
-export function MenuAdmin() {
+export function MenuAdmin({ managesRecipes = false }: { managesRecipes?: boolean }) {
   const { menu, error } = useMenuAdmin();
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -101,7 +102,13 @@ export function MenuAdmin() {
           <CategoryPanel categories={menu.categories} items={menu.items} onClose={close} />
         )}
         {editing && (
-          <EditItemPanel key={editing.id} item={editing} categories={categories} onClose={close} />
+          <EditItemPanel
+            key={editing.id}
+            item={editing}
+            categories={categories}
+            managesRecipes={managesRecipes}
+            onClose={close}
+          />
         )}
       </div>
     </div>
