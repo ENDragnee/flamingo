@@ -8,7 +8,7 @@ import {
 } from "@waldo/api-client";
 import { fillStockMessage, MAX_PACKS, MAX_UNITS, STOCK_MESSAGES } from "@waldo/contracts";
 import { refusalReason } from "@/shared/api-refusal";
-import { amountText, packsText } from "./stock";
+import { amountText, packsText, signedText } from "./stock";
 
 /** What to fix before a form can be sent, by field, named as the API names them. */
 export type Problems = Readonly<Record<string, string>>;
@@ -174,7 +174,7 @@ export function differenceText(counted: number, seen: number, unit: StockUnit): 
 export function countDoneText({ body }: CountAction, { unit }: StockItem): string {
   const difference = body.counted - body.onHandSeen;
   if (difference === 0) return "Counted, and it matches";
-  return `Counted. Corrected by ${difference > 0 ? "+" : ""}${amountText(difference, unit)}`;
+  return `Counted. Corrected by ${signedText(difference, unit)}`;
 }
 
 /** The amount on hand now, when a count was refused because the stock moved since it was read. */

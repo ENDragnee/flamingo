@@ -4,10 +4,11 @@ import type { Station, StockItem, StockItemList } from "@waldo/api-client";
 import { fillStockMessage } from "@waldo/contracts";
 import { Button } from "@waldo/ui/components/button";
 import { Input } from "@waldo/ui/components/input";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chips } from "@/shared/chips.client";
 import { SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
 import { venueClock } from "@/shared/venue-clock";
+import { useItemAddress } from "../hooks/use-item-address";
 import { useArchivedStock, useStock } from "../hooks/use-stock";
 import {
   actionsOf,
@@ -15,6 +16,7 @@ import {
   dayText,
   emptyText,
   findStock,
+  isRefused,
   STATIONS,
   stockFilters,
   stockRefusalOf,
@@ -22,10 +24,11 @@ import {
   type StockFilter,
   type StockRights,
 } from "../view-models/stock";
+import { AddItemSheet } from "./add-item-sheet.client";
 import { AmountSheet } from "./amount-sheet.client";
-import { CardActions, RestoreItem } from "./card-actions.client";
+import { CardActions } from "./card-actions.client";
 import { CountSheet } from "./count-sheet.client";
-import { ItemFormSheet } from "./item-form-sheet.client";
+import { ItemSheet } from "./item-sheet.client";
 import { StockCard } from "./stock-card";
 
 /** The form open over the list, with the item as it was when it was opened. */
@@ -38,12 +41,14 @@ interface StockListProps {
 }
 
 /**
- * The stock screen (FEATURE-0908, tasks 8.1 and 8.2; EPIC-09/D22): what the
+ * The stock screen (FEATURE-0908, tasks 8.1 to 8.3; EPIC-09/D22): what the
  * person's station has on hand, low items first, and what they may do with
- * it. Someone who may see both stations switches between them.
+ * it. Someone who may see both stations switches between them. The address
+ * says which item is open over it.
  */
 export function StockList({ stations, may, timeZone }: StockListProps) {
   const { stock, error } = useStock();
+  const { itemId, openItem, closeItem } = useItemAddress();
   const [open, setOpen] = useState<Open | null>(null);
   const [station, setStation] = useState<Station>("bar");
   const [chosen, setChosen] = useState<StockFilter>("all");
@@ -54,6 +59,7 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
   /** Where focus goes when a form closes: its button, or what was done once the card has left. */
   const returnTo = useRef<HTMLElement | null>(null);
   const said = useRef<HTMLOutputElement>(null);
+  const linkIds = useId();
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
 
   // Next keeps this screen when it is left; both are old by then.
@@ -95,11 +101,26 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
     setOpen(null);
   };
 
+  const linkId = (id: string) => `${linkIds}-${id}`;
+  /** What a card of either list needs to open its item. */
+  const opens = ({ id }: StockItem) => ({
+    linkId: linkId(id),
+    onOpen: () => {
+      setOutcome(null);
+      openItem(id);
+    },
+  });
+  /** The open item's card, or what was done with it once the card has left. */
+  const itemFocus = () =>
+    (itemId && document.getElementById(linkId(itemId))) ||
+    (outcome?.item.id === itemId ? said.current : null);
+
   const live = open && "item" in open && stock?.items.find(({ id }) => id === open.item.id);
   /** The open form's item as it is now, or as it last was once it has left the list. */
   const itemFor = (form: StockAction) => (open?.form === form ? live || open.item : null);
   const forms = { finalFocus: returnTo, onClose: () => setOpen(null), onSaved: saved };
 
+  const categories = categoriesOf(stock?.items ?? []);
   const found = findStock(items, { filter, search });
   const saidOnCard = !archivedShown && found.some(({ id }) => id === outcome?.item.id);
   return (
@@ -171,18 +192,7 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
           />
           {archivedShown ? (
             <ArchivedItems inStation={inStation} search={search}>
-              {(item) => (
-                <StockCard item={item} day={null} clock={clock}>
-                  <RestoreItem
-                    item={item}
-                    onSaved={(restored, done) => {
-                      setOutcome({ item: restored, done });
-                      // Its card leaves this list, and the button with it.
-                      said.current?.focus();
-                    }}
-                  />
-                </StockCard>
-              )}
+              {(item) => <StockCard item={item} day={null} clock={clock} {...opens(item)} />}
             </ArchivedItems>
           ) : (
             <>
@@ -205,6 +215,7 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
                     clock={clock}
                     said={item.id === outcome?.item.id ? outcome.done : undefined}
                     may={may}
+                    {...opens(item)}
                     onAct={(form, button) => openForm({ form, item }, button)}
                   />
                 )}
@@ -217,15 +228,30 @@ export function StockList({ stations, may, timeZone }: StockListProps) {
       <AmountSheet kind="waste" item={itemFor("waste")} {...forms} />
       <AmountSheet kind="receive" item={itemFor("receive")} {...forms} />
       <CountSheet item={itemFor("count")} {...forms} />
-      <ItemFormSheet
-        open={open?.form === "add" || open?.form === "edit"}
-        item={itemFor("edit")}
-        gone={open?.form === "edit" && stock !== undefined && !live}
+      <AddItemSheet
+        open={open?.form === "add"}
         station={station}
-        categories={categoriesOf(stock?.items ?? [])}
+        categories={categories}
+        finalFocus={returnTo}
+        onClose={() => setOpen(null)}
         onAdded={added}
-        {...forms}
       />
+      {/* Going forward to an item leaves a form that is open as it is; the item shows after it. */}
+      {itemId && !open && (
+        <ItemSheet
+          key={itemId}
+          itemId={itemId}
+          day={stock?.day ?? null}
+          clock={clock}
+          manages={may.manages}
+          stations={stations}
+          listRefused={isRefused(error)}
+          categories={categories}
+          finalFocus={itemFocus}
+          onClose={closeItem}
+          onSaved={(item, done) => setOutcome({ item, done })}
+        />
+      )}
     </>
   );
 }
@@ -236,6 +262,8 @@ interface LiveCardProps {
   clock: ReturnType<typeof venueClock>;
   said: string | undefined;
   may: StockRights;
+  linkId: string;
+  onOpen: () => void;
   onAct: (action: StockAction, button: HTMLElement) => void;
 }
 

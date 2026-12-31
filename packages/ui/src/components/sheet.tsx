@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@waldo/ui/lib/utils";
 import { Button } from "./button";
 
@@ -11,8 +11,8 @@ interface SheetProps {
   description?: ReactNode;
   /** Close was asked for: the button, Escape or a tap beside the sheet. The caller may refuse. */
   onClose: () => void;
-  /** Where focus goes once it is closed; what had it before by default. */
-  finalFocus?: RefObject<HTMLElement | null>;
+  /** Where focus goes once it is closed; what had it before by default, or when a function finds `null`. */
+  finalFocus?: ComponentProps<typeof Dialog.Popup>["finalFocus"];
   className?: string;
   children: ReactNode;
 }
