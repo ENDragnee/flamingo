@@ -15,7 +15,7 @@ flowchart LR
   EPIC_05["EPIC-05<br/>add-lounge-reservations<br/>active 4/8"]:::active
   EPIC_06["EPIC-06<br/>add-inn-stays<br/>active 13/14"]:::active
   EPIC_07["EPIC-07<br/>add-reporting<br/>active 10/11"]:::active
-  EPIC_08["EPIC-08<br/>add-public-site<br/>active 10/13"]:::active
+  EPIC_08["EPIC-08<br/>add-public-site<br/>active 11/13"]:::active
   EPIC_09["EPIC-09<br/>add-stock<br/>active 11/12"]:::active
   EPIC_10["EPIC-10<br/>add-redis-infrastructure<br/>done 7/7"]:::done
   EPIC_11["EPIC-11<br/>add-module-layering<br/>done 6/6"]:::done
@@ -342,7 +342,7 @@ flowchart LR
   FEATURE_0808["FEATURE-0808<br/>The public menu and the table page (public-site)<br/>done 2/2<br/>be 0/0 · fe 2/2"]:::done
   FEATURE_0809["FEATURE-0809<br/>The request forms (booking-requests)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0810["FEATURE-0810<br/>The requests screen (booking-requests)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
-  FEATURE_0811["FEATURE-0811<br/>Guest page settings and QR codes (public-site)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
+  FEATURE_0811["FEATURE-0811<br/>Guest page settings and QR codes (public-site)<br/>done 2/2<br/>be 0/0 · fe 2/2"]:::done
   FEATURE_0812["FEATURE-0812<br/>Demo seed<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0813["FEATURE-0813<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
   FEATURE_0801 --> FEATURE_0802

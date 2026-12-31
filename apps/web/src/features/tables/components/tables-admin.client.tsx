@@ -1,12 +1,14 @@
 "use client";
 
 import { Badge } from "@waldo/ui/components/badge";
-import { Button } from "@waldo/ui/components/button";
+import { Button, buttonVariants } from "@waldo/ui/components/button";
 import { cn } from "@waldo/ui/lib/utils";
-import { useState } from "react";
+import Link from "next/link";
+import { useLayoutEffect, useState } from "react";
 import { SELECT_CLASSES, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
 import type { DiningTable } from "@waldo/api-client";
 import { useAssignWaiter, useVenue, useWaiters } from "../hooks/use-tables-admin";
+import { codePath, CODES_PATH } from "../view-models/table-codes";
 import {
   plural,
   sectionGroups,
@@ -28,6 +30,9 @@ export function TablesAdmin() {
   const { waiters, error: waitersError } = useWaiters();
   /** What is open beside the list: a table by id, `new`, `sections` or `share`. */
   const [open, setOpen] = useState<string | null>(null);
+  // Next keeps this screen when it is left. A form typed in before a code was
+  // replaced would be refused, as the table has a new version since.
+  useLayoutEffect(() => () => setOpen(null), []);
 
   if (error) {
     return (
@@ -60,6 +65,11 @@ export function TablesAdmin() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 min-[640px]:ml-auto">
+          {venue.tables.length > 0 && (
+            <Link href={CODES_PATH} className={buttonVariants({ variant: "outline" })}>
+              Print all codes
+            </Link>
+          )}
           {waiters && (
             <Button type="button" variant="outline" onClick={() => setOpen("share")}>
               Share evenly
@@ -192,17 +202,26 @@ function TableRow({ table, waiters, open, onEdit }: TableRowProps) {
           (table.waiter?.name ?? <span className="text-muted-foreground">Unassigned</span>)
         )}
       </td>
-      <td className="py-2.5 pr-3 text-right">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={`Edit ${table.label}`}
-          aria-pressed={open}
-          onClick={onEdit}
-        >
-          Edit
-        </Button>
+      <td className="py-2.5 pr-3">
+        <div className="flex flex-col items-stretch justify-end gap-2 @min-[640px]:flex-row">
+          <Link
+            href={codePath(table.id)}
+            aria-label={`QR code for ${table.label}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            QR code
+          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={`Edit ${table.label}`}
+            aria-pressed={open}
+            onClick={onEdit}
+          >
+            Edit
+          </Button>
+        </div>
       </td>
     </tr>
   );

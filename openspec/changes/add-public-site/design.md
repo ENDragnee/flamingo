@@ -279,6 +279,7 @@ Worked out when the queue is read, never stored, and only a hint (spec "No room 
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-29, FEATURE-0801 (PR #109), FEATURE-0806 (PR #111):* `tableQrCodeSchema` has `version` and lives in `site.ts`, so the replace button sends `{ version }` from the list. Replacing a code bumps the table's `version`, so the tables screen refetches the table before its next edit (it already does on `venue.changed`). The audit entry records only the old and new issue times. A new code is made by a copy of `tables.ts`'s private `newQrCode()` in `services/qr-codes.ts`; sharing one is a small follow-up.
+- *2026-12-31, FEATURE-0811 (11.2):* the codes are drawn with the `qr` package (no dependencies of its own), at error correction M with a quiet zone of four squares. The pages read them through `drawnTableCodes` (`apps/web/src/server/table-codes.ts`), which checks `venue.table.manage` itself and caches nothing.
 
 ### D20. Nothing staff-only in public
 - Each public read answers its own contract, so a field added to a staff view never reaches a guest: `publicMenuSchema` (categories in order with their sub-categories; items with `id`, `name`, `description`, `tags`, `soldOut` and serves with `name` and `price`; no `station`), `publicTableSchema` (`label`), `publicRoomTypeSchema` (`id`, `name`, `maxGuests`, `nightlyRate`, `description`), `publicSectionSchema` (`id`, `name`) and `siteSettingsPublicSchema` (the five facts).
@@ -316,6 +317,7 @@ One migration, `public_site`, made with `--create-only`; `public_site_permission
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-31, FEATURE-0807:* the home page's location, hours and contact are the layout's footer ("Find us"), as in v4, not a second copy above it. While no headline is set, the page shows v4's, from `content/site.ts`, so it always has a heading. "Book a room or table" leads to the two request links further down the page, or straight to the only one offered.
+- *2026-12-31, FEATURE-0811 (11.2):* a table's code and the print sheet are pages of their own under `/admin/tables` (`/admin/tables/qr-codes/[id]` and `/admin/tables/qr-codes`), because the server draws them (D19). "Replace code" is on the table's own code page, beside the code it replaces.
 
 ### D23. Demo seed
 `pnpm db:seed` adds demo requests and site facts (FEATURE-0812, `apps/web/scripts/demo-requests.ts`, after the lounge and inn steps), relative to today in the venue's time zone:

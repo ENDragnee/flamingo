@@ -367,11 +367,15 @@ const CLOSED_DAY = { label: "Closed day", description: "What the day took, and i
 /** One booking, which the room board, the Bookings lists and notifications lead to. */
 const BOOKING = { label: "Booking", description: "The guest, the room and the dates" };
 
+/** The tables' QR codes, all of them or one, which the Tables screen leads to. */
+const QR_CODES = { label: "QR codes", description: "Print them for the tables" };
+
 /** The pages below a screen that have a title of their own. */
 const DETAIL_TITLES = [
   ["/floor/bills/", BILL],
   ["/cashier/days/", CLOSED_DAY],
   ["/bookings/", BOOKING],
+  ["/admin/tables/qr-codes", QR_CODES],
 ] as const;
 
 /** The top bar's title: the page's own if it has one, or else its screen's. */
