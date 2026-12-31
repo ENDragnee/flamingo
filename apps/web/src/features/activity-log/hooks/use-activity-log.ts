@@ -9,19 +9,8 @@ import {
   listAuditEntries,
   listAuditEntriesQueryKey,
 } from "@waldo/api-client";
-import { useEffect, useState } from "react";
 import { useOwnPaceQuery } from "@/shared/own-pace.client";
 import { logRefusalOf, type LogQuery } from "../view-models/filters";
-
-/** `value` once it has stayed the same for a moment: a date being typed is not sent at every key. */
-export function useSettled<T>(value: T, ms = 400): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /**
  * The entries that match, newest first, 50 a page. The cursor belongs to its

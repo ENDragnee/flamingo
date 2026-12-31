@@ -1,14 +1,21 @@
-import type { Dashboard } from "@waldo/api-client";
+import type { MoneyReceived } from "@waldo/api-client";
 import { santim } from "@waldo/shared";
 import { Money } from "@waldo/ui/components/money";
 import { useId } from "react";
-import { counted, METHOD_LABEL } from "../view-models/overview";
+import { counted } from "./counted";
+import { METHOD_LABEL } from "./payment-methods";
+
+interface MoneyReceivedProps {
+  received: MoneyReceived;
+  /** What the money charged to rooms is, seen from here: it is revenue either way. */
+  roomCharges: string;
+}
 
 /**
- * The day's payments by method, in the API's order (EPIC-07/D9). Overpayments
+ * The payments by method, in the API's order (EPIC-07/D9). Overpayments
  * and what was charged to rooms are apart, and said only when there are any.
  */
-export function MoneyReceivedCard({ received }: { received: Dashboard["money"]["received"] }) {
+export function MoneyReceivedCard({ received, roomCharges }: MoneyReceivedProps) {
   const { methods, overpayments, chargedToRooms } = received;
   const id = useId();
   return (
@@ -43,8 +50,8 @@ export function MoneyReceivedCard({ received }: { received: Dashboard["money"]["
       {chargedToRooms.count > 0 && (
         <p className="border-t pt-2 text-sm text-muted-foreground">
           {counted(chargedToRooms.count, "bill payment")} charged to rooms,{" "}
-          <Money amount={santim(chargedToRooms.amount)} className="font-semibold" />: revenue, but
-          not received yet.
+          <Money amount={santim(chargedToRooms.amount)} className="font-semibold" />: revenue, but{" "}
+          {roomCharges}.
         </p>
       )}
     </section>

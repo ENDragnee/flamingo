@@ -7,11 +7,11 @@ import { Button } from "@waldo/ui/components/button";
 import { Money } from "@waldo/ui/components/money";
 import { cn } from "@waldo/ui/lib/utils";
 import { useMemo, type ReactNode } from "react";
+import { MoneyReceivedCard } from "@/shared/money-received";
 import { venueClock } from "@/shared/venue-clock";
 import { useDashboard } from "../hooks/use-overview";
 import { dayText, revenueParts } from "../view-models/overview";
 import { Card, Figure } from "./card";
-import { MoneyReceivedCard } from "./money-received";
 import { NeedsYou, type NeedsYouLinks } from "./needs-you.client";
 
 interface OverviewProps extends NeedsYouLinks {
@@ -82,7 +82,7 @@ export function Overview({ staffId, timeZone, ...links }: OverviewProps) {
       </div>
       <NeedsYou needsYou={dashboard.needsYou} {...links} />
       <div className="grid items-start gap-3 min-[1100px]:grid-cols-2">
-        <MoneyReceivedCard received={money.received} />
+        <MoneyReceivedCard received={money.received} roomCharges="not received yet" />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
           <Card title="Floor">
             <Figure label="Tables occupied">

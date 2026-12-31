@@ -294,7 +294,7 @@ flowchart LR
   FEATURE_0705["FEATURE-0705<br/>The exceptions report (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0706["FEATURE-0706<br/>The audit log viewer (reporting)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0707["FEATURE-0707<br/>The Overview screen (reporting)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
-  FEATURE_0708["FEATURE-0708<br/>The Reports screen (reporting)<br/>blocked 0/2<br/>be 0/0 · fe 0/2"]:::blocked
+  FEATURE_0708["FEATURE-0708<br/>The Reports screen (reporting)<br/>active 1/2<br/>be 0/0 · fe 1/2"]:::active
   FEATURE_0709["FEATURE-0709<br/>The Activity log screen (reporting)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0710["FEATURE-0710<br/>Demo history<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
   FEATURE_0711["FEATURE-0711<br/>Finish and full check<br/>active 1/3<br/>be 1/3 · fe 1/3"]:::active

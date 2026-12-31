@@ -1,16 +1,7 @@
-import { ApiError, type Dashboard, type PaymentMethod } from "@waldo/api-client";
+import { ApiError, type Dashboard } from "@waldo/api-client";
 import { localDateOf } from "@waldo/shared";
 import { SERVER_UNREACHABLE, SIGNED_OUT } from "@/shared/api-refusal";
 import { venueClock } from "@/shared/venue-clock";
-
-export const METHOD_LABEL: Readonly<Record<PaymentMethod, string>> = {
-  cash: "Cash",
-  card: "Card",
-  telebirr: "Telebirr",
-  cbe_birr: "CBE Birr",
-  mpesa: "M-Pesa",
-  room: "Room",
-};
 
 /** A business date is the venue's already, so it is read as it stands. */
 const { date: businessDateText } = venueClock("UTC");
@@ -53,10 +44,6 @@ export const revenueParts = ({
   { label: "Kitchen", amount: kitchen },
   ...(inn || rooms !== 0 ? [{ label: "Room nights", amount: rooms }] : []),
 ];
-
-/** "1 payment", "2 payments". */
-export const counted = (count: number, one: string, many = `${one}s`): string =>
-  `${count} ${count === 1 ? one : many}`;
 
 /** Their permission or the `reporting` module is gone, so the figures must go too. */
 export const isRefused = (error: unknown): boolean =>

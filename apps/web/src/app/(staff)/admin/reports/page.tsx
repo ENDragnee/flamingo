@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderScreen } from "@/features/staff-shell";
+import { ReportsScreen } from "@/features/reports";
+import { ScreenGuard } from "@/features/staff-shell";
 
 export const metadata: Metadata = { title: "Reports" };
 
-/** Revenue, tips and exceptions over a range of dates; built in FEATURE-0708. */
+/** Revenue, tips and money received over a range of dates, for admin (FEATURE-0708, task 8.1). */
 export default function Page() {
-  return <PlaceholderScreen path="/admin/reports" task="Built in FEATURE-0708 (reports)." />;
+  return (
+    <ScreenGuard path="/admin/reports">
+      <ReportsScreen />
+    </ScreenGuard>
+  );
 }
