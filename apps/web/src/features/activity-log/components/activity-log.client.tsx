@@ -7,6 +7,7 @@ import { Button } from "@waldo/ui/components/button";
 import { cn } from "@waldo/ui/lib/utils";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emptyDates } from "@/shared/date-range";
+import { LoadMore, useFocusOnMore } from "@/shared/load-more.client";
 import { useNow } from "@/shared/use-now.client";
 import { useSettled } from "@/shared/use-settled.client";
 import { useActivityLog } from "../hooks/use-activity-log";
@@ -57,20 +58,10 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
     [],
   );
 
-  // "Load more" may go once pressed, so the focus moves to the first row it brought.
-  const list = useRef<HTMLOListElement>(null);
-  const focusAt = useRef<number | null>(null);
-  const count = entries?.length ?? 0;
-  useEffect(() => {
-    if (moreRefusal) focusAt.current = null;
-    const at = focusAt.current;
-    if (at === null || count <= at) return;
-    focusAt.current = null;
-    list.current?.children[at]?.querySelector("button")?.focus();
-  }, [count, moreRefusal]);
+  const more = useFocusOnMore(entries?.length ?? 0, moreRefusal);
 
   const change = (next: Partial<Filters>) => {
-    focusAt.current = null;
+    more.forget();
     setOpen(null);
     clear();
     setFilters((current) => ({ ...current, ...next }));
@@ -141,7 +132,7 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
             {sameQuery(query, {}) ? "Nothing is in the log for today yet." : "Nothing matches."}
           </Notice>
         ) : (
-          <ol ref={list} aria-label="Entries" className="divide-y rounded-lg border bg-card">
+          <ol ref={more.list} aria-label="Entries" className="divide-y rounded-lg border bg-card">
             {entries.map((entry) => (
               <EntryRow
                 key={entry.id}
@@ -154,25 +145,15 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
             ))}
           </ol>
         )}
-        {moreRefusal && !loadingMore && (
-          <p role="alert" className="font-medium text-destructive">
-            {moreRefusal}
-          </p>
-        )}
-        {hasMore && !incomplete && (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-center"
-            disabled={loadingMore}
-            onClick={() => {
-              focusAt.current = count;
-              loadMore();
-            }}
-          >
-            {loadingMore ? "Loading…" : "Load more"}
-          </Button>
-        )}
+        <LoadMore
+          hasMore={hasMore && !incomplete}
+          loading={loadingMore}
+          refusal={moreRefusal}
+          onLoad={() => {
+            more.expect();
+            loadMore();
+          }}
+        />
       </div>
       {open && (
         <EntryPanel key={open.id} entry={open} staffId={staffId} clock={clock} onClose={close} />

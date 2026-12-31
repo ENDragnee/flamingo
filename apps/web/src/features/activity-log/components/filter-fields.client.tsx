@@ -6,8 +6,8 @@ import { useId } from "react";
 import { Chips } from "@/shared/chips.client";
 import { DateFields } from "@/shared/date-fields.client";
 import type { Dates } from "@/shared/date-range";
-import { Field, invalid, SELECT_CLASSES } from "@/shared/panel-form.client";
-import { useActors } from "../hooks/use-activity-log";
+import { Field, SELECT_CLASSES } from "@/shared/panel-form.client";
+import { StaffFilter } from "@/shared/staff-filter.client";
 import type { FieldProblems, Filters } from "../view-models/filters";
 import { GROUP_LABEL } from "../view-models/words";
 
@@ -35,10 +35,6 @@ interface FilterFieldsProps {
 /** The dates, a staff member, the outcome, and a chip for each group of actions (EPIC-07/D13). */
 export function FilterFields({ filters, dates, problems, staffId, onChange }: FilterFieldsProps) {
   const id = useId();
-  const { actors, failed } = useActors(staffId);
-  const actorProblem =
-    problems.actorId ??
-    (failed ? "Couldn't load the staff. Reload the page to try again." : undefined);
   return (
     <>
       <div className="flex flex-wrap items-start gap-3">
@@ -47,27 +43,13 @@ export function FilterFields({ filters, dates, problems, staffId, onChange }: Fi
           problems={problems}
           onChange={(next) => onChange({ dates: next })}
         />
-        <Field
-          id={`${id}-actor`}
-          label="Staff member"
-          error={actorProblem}
+        <StaffFilter
+          staffId={staffId}
+          selected={filters.actorId}
+          problem={problems.actorId}
           className="min-w-48 flex-1"
-        >
-          <select
-            id={`${id}-actor`}
-            className={SELECT_CLASSES}
-            value={filters.actorId}
-            onChange={(event) => onChange({ actorId: event.target.value })}
-            {...invalid(`${id}-actor`, actorProblem)}
-          >
-            <option value="">All staff</option>
-            {actors.map((actor) => (
-              <option key={actor.id} value={actor.id}>
-                {actor.deactivated ? `${actor.name} (deactivated)` : actor.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+          onSelect={(actorId) => onChange({ actorId })}
+        />
         <Field id={`${id}-outcome`} label="Outcome" error={undefined} className="min-w-48 flex-1">
           <select
             id={`${id}-outcome`}

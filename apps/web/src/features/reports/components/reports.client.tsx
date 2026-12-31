@@ -12,21 +12,32 @@ import { DateFields } from "@/shared/date-fields.client";
 import { emptyDates, type Dates } from "@/shared/date-range";
 import { MoneyReceivedCard } from "@/shared/money-received";
 import { useSettled } from "@/shared/use-settled.client";
+import { useExceptions } from "../hooks/use-exceptions";
 import { useBusinessDate, useRevenue, useTips } from "../hooks/use-reports";
 import { datesOf, PRESETS, rangeText, type Choice, type Preset } from "../view-models/dates";
 import { BUSINESSES, changeText, seriesOf, type Business } from "../view-models/report";
+import { NO_FILTERS, type ExceptionFilters } from "../view-models/exceptions";
 import { DownloadCsv } from "./download-csv.client";
-import { FigureTable, Part } from "./part";
+import { Exceptions } from "./exceptions.client";
+import { Failed, FigureTable, Part } from "./part";
 import { RevenuePerDay } from "./revenue-per-day.client";
 
+interface ReportsProps {
+  staffId: string;
+  timeZone: string;
+  /** They may read the staff's names, which the exceptions' staff filter lists. */
+  filtersStaff: boolean;
+}
+
 /**
- * Admin's reports (FEATURE-0708, task 8.1; EPIC-07/D3, D8 to D10, D17), after
- * v4's: revenue, tips and money received over chosen dates. Every figure is
+ * Admin's reports (FEATURE-0708; EPIC-07/D3, D8 to D11, D17), after v4's:
+ * revenue, tips, money received and exceptions over chosen dates. Every figure is
  * the API's. A business chip shows only what the API splits by business.
  */
-export function Reports({ staffId, timeZone }: { staffId: string; timeZone: string }) {
+export function Reports({ staffId, timeZone, filtersStaff }: ReportsProps) {
   const [choice, setChoice] = useState<Choice>({ preset: "last-7-days" });
   const [business, setBusiness] = useState<Business>("all");
+  const [filters, setFilters] = useState<ExceptionFilters>(NO_FILTERS);
   const { current, failed, retry } = useBusinessDate(timeZone);
 
   const onScreen = datesOf(choice, current);
@@ -39,6 +50,7 @@ export function Reports({ staffId, timeZone }: { staffId: string; timeZone: stri
 
   const revenue = useRevenue(dates, staffId);
   const tips = useTips(business === "all" ? dates : null, staffId);
+  const exceptions = useExceptions(business === "all" ? dates : null, filters, staffId);
   const { report, refusal } = revenue;
   const badDates = refusal !== null && Object.keys(refusal.fields).length > 0;
 
@@ -81,10 +93,12 @@ export function Reports({ staffId, timeZone }: { staffId: string; timeZone: stri
               report={report}
               business={business}
               current={current}
-              reading={revenue.reading || tips.reading}
+              reading={revenue.reading || tips.reading || exceptions.reading}
               onRefresh={() => {
                 revenue.read();
-                if (business === "all") tips.read();
+                if (business !== "all") return;
+                tips.read();
+                exceptions.read();
               }}
             >
               {refusal && (
@@ -98,23 +112,21 @@ export function Reports({ staffId, timeZone }: { staffId: string; timeZone: stri
           ) : (
             <Loading />
           )}
-          {business === "all" && dates && !(refusal && !report) && <Tips dates={dates} {...tips} />}
+          {business === "all" && dates && !(refusal && !report) && (
+            <>
+              <Tips dates={dates} {...tips} />
+              <Exceptions
+                staffId={staffId}
+                timeZone={timeZone}
+                filtersStaff={filtersStaff}
+                dates={dates}
+                filters={filters}
+                onFilter={setFilters}
+                {...exceptions}
+              />
+            </>
+          )}
         </>
-      )}
-    </div>
-  );
-}
-
-function Failed({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5">
-      <p role="alert" className="font-medium text-destructive">
-        {message}
-      </p>
-      {onRetry && (
-        <Button type="button" variant="outline" onClick={onRetry}>
-          Try again
-        </Button>
       )}
     </div>
   );
@@ -148,7 +160,7 @@ function Revenue({ report, business, current, reading, onRefresh, children }: Re
         action={
           <DownloadCsv
             report="revenue"
-            dates={{ from: report.from, to: report.to }}
+            query={{ from: report.from, to: report.to }}
             note={all ? undefined : "The file has every business."}
           />
         }
@@ -181,8 +193,8 @@ function Revenue({ report, business, current, reading, onRefresh, children }: Re
         <Breakdowns report={report} />
       ) : (
         <p className="text-muted-foreground">
-          Sections, staff, best sellers, tips, money received and the change on the period before
-          are not split by business. Choose All to see them.
+          Sections, staff, best sellers, tips, exceptions, money received and the change on the
+          period before are not split by business. Choose All to see them.
         </p>
       )}
     </>
@@ -319,7 +331,7 @@ function Tips({ dates, report, refusal, read }: { dates: Dates } & ReturnType<ty
   // The revenue report has the same dates, and says what is wrong with them.
   if (refusal && Object.keys(refusal.fields).length > 0) return null;
   return (
-    <Part title="Tips" action={<DownloadCsv report="tips" dates={dates} />}>
+    <Part title="Tips" action={<DownloadCsv report="tips" query={dates} />}>
       {refusal && <Failed message={refusal.message} onRetry={read} />}
       {report ? (
         <>
