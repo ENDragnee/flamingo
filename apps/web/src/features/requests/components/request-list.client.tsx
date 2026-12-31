@@ -1,10 +1,12 @@
 "use client";
 
+import type { BookingRequest } from "@waldo/api-client";
 import { Button } from "@waldo/ui/components/button";
 import { LoadMore, useFocusOnMore } from "@/shared/load-more.client";
 import { useNow } from "@/shared/use-now.client";
 import type { VenueClock } from "@/shared/venue-clock";
 import { useRequests } from "../hooks/use-requests";
+import type { Allowed, Step } from "../view-models/deciding";
 import { emptyText, listLabel, type Filter } from "../view-models/requests";
 import { RequestCard } from "./request-card.client";
 
@@ -13,10 +15,19 @@ interface RequestListProps {
   staffId: string;
   opensBookings: boolean;
   clock: VenueClock;
+  may: Allowed;
+  onDecide: (request: BookingRequest, step: Step) => void;
 }
 
 /** One view and kind's requests in the API's order, with "Load more" while there are others. */
-export function RequestList({ filter, staffId, opensBookings, clock }: RequestListProps) {
+export function RequestList({
+  filter,
+  staffId,
+  opensBookings,
+  clock,
+  may,
+  onDecide,
+}: RequestListProps) {
   const { requests, problem, retry, hasMore, loadMore, loadingMore, moreProblem } = useRequests(
     filter,
     staffId,
@@ -58,6 +69,8 @@ export function RequestList({ filter, staffId, opensBookings, clock }: RequestLi
               now={now}
               clock={clock}
               opensBookings={opensBookings}
+              may={may}
+              onDecide={onDecide}
             />
           ))}
         </ol>

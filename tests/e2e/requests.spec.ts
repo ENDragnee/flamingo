@@ -1,19 +1,21 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { FRONT_DESK } from "./support/accounts.ts";
+import { ADMIN, FRONT_DESK } from "./support/accounts.ts";
+import { api } from "./support/inn-check-out.ts";
 import { test } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
 import { SITE_ROOM } from "./support/site-room.ts";
 
 /**
- * Front desk's list of the website's requests (FEATURE-0810, task 10.1), at
- * 768 px and 375 px. It runs in the desktop project only
+ * Front desk's list of the website's requests (FEATURE-0810, task 10.1), and
+ * deciding one (task 10.2), at 768 px and 375 px. It runs in the desktop project only
  * (`playwright.config.ts`) and sets the sizes itself, because one address may
  * send only 10 requests an hour. The switch for requests is venue-wide, so
  * each test holds the inn (`support/inn-lock.ts`). `public-site.spec.ts` sends
  * requests too: a test looks only for its own, by a phone number of its own,
  * and declines them at the end, since each open one is a notice on front
  * desk's and admin's screens. "Date passed" and "Load more" are component
- * tests: no guest can ask for a past date.
+ * tests: no guest can ask for a past date. "Confirm a lounge request" waits for
+ * the reservation form (FEATURE-0502, 2.8).
  */
 const SIZES = [
   { width: 768, height: 1024 },
@@ -73,6 +75,23 @@ const declineMine = () =>
     }
   }, phone);
 
+/**
+ * Sends requests as the guest, without the form. A token younger than 3
+ * seconds is a bot's: its request would be answered the same and never saved.
+ */
+async function sender() {
+  const token = await guest.request.get("/api/public/requests/token");
+  expect(token.status()).toBe(200);
+  const { data } = (await token.json()) as { data: { token: string } };
+  await guest.waitForTimeout(3_500);
+  return async (kind: "room" | "lounge", fields: object) => {
+    const answer = await guest.request.post(`/api/public/requests/${kind}`, {
+      data: { phone, formToken: data.token, ...fields },
+    });
+    expect(answer.status()).toBe(201);
+  };
+}
+
 const chip = (name: RegExp) => desk.getByRole("button", { name });
 /** This test's cards on the open list. The notices above the list name the guest too. */
 const cards = () =>
@@ -107,18 +126,7 @@ test("Oldest first: the request that came first is at the top", async ({ browser
   test.setTimeout(60_000);
   await start(browser, ADDRESS.oldestFirst);
 
-  // Without the form. A token younger than 3 seconds is a bot's: its request
-  // would be answered the same and never saved.
-  const token = await guest.request.get("/api/public/requests/token");
-  expect(token.status()).toBe(200);
-  const { data } = (await token.json()) as { data: { token: string } };
-  await guest.waitForTimeout(3_500);
-  const send = async (kind: "room" | "lounge", fields: object) => {
-    const answer = await guest.request.post(`/api/public/requests/${kind}`, {
-      data: { phone, formToken: data.token, ...fields },
-    });
-    expect(answer.status()).toBe(201);
-  };
+  const send = await sender();
   await send("lounge", {
     guestName: "Came First",
     partySize: 2,
@@ -205,4 +213,334 @@ test("Queue updates live: a request from the public form shows within 5 seconds"
     await declineMine();
     await expect(cards()).toHaveCount(0, { timeout: 5_000 });
   }
+});
+
+// ── Deciding (task 10.2) ──────────────────────────────────────────────────
+
+/**
+ * The addresses of the tests below, for everyone in them. Each test has its
+ * own and each retry another, so none is used more than three times: at most 9
+ * sign-ins of the 10 a minute, and 3 requests of the 10 an hour.
+ */
+const DECIDING = [136, 137, 138, 139, 167, 168, 169];
+
+/** Front desk, admin and a guest, for the `n`th test here. `openPage` adds the retry itself. */
+async function startDeciding(browser: Browser, n: number) {
+  const { retry } = test.info();
+  const address = DECIDING[(n + 5 * retry) % DECIDING.length]! - retry;
+  await start(browser, address);
+  other = await openPage(browser, address);
+  await signIn(other, ADMIN);
+  await desk.setViewportSize(SIZES[0]!);
+}
+
+/** Admin, who may decide requests as well. */
+let other: Page | undefined;
+
+/** What a test adds to the inn; `afterEach` removes it, whatever became of the test. */
+let bookings: string[] = [];
+let roomId: string | null = null;
+
+test.beforeEach(() => {
+  other = undefined;
+  bookings = [];
+  roomId = null;
+});
+
+test.afterEach(async ({ innHeld: _innHeld }) => {
+  if (!other) return;
+  try {
+    // Those made through a request are found by its phone.
+    const upcoming = await bookingsOfMine();
+    for (const id of new Set([...bookings, ...upcoming.map((one) => one.id)])) {
+      await api(other, "POST", `inn/bookings/${id}/cancel`, {});
+    }
+    if (roomId) {
+      const rooms = await api<{ id: string; version: number }[]>(other, "GET", "inn/rooms");
+      const { version } = rooms.find((room) => room.id === roomId)!;
+      await api(other, "DELETE", `inn/rooms/${roomId}`, { version });
+    }
+  } finally {
+    await other.context().close();
+  }
+});
+
+/** The coming bookings with this test's phone, however it was typed: its last nine digits. */
+const bookingsOfMine = async () =>
+  (
+    await api<{ bookings: { id: string; guestName: string }[] }>(
+      other!,
+      "GET",
+      `inn/bookings?view=upcoming&q=${phone.slice(-9)}`,
+    )
+  ).bookings;
+
+/** A room type of the test's own, for two guests, with one ready room. A type can't be removed. */
+async function addType() {
+  const number = String(Date.now() % 1e6) + String(Math.floor(Math.random() * 900) + 100);
+  const name = `Double ${number}`;
+  const { id } = await api(other!, "POST", "inn/room-types", {
+    name,
+    maxGuests: 2,
+    nightlyRate: 350_000,
+  });
+  roomId = (await api(other!, "POST", "inn/rooms", { number, floor: 1, roomTypeId: id })).id;
+  return { id, name };
+}
+
+/** A booking made by hand, as on the phone. */
+async function bookByHand(
+  roomTypeId: string,
+  { fullName, by, from, to }: { fullName: string; by: string; from: string; to: string },
+) {
+  const { id } = await api(other!, "POST", "inn/bookings", {
+    fullName,
+    surname: "Haile",
+    phone: by,
+    guests: 1,
+    checkInDate: from,
+    checkOutDate: to,
+    roomTypeId,
+  });
+  bookings.push(id);
+  return id;
+}
+
+const sheet = (name: string) => desk.getByRole("dialog", { name });
+/** Opens one of the actions on this test's only card. */
+async function openStep(name: string) {
+  await cards().first().getByRole("button", { name }).click();
+  await expect(sheet(name)).toBeVisible();
+}
+
+/** This test's card on the list of decided requests, which the test opens. */
+async function decidedCard(view: "Confirmed" | "Declined") {
+  await chip(new RegExp(`^${view}$`)).click();
+  const card = desk
+    .getByRole("list", { name: `${view} requests` })
+    .getByRole("listitem")
+    .filter({ hasText: phone });
+  await expect(card).toHaveCount(1);
+  return card;
+}
+
+test("Confirm a room request: the pre-filled booking is saved and the request links to it", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 0);
+  const type = await addType();
+  const send = await sender();
+  const [checkInDate, checkOutDate] = [venueDate(40), venueDate(42)];
+  await send("room", {
+    guestName: "Confirm Me",
+    guests: 2,
+    checkInDate,
+    checkOutDate,
+    roomTypeId: type.id,
+    note: "Arriving late",
+  });
+
+  await desk.goto("/requests");
+  await expect(cards()).toHaveCount(1);
+  const form = sheet("Make booking");
+  for (const size of [SIZES[1]!, SIZES[0]!]) {
+    await desk.setViewportSize(size);
+    await openStep("Make booking");
+    await expect(form.getByLabel("Guest name")).toHaveValue("Confirm Me");
+    await expect(form.getByLabel("Surname")).toHaveValue("Me");
+    await expect(form.getByLabel("Phone")).toHaveValue(phone);
+    await expect(form.getByLabel("Check-in", { exact: true })).toHaveValue(checkInDate);
+    await expect(form.getByLabel("Check-out", { exact: true })).toHaveValue(checkOutDate);
+    await expect(form.getByLabel("Guests", { exact: true })).toHaveValue("2");
+    await expect(form.getByLabel("Note (optional)")).toHaveValue("Arriving late");
+    const chosen = form.getByRole("radio", { name: type.name });
+    await expect(chosen).toBeChecked();
+    await expect(chosen).toHaveAccessibleName(/1 room free/);
+    await expectNoSidewaysScrolling(desk);
+    // Closed without saving, the request stays as it was.
+    if (size !== SIZES[0]) {
+      await form.getByRole("button", { name: "Cancel" }).click();
+      await expect(form).toHaveCount(0);
+      await expect(cards()).toHaveCount(1);
+    }
+  }
+  await form.getByRole("button", { name: "Save booking" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(desk.getByText(/^Confirm Me's request is confirmed: /)).toBeVisible();
+  await expect(cards()).toHaveCount(0);
+
+  const card = await decidedCard("Confirmed");
+  await expect(card).toContainText(`Confirmed by ${FRONT_DESK.name}`);
+  await card.getByRole("link", { name: /^Confirm Me, / }).click();
+  await expect(desk).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
+  const details = desk.getByRole("region", { name: "Booking", exact: true });
+  await expect(details).toContainText("Confirm Me");
+  await expect(details).toContainText(`Any ${type.name}`);
+  await expect(details).toContainText("2 nights");
+});
+
+test("Booking refused: the full night is named, nothing is booked and the request stays open", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 1);
+  const type = await addType();
+  const send = await sender();
+  const [from, lastNight, to] = [venueDate(40), venueDate(41), venueDate(42)];
+  await send("room", {
+    guestName: "Refuse Me",
+    guests: 2,
+    checkInDate: from,
+    checkOutDate: to,
+    roomTypeId: type.id,
+  });
+
+  await desk.goto("/requests");
+  await openStep("Make booking");
+  const form = sheet("Make booking");
+  await expect(form.getByRole("radio", { name: type.name })).toHaveAccessibleName(/1 room free/);
+  // Meanwhile the type's only room goes to someone else, on the second night.
+  await bookByHand(type.id, {
+    fullName: "Was Faster",
+    by: "+251911700800",
+    from: lastNight,
+    to,
+  });
+  await form.getByRole("button", { name: "Save booking" }).click();
+  const day = new Date(`${lastNight}T00:00:00Z`).getUTCDate();
+  await expect(form.getByRole("alert")).toContainText(
+    new RegExp(`Every ${type.name} is booked on ${day} \\w+$`),
+  );
+  await expect(form.getByLabel("Guest name")).toHaveValue("Refuse Me");
+  expect(await bookingsOfMine()).toEqual([]);
+
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(cards()).toHaveCount(1);
+});
+
+test("Link a booking made by hand: the request links to it and no second one is made", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 2);
+  const type = await addType();
+  const send = await sender();
+  const [from, to] = [venueDate(40), venueDate(42)];
+  await send("room", { guestName: "Link Me", guests: 1, checkInDate: from, checkOutDate: to });
+  // Typed as people say it here; the request has it as +251….
+  const typed = phone.replace("+251", "0");
+  const id = await bookByHand(type.id, { fullName: "Made By Hand", by: typed, from, to });
+
+  await desk.goto("/requests");
+  await expect(cards()).toHaveCount(1);
+  await openStep("Link a booking already made");
+  const form = sheet("Link a booking already made");
+  await expect(form.getByLabel("Search by name, phone or room number")).toHaveValue(typed);
+  await form.getByRole("radio", { name: /Made By Hand/ }).check();
+  await expectNoSidewaysScrolling(desk);
+  await form.getByRole("button", { name: "Link booking" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(cards()).toHaveCount(0);
+
+  const card = await decidedCard("Confirmed");
+  await expect(card.getByRole("link", { name: /^Made By Hand, / })).toHaveAttribute(
+    "href",
+    `/bookings/${id}`,
+  );
+  expect((await bookingsOfMine()).map((one) => one.id)).toEqual([id]);
+});
+
+test("Decline without reason: refused until there is one, then the request is declined", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 3);
+  const send = await sender();
+  await send("lounge", {
+    guestName: "Decline Me",
+    partySize: 2,
+    date: venueDate(7),
+    time: "20:00",
+  });
+
+  await desk.setViewportSize(SIZES[1]!);
+  await desk.goto("/requests");
+  await expect(cards()).toHaveCount(1);
+  // The reservation form does not exist yet, so nothing leads to it.
+  await expect(cards().first().getByRole("button")).toHaveText([
+    "Link a reservation already made",
+    "Decline",
+  ]);
+  await openStep("Decline");
+  const form = sheet("Decline");
+  await form.getByRole("button", { name: "Decline request" }).click();
+  await expect(form.getByText("Enter a reason for declining")).toBeVisible();
+  await form.getByText("Other", { exact: true }).click();
+  await form.getByRole("button", { name: "Decline request" }).click();
+  await expect(form.getByLabel("Reason", { exact: true })).toHaveAccessibleDescription(
+    "Enter a reason for declining",
+  );
+  await expectNoSidewaysScrolling(desk);
+  await form.getByLabel("Reason", { exact: true }).fill("Closed for a wedding");
+  await form.getByRole("button", { name: "Decline request" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(desk.getByText("Decline Me's request is declined.")).toBeVisible();
+  await expect(cards()).toHaveCount(0);
+
+  const card = await decidedCard("Declined");
+  await expect(card).toContainText(`Declined by ${FRONT_DESK.name}`);
+  await expect(card).toContainText("Reason: Closed for a wedding");
+});
+
+test("Request decided elsewhere: an open sheet says so, and the notice goes", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 4);
+  const type = await addType();
+  const send = await sender();
+  const [from, to] = [venueDate(40), venueDate(42)];
+  await send("room", { guestName: "Both Want Me", guests: 1, checkInDate: from, checkOutDate: to });
+  const bookingId = await bookByHand(type.id, {
+    fullName: "Both Want Me",
+    by: phone,
+    from,
+    to,
+  });
+  /** Front desk's notices about this request. */
+  const notices = async () => {
+    const all = await api<{ title: string }[]>(desk, "GET", "notifications");
+    return all.filter(({ title }) => title.includes("Both Want Me")).length;
+  };
+
+  await desk.goto("/requests");
+  await expect(cards()).toHaveCount(1);
+  expect(await notices()).toBe(1);
+  await openStep("Decline");
+  const form = sheet("Decline");
+  await form.getByText("Other", { exact: true }).click();
+  await form.getByLabel("Reason", { exact: true }).fill("Half a reason");
+
+  // Admin confirms it in the other browser.
+  const { requests } = await api<{ requests: { id: string; phone: string; version: number }[] }>(
+    other!,
+    "GET",
+    "requests?view=open",
+  );
+  const { id, version } = requests.find((request) => request.phone === phone)!;
+  await api(other!, "POST", `requests/${id}/booking`, { version, bookingId });
+
+  await expect(form.getByText(/^This request was decided meanwhile\./)).toContainText(
+    `Confirmed by ${ADMIN.name}`,
+    { timeout: 5_000 },
+  );
+  await expect(form.getByRole("button", { name: "Decline request" })).toHaveCount(0);
+  await form.getByRole("button", { name: "Close" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(cards()).toHaveCount(0, { timeout: 5_000 });
+  expect(await notices()).toBe(0);
+  const card = await decidedCard("Confirmed");
+  await expect(card).toContainText(`Confirmed by ${ADMIN.name}`);
 });
