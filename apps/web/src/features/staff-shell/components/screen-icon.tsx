@@ -18,6 +18,7 @@ const PATHS: Record<ScreenIconName | "sign-out" | "more", string> = {
   audit: "M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h4",
   flags: "M8 6h8a6 6 0 010 12H8A6 6 0 018 6M8 9a3 3 0 100 6 3 3 0 100-6",
   menu: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
+  stock: "M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10",
   tables: "M3 5h18M3 12h18M3 19h18M8 3v4M16 10v4M8 17v4",
   payments: "M3 6h18v12H3zM3 10h18M7 14h4",
   "payment-settings":

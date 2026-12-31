@@ -37,6 +37,7 @@ export type ScreenIcon =
   | "audit"
   | "flags"
   | "menu"
+  | "stock"
   | "tables"
   | "payments"
   | "payment-settings"
@@ -190,6 +191,14 @@ export const STAFF_SCREENS = [
     group: "Bar and kitchen",
     tone: "kitchen",
     icon: "kitchen",
+  },
+  {
+    path: "/stock",
+    label: "Stock",
+    description: "What the bar and kitchen have on hand, and what runs low",
+    group: "Bar and kitchen",
+    tone: "stock",
+    icon: "stock",
   },
   {
     path: "/rooms",

@@ -150,6 +150,7 @@ Permissions in DEC-0028's form; the migration `stock_permissions` grants them (a
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-29, FEATURE-0901 (PR #125):* the `/stock` screen is not yet declared on the permissions: declaring it breaks the navigation test until FEATURE-0908 adds its `STAFF_SCREENS` entry, as EPIC-07 and EPIC-08 did. `permissionForScreen` gives only a permission's first scope, so FEATURE-0908's `requireScreen("/stock")` must accept either station. The bartender's role now has 11 grants.
+- *2026-12-31, FEATURE-0901 (1.8):* `/stock` is now declared, in both scopes, with a placeholder page, by the base and not by FEATURE-0908. `requireScreen` checks the scope the person holds (`permissionsForScreen` in `@waldo/capabilities`), so either station opens it and no refusal is audited for the other's.
 
 ### D11. Dates and "today"
 

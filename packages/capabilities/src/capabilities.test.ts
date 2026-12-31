@@ -5,6 +5,7 @@ import {
   createStaffAccess,
   MODULES,
   permissionForScreen,
+  permissionsForScreen,
   PERMISSIONS,
   screensFor,
   topicsFor,
@@ -400,8 +401,18 @@ describe("SYSTEM_ROLES", () => {
 
 describe("screensFor", () => {
   it("shows a station only to the role that holds its scope", () => {
-    expect(screensFor(as("kitchen"))).toEqual(["/station/kitchen"]);
-    expect(screensFor(as("bartender"))).toEqual(["/station/bar"]);
+    expect(screensFor(as("kitchen"))).toEqual(["/station/kitchen", "/stock"]);
+    expect(screensFor(as("bartender"))).toEqual(["/station/bar", "/stock"]);
+  });
+
+  it("opens /stock to the bartender, the kitchen and admin, listed once, while stock is on", () => {
+    const seen = (overrides?: Partial<StaffActor>) =>
+      SYSTEM_ROLE_KEYS.filter((role) => screensFor(as(role, overrides)).includes("/stock"));
+    expect(seen().sort()).toEqual(["admin", "bartender", "kitchen"]);
+    expect(screensFor(as("admin")).filter((path) => path === "/stock")).toHaveLength(1);
+    expect(seen({ flags: new Set(FEATURE_FLAG_KEYS.filter((key) => key !== "stock")) })).toEqual(
+      [],
+    );
   });
 
   it("hides a switched-off module's screens from everyone, admin included", () => {
@@ -436,6 +447,17 @@ describe("screensFor", () => {
       permission: "settings.feature-flag.manage",
     });
     expect(permissionForScreen("/nowhere")).toBeUndefined();
+  });
+
+  it("names every scope that opens a screen", () => {
+    expect(permissionsForScreen("/stock")).toEqual([
+      { permission: "stock.item.view", scope: "bar" },
+      { permission: "stock.item.view", scope: "kitchen" },
+    ]);
+    expect(permissionsForScreen("/admin/flags")).toEqual([
+      { permission: "settings.feature-flag.manage" },
+    ]);
+    expect(permissionsForScreen("/nowhere")).toEqual([]);
   });
 });
 

@@ -15,7 +15,8 @@ export interface NavigationGroup {
  * Admin's sidebar areas, from the v4 prototype (DEC-0031). An area with no
  * screen yet is left out. Oversight holds the Overview, where admin lands,
  * and what admin watches over in the screens other roles work on, the inn's among them, and the inn's rooms and
- * rates (EPIC-06/D22); the others hold `/admin` screens.
+ * rates (EPIC-06/D22). The others hold `/admin` screens, and Business setup
+ * the stock (EPIC-09/D22).
  */
 const ADMIN_AREAS: readonly { group: string; paths: readonly string[] }[] = [
   {
@@ -39,6 +40,7 @@ const ADMIN_AREAS: readonly { group: string; paths: readonly string[] }[] = [
     group: "Business setup",
     paths: [
       "/admin/menu",
+      "/stock",
       "/admin/payment-settings",
       "/admin/site",
       "/admin/maintenance",

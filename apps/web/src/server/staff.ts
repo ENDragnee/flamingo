@@ -7,10 +7,11 @@ import {
 import {
   can,
   CHANGE_PASSWORD_PATH,
-  permissionForScreen,
+  permissionsForScreen,
   screensFor,
   topicsFor,
   type PermissionKey,
+  type ScreenPermission,
 } from "@waldo/capabilities";
 import { stationSchema, type RealtimeTopic, type Station } from "@waldo/contracts";
 import { headers } from "next/headers";
@@ -138,10 +139,28 @@ export async function requirePermission(
 
 /** Lets a page show the screen at `path`, or sends the caller to their own first screen. */
 export async function requireScreen(path: string): Promise<void> {
-  const needed = permissionForScreen(path);
-  if (!needed) throw new Error(`No permission opens the screen ${path}`);
-  const { permission, scope } = needed;
+  const [first, ...others] = permissionsForScreen(path);
+  if (!first) throw new Error(`No permission opens the screen ${path}`);
+  const { permission, scope } = others.length ? await heldOf([first, ...others]) : first;
   await orOwnScreen(requirePermission(permission, scope === undefined ? {} : { scope }), path);
+}
+
+/**
+ * The one of `ways` the caller holds, so that the kitchen's visit to `/stock`
+ * is not recorded as a refusal of the bar's (EPIC-09/D10); the first when they
+ * hold none, for `requirePermission` to refuse once.
+ */
+async function heldOf(
+  ways: readonly [ScreenPermission, ...ScreenPermission[]],
+): Promise<ScreenPermission> {
+  await connection();
+  const principal = await guard.identify(await headers());
+  const held =
+    principal &&
+    ways.find(({ permission, scope }) =>
+      can(principal, permission, scope === undefined ? {} : { scope }),
+    );
+  return held ?? ways[0];
 }
 
 /**

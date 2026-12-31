@@ -160,12 +160,16 @@ export const PERMISSIONS = [
   },
   // Stock (EPIC-09/D10), behind the `stock` flag. The two scoped ones go to
   // the station that uses the stock; the use case checks the item's own
-  // station. The rest are admin's only, through `*`. The screen (`/stock`,
-  // in each scope) is declared with the screen itself (FEATURE-0901 task 1.8).
+  // station. The rest are admin's only, through `*`. Either scope of
+  // `stock.item.view` opens `/stock` (`permissionsForScreen`).
   {
     key: "stock.item.view",
     name: "See a station's stock and its history",
     scopes: ["bar", "kitchen"],
+    screens: [
+      { path: "/stock", scope: "bar" },
+      { path: "/stock", scope: "kitchen" },
+    ],
   },
   { key: "stock.waste.record", name: "Log waste of a station's stock", scopes: ["bar", "kitchen"] },
   { key: "stock.delivery.receive", name: "Record stock deliveries" },

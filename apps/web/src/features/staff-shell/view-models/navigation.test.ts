@@ -16,7 +16,7 @@ describe("navigationFor admin", () => {
     ]);
   });
 
-  it("holds every admin screen once, and of the others only those Oversight names", () => {
+  it("holds every admin screen once, and of the others only those its areas name", () => {
     const paths = pathsOf("admin", every);
     expect(paths.filter((path) => !path.startsWith("/admin/"))).toEqual([
       "/reservations",
@@ -24,6 +24,7 @@ describe("navigationFor admin", () => {
       "/bookings",
       "/requests",
       "/housekeeping",
+      "/stock",
     ]);
     expect(navigationFor("admin", every)[0]?.screens.map(({ path }) => path)).toEqual([
       "/admin/today",
@@ -54,7 +55,7 @@ describe("navigationFor admin", () => {
     expect(firstScreen(off)).toBe("/admin/staff");
   });
 
-  it("has the payment review and reports under Money, and payment settings and the guest page under Business setup", () => {
+  it("has the payment review and reports under Money, and payment settings, the guest page and stock under Business setup", () => {
     const areaOf = (path: string) =>
       navigationFor("admin", every).find(({ screens }) => screens.some((one) => one.path === path))
         ?.group;
@@ -62,6 +63,7 @@ describe("navigationFor admin", () => {
     expect(areaOf("/admin/reports")).toBe("Money");
     expect(areaOf("/admin/payment-settings")).toBe("Business setup");
     expect(areaOf("/admin/site")).toBe("Business setup");
+    expect(areaOf("/stock")).toBe("Business setup");
   });
 
   it("leaves out an admin screen whose permission is refused", () => {
@@ -103,6 +105,19 @@ describe("navigationFor other roles", () => {
     ]);
     expect(firstScreen(paths)).toBe("/rooms");
     expect(firstScreen(["/requests", "/reservations"])).toBe("/reservations");
+  });
+
+  it("gives the bartender and the kitchen Stock after their own queue", () => {
+    expect(pathsOf("bartender", ["/stock", "/station/bar"])).toEqual([
+      "/station/bar",
+      "/stock",
+      "/my-day",
+    ]);
+    expect(pathsOf("kitchen", ["/stock", "/station/kitchen"])).toEqual([
+      "/station/kitchen",
+      "/stock",
+      "/my-day",
+    ]);
   });
 
   it("lists their own screens, then My day in their colour", () => {
