@@ -6,6 +6,7 @@ import {
   createMenuItemMutation,
   deleteMenuItemMutation,
   listMenuItemsQueryKey,
+  listRecipesQueryKey,
   reorderMenuServes,
   retireMenuServe,
   setMenuItemHiddenMutation,
@@ -22,6 +23,7 @@ import {
   servesRefusalOf,
   type ServeApi,
 } from "../view-models/save-serves";
+import type { ServeVersions } from "../view-models/serve-versions";
 
 /** After any write the list is read again. */
 function useRefetchItems() {
@@ -41,29 +43,44 @@ export function useAddItem() {
   };
 }
 
-/** The calls that change one item's serves, for `saveServes`. */
-function servesApi(id: string) {
+/** The calls that change one item's serves, for `saveServes`, at the versions its own saves made. */
+function servesApi(id: string, versions: ServeVersions) {
   const path = { id };
   const saved = async (call: Promise<{ data: { data: MenuItem } }>) => (await call).data.data;
   return {
     add: (body) => saved(addMenuServe({ path, body })),
-    update: (serveId, body) => saved(updateMenuServe({ path: { id, serveId }, body })),
+    update: async (serveId, body) => {
+      const version = versions.latest(serveId, body.version);
+      const item = await saved(
+        updateMenuServe({ path: { id, serveId }, body: { ...body, version } }),
+      );
+      const now = item.serves.find((serve) => serve.id === serveId);
+      if (now) versions.moved(serveId, version, now.version);
+      return item;
+    },
     retire: (serveId) => saved(retireMenuServe({ path: { id, serveId } })),
     reorder: (ids) => saved(reorderMenuServes({ path, body: { ids } })),
   } satisfies ServeApi;
 }
 
 /** The writes on one item. Each keeps its own refusal, shown beside its own form. */
-export function useItemActions({ id }: MenuItem) {
+export function useItemActions({ id }: MenuItem, versions: ServeVersions) {
+  const queryClient = useQueryClient();
   const onSuccess = useRefetchItems();
   const path = { id };
 
   const details = useMutation({ ...updateMenuItemMutation(), onSuccess });
   const serves = useMutation({
     mutationFn: ({ loaded, wanted }: { loaded: MenuItem; wanted: ServeInput[] }) =>
-      saveServes(servesApi(id), loaded, wanted),
-    // Also after a refusal: some of the calls may have been saved.
-    onSettled: onSuccess,
+      saveServes(servesApi(id, versions), loaded, wanted),
+    // Also after a refusal: some of the calls may have been saved. The recipes
+    // are listed by serve; with none on the screen, none are read.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: listRecipesQueryKey({ query: { itemId: id } }),
+      });
+      return onSuccess();
+    },
   });
   const soldOut = useMutation({ ...setMenuItemSoldOutMutation(), onSuccess });
   const hidden = useMutation({ ...setMenuItemHiddenMutation(), onSuccess });

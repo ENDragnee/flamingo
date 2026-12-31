@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MenuAdmin } from "@/features/menu";
+import { MenuScreen } from "@/features/menu";
 import { ScreenGuard } from "@/features/staff-shell";
 
 export const metadata: Metadata = { title: "Menu" };
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Menu" };
 export default function Page() {
   return (
     <ScreenGuard path="/admin/menu">
-      <MenuAdmin />
+      <MenuScreen />
     </ScreenGuard>
   );
 }

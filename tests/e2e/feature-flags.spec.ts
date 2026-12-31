@@ -1,13 +1,17 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, mergeTests, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK } from "./support/accounts.ts";
-import { test } from "./support/inn-lock.ts";
+import { test as inn } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
+import { test as stock } from "./support/stock-lock.ts";
+
+const test = mergeTests(inn, stock);
 
 /**
  * Feature flags in the staff app (FEATURE-0108, tasks 8.5 and 8.6). A flag is
  * one setting for the whole venue, so these run in the desktop project only
  * (`playwright.config.ts`) and one after another; each leaves the flag as it
- * found it. "Inn switched off" looks at the Overview too (FEATURE-0707, task 7.1). The two that switch the inn off hold it meanwhile (`inn-lock.ts`).
+ * found it. "Inn switched off" looks at the Overview too (FEATURE-0707, task 7.1). The two that switch the inn off hold it meanwhile (`inn-lock.ts`),
+ * and the ones on the stock flag hold that (`stock-lock.ts`).
  */
 test.describe.configure({ mode: "serial" });
 
@@ -120,7 +124,9 @@ test.afterEach(async ({ page }, { status, expectedStatus }) => {
   });
 });
 
-test("a role target can be added and removed", async ({ page }) => {
+test("a role target can be added and removed", async ({ page, stockHeld: _stockHeld }) => {
+  // The page may be from before this test held the flag.
+  await page.reload();
   await addRoleTarget(page, "Stock", "Bartender", "On");
   await save(page, "Stock");
 
@@ -160,7 +166,9 @@ test("a screen behind a flag that is off is hidden", async ({ page, innHeld: _in
 
 test("each switchable module is named, and required modules are listed as always on", async ({
   page,
+  stockHeld: _stockHeld,
 }) => {
+  await page.reload();
   for (const name of ["Stock", "Lounge reservations", "Inn", "Website requests", "Reports"]) {
     await expect(flag(page, name)).toBeVisible();
   }
