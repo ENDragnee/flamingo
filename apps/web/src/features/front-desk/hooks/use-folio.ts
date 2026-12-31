@@ -40,9 +40,12 @@ const folioKey = (bookingId: string, staffId: string) => [
 /**
  * A booking's folio, live through the staff frame's one listener (ARCH-007
  * §7), and cached for this person only, as the booking is. `null` while the
- * booking has none.
+ * booking has none, and nothing at all for someone who may not see it.
  */
-export function useFolio({ id }: Pick<BookingWithContact, "id">, staffId: string) {
+export function useFolio(
+  { id, folioId }: Pick<BookingWithContact, "id" | "folioId">,
+  { staffId, allowed }: { staffId: string; allowed: boolean },
+) {
   const { data, error } = useQuery({
     queryKey: folioKey(id, staffId),
     queryFn: async ({ signal }): Promise<Folio | null> => {
@@ -53,6 +56,8 @@ export function useFolio({ id }: Pick<BookingWithContact, "id">, staffId: string
         throw failure;
       }
     },
+    // It opens at check-in (EPIC-06/D16).
+    enabled: allowed && folioId !== null,
     // Money is taken by it.
     staleTime: 0,
     retry: (failures, failure) => isUnanswered(failure) && failures < 3,
@@ -61,7 +66,7 @@ export function useFolio({ id }: Pick<BookingWithContact, "id">, staffId: string
 }
 
 /** Shows a folio as a write answered it, before it is read again. */
-function useShowFolio(staffId: string) {
+export function useShowFolio(staffId: string) {
   const queryClient = useQueryClient();
   return (folio: Folio) =>
     queryClient.setQueryData<Folio | null>(folioKey(folio.booking.id, staffId), folio);
@@ -103,7 +108,7 @@ export type FolioCharging = Charging<StartFolioCharge>;
  * became of it.
  */
 export const useFolioCharges = (
-  folio: Folio,
+  folio: Folio | null | undefined,
   options: {
     onOutcome: (outcome: QueueOutcome) => void;
     onOver: (outcome: QueueOutcome, charge: Charge) => void;
@@ -111,7 +116,7 @@ export const useFolioCharges = (
 ): FolioCharging =>
   useCharges<StartFolioCharge>({
     ...options,
-    targets: [chargeTargetOf(folio)],
+    targets: folio ? [chargeTargetOf(folio)] : undefined,
     open: true,
     send: ({ targetId, body }, headers) =>
       sendStep(startFolioCharge({ path: { id: targetId }, body, headers, throwOnError: true })),

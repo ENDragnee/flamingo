@@ -1,11 +1,15 @@
 "use client";
 
+import type { BookingWithContact } from "@waldo/api-client";
 import { Badge } from "@waldo/ui/components/badge";
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { partyText } from "@/shared/reservation-words";
+import { venueClock } from "@/shared/venue-clock";
 import { useNotice } from "../hooks/use-booking-form";
 import { useBooking } from "../hooks/use-bookings";
+import { useFolio } from "../hooks/use-folio";
+import { useFolioPayment } from "../hooks/use-folio-payment";
 import {
   BOOKING_STATUS,
   bookingRefusalText,
@@ -17,6 +21,7 @@ import {
 import { ChangeBooking } from "./change-booking.client";
 import { ChangeStay } from "./change-stay.client";
 import { CheckInBooking } from "./check-in-booking.client";
+import { CheckOut } from "./check-out.client";
 import { CloseBooking } from "./close-booking.client";
 import { Folio } from "./folio.client";
 
@@ -44,8 +49,6 @@ export function Booking(props: BookingProps) {
 
 function Details({ id, staffId, folio }: BookingProps) {
   const { booking, error } = useBooking(id, staffId);
-  const notice = useNotice(id, staffId);
-  const details = useRef<HTMLElement>(null);
   if (error) {
     return (
       <p role="alert" className="rounded-lg border bg-card p-5 font-medium text-destructive">
@@ -56,6 +59,23 @@ function Details({ id, staffId, folio }: BookingProps) {
   if (!booking) {
     return <div aria-hidden="true" className="h-64 animate-pulse rounded-lg bg-secondary" />;
   }
+  return <Stay booking={booking} staffId={staffId} timeZone={folio?.timeZone ?? null} />;
+}
+
+interface StayProps {
+  booking: BookingWithContact;
+  staffId: string;
+  /** `null` for someone who may not see the folio. */
+  timeZone: string | null;
+}
+
+function Stay({ booking, staffId, timeZone }: StayProps) {
+  const notice = useNotice(booking.id, staffId);
+  const details = useRef<HTMLElement>(null);
+  const clock = useMemo(() => (timeZone === null ? null : venueClock(timeZone)), [timeZone]);
+  // Both the folio and the check-out take its payments.
+  const { folio, error } = useFolio(booking, { staffId, allowed: clock !== null });
+  const paying = useFolioPayment(folio, { folioId: booking.folioId, staffId });
 
   const { guest, guests, room, roomType, checkInDate, checkOutDate, nights, note } = booking;
   const status = BOOKING_STATUS[booking.status];
@@ -103,10 +123,17 @@ function Details({ id, staffId, folio }: BookingProps) {
         <ChangeBooking booking={booking} staffId={staffId} />
         <ChangeStay booking={booking} staffId={staffId} details={details} />
         <CheckInBooking booking={booking} staffId={staffId} details={details} />
+        <CheckOut
+          booking={booking}
+          staffId={staffId}
+          folio={clock && { view: folio, error, clock }}
+          paying={paying}
+          details={details}
+        />
       </div>
       {/* It opens at check-in (EPIC-06/D16). */}
-      {folio && booking.folioId && (
-        <Folio booking={booking} staffId={staffId} timeZone={folio.timeZone} />
+      {clock && booking.folioId && (
+        <Folio folio={folio} error={error} paying={paying} staffId={staffId} clock={clock} />
       )}
     </>
   );
