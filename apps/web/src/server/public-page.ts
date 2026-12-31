@@ -2,7 +2,13 @@ import type { PublicMenu } from "@waldo/contracts";
 import { io } from "next/cache";
 import { cache } from "react";
 import { guestFlags } from "./feature-flags";
-import { bookableRoomTypes, publicMenuRead, siteFacts, tableForCode } from "./public-site";
+import {
+  bookableRoomTypes,
+  loungeSections,
+  publicMenuRead,
+  siteFacts,
+  tableForCode,
+} from "./public-site";
 
 /**
  * How the public pages read what they show (EPIC-08/D18). The build has no
@@ -26,6 +32,12 @@ export const publicSite = cache(async () => {
 export const publicRooms = cache(async () => {
   await io();
   return bookableRoomTypes();
+});
+
+/** The lounge's areas to choose from, up to 5 minutes old. */
+export const loungeAreas = cache(async () => {
+  await io();
+  return loungeSections();
 });
 
 /**

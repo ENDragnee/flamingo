@@ -3,7 +3,6 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SITE_HEADLINE } from "@/content/site";
 import type { GuestFlags } from "../view-models/site";
-import { AskUs } from "./ask-us-screen";
 import { Booking, BookingButton, Headline, RoomRates } from "./home-screen";
 import { BookingNav } from "./public-frame";
 import { SiteFooter } from "./site-footer";
@@ -150,22 +149,5 @@ describe("the rooms", () => {
     publicRooms.mockResolvedValue([]);
     render(await RoomRates());
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
-  });
-});
-
-describe("a page that is not built yet", () => {
-  const words = { call: "Call us to book.", ask: "Ask at the front desk." };
-
-  it("gives the phone", async () => {
-    render(await AskUs(words));
-    expect(screen.getByText("Call us to book.")).toBeInTheDocument();
-    expect(links()).toEqual([["Call +251 900 000 000", "tel:+251900000000"]]);
-  });
-
-  it("sends guests to the staff without one", async () => {
-    given({ phone: null });
-    render(await AskUs(words));
-    expect(screen.getByText("Ask at the front desk.")).toBeInTheDocument();
-    expect(links()).toEqual([]);
   });
 });

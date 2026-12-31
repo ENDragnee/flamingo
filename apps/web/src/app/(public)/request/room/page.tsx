@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { AskUsScreen } from "@/features/public-site";
+import { RoomRequestScreen } from "@/features/public-site";
 
-export const metadata: Metadata = { title: "Book a room" };
+export const metadata: Metadata = {
+  title: "Book a room",
+  description: "Ask Flamingo for a room: the front desk calls you to confirm",
+};
 
-/** Until task 9.1 of EPIC-08 builds the real page. */
+/** The guests' form to ask for a room (FEATURE-0809, task 9.1). */
 export default function RoomRequestPage() {
-  return (
-    <AskUsScreen
-      title="Book a room"
-      call="Call us to book a room. The front desk will find one for your dates."
-      ask="Ask at the front desk to book a room."
-    />
-  );
+  return <RoomRequestScreen />;
 }
