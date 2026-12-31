@@ -60,6 +60,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **FEATURE-0909** done: 9.1 adds each serve's recipe to `/admin/menu`'s item form (ARCH-007 §9), the first stock screen: its stock items with their amounts, the servings left and "Save recipe", for a holder of `stock.recipe.manage` while `stock` is on. "Single and double whisky", "Station mismatch" and the form with `stock` off have Playwright tests at desktop width.
 - **FEATURE-0901** done: 1.8 declares `/stock` with a placeholder page, for the bartender, the kitchen and admin's Business setup (ARCH-007 §3); hidden and refused while `stock` is off. A low-stock notification now leads there.
 - **FEATURE-0908** done: 8.1 builds the stock screen `/stock`, for reading (ARCH-007 §25): search, the chips, a card per item, the Bar and Kitchen switch and the never-counted warning. 8.2 adds "Log waste", "Receive" and "Count" on the cards, and admin's item form with archive and restore. 8.3 adds the item sheet at `/stock?item={id}`, with the item's facts, admin's "Edit", "Archive" and "Restore", and its history by kind, 50 at a time; a low-stock notification opens it. Their twelve scenarios have Playwright tests at 768 px and 375 px. 8.4 has the screen follow the stock as it moves, without disturbing an open form or a long history, with a Playwright test across two browsers.
+- **FEATURE-0910** done: 10.1 shows the servings left on the menu staff order from (ARCH-007 §9): "5 left" beside each serve with a recipe, and "None left" at 0, where it can't be added. After a refusal the bill's menu catches up (ARCH-007 §13). "Last singles in the bottle", "Serve with none left" and "Servings left update live" have Playwright tests with the waiter at 375 px.
 - **Next:** the screens of EPIC-04 to EPIC-09. The `cleanup` job does not yet drop expired sessions and verifications (ARCH-006 §6).
 
 ## Epics
@@ -74,7 +75,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 | EPIC-06 | `add-inn-stays`           | In progress: backend, seed and every screen; the full check (14.2) is left      |
 | EPIC-07 | `add-reporting`           | In progress: backend, history and every screen done; 11.1, 11.3 (finish) left   |
 | EPIC-08 | `add-public-site`         | In progress: backend, guest pages and requests list done; 10.2, 0811 left       |
-| EPIC-09 | `add-stock`               | In progress: backend, recipe form, live `/stock` done; 0910, 0912 left; flagged |
+| EPIC-09 | `add-stock`               | In progress: backend and screens done; documents and check (0912) left; flagged |
 | EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                                       |
 
 ## Blockers

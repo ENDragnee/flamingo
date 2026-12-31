@@ -46,7 +46,7 @@ async function make(billId: string, step: DraftStep): Promise<Bill> {
  * change waits as `unsaved`. A change the API refuses is undone and said.
  */
 export function useDraft(bill: Bill) {
-  const { current, save, read, refresh } = useBillCache(bill.id);
+  const { current, save, read, refresh, refreshMenu } = useBillCache(bill.id);
   // Drawn together with `edits`: a count that fell back for a frame would lose a tap.
   const drawn = useLatestBill(bill);
   const [edits, setEdits] = useState<readonly DraftLine[]>([]);
@@ -112,6 +112,7 @@ export function useDraft(bill: Bill) {
         }
         clean = false;
         refuse(edit.serveId, roundRefusalOf(error).message);
+        if (step.kind === "add") refreshMenu();
         // The bill may have changed elsewhere: closed, or its round sent.
         // oxlint-disable-next-line no-await-in-loop
         const now = await read().catch(() => null);

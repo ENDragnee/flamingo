@@ -123,6 +123,8 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
     ...start,
   });
   const menu = structuredClone(ITEMS);
+  /** Servings left by serve id; a serve that is not in it is not tracked (EPIC-09/D4). */
+  const left: Record<string, number> = {};
   /** Each write as the API got it: "POST draft/items serve-Mojito-Regular ×1". */
   const received: string[] = [];
   const sendKeys: (string | null)[] = [];
@@ -207,7 +209,9 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
       itemName: line.itemName,
       serveName: line.serveName,
     });
-    const gone = round.items.filter(({ serveId }) => serveById(serveId)!.item.soldOut);
+    const gone = round.items.filter(
+      ({ serveId }) => serveById(serveId)!.item.soldOut || left[serveId] === 0,
+    );
     if (gone.length > 0) {
       const names = gone.map(({ itemName }) => itemName).join(", ");
       return refuse(
@@ -244,6 +248,7 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
   return {
     bill,
     menu,
+    left,
     received,
     sendKeys,
     next,
@@ -258,6 +263,10 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
           data: { categories: [{ id: "c-1", name: "Everything", items: menu, children: [] }] },
         }),
       ),
+      http.get("*/api/v1/stock/servings-left", () => {
+        const serves = Object.entries(left).map(([serveId, count]) => ({ serveId, left: count }));
+        return HttpResponse.json({ data: { tracking: true, serves } });
+      }),
       http.get<{ id: string }>("*/api/v1/bills/:id", ({ params: { id } }) =>
         id === bill.id ? answer() : refuse(404, "not_found", "No such bill"),
       ),
@@ -266,6 +275,10 @@ export function createBillHandlers(start: Partial<Bill> = {}) {
         return write(`POST draft/items ${serveId} ×${quantity}`, () => {
           const { item, serve } = serveById(serveId)!;
           if (item.soldOut) return refuse(409, "conflict", `${item.name} is sold out`);
+          if (left[serveId] === 0) {
+            const message = `${item.name}, ${serve.name}: none left in stock`;
+            return refuse(409, "conflict", message, { reason: "none_left" });
+          }
           let round = draft();
           if (!round) {
             round = roundOf(Math.max(0, ...bill.rounds.map(({ seq }) => seq)) + 1, "draft", []);

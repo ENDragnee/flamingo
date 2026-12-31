@@ -96,7 +96,7 @@ Depends on: FEATURE-0903, FEATURE-0208 (8.1).
 
 Depends on: FEATURE-0904, FEATURE-0205 (5.3), FEATURE-0306 (6.4).
 
-- [ ] 10.1 [frontend] Show servings left on the orderable-menu component and disable "Add" at 0 (design.md D4, D22); verify the "Last singles in the bottle" and "Serve with none left" scenarios with Playwright at 375 px for a waiter, and the "Servings left update live" scenario across two browsers (a pour at the bar lowers the waiter's count within 3 seconds)
+- [x] 10.1 [frontend] Show servings left on the orderable-menu component and disable "Add" at 0 (design.md D4, D22); verify the "Last singles in the bottle" and "Serve with none left" scenarios with Playwright at 375 px for a waiter, and the "Servings left update live" scenario across two browsers (a pour at the bar lowers the waiter's count within 3 seconds)
 
 ## 11. FEATURE-0911 · Demo stock
 

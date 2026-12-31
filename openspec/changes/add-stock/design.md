@@ -285,6 +285,7 @@ All under `/api/v1/stock`, tag `stock`, declared by the base (FEATURE-0901) with
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-31, FEATURE-0908 (8.4):* on `/stock` only an item's history is read at most once every 3 seconds. The list and the open item are read on every signal, as every board is (ARCH-007 §7): at the slower pace a change just after a read would show after 3 seconds and the time of the read, which is later than the spec allows.
+- *2026-12-31, FEATURE-0910 (10.1):* the servings left on the ordering menus are read on every signal too, for the same reason. The bar does not hear `floor` or `cashier`, so a bartender's menu follows bar stock live, but the servings left of a kitchen item only at the next signal or read. When the API refuses such a serve, the menu is read again.
 
 ### D18. Audit
 

@@ -331,6 +331,19 @@ describe("the draft", () => {
     expect(screen.getByText("Mojito is sold out")).toBeVisible();
   });
 
+  it("says when none is left for an old screen's tap, and the menu catches up", async () => {
+    const { user, left, draftLines } = show();
+    const add = await button("Add one Mojito");
+    // The last one is poured, and this screen has not heard of it.
+    left["serve-Mojito-Regular"] = 0;
+    await user.click(add);
+    expect(await screen.findByText("Mojito, Regular: none left in stock")).toBeVisible();
+    expect(await screen.findByText("None left")).toBeVisible();
+    expect(add).toBeDisabled();
+    expect(await inDraft()).toEqual([]);
+    expect(draftLines()).toBeNull();
+  });
+
   it.each(["lost", "unmade"] as const)(
     "counts a tap once when its answer never came (%s)",
     async (fate) => {
@@ -399,6 +412,25 @@ describe("sending", () => {
     );
     await user.click(await sendButton());
     expect(await round(1)).toHaveTextContent("1× Mojito");
+  });
+
+  it("refuses a round whose serve ran out, and the menu catches up", async () => {
+    const { user, left } = show({
+      rounds: [roundOf(1, "draft", [lineOf(MOJITO), lineOf(TIBS)])],
+    });
+    const send = await sendButton();
+    left["serve-Mojito-Regular"] = 0;
+    await user.click(send);
+    expect(await screen.findByText(/Not available any more/)).toBeVisible();
+    expect(await screen.findByText("None left")).toBeVisible();
+    expect(await button("Add one Mojito")).toBeDisabled();
+
+    await user.click(await button("Remove one Mojito"));
+    await waitFor(() =>
+      expect(screen.queryByText(/Not available any more/)).not.toBeInTheDocument(),
+    );
+    await user.click(await sendButton());
+    expect(await round(1)).toHaveTextContent("1× Tibs");
   });
 
   it("sends again under the same key when no answer came", async () => {
