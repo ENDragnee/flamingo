@@ -18,6 +18,7 @@ import {
 } from "./support/accounts.ts";
 import { test as inn } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
+import { test as stock } from "./support/stock-lock.ts";
 import { test as tables } from "./support/tables-lock.ts";
 
 /** A feature flag as admin reads it, as far as this spec changes it. */
@@ -34,59 +35,80 @@ interface Flag {
   } | null;
 }
 
-const innFlag = async (admin: Page) =>
-  (await read<Flag[]>(admin, "feature-flags")).find(({ key }) => key === "inn")!;
+type FlagSettings = Omit<NonNullable<Flag["stored"]>, "version">;
+
+const flagNow = async (admin: Page, key: string) =>
+  (await read<Flag[]>(admin, "feature-flags")).find((flag) => flag.key === key)!;
+
+const settingsOf = ({ deploymentDefault, stored }: Flag): FlagSettings => ({
+  enabled: stored?.enabled ?? true,
+  defaultValue: stored?.defaultValue ?? deploymentDefault,
+  startsAt: stored?.startsAt ?? null,
+  endsAt: stored?.endsAt ?? null,
+  targets: stored?.targets ?? [],
+});
+
+/** Saves a flag, as admin, over the version it has now. */
+async function saveFlag(admin: Page, key: string, settings: FlagSettings) {
+  const { stored } = await flagNow(admin, key);
+  const body = { ...settings, version: stored?.version ?? null };
+  await send(admin, `feature-flags/${key}`, body, "PUT");
+}
 
 /**
- * `waiterInn.switchOff` switches the inn off for waiters only, as admin. The
- * fixture puts the flag back as it was, also when the test fails or runs out
- * of time, before it lets go of the inn.
+ * Lends a flag to one test: `lend` gets a function that sets it, as admin, on
+ * at all times but for what it is told. The flag is put back as it was after
+ * `lend`, also when the test failed or ran out of time, by an admin who signs
+ * in from `address`, as the test's own browsers may be closed by then.
  */
-const test = mergeTests(tables, inn).extend<{
+async function lendFlag(
+  browser: Browser,
+  key: string,
+  address: string,
+  lend: (set: (admin: Page, change: Partial<FlagSettings>) => Promise<void>) => Promise<void>,
+) {
+  const before: Flag[] = [];
+  await lend(async (admin, change) => {
+    const now = await flagNow(admin, key);
+    before.push(now);
+    const always = { enabled: true, startsAt: null, endsAt: null };
+    await saveFlag(admin, key, { ...settingsOf(now), ...always, ...change });
+  });
+  const [first] = before;
+  if (!first) return;
+  const admin = await tabletFor(browser, ADMIN, address);
+  await saveFlag(admin, key, settingsOf(first));
+  await admin.context().close();
+}
+
+/**
+ * `waiterInn.switchOff` switches the inn off for waiters only, and
+ * `stockTracking.switchOn` has tickets use stock: that follows the `stock`
+ * flag's own default, not a role's target (EPIC-09/D10), and shows the stock
+ * screen to everyone who may see stock. Each flag is put back before the
+ * fixture lets go of it. The stock is held last, after the tables and the inn.
+ */
+const test = mergeTests(tables, inn, stock).extend<{
   waiterInn: { switchOff: (admin: Page) => Promise<void> };
+  stockTracking: { switchOn: (admin: Page) => Promise<void> };
 }>({
   waiterInn: [
-    async ({ browser, tablesHeld: _tablesHeld, innHeld: _innHeld }, use) => {
-      let before: Flag | null = null;
-      await use({
-        switchOff: async (admin) => {
-          before = await innFlag(admin);
-          const { deploymentDefault, stored } = before;
-          await send(
-            admin,
-            "feature-flags/inn",
-            {
-              enabled: true,
-              defaultValue: stored?.defaultValue ?? deploymentDefault,
-              startsAt: null,
-              endsAt: null,
+    ({ browser, tablesHeld: _tablesHeld, innHeld: _innHeld }, use) =>
+      lendFlag(browser, "inn", "198.51.100.224", (set) =>
+        use({
+          switchOff: (admin) =>
+            set(admin, {
               targets: [{ targetType: "role", subjectId: WAITER.role, value: false }],
-              version: stored?.version ?? null,
-            },
-            "PUT",
-          );
-        },
-      });
-      if (!before) return;
-      // The test's own browsers may be closed by now.
-      const { deploymentDefault, stored } = before as Flag;
-      const admin = await tabletFor(browser, ADMIN, "198.51.100.224");
-      const now = await innFlag(admin);
-      await send(
-        admin,
-        "feature-flags/inn",
-        {
-          enabled: stored?.enabled ?? true,
-          defaultValue: stored?.defaultValue ?? deploymentDefault,
-          startsAt: stored?.startsAt ?? null,
-          endsAt: stored?.endsAt ?? null,
-          targets: stored?.targets ?? [],
-          version: now.stored?.version ?? null,
-        },
-        "PUT",
-      );
-      await admin.context().close();
-    },
+            }),
+        }),
+      ),
+    { timeout: 60_000 },
+  ],
+  stockTracking: [
+    ({ browser, tablesHeld: _tablesHeld, stockHeld: _stockHeld }, use) =>
+      lendFlag(browser, "stock", "198.51.100.59", (set) =>
+        use({ switchOn: (admin) => set(admin, { defaultValue: true, targets: [] }) }),
+      ),
     { timeout: 60_000 },
   ],
 });
@@ -95,7 +117,8 @@ const test = mergeTests(tables, inn).extend<{
  * The cashier's screen at tablet width: "Open the day" (FEATURE-0302, task
  * 2.5) and the approval queue (FEATURE-0304, task 4.5). Then the station
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
- * and bill at phone width (FEATURE-0306), what a guest sees on the page of a
+ * and bill at phone width (FEATURE-0306), the stock a ready ticket uses
+ * (FEATURE-0908, task 8.4), what a guest sees on the page of a
  * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
@@ -997,6 +1020,66 @@ test("a ready ticket shows on the waiter's phone within 3 seconds", async ({ bro
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+/**
+ * Has a drink's one serve use `quantity` ml of a stock item of its own, with
+ * `onHand` ml received. Its low level is 0, so nobody is told it runs low.
+ * Only while the test holds the stock and has it on.
+ */
+async function addRecipe(
+  admin: Page,
+  drink: MenuItem,
+  { onHand, quantity, lossPercent = 0 }: { onHand: number; quantity: number; lossPercent?: number },
+) {
+  const name = `Keg ${unique()}`;
+  const { id: stockItemId } = await send(admin, "stock/items", {
+    name,
+    station: "bar",
+    unit: "ml",
+    lowAt: 0,
+    lossPercent,
+  });
+  await send(admin, `stock/items/${stockItemId}/receipts`, { quantity: onHand, in: "units" });
+  const { serves } = await read<{ serves: { serveId: string; version: number }[] }>(
+    admin,
+    `stock/recipes?itemId=${drink.id}`,
+  );
+  const [{ serveId, version }] = serves as [{ serveId: string; version: number }];
+  const components = [{ stockItemId, quantity }];
+  await send(admin, `stock/recipes/${serveId}`, { version, components }, "PUT");
+  return { id: stockItemId, name };
+}
+
+test("Stock screen updates live: a pint marked ready lowers the keg on another screen within 3 seconds", async ({
+  browser,
+  stockTracking,
+}) => {
+  // Admin marks the ticket ready on the bar's board.
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.57");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await stockTracking.switchOn(admin);
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  // A pint of 500 ml at 12% line loss takes 560 ml.
+  const keg = await addRecipe(admin, beer, { onHand: 30_000, quantity: 500, lossPercent: 12 });
+  const bill = await send(admin, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(admin, bill.id, [[beer, 1]])}/approve`);
+  await admin.goto("/station/bar");
+
+  const bartender = await tabletFor(browser, BARTENDER, "198.51.100.58");
+  await openListening(bartender, "/stock");
+  const card = bartender.getByRole("article", { name: keg.name, exact: true });
+  await expect(card).toContainText("30,000 ml");
+
+  // No reload: the `stock.changed` signal has the list read again.
+  await expectLive(admin.getByRole("button", { name: "Ready B-1" }), (within) => [
+    expect(card).toContainText("29,440 ml", within),
+    expect(card).toContainText("used 560 ml today", within),
+  ]);
+
+  await closeDay(admin);
+  for (const page of [bartender, admin]) await page.context().close();
 });
 
 /** Marks every ticket the stations have to prepare ready, through the API. */

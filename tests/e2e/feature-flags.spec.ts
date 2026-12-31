@@ -17,6 +17,13 @@ const test = mergeTests(inn, stock);
  */
 test.describe.configure({ mode: "serial" });
 
+/**
+ * An address of its own: this file signs in six times, which with the other
+ * specs on the desktop project's address used up its ten sign-ins a minute.
+ */
+const CLIENT = { "x-forwarded-for": "198.51.100.99" };
+test.use({ extraHTTPHeaders: CLIENT });
+
 /** A flag's card, named by its module ("Stock" for `stock`). */
 function flag(page: Page, label: string) {
   return page.getByRole("region", { name: label, exact: true });
@@ -39,7 +46,7 @@ let desk: Page;
 
 test.beforeAll(async ({ browser }) => {
   const { baseURL } = test.info().project.use;
-  desk = await (await browser.newContext({ baseURL })).newPage();
+  desk = await (await browser.newContext({ baseURL, extraHTTPHeaders: CLIENT })).newPage();
   await signIn(desk, FRONT_DESK);
 });
 
