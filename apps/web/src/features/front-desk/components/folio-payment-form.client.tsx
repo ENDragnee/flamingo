@@ -27,6 +27,8 @@ import {
 
 interface FolioPaymentFormProps {
   folio: Folio;
+  /** What the choice of methods asks. */
+  legend: string;
   draft: FolioPaymentDraft;
   /** A card's typed reference needs a reason: a provider is set for it (DEC-0043). */
   cardReason: boolean;
@@ -51,6 +53,7 @@ const FIELDS: readonly FolioPaymentField[] = ["amount", "phone", "reference", "r
  */
 export function FolioPaymentForm({
   folio,
+  legend,
   draft,
   cardReason,
   charging,
@@ -177,7 +180,7 @@ export function FolioPaymentForm({
     <form aria-label="Take a payment" noValidate onSubmit={submit} className="flex flex-col gap-4">
       {failed && <ChargeFailed key={failed.id} charge={failed} target="The folio" />}
       <Choice
-        legend="How does the guest pay?"
+        legend={legend}
         name={`${id}-entry`}
         options={FOLIO_ENTRIES}
         chosen={entry === "pos" ? "card" : entry}

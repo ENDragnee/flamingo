@@ -53,10 +53,15 @@ export function useBookings(view: BookingListView, search: string, staffId: stri
   };
 }
 
+export const bookingKey = (id: string, staffId: string) => [
+  ...getBookingQueryKey({ path: { id } }),
+  staffId,
+];
+
 /** One booking with the guest's contact, cached for this person only, as above. */
 export function useBooking(id: string, staffId: string) {
   const { data, error } = useQuery({
-    queryKey: [...getBookingQueryKey({ path: { id } }), staffId],
+    queryKey: bookingKey(id, staffId),
     queryFn: async ({ signal }) =>
       (await getBooking({ path: { id }, signal, throwOnError: true })).data.data,
     // An answer such as "No such booking" stays the same.
