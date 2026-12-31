@@ -3,7 +3,9 @@ export {
   CHANGE_PASSWORD_PATH,
   createStaffAccess,
   permissionForScreen,
+  permissionsForScreen,
   screensFor,
+  type ScreenPermission,
   type StaffActor,
 } from "./access";
 export { MODULES, type ModuleKey } from "./modules";

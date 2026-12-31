@@ -55,6 +55,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 - **FEATURE-0701, FEATURE-0707** done: 1.6 and 7.1 add admin's Overview at `/admin/today` (ARCH-007 §22), where admin now lands, and a placeholder for Reports: the day's money, the bar, kitchen, inn, floor and lounge now, what waits for admin and the latest activity, live at EPIC-07/D7's pace. "New payment", "Day closed" and "Inn switched off" have Playwright tests.
 - **FEATURE-0708** done: 8.1 adds admin's Reports at `/admin/reports` (ARCH-007 §23): revenue, tips, money received and best sellers over chosen dates, the business chips, and "Download CSV" for revenue and for tips. "Station split", "Open day in the range" and "Range too long" have Playwright tests. 8.2 adds the exceptions: kind chips with counts and totals, a staff filter, "Load more" and "Download CSV"; "Discounts this week" and "Manual payments to review" have Playwright tests.
 - **FEATURE-0909** done: 9.1 adds each serve's recipe to `/admin/menu`'s item form (ARCH-007 §9), the first stock screen: its stock items with their amounts, the servings left and "Save recipe", for a holder of `stock.recipe.manage` while `stock` is on. "Single and double whisky", "Station mismatch" and the form with `stock` off have Playwright tests at desktop width.
+- **FEATURE-0901** done: 1.8 declares `/stock` with a placeholder page, for the bartender, the kitchen and admin's Business setup (ARCH-007 §3); hidden and refused while `stock` is off. A low-stock notification now leads there.
 - **Next:** the screens of EPIC-04 to EPIC-09. The `cleanup` job does not yet drop expired sessions and verifications (ARCH-006 §6).
 
 ## Epics
@@ -69,7 +70,7 @@ The one place progress is tracked. The plan is [`openspec/roadmap.md`](openspec/
 | EPIC-06 | `add-inn-stays`           | In progress: backend, seed and every screen; the full check (14.2) is left      |
 | EPIC-07 | `add-reporting`           | In progress: backend, history and every screen done; 11.1, 11.3 (finish) left   |
 | EPIC-08 | `add-public-site`         | In progress: backend, screen base and home page done; other screens left        |
-| EPIC-09 | `add-stock`               | In progress: backend, seed, recipe form done; screens left; behind `stock` flag |
+| EPIC-09 | `add-stock`               | In progress: backend, recipe form, screen base done; screens left; `stock` flag |
 | EPIC-11 | `add-module-layering`     | Done: every task ticked; ready to archive                                       |
 
 ## Blockers

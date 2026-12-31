@@ -201,8 +201,8 @@ test("switching a module off hides its screens and refuses its permissions, admi
   await expectOverviewInn(page, 1);
   await page.goto("/admin/flags");
 
-  // Off for everyone (default off, no targets). `stock` has no screens or
-  // permissions until EPIC-09, so the inn module shows the same switch.
+  // Off for everyone (default off, no targets). `stock` is off to begin with,
+  // so the inn module shows the switch.
   const card = flag(page, "Inn");
   await card.getByLabel("Default", { exact: true }).selectOption("Off");
   await save(page, "Inn");

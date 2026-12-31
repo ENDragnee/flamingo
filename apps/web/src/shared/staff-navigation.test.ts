@@ -16,7 +16,7 @@ describe("STAFF_SCREENS", () => {
   it("draws exactly the screens that permissions open", () => {
     const opened = PERMISSIONS.flatMap((p: StaffPermission) => p.screens ?? []).map((s) => s.path);
     expect(new Set(opened)).toEqual(new Set(every));
-    expect(opened).toHaveLength(every.length);
+    expect(new Set(every).size).toBe(every.length);
   });
 });
 
@@ -42,6 +42,7 @@ describe("flagForScreen", () => {
     expect(flagForScreen("/admin/today")).toBe("reporting");
     expect(flagForScreen("/admin/reports")).toBe("reporting");
     expect(flagForScreen("/requests")).toBe("requests");
+    expect(flagForScreen("/stock")).toBe("stock");
     expect(flagForScreen("/admin/site")).toBeUndefined();
     expect(flagForScreen("/admin/audit")).toBeUndefined();
     expect(flagForScreen("/floor")).toBeUndefined();
@@ -52,6 +53,8 @@ describe("flagForScreen", () => {
 describe("firstScreen", () => {
   it("is the first in sidebar order, or the home page", () => {
     expect(firstScreen(["/cashier", "/floor"])).toBe("/floor");
+    expect(firstScreen(["/stock", "/station/bar"])).toBe("/station/bar");
+    expect(firstScreen(["/stock", "/station/kitchen"])).toBe("/station/kitchen");
     expect(firstScreen([])).toBe("/");
   });
 });

@@ -55,9 +55,9 @@ export const DETAIL_PAGES: readonly { path: RegExp; opens: (person: Opens) => bo
 
 /**
  * Where a notification leads for this person, or `null` when there is nothing
- * to open: they may not see its screen (a cashier and a bill), or it is not
- * built yet (`/stock…`). A page not built yet under a screen they have
- * leads to that screen.
+ * to open, as they may not see its screen (a cashier and a bill). A page not
+ * built yet under a screen they have leads to that screen; a query stays on
+ * the link (`/stock?item={id}`).
  */
 export function destination(href: string | null, person: Opens): string | null {
   if (!href) return null;

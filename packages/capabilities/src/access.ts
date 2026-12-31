@@ -68,14 +68,29 @@ export function screensFor(actor: StaffActor): string[] {
   return [...new Set(paths)];
 }
 
-/** What opening the screen at `path` takes, or `undefined` when no permission names it. */
-export function permissionForScreen(
-  path: string,
-): { permission: PermissionKey; scope?: string } | undefined {
-  const screen = screens().find((candidate) => candidate.path === path);
-  if (!screen) return undefined;
-  const { permission, scope } = screen;
-  return { permission, ...(scope !== undefined && { scope }) };
+/** A permission that opens a screen, in `scope` when only that scope does. */
+export interface ScreenPermission {
+  permission: PermissionKey;
+  scope?: string;
+}
+
+/**
+ * Everything that opens the screen at `path`, any one of which is enough:
+ * `/stock` opens for `stock.item.view` in `bar` or in `kitchen`
+ * (EPIC-09/D10). Empty when no permission names the screen.
+ */
+export function permissionsForScreen(path: string): ScreenPermission[] {
+  return screens()
+    .filter((screen) => screen.path === path)
+    .map(({ permission, scope }) => ({ permission, ...(scope !== undefined && { scope }) }));
+}
+
+/**
+ * The first permission that opens the screen at `path`, or `undefined` when
+ * none names it. To decide who may open it, check `permissionsForScreen`.
+ */
+export function permissionForScreen(path: string): ScreenPermission | undefined {
+  return permissionsForScreen(path)[0];
 }
 
 function screens(): { path: string; scope?: string; permission: PermissionKey }[] {
