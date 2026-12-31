@@ -27,6 +27,9 @@ export function resolveTheme(stored: unknown, prefersDark: boolean): Theme {
  */
 export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})}catch(e){}try{if(t!=="light"&&t!=="dark")t=matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
+/** The same for the guests' pages, which follow the device whatever was chosen (EPIC-08/D22). */
+export const DEVICE_THEME_SCRIPT = `(function(){try{document.documentElement.setAttribute("data-theme",matchMedia(${JSON.stringify(DARK_QUERY)}).matches?"dark":"light")}catch(e){}})()`;
+
 /** The last choice made on this page, set only while it could not be saved. */
 let unsavedChoice: Theme | null = null;
 

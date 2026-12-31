@@ -23,6 +23,7 @@ apps/web/src/
 │   │   ├── rooms/  bookings/  housekeeping/
 │   │   └── admin/           today, approvals, menu, stock, staff, flags, site, reports, audit
 │   └── api/[[...route]]/route.ts   createApiHandler() from @waldo/api
+├── content/site.ts          the public site's copy and photos (§24)
 ├── features/<feature>/      components, hooks, view models (isolated slices)
 ├── shared/                  staff providers (api-client, query client, flags), live updates, layout bits
 └── proxy.ts                 cookie-presence redirect only (D3)
@@ -318,3 +319,14 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Not live** (D7): its queries carry `NOT_LIVE` (`shared/own-pace.client.ts`), so a signal does not have a year read again (about 2 seconds). They are read when the screen is opened or the dates change. With the open day in the range the screen says "Today's figures change until the day is closed", with "Refresh".
 - **Refusals** are as in §21: in the API's words, at the date they are about, and a query that took too long is sent again only by "Try again". Once the reports are refused (403) the figures go. The answers are cached under the person's id, as in §15.
 - Playwright: "Range too long" in `tests/e2e/reports.spec.ts` at desktop width; "Station split", "Open day in the range", "Discounts this week" and "Manual payments to review" in `tests/e2e/cashier.spec.ts` at 768 px (§10).
+
+## 24. The public site
+
+- `app/(public)/layout.tsx` wraps the guests' pages in `PublicFrame` (`features/public-site/`; EPIC-08/D22): the brand, "Menu", "Book a room", "Book a table" and "Staff sign-in" above, and "Find us" below with the address, map link, hours and phone. It reads no session and mounts no staff provider, so signed-in staff see what a guest sees (EPIC-08/D20).
+- **`/`** (`HomeScreen`) is v4's `guestV`: the headline, the bar and lounge, the restaurant, the rooms with each type's rate, and the request links. A fact that is not set is left out, and so is a footer with none. Without a headline the page shows the one in `content/site.ts`.
+- **The request links** follow `bookingLinks` (`view-models/site.ts`): the room needs `requests` and `inn`, the table `requests` and `lounge` (EPIC-08/D7). With neither, "Call us" stands in their place while a phone is set.
+- **Copy and photos** are in `content/site.ts` and `public/site/` (EPIC-08/D17). A photo marked `placeholder` is named in a warning at the end of `pnpm build` (`scripts/warn-placeholders.mjs`), which never fails the build.
+- **Reads** go through `server/public-page.ts`, inside `<Suspense>`. The build has no database, so each read waits for a request (`io()`) before the cached read in `server/public-site.ts`; without that, `next build` would run it. The build keeps only the fixed parts of a page (EPIC-08/D18).
+- **Light and dark** follow the device, with no toggle. `DeviceTheme` runs after the root layout's `ThemeScript` (§4), so a choice saved in a staff browser does not apply here, and it puts that choice back on the way to a staff page.
+- **Not yet built:** `/menu`, `/request/room` and `/request/lounge` render `AskUsScreen`, which tells a guest to call or ask the staff. EPIC-08's tasks 8.1 and 9.1 replace them.
+- Playwright: `tests/e2e/public-site.spec.ts`, at 375 px and desktop width in the desktop project only, because the facts are venue-wide. The room types are cached for 5 minutes with no tag, so `reset-database.ts` adds the one it looks for (`support/site-room.ts`) before the server starts. "Inn switched off on the site" is in `feature-flags.spec.ts`.
