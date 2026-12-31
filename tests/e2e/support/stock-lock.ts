@@ -6,8 +6,9 @@ const LOCK_PORT = 3197;
 
 /**
  * The `stock` flag is one setting for the whole venue. `menu-admin.spec.ts`
- * switches it on for admin for a while, and `feature-flags.spec.ts` changes
- * and checks it. Spec files run at once, so those tests take turns:
+ * and `stock.spec.ts` switch it on for some roles for a while,
+ * `feature-flags.spec.ts` changes and checks it, and `staff-shell.spec.ts`
+ * counts the kitchen's screens. Spec files run at once, so those tests take turns:
  * `stockHeld` waits for the others and holds the flag until the test ends.
  */
 export const test = base.extend<{ stockHeld: void }>({

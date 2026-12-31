@@ -1,13 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { KITCHEN } from "./support/accounts.ts";
 import { signIn } from "./support/sign-in.ts";
+import { test } from "./support/stock-lock.ts";
 
 /**
  * The staff frame (FEATURE-0103, task 3.8): the navigation lists only the
  * screens the role opens, and any other screen sends the person back to
- * their own.
+ * their own. It holds the `stock` flag, which would add Stock to them.
  */
-test("kitchen staff see only the kitchen screen", async ({ page }) => {
+test("kitchen staff see only the kitchen screen", async ({ page, stockHeld: _stockHeld }) => {
   await signIn(page, KITCHEN);
   await expect(page).toHaveURL(/\/station\/kitchen$/);
   await expect(page.getByRole("heading", { level: 1, name: "Kitchen queue" })).toBeVisible();
