@@ -13,10 +13,12 @@ import {
   type Arrival,
 } from "../hooks/use-booking-form";
 import { useFocusProblem } from "@/shared/focus-problem.client";
+import type { RequestBookingFormProps } from "@/shared/request-booking";
 import {
   bookingRefusalOf,
   newDraft,
   readBooking,
+  requestDraft,
   stayOf,
   type BookingDraft,
   type Problems,
@@ -107,12 +109,17 @@ export function NewBooking({ staffId }: { staffId: string }) {
 interface BookingFormProps {
   board: RoomBoard;
   booking: ReturnType<typeof useNewBooking>;
+  /** The website's request it is for. */
+  request?: Pick<RequestBookingFormProps, "prefill" | "refusalOf" | "decided">;
   onClose: () => void;
 }
 
-function BookingForm({ board, booking, onClose }: BookingFormProps) {
+export function BookingForm({ board, booking, request, onClose }: BookingFormProps) {
   const { booked, pending, error, unanswered } = booking;
-  const [draft, setDraft] = useState<BookingDraft>(() => newDraft(board));
+  const decided = request?.decided ?? false;
+  const [draft, setDraft] = useState<BookingDraft>(() =>
+    request ? requestDraft(request.prefill) : newDraft(board),
+  );
   /** "Check the guest in now", with what that needs. */
   const [walkIn, setWalkIn] = useState(false);
   const [idDraft, setIdDraft] = useState<IdDraft>(NO_ID);
@@ -123,8 +130,9 @@ function BookingForm({ board, booking, onClose }: BookingFormProps) {
 
   // A request with no answer may have been saved, so only the same one may be
   // sent again: with anything changed it would be a second booking.
-  const locked = pending || unanswered || booked !== null;
-  const mayCheckIn = booked !== null || startsNow(draft, board);
+  const locked = pending || unanswered || booked !== null || decided;
+  // A request is answered with its booking's name only: checking in is on the booking's page.
+  const mayCheckIn = !request && (booked !== null || startsNow(draft, board));
   const checksIn = walkIn && mayCheckIn;
 
   const type = availability.types?.find(({ roomType }) => roomType.id === draft.roomTypeId);
@@ -138,7 +146,7 @@ function BookingForm({ board, booking, onClose }: BookingFormProps) {
     setFound(null);
     booking.clear();
   };
-  const refusal = error && !booked ? bookingRefusalOf(error) : null;
+  const refusal = error && !booked ? (request?.refusalOf ?? bookingRefusalOf)(error) : null;
   const problems: Problems = { ...refusal?.fields, ...found };
 
   /** The ID and the room, or what is missing. */
@@ -167,7 +175,7 @@ function BookingForm({ board, booking, onClose }: BookingFormProps) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || decided) return;
     if (locked && sent) {
       booking.send(...sent);
       return;
@@ -187,7 +195,7 @@ function BookingForm({ board, booking, onClose }: BookingFormProps) {
   return (
     <form
       ref={form}
-      aria-label="New booking"
+      aria-label={request ? "Make booking" : "New booking"}
       noValidate
       onSubmit={submit}
       className="flex flex-col gap-4"
@@ -262,17 +270,21 @@ function BookingForm({ board, booking, onClose }: BookingFormProps) {
           )}
         </div>
       )}
-      <p role="alert" className="text-sm font-medium text-destructive empty:hidden">
-        {alertText({ booked, unanswered, refusal })}
-      </p>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" aria-disabled={pending} onClick={onClose}>
-          {booked && !pending ? "Open the booking" : "Cancel"}
-        </Button>
-        <Button type="submit" className="flex-1" aria-disabled={pending}>
-          {submitText({ pending, booked: booked !== null, checksIn, unanswered })}
-        </Button>
-      </div>
+      {!decided && (
+        <>
+          <p role="alert" className="text-sm font-medium text-destructive empty:hidden">
+            {alertText({ booked, unanswered, refusal, forRequest: request !== undefined })}
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" aria-disabled={pending} onClick={onClose}>
+              {booked && !pending ? "Open the booking" : "Cancel"}
+            </Button>
+            <Button type="submit" className="flex-1" aria-disabled={pending}>
+              {submitText({ pending, booked: booked !== null, checksIn, unanswered })}
+            </Button>
+          </div>
+        </>
+      )}
     </form>
   );
 }
@@ -281,12 +293,17 @@ function alertText({
   booked,
   unanswered,
   refusal,
+  forRequest,
 }: {
   booked: BookingWithContact | null;
   unanswered: boolean;
   refusal: ReturnType<typeof bookingRefusalOf> | null;
+  forRequest: boolean;
 }): string | null {
   if (unanswered) {
+    if (forRequest) {
+      return "No answer came, so it may be booked already. Try again: it is not booked twice.";
+    }
     return booked
       ? `${booked.guest.fullName} is booked, but no answer came about the check-in. Try again.`
       : "No answer came, so it may be booked already. Try again: it is not booked twice. If you close this, look for the guest in Bookings first.";

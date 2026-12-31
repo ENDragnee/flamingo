@@ -9,6 +9,8 @@ import type { Badge } from "@waldo/ui/components/badge";
 import type { ComponentProps } from "react";
 import { isUnanswered, refusalOf } from "@/shared/api-refusal";
 
+export { placeText } from "@/shared/inn-words";
+
 type Tone = NonNullable<ComponentProps<typeof Badge>["tone"]>;
 
 /** The five lists, in the order of their chips (EPIC-06/D21). */
@@ -43,10 +45,6 @@ export function markOf({
   if (notClosed) return { label: "Not closed", tone: "trouble" };
   return late ? { label: "Late", tone: "waiting" } : null;
 }
-
-/** "Room 104", or "Any Deluxe Double" until a room is chosen. */
-export const placeText = ({ room, roomType }: Pick<BoardBooking, "room" | "roomType">): string =>
-  room ? `Room ${room.number}` : `Any ${roomType.name}`;
 
 const FULL_DATE = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",

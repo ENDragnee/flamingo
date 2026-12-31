@@ -11,6 +11,7 @@ import {
   createRequestHandlers,
   decided,
   many,
+  MAY_ALL,
   minute,
   roomRequest,
   tableRequest,
@@ -18,7 +19,13 @@ import {
 import { Requests } from "./requests.client";
 
 const screenFor = (staffId = "desk-1", opensBookings = true) => (
-  <Requests staffId={staffId} opensBookings={opensBookings} timeZone="Africa/Addis_Ababa" />
+  <Requests
+    staffId={staffId}
+    opensBookings={opensBookings}
+    may={MAY_ALL}
+    BookingForm={() => null}
+    timeZone="Africa/Addis_Ababa"
+  />
 );
 
 function show(requests: BookingRequest[] = [], { opensBookings = true } = {}) {
@@ -76,8 +83,6 @@ describe("Requests", () => {
       expect(within(table).getByText(text)).toBeVisible();
     }
     expect(within(table).getByText("Not available")).toBeVisible();
-    // Deciding is task 10.2: no button that does nothing.
-    expect(within(room).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("Oldest first: keeps the API's order", async () => {
@@ -171,7 +176,9 @@ describe("Load more", () => {
     await card("Guest 50");
     expect(names()).toEqual(guests(1, 50));
     await user.click(await chip("Load more"));
-    expect(await card("Guest 51")).toHaveFocus();
+    expect(
+      within(await card("Guest 51")).getByRole("button", { name: "Make booking" }),
+    ).toHaveFocus();
     expect(names()).toEqual(guests(1, 100));
     await user.click(await chip("Load more"));
     await card("Guest 120");

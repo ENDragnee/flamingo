@@ -43,6 +43,8 @@ export interface CurrentStaff {
   booksReservations: boolean;
   /** They may seat a reservation, and say its guests left (EPIC-05/D12). */
   seatsReservations: boolean;
+  /** They may confirm, link and decline the website's requests (EPIC-08/D8). */
+  handlesRequests: boolean;
   /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
   paysOpenBills: boolean;
   /** They may charge a bill to a guest's room; nobody may while the inn is off (EPIC-06/D22). */
@@ -101,6 +103,7 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     attendsCalls: can(principal, "service.call.attend"),
     booksReservations: can(principal, "lounge.reservation.book"),
     seatsReservations: can(principal, "lounge.reservation.seat"),
+    handlesRequests: can(principal, "requests.request.handle"),
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),
     chargesRooms: can(principal, "inn.folio.charge"),

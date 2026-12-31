@@ -3,6 +3,7 @@ import type {
   BookingWithContact,
   CreateBooking,
   RoomBoard,
+  RoomPrefill,
   UpdateBooking,
 } from "@waldo/api-client";
 import {
@@ -62,6 +63,16 @@ export const draftOf = ({ guest, ...booking }: BookingWithContact): BookingDraft
   roomTypeId: booking.roomType.id,
   room: booking.room,
   note: booking.note ?? "",
+});
+
+/** The draft a room request from the website starts from (EPIC-08/D9). */
+export const requestDraft = ({ roomTypeId, note, ...prefill }: RoomPrefill): BookingDraft => ({
+  ...prefill,
+  surname: prefill.surname === lastWord(prefill.fullName) ? null : prefill.surname,
+  guests: String(prefill.guests),
+  roomTypeId: roomTypeId ?? null,
+  room: null,
+  note: note ?? "",
 });
 
 /** The draft with another check-in date; a check-out it would pass moves to the day after. */

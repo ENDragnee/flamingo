@@ -1,4 +1,4 @@
-import type { RoomStatus } from "@waldo/api-client";
+import type { BoardBooking, RoomStatus } from "@waldo/api-client";
 import { venueClock } from "./venue-clock";
 
 /** What the inn's screens say of rooms and stays. */
@@ -23,6 +23,10 @@ export const stayText = ({
   checkInDate: string;
   checkOutDate: string;
 }) => `${dateText(checkInDate)} to ${dateText(checkOutDate)}`;
+
+/** "Room 104", or "Any Deluxe Double" until a room is chosen. */
+export const placeText = ({ room, roomType }: Pick<BoardBooking, "room" | "roomType">): string =>
+  room ? `Room ${room.number}` : `Any ${roomType.name}`;
 
 /** "1 night", "3 nights". */
 export const nightsText = (nights: number): string =>
