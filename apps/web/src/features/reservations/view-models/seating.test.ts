@@ -101,7 +101,8 @@ describe("seatingProblem", () => {
     expect(conflict("not_seatable_now", TOO_LATE)).toEqual({ kind: "over", message: TOO_LATE });
     expect(conflict("not_booked", "Only a booked reservation can be seated")).toEqual({
       kind: "over",
-      message: "Saba is already seated, or the booking was closed. The list says which.",
+      message:
+        "Saba is already seated, or the booking was closed. The Reservations list says which.",
     });
   });
 

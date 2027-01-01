@@ -20,6 +20,7 @@ import {
   TOO_LATE,
 } from "../testing/seating-api";
 import { Reservations } from "./reservations.client";
+import { SeatReservation } from "./seat-reservation.client";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -371,6 +372,61 @@ describe("Refusals", () => {
     await user.click(sheet.getByRole("button", { name: "Close" }));
     await sheetGone();
     expect(screen.queryByRole("button", { name: "Seat Saba" })).not.toBeInTheDocument();
+  });
+});
+
+describe("On another screen", () => {
+  const seatOn = (props: Partial<Parameters<typeof SeatReservation>[0]>) => (
+    <SeatReservation
+      booking={atV1()}
+      offered
+      seater={ROLES.waiter}
+      returnFocus={{ current: null }}
+      onOutcome={vi.fn()}
+      {...props}
+    >
+      Seat Saba
+    </SeatReservation>
+  );
+
+  it("says when it begins and when it is over, and finishes though it is not offered any more", async () => {
+    const api = createSeatingHandlers([atV1()], [V1]);
+    server.use(...api.handlers);
+    let answer = () => {};
+    const asked = new Promise<void>((arrived) => {
+      server.use(
+        http.post("*/api/v1/reservations/:id/seat", async () => {
+          arrived();
+          await new Promise<void>((resolve) => (answer = resolve));
+          return HttpResponse.json({ data: { ...atV1(), status: "seated", billId: "bill-1" } });
+        }),
+      );
+    });
+    const onBusy = vi.fn();
+    const view = renderWithProviders(seatOn({ onBusy }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Seat Saba" }));
+    await asked;
+    expect(onBusy.mock.calls).toEqual([[true]]);
+    // The live update is here before the answer.
+    view.rerender(seatOn({ onBusy, offered: false }));
+    expect(screen.getByRole("button", { name: "Seating…" })).toBeVisible();
+    answer();
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/floor/bills/bill-1"));
+    // Also once more as it goes, which a screen must take.
+    expect(onBusy).toHaveBeenLastCalledWith(false);
+    expect(onBusy.mock.calls.filter(([busy]) => busy)).toHaveLength(1);
+  });
+
+  it("does nothing while something else is under way there", async () => {
+    const api = createSeatingHandlers([atV1()], [V1]);
+    server.use(...api.handlers);
+    const onBusy = vi.fn();
+    renderWithProviders(seatOn({ onBusy, waiting: true }));
+    const button = screen.getByRole("button", { name: "Seat Saba" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await userEvent.setup().click(button);
+    expect(onBusy).not.toHaveBeenCalled();
+    expect(api.seated).toEqual([]);
   });
 });
 
