@@ -92,6 +92,13 @@ describe("the Data Access Layer (EPIC-01/D3)", () => {
     }
   });
 
+  it("says who reads the list of tables, which front desk can't yet (EPIC-03/D8)", async () => {
+    for (const role of ["front_desk", "waiter", "admin"] as const) {
+      visitAs((await signedInStaff(role, `${role}-tables@test.example`)).cookie);
+      expect((await requireStaff()).seesTables).toBe(role !== "front_desk");
+    }
+  });
+
   it("refuses a missing permission, and records it", async () => {
     const waiter = await signedInStaff("waiter");
     visitAs(waiter.cookie);

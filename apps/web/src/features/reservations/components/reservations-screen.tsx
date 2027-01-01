@@ -14,6 +14,8 @@ export async function ReservationsScreen() {
       isWaiter={staff.role === "waiter"}
       mayClose={staff.booksReservations}
       maySeat={staff.seatsReservations}
+      mayBook={staff.booksReservations}
+      seesTables={staff.seesTables}
       timeZone={env.VENUE_TIME_ZONE}
     />
   );

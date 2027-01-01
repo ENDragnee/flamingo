@@ -43,6 +43,8 @@ export interface CurrentStaff {
   booksReservations: boolean;
   /** They may seat a reservation, and say its guests left (EPIC-05/D12). */
   seatsReservations: boolean;
+  /** They may read every section and table, from the table board (EPIC-03/D8). */
+  seesTables: boolean;
   /** They may confirm, link and decline the website's requests (EPIC-08/D8). */
   handlesRequests: boolean;
   /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
@@ -103,6 +105,10 @@ export async function getStaff(): Promise<CurrentStaff | null> {
     attendsCalls: can(principal, "service.call.attend"),
     booksReservations: can(principal, "lounge.reservation.book"),
     seatsReservations: can(principal, "lounge.reservation.seat"),
+    // The same three that `GET /floor` asks for.
+    seesTables: (
+      ["service.bill.open", "service.bill.open-tab", "service.round.approve"] as const
+    ).some((permission) => can(principal, permission)),
     handlesRequests: can(principal, "requests.request.handle"),
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),

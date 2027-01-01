@@ -8,6 +8,7 @@ import type { QueueOutcome } from "@/shared/queue-action.client";
 import type { VenueClock } from "@/shared/venue-clock";
 import { useEndReservation } from "../hooks/use-reservations";
 import { closingName, leftRefusalStands } from "../view-models/closing";
+import { canChange } from "../view-models/reservation-form";
 import { CloseForm } from "./close-form.client";
 
 interface ReservationActionsProps {
@@ -18,6 +19,8 @@ interface ReservationActionsProps {
   /** Where focus goes once an action's button is gone. */
   row: RefObject<HTMLElement | null>;
   onOutcome: (outcome: QueueOutcome) => void;
+  /** Opens the form to change it, for whoever may book. */
+  onChange?: (() => void) | undefined;
 }
 
 /**
@@ -32,6 +35,7 @@ export function ReservationActions({
   maySeat,
   row,
   onOutcome,
+  onChange,
 }: ReservationActionsProps) {
   const [closing, setClosing] = useState(false);
   const { end, clear, pending, refusal, error } = useEndReservation(reservation, (outcome) => {
@@ -45,13 +49,26 @@ export function ReservationActions({
   const { status, guestName } = reservation;
   const closable = mayClose && status === "booked";
   const leavable = maySeat && status === "seated";
+  const change = canChange(reservation) ? onChange : undefined;
   // Every row has the same buttons, so their names say whose.
   const which = <span className="sr-only">{guestName}</span>;
 
   return (
     <>
-      {(closable || leavable) && (
+      {(closable || leavable || change) && (
         <div className="col-start-2 -col-end-1 flex flex-wrap gap-2 sm:justify-end">
+          {change && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-disabled={pending !== null}
+              onClick={() => {
+                if (!pending) change();
+              }}
+            >
+              Change {which}
+            </Button>
+          )}
           {closable && (
             <Button
               type="button"

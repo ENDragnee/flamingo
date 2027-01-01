@@ -5,7 +5,7 @@ import {
   type TableBoard,
 } from "@waldo/api-client";
 import { http, HttpResponse } from "msw";
-import { refuse } from "@/shared/testing/refusals";
+import { changed, refuse } from "@/shared/testing/refusals";
 
 export const ME = { id: "waiter-1", name: "Hana Girma" };
 export const ABEL = { id: "waiter-2", name: "Abel Tesfaye" };
@@ -71,6 +71,19 @@ const ENDINGS = {
   left: { from: "seated", to: "completed" },
 } as const;
 
+/** What the API refuses a booking with. */
+export const OVERLAP = "V1 is booked for Saba from 21:00 to 00:00. Choose another table or time.";
+export const OVER_CAPACITY = "L2 seats 4. Book it for 6 anyway?";
+export const SECTION_FULL = "Lounge looks full then: 6 bookings for 6 tables. Book it anyway?";
+
+/** A new or changed booking as the API got it. */
+export interface BookingReceived {
+  /** `null` for a new one. */
+  id: string | null;
+  body: Record<string, unknown>;
+  key: string | null;
+}
+
 interface Lounge {
   lists?: Partial<Record<ReservationListView, Reservation[]>>;
   /** Each table's waiter, by its label. */
@@ -84,6 +97,22 @@ export function createReservationHandlers({ lists = {}, tables = {} }: Lounge = 
   /** Each read as the API got it: "today", "board". */
   const reads: string[] = [];
   const received: EndingReceived[] = [];
+  const saved: BookingReceived[] = [];
+  /** What a saved form makes of a reservation. */
+  const fromForm = (body: Record<string, unknown>): Partial<Reservation> => {
+    const startsAt = new Date(`${String(body["date"])}T${String(body["time"])}:00+03:00`);
+    const minutes = (body["minutes"] as number | undefined) ?? 120;
+    const tableId = body["tableId"] as string | undefined;
+    return {
+      guestName: String(body["guestName"]),
+      partySize: body["partySize"] as number,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + minutes * 60_000).toISOString(),
+      minutes,
+      note: (body["note"] as string | undefined) ?? null,
+      ...(tableId ? atTable(tableId.replace("table-", "")) : { place: "section", table: null }),
+    };
+  };
   const sections: TableBoard["sections"] = [
     {
       ...LOUNGE,
@@ -100,6 +129,7 @@ export function createReservationHandlers({ lists = {}, tables = {} }: Lounge = 
   return {
     reads,
     received,
+    saved,
     /** What others do; this screen has not heard yet. */
     elsewhere: (view: ReservationListView, reservations: Reservation[]) => {
       all[view] = reservations;
@@ -120,6 +150,34 @@ export function createReservationHandlers({ lists = {}, tables = {} }: Lounge = 
           },
         });
       }),
+      http.post("*/api/v1/reservations", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        saved.push({ id: null, body, key: request.headers.get("idempotency-key") });
+        const made = booking(String(body["guestName"]), fromForm(body));
+        all.today = [...all.today, made];
+        return HttpResponse.json({ data: made }, { status: 201 });
+      }),
+      http.patch("*/api/v1/reservations/:id", async ({ request, params }) => {
+        const id = String(params["id"]);
+        const body = (await request.json()) as Record<string, unknown>;
+        saved.push({ id, body, key: request.headers.get("idempotency-key") });
+        const before = Object.values(all)
+          .flat()
+          .find((one) => one.id === id);
+        if (!before) return refuse(404, "not_found", "No such reservation");
+        if (before.version !== body["version"]) return changed();
+        const after: Reservation = {
+          ...before,
+          ...fromForm(body),
+          phone: String(body["phone"]),
+          version: before.version + 1,
+        };
+        for (const view of VIEWS) all[view] = all[view].map((one) => (one.id === id ? after : one));
+        return HttpResponse.json({ data: after });
+      }),
+      http.get("*/api/v1/lounge/settings", () =>
+        HttpResponse.json({ data: { reservationDefaultMinutes: 120, version: 1 } }),
+      ),
       http.post("*/api/v1/reservations/:id/:action", async ({ request, params }) => {
         const id = String(params["id"]);
         const action = String(params["action"]) as keyof typeof ENDINGS;

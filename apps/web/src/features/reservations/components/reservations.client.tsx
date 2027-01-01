@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReservationListView } from "@waldo/api-client";
+import type { Reservation, ReservationListView } from "@waldo/api-client";
 import { cn } from "@waldo/ui/lib/utils";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { Chips } from "@/shared/chips.client";
@@ -9,6 +9,8 @@ import type { QueueOutcome } from "@/shared/queue-action.client";
 import { venueClock } from "@/shared/venue-clock";
 import { useReservations, useTableWaiters } from "../hooks/use-reservations";
 import { isForWaiter, VIEWS } from "../view-models/reservations";
+import { ChangeReservation } from "./change-reservation.client";
+import { NewReservation } from "./new-reservation.client";
 import { ReservationRow } from "./reservation-row.client";
 
 interface ReservationsProps {
@@ -19,6 +21,10 @@ interface ReservationsProps {
   mayClose: boolean;
   /** They may seat guests, and so say that they left without ordering. */
   maySeat: boolean;
+  /** They may book guests and change their bookings. */
+  mayBook?: boolean;
+  /** They may read the sections and tables, which a new booking is made from. */
+  seesTables?: boolean;
   /** The venue's, which reservation times are in. */
   timeZone: string;
 }
@@ -40,17 +46,26 @@ export function Reservations({
   isWaiter,
   mayClose,
   maySeat,
+  mayBook = false,
+  seesTables = false,
   timeZone,
 }: ReservationsProps) {
   const [view, setView] = useState<ReservationListView>("today");
   const [whose, setWhose] = useState<"mine" | "all">("mine");
   const [outcome, setOutcome] = useState(NOTHING_YET);
+  const [changing, setChanging] = useState<Reservation | null>(null);
   const { counts, reservations, error } = useReservations(view, staffId);
   const { waiters, failed } = useTableWaiters(isWaiter);
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
 
   // Next keeps this screen when it is left; what it said is old by then.
-  useLayoutEffect(() => () => setOutcome(NOTHING_YET), []);
+  useLayoutEffect(
+    () => () => {
+      setOutcome(NOTHING_YET);
+      setChanging(null);
+    },
+    [],
+  );
 
   const choosesWhose = isWaiter && view === "today";
   const mineOnly = choosesWhose && whose === "mine";
@@ -65,6 +80,7 @@ export function Reservations({
 
   return (
     <div className="flex flex-col gap-4">
+      {mayBook && seesTables && <NewReservation clock={clock} onOutcome={setOutcome} />}
       <Chips
         legend="When"
         options={VIEWS.map((one) => ({
@@ -115,10 +131,26 @@ export function Reservations({
               mayClose={mayClose}
               maySeat={maySeat}
               onOutcome={setOutcome}
+              onChange={
+                mayBook
+                  ? () => {
+                      setOutcome(NOTHING_YET);
+                      setChanging(reservation);
+                    }
+                  : undefined
+              }
             />
           ))}
         </ul>
       )}
+      <ChangeReservation
+        chosen={changing}
+        reservations={reservations}
+        clock={clock}
+        seesTables={seesTables}
+        onClose={() => setChanging(null)}
+        onOutcome={setOutcome}
+      />
     </div>
   );
 }

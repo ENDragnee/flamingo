@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # ARCH-007 · The web app
@@ -201,6 +201,10 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Views:** the Today, Coming up and Past chips, each with the count `GET /api/v1/reservations` gives for everyone's reservations. The rows are in the server's order: time, date and length, guest and party, place, status. While another view is read the chips keep their counts, and the old rows go at once.
 - **Badges:** the status, and beside a booked one "Over 30 min late" (the server's `late`, as of the last read) or, in Past, "Not closed" (EPIC-05/D10).
 - **Close** (`lounge.reservation.book`), on a booked row in any view, opens the `Sheet` (§16) with v4's two choices: Cancelled, with an optional note, or No-show. There is no deposit to return (DEC-0005). **Left without ordering** (`lounge.reservation.seat`), on a seated row, is one tap. The page hides each from someone without its permission (`CurrentStaff.booksReservations`, `seatsReservations`), and the API decides the rest: a no-show before the start, or a bill with an order on it (which the list does not say), is refused in the API's own words, in the sheet or on the row. Both go through `useQueueAction` (§11); what became of the reservation is said above the list, and its row takes the focus.
+- **New reservation** (FEATURE-0502, EPIC-05/D3 to D6), above the list, opens a `Sheet` with the guest, phone, date, start time, length, guests, "Any table in {section}" or one table, and a note. It is offered to whoever holds `lounge.reservation.book` and may read the sections and tables. Those come from the table board (`GET /api/v1/floor`; `CurrentStaff.seesTables`), which front desk may not read, so front desk has no "New reservation" until the API gives them that list. The length starts at the venue's default (`GET /api/v1/lounge/settings`, which everyone who may book can read). The contract's schema checks the form first, and the API's field errors land under the same fields. Sending goes through `useSheetAction` with an `Idempotency-Key`; while no answer has come only the very same booking can be sent again.
+- **Overlap and warnings:** an overlap is said in the form in the API's words, with nothing to confirm. Over capacity and a full section ask, and "Save anyway" sends the same booking with its confirmation; any edit drops the question and the confirmation.
+- **Change** (EPIC-05/D7), on a booked row, is the same form with what is saved, sent whole with the version it started from. One changed meanwhile is not overwritten: the form says so and shows the new state. `PATCH` requires the guest's phone and saves what it gets, so "Change" is only on rows that came with the phone: a waiter does not have it, because they would overwrite a number they can't see. Front desk, without the list of tables, keeps the booked place and changes the rest.
+- **The form itself** (`ReservationForm`) takes its values, its places and where it is saved as props, for the website's requests (§26) to use through their route.
 - **A waiter's Today** starts on "My tables": their tables, tables nobody has and bookings with no table yet, with "All" beside it. A reservation does not say whose its table is, so the screen reads that from the table board (`GET /api/v1/floor`). If the board can't be read, nothing is hidden and the screen says so. The other views show everyone's.
 - **Phones** show when the API sends them (`lounge.reservation.contact`). Next keeps the query cache when one person signs out and another signs in, so the list is cached under the person's id.
 - **Times** are on the venue's clock (`VENUE_TIME_ZONE`, ARCH-006 §8), whatever the device is set to.
