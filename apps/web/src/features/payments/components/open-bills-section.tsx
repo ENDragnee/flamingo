@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { getStaff } from "@/server/staff";
 import { OpenBills } from "./open-bills.client";
 
@@ -7,5 +8,7 @@ import { OpenBills } from "./open-bills.client";
  */
 export async function OpenBillsSection() {
   const staff = await getStaff();
-  return staff?.paysOpenBills ? <OpenBills chargesRooms={staff.chargesRooms} /> : null;
+  return staff?.paysOpenBills ? (
+    <OpenBills chargesRooms={staff.chargesRooms} timeZone={env.VENUE_TIME_ZONE} />
+  ) : null;
 }

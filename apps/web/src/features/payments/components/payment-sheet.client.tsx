@@ -14,6 +14,7 @@ import { cn } from "@waldo/ui/lib/utils";
 import {
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -23,6 +24,7 @@ import type { Refusal } from "@/shared/api-refusal";
 import { Outcome } from "@/shared/panel-form.client";
 import { METHOD_LABEL } from "@/shared/payment-methods";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import { venueClock, type VenueClock } from "@/shared/venue-clock";
 import { useBillCharges, type BillCharging } from "../hooks/use-bill-charges";
 import { useRoomCharge, type RoomCharging } from "../hooks/use-room-charge";
 import {
@@ -54,6 +56,8 @@ interface PaymentSheetProps {
   label?: string;
   /** They hold `inn.folio.charge`, and the inn is on for them (EPIC-06/D22). */
   chargesRooms: boolean;
+  /** The venue's, for when each payment was taken. */
+  timeZone: string;
   open: boolean;
   onClose: () => void;
   finalFocus: RefObject<HTMLElement | null>;
@@ -70,11 +74,13 @@ export function PaymentSheet({
   billId,
   label,
   chargesRooms,
+  timeZone,
   open,
   onClose,
   finalFocus,
 }: PaymentSheetProps) {
   const [outcome, setOutcome] = useState(NOTHING_YET);
+  const clock = useMemo(() => venueClock(timeZone), [timeZone]);
   const { payment, error } = useBillPayment(billId, open);
   const paying = useRecordPayment(billId, setOutcome);
   const splitting = useSplitBill(billId, setOutcome);
@@ -136,6 +142,7 @@ export function PaymentSheet({
       ) : payment ? (
         <Contents
           payment={payment}
+          clock={clock}
           discountChanges={seen.changes}
           outcome={outcome}
           pending={pending}
@@ -186,6 +193,7 @@ export function PaymentSheet({
 
 interface ContentsProps {
   payment: BillPayment;
+  clock: VenueClock;
   /** How often the discounts changed: after apply and remove they are the same again. */
   discountChanges: number;
   outcome: QueueOutcome;
@@ -212,6 +220,7 @@ interface Step {
 
 function Contents({
   payment,
+  clock,
   discountChanges,
   outcome,
   pending,
@@ -275,7 +284,7 @@ function Contents({
   return (
     <>
       <div ref={totals} tabIndex={-1} className="flex flex-col gap-3 outline-none">
-        <Totals payment={payment} />
+        <Totals payment={payment} clock={clock} />
       </div>
       {/* With nothing to say it takes no room, and stays for what it says next. */}
       <div className={cn(!outcome.done && !refusal && "-mb-4")}>
@@ -413,7 +422,7 @@ function Contents({
 }
 
 /** What the bill comes to, what was already paid on it, and what is left. */
-function Totals({ payment }: { payment: BillPayment }) {
+function Totals({ payment, clock }: { payment: BillPayment; clock: VenueClock }) {
   const { subtotal, discountTotal, total, paid, due } = payment;
   const made = paymentsOf(payment);
   return (
@@ -425,14 +434,14 @@ function Totals({ payment }: { payment: BillPayment }) {
         </>
       )}
       <Row label="Total" amount={total} strong />
-      {made.map(({ id, method, amount, tip, reference, takenBy }) => (
+      {made.map(({ id, method, amount, tip, reference, takenBy, at }) => (
         <Row
           key={id}
           label={`Paid by ${METHOD_LABEL[method]}`}
           amount={amount}
           detail={
             <>
-              {reference && `${reference} · `}Taken by {takenBy.name}
+              {reference && `${reference} · `}Taken by {takenBy.name} · {clock.time(at)}
               {tip > 0 && (
                 <>
                   {" "}

@@ -26,6 +26,7 @@ export interface Paying {
   payable: boolean;
   approves: boolean;
   chargesRooms: boolean;
+  timeZone: string;
 }
 
 /** What voiding needs: the bill and what it goes by. */
@@ -45,6 +46,8 @@ interface BillDetailsProps {
   chargesRooms: boolean;
   /** They may void any open bill (EPIC-04/D6). */
   voidsBills: boolean;
+  /** The venue's, for when a payment was taken. */
+  timeZone: string;
   /** The screen the bill was opened from. */
   back: { path: string; label: string };
   Menu: ComponentType<Ordering>;
@@ -65,6 +68,7 @@ export function BillDetails({
   approvesDiscounts,
   chargesRooms,
   voidsBills,
+  timeZone,
   back,
   Menu,
   Payment,
@@ -98,6 +102,7 @@ export function BillDetails({
                 payable={bill.status === "open" && bill.rounds.length > 0}
                 approves={approvesDiscounts}
                 chargesRooms={chargesRooms}
+                timeZone={timeZone}
               />
             )}
             {voidsBills && <Void bill={bill} name={billName(bill)} />}

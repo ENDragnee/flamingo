@@ -1447,6 +1447,8 @@ test("Start a Telebirr charge: the sheet waits for the guest, then the bill is p
     waiter,
     `bills/${id}/payment`,
   );
+  // "Pay by Telebirr": the waiter and the time.
+  await expect(sheet).toContainText(/Taken by .+ · \d\d:\d\d/);
   // "Look up a payment": the provider's reference is next to it.
   const { reference } = parts[0]!.payments[0]!;
   await expect(sheet).toContainText(`${reference} · Taken by ${WAITER.name}`);
