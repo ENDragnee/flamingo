@@ -2,14 +2,9 @@
 
 import { Button } from "@waldo/ui/components/button";
 import { Outcome, Panel, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
+import type { Waiter } from "@/shared/waiters";
 import { useShareTables } from "../hooks/use-tables-admin";
-import {
-  plural,
-  shareSize,
-  tablesByWaiter,
-  type SectionGroup,
-  type Waiter,
-} from "../view-models/tables-admin";
+import { plural, shareSize, tablesByWaiter, type SectionGroup } from "../view-models/tables-admin";
 
 interface SharePanelProps {
   groups: readonly SectionGroup[];

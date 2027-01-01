@@ -1,5 +1,6 @@
-import type { CreateDiningTable, DiningTable, Section, StaffMember } from "@waldo/api-client";
+import type { CreateDiningTable, DiningTable, Section } from "@waldo/api-client";
 import { orderRefusalOf, refusalOf, type Refusal } from "@/shared/api-refusal";
+import type { Waiter } from "@/shared/waiters";
 
 const SECTION_WORDS = {
   changedElsewhere: "Someone else changed the sections since the page loaded. Reload the page.",
@@ -62,15 +63,6 @@ export function tableStatus({ removable }: DiningTable) {
         why: "It has an open bill or a reservation, so it can't be removed until that ends.",
       } as const);
 }
-
-export type Waiter = NonNullable<DiningTable["waiter"]>;
-
-/** Who can be given tables, by name (EPIC-02/D9). */
-export const activeWaiters = (staff: readonly StaffMember[]): Waiter[] =>
-  staff
-    .filter(({ role, status }) => role.key === "waiter" && status === "active")
-    .map(({ id, name }) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 
 /** The choices for a table. Its own waiter is always one, even if deactivated a moment ago. */
 export const waiterChoices = (waiters: readonly Waiter[], { waiter }: DiningTable): Waiter[] =>

@@ -45,7 +45,7 @@ export function StaffShell({ inbox, children }: StaffShellProps) {
           <Suspense fallback={<div />}>
             <ScreenTitle />
           </Suspense>
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             {/* Only the name reads the session; the controls show at once. */}
             <Suspense fallback={null}>
               <StaffBadge />
@@ -107,7 +107,8 @@ async function LiveForStaff() {
 async function StaffBadge() {
   const staff = await requireStaff();
   return (
-    <span className="rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-muted-foreground">
+    // Cut short on a phone when a long title leaves it no room.
+    <span className="min-w-0 truncate rounded-md bg-secondary px-2 py-0.5 text-sm font-semibold text-muted-foreground">
       {firstName(staff.name)} · {staff.roleName}
     </span>
   );

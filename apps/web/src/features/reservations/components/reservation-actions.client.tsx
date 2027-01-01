@@ -5,17 +5,22 @@ import { Button } from "@waldo/ui/components/button";
 import { Sheet } from "@waldo/ui/components/sheet";
 import { useLayoutEffect, useState, type RefObject } from "react";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import type { Seater } from "@/shared/seat-reservation";
 import type { VenueClock } from "@/shared/venue-clock";
 import { useEndReservation } from "../hooks/use-reservations";
 import { closingName, leftRefusalStands } from "../view-models/closing";
 import { canChange } from "../view-models/reservation-form";
+import { canSeat } from "../view-models/seating";
 import { CloseForm } from "./close-form.client";
+import { SeatReservation } from "./seat-reservation.client";
 
 interface ReservationActionsProps {
   reservation: Reservation;
   clock: VenueClock;
   mayClose: boolean;
   maySeat: boolean;
+  seater: Seater;
+  now: number;
   /** Where focus goes once an action's button is gone. */
   row: RefObject<HTMLElement | null>;
   onOutcome: (outcome: QueueOutcome) => void;
@@ -24,15 +29,18 @@ interface ReservationActionsProps {
 }
 
 /**
- * What staff can do with one reservation (FEATURE-0504, task 4.6): close one
- * that is booked, or say that a seated party left without ordering. The API
- * decides; this only leaves out what the person may never do.
+ * What staff can do with one reservation: close or seat one that is booked
+ * (FEATURE-0504, task 4.6; FEATURE-0503, task 3.6), or say that a seated party
+ * left without ordering. The API decides; this only leaves out what the person
+ * may never do, and seating before or after its time.
  */
 export function ReservationActions({
   reservation,
   clock,
   mayClose,
   maySeat,
+  seater,
+  now,
   row,
   onOutcome,
   onChange,
@@ -55,8 +63,8 @@ export function ReservationActions({
 
   return (
     <>
-      {(closable || leavable || change) && (
-        <div className="col-start-2 -col-end-1 flex flex-wrap gap-2 sm:justify-end">
+      {(mayClose || maySeat || change) && (
+        <div className="col-start-2 -col-end-1 flex flex-wrap gap-2 empty:hidden sm:justify-end">
           {change && (
             <Button
               type="button"
@@ -83,6 +91,20 @@ export function ReservationActions({
             >
               Close {which}
             </Button>
+          )}
+          {maySeat && (
+            <SeatReservation
+              booking={reservation}
+              offered={canSeat(reservation, now)}
+              seater={seater}
+              returnFocus={row}
+              onOutcome={(outcome) => {
+                onOutcome(outcome);
+                row.current?.focus();
+              }}
+            >
+              Seat {which}
+            </SeatReservation>
           )}
           {leavable && (
             <Button

@@ -69,6 +69,7 @@ function show(may: typeof ADMIN, today: Reservation[] = []) {
       mayClose
       maySeat
       mayBook
+      seater={{ unassigned: "nobody", opensBills: false }}
       timeZone="Africa/Addis_Ababa"
       {...may}
     />,

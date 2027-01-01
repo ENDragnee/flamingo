@@ -24,7 +24,13 @@ function show(today = [saba, booking("Rahel")], may = { mayClose: true, maySeat:
   const api = createReservationHandlers({ lists: { today } });
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <Reservations staffId={ME.id} isWaiter={false} timeZone="Africa/Addis_Ababa" {...may} />,
+    <Reservations
+      staffId={ME.id}
+      isWaiter={false}
+      timeZone="Africa/Addis_Ababa"
+      seater={{ unassigned: "nobody", opensBills: false }}
+      {...may}
+    />,
   );
   return { ...api, queryClient, user: userEvent.setup() };
 }

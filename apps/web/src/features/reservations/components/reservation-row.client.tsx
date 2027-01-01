@@ -5,6 +5,7 @@ import { Badge } from "@waldo/ui/components/badge";
 import { useRef } from "react";
 import type { QueueOutcome } from "@/shared/queue-action.client";
 import { partyText } from "@/shared/reservation-words";
+import type { Seater } from "@/shared/seat-reservation";
 import type { VenueClock } from "@/shared/venue-clock";
 import { lengthText, RESERVATION_STATUS, warningOf } from "../view-models/reservations";
 import { ReservationActions } from "./reservation-actions.client";
@@ -15,6 +16,8 @@ interface ReservationRowProps {
   clock: VenueClock;
   mayClose: boolean;
   maySeat: boolean;
+  seater: Seater;
+  now: number;
   onOutcome: (outcome: QueueOutcome) => void;
   /** Opens the form to change it, for whoever may book. */
   onChange?: (() => void) | undefined;
@@ -30,6 +33,8 @@ export function ReservationRow({
   clock,
   mayClose,
   maySeat,
+  seater,
+  now,
   onOutcome,
   onChange,
 }: ReservationRowProps) {
@@ -75,6 +80,8 @@ export function ReservationRow({
         clock={clock}
         mayClose={mayClose}
         maySeat={maySeat}
+        seater={seater}
+        now={now}
         row={row}
         onOutcome={onOutcome}
         onChange={onChange}
