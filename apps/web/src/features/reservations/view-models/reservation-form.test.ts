@@ -12,6 +12,7 @@ import {
   newDraft,
   placeGroups,
   readReservation,
+  requestDraft,
   reservationRefusalOf,
   saysTheSame,
   warningIn,
@@ -135,6 +136,33 @@ describe("a change", () => {
     const { details } = readReservation(draftOf(saved, addis));
     expect(saysTheSame(details!, saved, addis)).toBe(true);
     expect(saysTheSame({ ...details!, partySize: 5 }, saved, addis)).toBe(false);
+  });
+});
+
+describe("requestDraft", () => {
+  const asked = {
+    guestName: "Saba",
+    phone: "+251911700800",
+    partySize: 6,
+    date: "2027-01-08",
+    time: "21:00",
+    minutes: 120,
+  };
+  const sectionId = "0198f000-0000-7000-8000-00000000000a";
+
+  it("starts from the request, at any table of the section the guest chose", () => {
+    const start = requestDraft({ ...asked, sectionId, note: "Birthday" }, "Terrace");
+    expect(start.place).toEqual({
+      kind: "section",
+      id: sectionId,
+      label: "Any table in Terrace",
+    });
+    // What is sent is what was asked for.
+    expect(readReservation(start).details).toEqual({ ...asked, sectionId, note: "Birthday" });
+  });
+
+  it("leaves the place open when the guest chose none", () => {
+    expect(requestDraft(asked, null)).toMatchObject({ place: null, note: "" });
   });
 });
 

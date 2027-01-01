@@ -1,6 +1,7 @@
 import {
   configureApiClient,
   type BookingRequest,
+  type BookingRequestDetail,
   type BookingRequestList,
   type ConfirmLoungeRequest,
   type ConfirmRoomRequest,
@@ -22,13 +23,21 @@ const MINUTE = 60_000;
 const NOON = Date.parse("2027-01-10T09:00:00.000Z");
 export const minute = (n: number) => new Date(NOON + n * MINUTE).toISOString();
 
-/** Front desk with the inn and the lounge on. */
+/** Admin, with the inn and the lounge on. */
 export const MAY_ALL: Allowed = {
   book: true,
   linkBooking: true,
+  reserve: true,
+  seesTables: true,
   linkReservation: true,
   decline: true,
 };
+
+/** Front desk can't read the tables yet (EPIC-05, task 2.8). */
+export const FRONT_DESK_MAY: Allowed = { ...MAY_ALL, seesTables: false };
+
+/** The contract takes UUIDs only. */
+export const TERRACE = { id: "0198f000-0000-7000-8000-00000000000a", name: "Terrace" };
 
 /** An open room request for 12 to 14 January, for 2 guests. */
 export const roomRequest = (
@@ -74,7 +83,7 @@ export const tableRequest = (
       date: "2027-01-20",
       time: "20:00",
       startsAt: "2027-01-20T17:00:00.000Z",
-      section: { id: "section-1", name: "Terrace" },
+      section: TERRACE,
     },
     ...request,
   });
@@ -100,11 +109,35 @@ export const many = (count: number): BookingRequest[] =>
 const keyOf = ({ status, createdAt, decidedAt }: BookingRequest) =>
   Date.parse(status === "open" ? createdAt : decidedAt!);
 
-/** What the inn's form starts from, as the API fills it in (EPIC-08/D9). */
-const prefillOf = ({ status, room, guestName, phone, partySize, note }: BookingRequest) =>
-  status === "open" && room
+/** What the inn's or the lounge's form starts from, as the API fills it in (EPIC-08/D9). */
+const prefillOf = ({
+  status,
+  room,
+  lounge,
+  guestName,
+  phone,
+  partySize,
+  note,
+}: BookingRequest): BookingRequestDetail["prefill"] => {
+  if (status !== "open") return null;
+  if (lounge) {
+    return {
+      kind: "lounge",
+      reservation: {
+        guestName,
+        phone,
+        partySize,
+        date: lounge.date,
+        time: lounge.time,
+        minutes: 120,
+        ...(lounge.section && { sectionId: lounge.section.id }),
+        ...(note && { note }),
+      },
+    };
+  }
+  return room
     ? {
-        kind: "room" as const,
+        kind: "room",
         booking: {
           fullName: guestName,
           surname: guestName.split(" ").at(-1)!,
@@ -117,6 +150,7 @@ const prefillOf = ({ status, room, guestName, phone, partySize, note }: BookingR
         },
       }
     : null;
+};
 
 /** One decision as the API got it. */
 export interface Sent {

@@ -1,7 +1,14 @@
 import { ApiError, type BookingListEntry, type Reservation } from "@waldo/api-client";
 import { describe, expect, it } from "vitest";
 import { venueClock } from "@/shared/venue-clock";
-import { decided, MAY_ALL, minute, roomRequest, tableRequest } from "../testing/requests-api";
+import {
+  decided,
+  FRONT_DESK_MAY,
+  MAY_ALL,
+  minute,
+  roomRequest,
+  tableRequest,
+} from "../testing/requests-api";
 import {
   bookingOption,
   decisionRefusalOf,
@@ -9,10 +16,12 @@ import {
   doneText,
   linkedRequestId,
   linkRefusalText,
+  noPlaceText,
   overText,
   phoneToFind,
   readReason,
   reservationOptions,
+  stepLabel,
   stepsFor,
 } from "./deciding";
 
@@ -24,9 +33,28 @@ describe("what may be done", () => {
   const room = roomRequest("Abebe");
   const table = tableRequest("Saba");
 
-  it("offers a table request no reservation form, which does not exist yet", () => {
+  it("offers a booking or a reservation first, then linking one and declining", () => {
     expect(stepsFor(room, MAY_ALL)).toEqual(["book", "link", "decline"]);
-    expect(stepsFor(table, MAY_ALL)).toEqual(["link", "decline"]);
+    expect(stepsFor(table, MAY_ALL)).toEqual(["book", "link", "decline"]);
+    expect([stepLabel("book", "room"), stepLabel("book", "lounge")]).toEqual([
+      "Make booking",
+      "Make reservation",
+    ]);
+  });
+
+  it("offers a reservation without the tables only where the guest chose a section", () => {
+    const anywhere = { ...table, lounge: { ...table.lounge!, section: null } };
+    expect(stepsFor(table, FRONT_DESK_MAY)).toEqual(["book", "link", "decline"]);
+    expect(noPlaceText(table, FRONT_DESK_MAY)).toBeNull();
+    expect(stepsFor(anywhere, FRONT_DESK_MAY)).toEqual(["link", "decline"]);
+    expect(noPlaceText(anywhere, FRONT_DESK_MAY)).toMatch(/^The guest chose no section/);
+
+    expect(stepsFor(anywhere, MAY_ALL)).toEqual(["book", "link", "decline"]);
+    expect(noPlaceText(anywhere, MAY_ALL)).toBeNull();
+    // Nothing to explain on a room's, on a decided one, or to someone who may not reserve.
+    expect(noPlaceText(room, FRONT_DESK_MAY)).toBeNull();
+    expect(noPlaceText({ ...anywhere, ...decided("declined") }, FRONT_DESK_MAY)).toBeNull();
+    expect(noPlaceText(anywhere, { ...FRONT_DESK_MAY, reserve: false })).toBeNull();
   });
 
   it("offers nothing on a decided one", () => {
@@ -36,8 +64,9 @@ describe("what may be done", () => {
   it("leaves out what the person may not do, or what is switched off", () => {
     const innOff = { ...MAY_ALL, book: false, linkBooking: false };
     expect(stepsFor(room, innOff)).toEqual(["decline"]);
-    expect(stepsFor(table, innOff)).toEqual(["link", "decline"]);
-    expect(stepsFor(table, { ...MAY_ALL, linkReservation: false })).toEqual(["decline"]);
+    expect(stepsFor(table, innOff)).toEqual(["book", "link", "decline"]);
+    const loungeOff = { ...MAY_ALL, reserve: false, linkReservation: false };
+    expect(stepsFor(table, loungeOff)).toEqual(["decline"]);
     // The room board is a permission of its own, and only the form needs it.
     expect(stepsFor(room, { ...MAY_ALL, book: false })).toEqual(["link", "decline"]);
   });
@@ -92,11 +121,17 @@ describe("refusals", () => {
   });
 
   it("keeps the inn's own words, and explains a permission that is gone", () => {
-    expect(decisionRefusalOf(conflict("no_room_free")).message).toBe("The API's words");
-    expect(decisionRefusalOf(new ApiError(403, "forbidden", "Forbidden")).message).toMatch(
+    expect(decisionRefusalOf(conflict("no_room_free"), "room").message).toBe("The API's words");
+    expect(decisionRefusalOf(new ApiError(403, "forbidden", "Forbidden"), "room").message).toMatch(
       /^You can't do this now/,
     );
   });
+});
+
+it("speaks of a room only for a room request that was changed", () => {
+  const changed = new ApiError(409, "record_changed", "Changed");
+  expect(decisionRefusalOf(changed, "room").message).toMatch(/^The request or the room was/);
+  expect(decisionRefusalOf(changed, "lounge").message).toMatch(/^The request was changed/);
 });
 
 describe("what to link", () => {

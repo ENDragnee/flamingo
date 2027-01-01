@@ -24,6 +24,7 @@ const screenFor = (staffId = "desk-1", opensBookings = true) => (
     opensBookings={opensBookings}
     may={MAY_ALL}
     BookingForm={() => null}
+    ReservationForm={() => null}
     timeZone="Africa/Addis_Ababa"
   />
 );

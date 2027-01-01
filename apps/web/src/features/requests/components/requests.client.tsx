@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Chips } from "@/shared/chips.client";
 import type { RequestBookingFormProps } from "@/shared/request-booking";
+import type { RequestReservationFormProps } from "@/shared/request-reservation";
 import { venueClock } from "@/shared/venue-clock";
 import { useOpenCounts } from "../hooks/use-requests";
 import { doneText, type Allowed, type Step } from "../view-models/deciding";
@@ -19,6 +20,8 @@ interface RequestsProps {
   may: Allowed;
   /** The inn's booking form, from the route: the slices do not import each other. */
   BookingForm: ComponentType<RequestBookingFormProps>;
+  /** The lounge's reservation form, from the route too. */
+  ReservationForm: ComponentType<RequestReservationFormProps>;
   /** The venue's, which every date and time here is in. */
   timeZone: string;
 }
@@ -29,7 +32,14 @@ interface RequestsProps {
  * and those confirmed and declined, by kind. An open one is confirmed or
  * declined in a sheet (task 10.2), and what became of it is said above the list.
  */
-export function Requests({ staffId, opensBookings, may, BookingForm, timeZone }: RequestsProps) {
+export function Requests({
+  staffId,
+  opensBookings,
+  may,
+  BookingForm,
+  ReservationForm,
+  timeZone,
+}: RequestsProps) {
   const [filter, setFilter] = useState<Filter>({ view: "open", kind: "all" });
   const counts = useOpenCounts(staffId);
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
@@ -106,6 +116,8 @@ export function Requests({ staffId, opensBookings, may, BookingForm, timeZone }:
           staffId={staffId}
           clock={clock}
           BookingForm={BookingForm}
+          ReservationForm={ReservationForm}
+          seesTables={may.seesTables}
           outcome={outcome}
           onClose={() => setOpen(false)}
           onDone={(request) => {

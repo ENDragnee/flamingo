@@ -1,9 +1,10 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, mergeTests, type Browser, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK } from "./support/accounts.ts";
 import { api } from "./support/inn-check-out.ts";
-import { test } from "./support/inn-lock.ts";
+import { test as inn } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
 import { SITE_ROOM } from "./support/site-room.ts";
+import { test as withTables } from "./support/tables-lock.ts";
 
 /**
  * Front desk's list of the website's requests (FEATURE-0810, task 10.1), and
@@ -14,9 +15,22 @@ import { SITE_ROOM } from "./support/site-room.ts";
  * requests too: a test looks only for its own, by a phone number of its own,
  * and declines them at the end, since each open one is a notice on front
  * desk's and admin's screens. "Date passed" and "Load more" are component
- * tests: no guest can ask for a past date. "Confirm a lounge request" waits for
- * the reservation form (FEATURE-0502, 2.8).
+ * tests: no guest can ask for a past date.
  */
+const test = mergeTests(withTables, inn);
+
+/**
+ * For a test that adds a table, which no other spec may be sharing out
+ * meanwhile. The tables are taken before the inn, as everywhere: an automatic
+ * fixture is ready before the hooks below ask for the inn.
+ */
+const testWithTables = test.extend<{ tablesFirst: void }>({
+  tablesFirst: [
+    async ({ tablesHeld: _tablesHeld }, use) => use(),
+    { auto: true, timeout: 180_000 },
+  ],
+});
+
 const SIZES = [
   { width: 768, height: 1024 },
   { width: 375, height: 812 },
@@ -237,7 +251,7 @@ async function startDeciding(browser: Browser, n: number) {
 /** Admin, who may decide requests as well. */
 let other: Page | undefined;
 
-/** What a test adds to the inn; `afterEach` removes it, whatever became of the test. */
+/** What a test adds to the inn and the lounge; `afterEach` removes it, whatever became of the test. */
 let bookings: string[] = [];
 let roomId: string | null = null;
 
@@ -254,6 +268,9 @@ test.afterEach(async ({ innHeld: _innHeld }) => {
     const upcoming = await bookingsOfMine();
     for (const id of new Set([...bookings, ...upcoming.map((one) => one.id)])) {
       await api(other, "POST", `inn/bookings/${id}/cancel`, {});
+    }
+    for (const { id, status } of await reservationsOfMine()) {
+      if (status === "booked") await api(other, "POST", `reservations/${id}/cancel`, {});
     }
     if (roomId) {
       const rooms = await api<{ id: string; version: number }[]>(other, "GET", "inn/rooms");
@@ -274,6 +291,29 @@ const bookingsOfMine = async () =>
       `inn/bookings?view=upcoming&q=${phone.slice(-9)}`,
     )
   ).bookings;
+
+interface Reserved {
+  id: string;
+  phone?: string;
+  status: string;
+  partySize: number;
+  startsAt: string;
+  section: { id: string };
+  table: { id: string } | null;
+}
+
+/** The coming reservations with this test's phone, which admin may see. */
+const reservationsOfMine = async () =>
+  (
+    await api<{ reservations: Reserved[] }>(other!, "GET", "reservations?view=upcoming")
+  ).reservations.filter((one) => one.phone === phone);
+
+/** A section of the test's own. It stays, as the other specs' do. */
+async function addSection() {
+  const name = `Terrace ${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const { id } = await api(other!, "POST", "venue/sections", { name });
+  return { id, name };
+}
 
 /** A room type of the test's own, for two guests, with one ready room. A type can't be removed. */
 async function addType() {
@@ -306,7 +346,7 @@ async function bookByHand(
   return id;
 }
 
-const sheet = (name: string) => desk.getByRole("dialog", { name });
+const sheet = (name: string, page = desk) => page.getByRole("dialog", { name });
 /** Opens one of the actions on this test's only card. */
 async function openStep(name: string) {
   await cards().first().getByRole("button", { name }).click();
@@ -420,6 +460,116 @@ test("Booking refused: the full night is named, nothing is booked and the reques
   await expect(cards()).toHaveCount(1);
 });
 
+// The spec's scenario names front desk, who can't read the list of tables yet
+// (ARCH-007 §26), so admin chooses the table here. Change it once they can.
+testWithTables(
+  "Confirm a lounge request: the pre-filled reservation is saved at a table and named",
+  async ({ browser }) => {
+    testWithTables.setTimeout(90_000);
+    await startDeciding(browser, 5);
+    const admin = other!;
+    const section = await addSection();
+    const label = `V-${section.name.slice(-6)}`;
+    const table = await api(admin, "POST", "venue/tables", {
+      sectionId: section.id,
+      label,
+      seats: 6,
+    });
+    const send = await sender();
+    const date = venueDate(7);
+    await send("lounge", {
+      guestName: "Reserve Me",
+      partySize: 6,
+      date,
+      time: "20:00",
+      sectionId: section.id,
+      note: "Birthday",
+    });
+
+    const mine = admin
+      .getByRole("list", { name: "Open requests" })
+      .getByRole("listitem")
+      .filter({ hasText: phone });
+    const form = sheet("Make reservation", admin);
+    for (const size of [SIZES[1]!, SIZES[0]!]) {
+      await admin.setViewportSize(size);
+      await admin.goto("/requests");
+      await expect(mine).toHaveCount(1);
+      await mine.getByRole("button", { name: "Make reservation" }).click();
+      await expect(form.getByLabel("Guest name")).toHaveValue("Reserve Me");
+      await expect(form.getByLabel("Phone")).toHaveValue(phone);
+      await expect(form.getByLabel("Date")).toHaveValue(date);
+      await expect(form.getByLabel("Start time")).toHaveValue("20:00");
+      await expect(form.getByLabel("Guests", { exact: true })).toHaveValue("6");
+      await expect(form.getByLabel("Note (optional)")).toHaveValue("Birthday");
+      await expect(form.getByLabel("Section or table")).toHaveValue(`section:${section.id}`);
+      await expectNoSidewaysScrolling(admin);
+    }
+    await form.getByLabel("Section or table").selectOption({ label: `${label}, seats 6` });
+    await form.getByRole("button", { name: "Save reservation" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(
+      admin.getByText(/^Reserve Me's request is confirmed: Reserve Me, .* 20:00\.$/),
+    ).toBeVisible();
+    await expect(mine).toHaveCount(0);
+
+    // Addis Ababa is three hours ahead all year.
+    expect(await reservationsOfMine()).toMatchObject([
+      {
+        status: "booked",
+        partySize: 6,
+        startsAt: `${date}T17:00:00.000Z`,
+        table: { id: table.id },
+      },
+    ]);
+    await desk.goto("/requests");
+    const card = await decidedCard("Confirmed");
+    await expect(card).toContainText(`Confirmed by ${ADMIN.name}`);
+    await expect(card).toContainText(/Reservation: Reserve Me, .* 20:00/);
+  },
+);
+
+test("Confirm a lounge request: front desk saves it for the section the guest chose", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  await startDeciding(browser, 6);
+  // With no tables it always looks full, which front desk confirms (EPIC-05/D6).
+  const section = await addSection();
+  const send = await sender();
+  await send("lounge", {
+    guestName: "Any Table",
+    partySize: 2,
+    date: venueDate(7),
+    time: "20:00",
+    sectionId: section.id,
+  });
+
+  await desk.setViewportSize(SIZES[1]!);
+  await desk.goto("/requests");
+  await expect(cards()).toHaveCount(1);
+  await openStep("Make reservation");
+  const form = sheet("Make reservation");
+  await expect(form.getByText(`Any table in ${section.name}`)).toBeVisible();
+  await expect(form.getByLabel("Section or table")).toHaveCount(0);
+  await form.getByRole("button", { name: "Save reservation" }).click();
+  await expect(form.getByText(`${section.name} looks full then`)).toBeVisible();
+  await expect(form.getByLabel("Guest name")).toHaveValue("Any Table");
+  expect(await reservationsOfMine()).toEqual([]);
+  await expectNoSidewaysScrolling(desk);
+
+  await form.getByRole("button", { name: "Save anyway" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(desk.getByText(/^Any Table's request is confirmed: Any Table, /)).toBeVisible();
+  await expect(cards()).toHaveCount(0);
+  expect(await reservationsOfMine()).toMatchObject([
+    { status: "booked", section: { id: section.id }, table: null },
+  ]);
+  const card = await decidedCard("Confirmed");
+  await expect(card).toContainText(`Confirmed by ${FRONT_DESK.name}`);
+  await expect(card).toContainText(/Reservation: Any Table, /);
+});
+
 test("Link a booking made by hand: the request links to it and no second one is made", async ({
   browser,
 }) => {
@@ -468,7 +618,8 @@ test("Decline without reason: refused until there is one, then the request is de
   await desk.setViewportSize(SIZES[1]!);
   await desk.goto("/requests");
   await expect(cards()).toHaveCount(1);
-  // The reservation form does not exist yet, so nothing leads to it.
+  // The guest chose no section, and front desk can't choose a table, so the card says what to do.
+  await expect(cards().first()).toContainText("Ask an admin to make the reservation");
   await expect(cards().first().getByRole("button")).toHaveText([
     "Link a reservation already made",
     "Decline",

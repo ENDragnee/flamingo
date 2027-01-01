@@ -48,6 +48,8 @@ interface ReservationFormProps {
   defaultMinutes: number | null;
   saving: ReservationSaving;
   refusalOf?: (error: unknown) => Refusal;
+  /** It was settled elsewhere: what was typed stays to be read, and nothing can be sent. */
+  decided?: boolean;
   onClose: () => void;
 }
 
@@ -69,6 +71,7 @@ export function ReservationForm({
   defaultMinutes,
   saving,
   refusalOf = reservationRefusalOf,
+  decided = false,
   onClose,
 }: ReservationFormProps) {
   const { pending, error, unanswered } = saving;
@@ -80,7 +83,7 @@ export function ReservationForm({
   const form = useFocusProblem(found ?? error);
   const id = useId();
 
-  const locked = pending || unanswered;
+  const locked = pending || unanswered || decided;
   const refusal = error && refusalOf(error);
   const problems: Problems = { ...refusal?.fields, ...found };
   const placeProblem = problems["tableId"] ?? problems["sectionId"];
@@ -104,7 +107,7 @@ export function ReservationForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending) return;
+    if (pending || decided) return;
     if (unanswered && sent) {
       send(sent);
       return;
@@ -205,43 +208,47 @@ export function ReservationForm({
       <Field id={`${id}-note`} label="Note (optional)" error={problems["note"]}>
         <Input maxLength={500} {...text("note")} />
       </Field>
-      {warning && <FormNote>{warning.message}</FormNote>}
-      <FormAlert>
-        {unanswered
-          ? "No answer came, so it may have gone through. Try again: nothing is booked twice."
-          : refusal && !warning && !saidAtField
-            ? refusal.message
-            : null}
-      </FormAlert>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          aria-disabled={pending}
-          onClick={() => {
-            // Whether it went through is about to be known.
-            if (!pending) onClose();
-          }}
-        >
-          Cancel
-        </Button>
-        {warning && !unanswered ? (
-          // Not the form's own button: Enter in a field must not confirm.
-          <Button
-            key="confirm"
-            type="button"
-            className="flex-1"
-            aria-disabled={pending}
-            onClick={confirm}
-          >
-            {pending ? "Saving…" : "Save anyway"}
-          </Button>
-        ) : (
-          <Button key="save" type="submit" className="flex-1" aria-disabled={pending}>
-            {pending ? "Saving…" : unanswered ? "Try again" : submitLabel}
-          </Button>
-        )}
-      </div>
+      {!decided && (
+        <>
+          {warning && <FormNote>{warning.message}</FormNote>}
+          <FormAlert>
+            {unanswered
+              ? "No answer came, so it may have gone through. Try again: nothing is booked twice."
+              : refusal && !warning && !saidAtField
+                ? refusal.message
+                : null}
+          </FormAlert>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              aria-disabled={pending}
+              onClick={() => {
+                // Whether it went through is about to be known.
+                if (!pending) onClose();
+              }}
+            >
+              Cancel
+            </Button>
+            {warning && !unanswered ? (
+              // Not the form's own button: Enter in a field must not confirm.
+              <Button
+                key="confirm"
+                type="button"
+                className="flex-1"
+                aria-disabled={pending}
+                onClick={confirm}
+              >
+                {pending ? "Saving…" : "Save anyway"}
+              </Button>
+            ) : (
+              <Button key="save" type="submit" className="flex-1" aria-disabled={pending}>
+                {pending ? "Saving…" : unanswered ? "Try again" : submitLabel}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
     </form>
   );
 }
