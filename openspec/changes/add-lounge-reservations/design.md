@@ -197,6 +197,10 @@ v4's Reservations screen (`loungeV`), at `/reservations` for front desk and wait
 - "Seat": straight to the booked table when it is free, else the free-table picker (D8), and the waiter question when the table has none. "Close": Cancelled or No-show, as v4's `rvend`, without its deposit refund. "Left without ordering" on a seated row with an empty bill.
 - On `/floor`, a table with a booking in the next 3 hours shows "Reserved 20:00", the guest and the party; tapping it offers "Seat {guest}" to a waiter.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2027-01-01, FEATURE-0506:* "Seat {guest}" is a button of its own on the table, from 2 hours before the start (D8), so that a tap on the rest of it still opens the bill. It is for whoever holds `lounge.reservation.seat` and has the Reservations screen, admin included, and also on a table in use or locked to another waiter, as D8 lets them seat there.
+
 ### D17. Demo seed
 `pnpm db:seed` adds v4's three reservations, without deposits: Henok Tilahun, 8 guests, V1 tonight at 20:00 for 3 hours, "Birthday"; Rahel Abebe, 4 guests, any Lounge table tonight at 19:00 for 2 hours; Nardos Yilma, 6 guests, L3 in two days at 21:00 for 3 hours. Also one cancelled and one no-show from yesterday, so the Past view has rows. All are created by the demo front desk account (Ruth Assefa), on tables that have no demo bill (EPIC-03's seed uses L1, L2, L4, T2, T3 and V2). It matches rows on guest name and `startsAt` and adds only what is missing, so a second run changes nothing, and it refuses to run in production, as the other demo seeds do.
 

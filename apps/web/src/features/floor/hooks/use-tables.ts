@@ -59,5 +59,7 @@ export function useOpenTable() {
     /** The table being opened. */
     opening: pending ? tableId : null,
     refusal,
+    /** Forgets the last refusal. */
+    clear: () => setRefusal(null),
   };
 }
