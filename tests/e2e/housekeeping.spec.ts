@@ -153,6 +153,12 @@ test("Room cleaned: housekeeping marks it ready, and front desk checks a guest i
   // may still be under way, and reads the board again itself.
   await expect(card(maid, "Occupied", id)).toBeVisible({ timeout: 10_000 });
   await expect(card(maid, "Occupied", id).getByRole("button")).toHaveCount(0);
+  // The guest's name, phone and ID are on file by now, and housekeeping is sent none of them.
+  const answer = JSON.stringify(await api<object>(maid, "GET", "inn/housekeeping"));
+  expect(answer).toContain(id);
+  for (const contact of ["Kebede", "+251911700900", "EP1234567"]) {
+    expect(answer).not.toContain(contact);
+  }
   // The room stays: a guest is in it, so the API would not remove it.
   await desk.context().close();
   await maid.context().close();

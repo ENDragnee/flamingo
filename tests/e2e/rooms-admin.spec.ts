@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { ADMIN } from "./support/accounts.ts";
+import { api } from "./support/inn-check-out.ts";
 import { test } from "./support/inn-lock.ts";
 import { signIn } from "./support/sign-in.ts";
 
@@ -7,8 +8,8 @@ import { signIn } from "./support/sign-in.ts";
  * Admin's rooms screen (FEATURE-0602, task 2.6) at desktop width, in the
  * desktop project only (`playwright.config.ts`). Each test adds its own room
  * type, which can't be removed in v1, and removes the rooms it adds. The
- * check-in and check-out times are venue-wide, so they have component tests
- * only. Its sign-ins come from their own address, so they do not use up the
+ * check-in and check-out times are venue-wide: `inn-stays.spec.ts` changes them
+ * while it holds the inn. Its sign-ins come from their own address, so they do not use up the
  * desktop project's sign-in limit (ARCH-006 §2).
  */
 test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.190" } });
@@ -96,4 +97,60 @@ test("Duplicate room number: the room is not created, and the number is named", 
   await page.reload();
   await expect(editRoom(page, id)).toHaveCount(1);
   await removeRoom(page, id);
+});
+
+/** The room board's tile for exactly this number. */
+const tile = (page: Page, number: string) =>
+  page
+    .getByRole("list", { name: "Rooms", exact: true })
+    .getByRole("listitem")
+    .filter({ has: page.getByText(number, { exact: true }) });
+
+/** Opens "New booking" on the room board, for the type called `type`. */
+async function newBooking(page: Page, type: string) {
+  await page.getByRole("button", { name: "New booking" }).click();
+  const form = page.getByRole("dialog", { name: "New booking" });
+  await form.getByRole("radio", { name: type }).check();
+  return form;
+}
+
+test("Add a room, then Remove a free room: it is on the room board as ready and can be booked, until it is removed", async ({
+  page,
+}) => {
+  test.slow();
+  const id = unique();
+  const type = `Standard ${id}`;
+  await addType(page, type);
+  await addRoom(page, id, type);
+
+  await page.goto("/rooms");
+  await expect(tile(page, id)).toContainText("Vacant");
+  await expect(tile(page, id)).toContainText("Ready");
+  const form = await newBooking(page, type);
+  await form.getByLabel("Guest name").fill(`Saba ${id}`);
+  await form.getByLabel("Phone").fill("0911 700 800");
+  await form.getByLabel("Room", { exact: true }).selectOption(`Room ${id}, Ready`);
+  await form.getByRole("button", { name: "Save booking" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(tile(page, id)).toContainText(`Arriving: Saba ${id}`);
+
+  await page.getByRole("link", { name: "Open the booking" }).click();
+  await expect(page).toHaveURL(/\/bookings\/[0-9a-f-]{36}$/);
+  const booking = page.url().split("/").at(-1)!;
+  await expect(page.getByRole("region", { name: "Booking", exact: true })).toContainText(
+    `Room ${id}`,
+  );
+  await api(page, "POST", `inn/bookings/${booking}/cancel`, {});
+
+  await page.goto("/admin/rooms");
+  await removeRoom(page, id);
+  await page.goto("/rooms");
+  // The board is read, and the type has no room left to book.
+  await expect(page.getByRole("list", { name: "Room colours" })).toBeVisible();
+  await expect(tile(page, id)).toHaveCount(0);
+  const again = await newBooking(page, type);
+  await expect(again.getByRole("radio", { name: type })).toHaveAccessibleName(
+    /No rooms in service/,
+  );
+  await expect(again.getByRole("option", { name: `Room ${id}` })).toHaveCount(0);
 });
