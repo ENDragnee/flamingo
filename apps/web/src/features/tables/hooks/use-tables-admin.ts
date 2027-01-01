@@ -21,8 +21,8 @@ import {
   type Section,
   type UpdateDiningTable,
 } from "@waldo/api-client";
+import { activeWaiters } from "@/shared/waiters";
 import {
-  activeWaiters,
   sectionOrderRefusalOf,
   sectionRefusalOf,
   tableRefusalOf,

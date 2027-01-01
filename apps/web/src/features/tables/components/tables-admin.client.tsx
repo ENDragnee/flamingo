@@ -6,6 +6,7 @@ import { cn } from "@waldo/ui/lib/utils";
 import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
 import { SELECT_CLASSES, SETUP_BUTTON_CLASSES } from "@/shared/panel-form.client";
+import type { Waiter } from "@/shared/waiters";
 import type { DiningTable } from "@waldo/api-client";
 import { useAssignWaiter, useVenue, useWaiters } from "../hooks/use-tables-admin";
 import { codePath, CODES_PATH } from "../view-models/table-codes";
@@ -15,7 +16,6 @@ import {
   tableStatus,
   waiterChoices,
   type SectionGroup,
-  type Waiter,
 } from "../view-models/tables-admin";
 import { SectionPanel } from "./section-panel.client";
 import { SharePanel } from "./share-panel.client";

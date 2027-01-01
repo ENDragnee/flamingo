@@ -119,7 +119,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), the stock a ready ticket uses
  * (FEATURE-0908, task 8.4) and the servings left of it on the bill's menu
- * (FEATURE-0910, task 10.1), what a guest sees on the page of a
+ * (FEATURE-0910, task 10.1), a reservation being seated, which opens a bill
+ * (FEATURE-0503, task 3.6), what a guest sees on the page of a
  * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
@@ -699,6 +700,148 @@ test("a waiter attends a call, and another waiter's table stays locked", async (
 
   await closeDay(admin);
   for (const page of [waiter, other, admin]) await page.context().close();
+});
+
+/** Books 4 guests from 20 minutes ago for 2 hours: seatable, and in Today just after midnight too. */
+async function bookFor(admin: Page, place: { tableId: string } | { sectionId: string }) {
+  const [date, time] = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Africa/Addis_Ababa",
+    dateStyle: "short",
+    timeStyle: "short",
+  })
+    .format(Date.now() - 20 * 60_000)
+    .split(" ");
+  const guestName = `Saba ${unique()}`;
+  const { id } = await send(admin, "reservations", {
+    guestName,
+    phone: "+251911700800",
+    partySize: 4,
+    minutes: 120,
+    date,
+    time,
+    ...place,
+  });
+  return { id, guestName };
+}
+
+/** A guest's row in today's reservations. */
+const reservationOf = (page: Page, guestName: string) =>
+  page.getByRole("list", { name: "Today" }).getByRole("listitem").filter({ hasText: guestName });
+
+const openReservations = (page: Page) =>
+  page.getByRole("navigation", { name: "Screens" }).getByText("Reservations").click();
+
+/** Says that the guests left, which closes their empty bill. */
+async function leftWithoutOrdering(page: Page, guestName: string) {
+  const row = reservationOf(page, guestName);
+  await row.getByRole("button", { name: `Left without ordering ${guestName}` }).click();
+  await expect(row).toContainText("Finished");
+}
+
+test("Guest arrives: a waiter seats a reservation at its table in one tap, and has the bill", async ({
+  browser,
+}) => {
+  // It shares two addresses with "a guest moves from the bar to the lounge".
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.75");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { table } = await addMenuAndTable(admin);
+  const { id, guestName } = await bookFor(admin, { tableId: table.id });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.76");
+  await openReservations(waiter);
+  await expect(reservationOf(waiter, guestName)).toContainText("Booked");
+  expect(await overflow(waiter)).toBe(0);
+  await reservationOf(waiter, guestName)
+    .getByRole("button", { name: `Seat ${guestName}` })
+    .click();
+
+  // The table is free and nobody's, so there is nothing to ask.
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await expect(waiter.getByRole("region", { name: "Bill", exact: true })).toContainText(
+    table.label,
+  );
+  const bill = await read<{ owner: { name: string }; status: string }>(
+    waiter,
+    `bills/${billId(waiter)}`,
+  );
+  expect(bill).toMatchObject({ status: "open", owner: { name: WAITER.name } });
+  const { reservations } = await read<{
+    reservations: { id: string; status: string; billId: string | null }[];
+  }>(admin, "reservations?view=today");
+  expect(reservations.find((one) => one.id === id)).toMatchObject({
+    status: "seated",
+    billId: billId(waiter),
+  });
+
+  await waiter.getByRole("link", { name: "Floor", exact: true }).click();
+  await expect(tableOn(waiter, table.label)).toContainText("Seated");
+  await openReservations(waiter);
+  await expect(reservationOf(waiter, guestName)).toContainText("Seated");
+  await leftWithoutOrdering(waiter, guestName);
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Seat a section booking: front desk picks a free table in the section that has a waiter", async ({
+  browser,
+}) => {
+  // It shares two addresses with "a waiter attends a call".
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.72");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const id = unique();
+  const section = await send(admin, "venue/sections", { name: `Terrace ${id}` });
+  const addTable = async (name: string) => {
+    const label = `${name}-${id.slice(-6)}`;
+    const body = { sectionId: section.id, label, seats: 4 };
+    return { id: (await send(admin, "venue/tables", body)).id, label };
+  };
+  const served = await addTable("S1");
+  const unassigned = await addTable("S2");
+  const inUse = await addTable("S3");
+  await assign(admin, served.id, WAITER);
+  await send(admin, "bills", { tableId: inUse.id });
+  const { table: elsewhere } = await addMenuAndTable(admin);
+  const { guestName } = await bookFor(admin, { sectionId: section.id });
+
+  const desk = await phoneFor(browser, FRONT_DESK, "198.51.100.73");
+  await openReservations(desk);
+  await reservationOf(desk, guestName)
+    .getByRole("button", { name: `Seat ${guestName}` })
+    .click();
+  const sheet = desk.getByRole("dialog", { name: `Seat ${guestName}` });
+  await expect(sheet).toContainText(`Choose a free table in Terrace ${id}.`);
+  const free = sheet.getByRole("list", { name: "Free tables" });
+  await expect(free.getByRole("listitem")).toHaveCount(2);
+  await expect(free).not.toContainText(inUse.label);
+  await expect(free).not.toContainText(elsewhere.label);
+  await expect(free.getByRole("listitem").filter({ hasText: served.label })).toContainText(
+    WAITER.name,
+  );
+  expect(await overflow(desk)).toBe(0);
+
+  // Front desk can't say who serves a table that has no waiter.
+  await free.getByRole("button", { name: unassigned.label }).click();
+  await expect(sheet).toContainText(`${unassigned.label} has no waiter`);
+  await sheet.getByRole("button", { name: "Another table" }).click();
+  await free.getByRole("button", { name: served.label }).click();
+
+  // They stay on the list, and the bill is the table's waiter's.
+  await expect(sheet).toHaveCount(0);
+  await expect(desk.getByText(`${guestName} is seated at ${served.label}.`)).toBeVisible();
+  await expect(reservationOf(desk, guestName)).toContainText("Seated");
+  await expect(desk).toHaveURL(/\/reservations$/);
+  const { sections } = await read<{
+    sections: { tables: { id: string; bill: { owner: { name: string } } | null }[] }[];
+  }>(admin, "floor");
+  const seatedAt = sections.flatMap(({ tables }) => tables).find((table) => table.id === served.id);
+  expect(seatedAt?.bill?.owner.name).toBe(WAITER.name);
+
+  await leftWithoutOrdering(desk, guestName);
+  await closeDay(admin);
+  for (const page of [desk, admin]) await page.context().close();
 });
 
 test("Table page shows no staff data: neither the bill nor the waiter", async ({ browser }) => {
