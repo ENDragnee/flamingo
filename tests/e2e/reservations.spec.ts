@@ -4,8 +4,9 @@ import { signIn } from "./support/sign-in.ts";
 import { test } from "./support/tables-lock.ts";
 
 /**
- * The Reservations list (FEATURE-0505, task 5.5) and closing a booking from
- * it (FEATURE-0504, task 4.6) at phone and tablet width, and the reservations on the waiters' table board (task 5.6) at 375 px.
+ * The Reservations list (FEATURE-0505, task 5.5), booking from it
+ * (FEATURE-0502, task 2.8) and closing a booking
+ * (FEATURE-0504, task 4.6) at phone and tablet width, and the reservations on the waiters' table board (task 5.6) at 375 px.
  * Both projects use the one venue at once, so each test makes its own section
  * and guests, looks only at those, and cancels its bookings. Each browser signs in
  * from its own address, so these use up no other spec's sign-in limit.
@@ -311,6 +312,179 @@ test("Guest does not come: a no-show once the start has passed, and not before",
 
   await api(admin, "POST", `reservations/${early.id}/cancel`, {});
   await desk.context().close();
+  await admin.context().close();
+});
+
+/** The next Friday after today at the venue: always in "Coming up". */
+function nextFriday(): string {
+  for (let days = 1; ; days += 1) {
+    const { date } = startsIn(days * 24 * 60);
+    if (new Date(`${date}T00:00:00Z`).getUTCDay() === 5) return date;
+  }
+}
+
+interface Guest {
+  name: string;
+  guests: number;
+  time: string;
+  hours: string;
+  /** As the list of places has it: "V1, seats 6". */
+  place: string;
+}
+
+/** Opens "New reservation" from the list's "Coming up" and fills it in for next Friday. */
+async function fillInNew(page: Page, { name, guests, time, hours, place }: Guest) {
+  await page.goto("/reservations");
+  const view = page.getByRole("button", { name: /^Coming up/ });
+  // The page answers taps once its counts are there.
+  await expect(view).toContainText(/\d/);
+  await view.click();
+  await page.getByRole("button", { name: "New reservation" }).click();
+  const sheet = page.getByRole("dialog", { name: "New reservation" });
+  await sheet.getByLabel("Guest name", { exact: true }).fill(name);
+  await sheet.getByLabel("Phone", { exact: true }).fill("0911 700 800");
+  await sheet.getByLabel("Date", { exact: true }).fill(nextFriday());
+  await sheet.getByLabel("Start time", { exact: true }).fill(time);
+  await sheet.getByLabel("Length", { exact: true }).selectOption({ label: hours });
+  await sheet.getByLabel("Guests", { exact: true }).fill(String(guests));
+  await sheet.getByLabel("Section or table", { exact: true }).selectOption({ label: place });
+  // Nothing is wider than the sheet.
+  expect(await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  return sheet;
+}
+
+const comingUp = (page: Page, guestName: string) =>
+  page
+    .getByRole("list", { name: "Coming up" })
+    .getByRole("listitem")
+    .filter({ hasText: guestName });
+
+interface Saved {
+  id: string;
+  guestName: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  overCapacityOk: boolean;
+}
+
+/** What the API has for a test's guests from tomorrow on. */
+const savedFor = async (page: Page, id: string) =>
+  (
+    await api<{ reservations: Saved[] }>(page, "GET", "reservations?view=upcoming")
+  ).reservations.filter(({ guestName }) => guestName.includes(id));
+
+// The spec's scenario names front desk, who can't read the list of tables yet,
+// so the form is not offered to them (ARCH-007 §15). A waiter books here; change
+// it to front desk once they can.
+test("Book a VIP table: Friday 21:00 for 3 hours, until Saturday 00:00", async ({ browser }) => {
+  const id = unique();
+  const label = `V-${id.slice(-6)}`;
+  const admin = await browserFor(browser, ADMIN, 16);
+  const section = await api(admin, "POST", "venue/sections", { name: `VIP ${id}` });
+  await api(admin, "POST", "venue/tables", { sectionId: section.id, label, seats: 6 });
+
+  const waiter = await browserFor(browser, WAITER, 17);
+  const sheet = await fillInNew(waiter, {
+    name: `Saba ${id}`,
+    guests: 6,
+    time: "21:00",
+    hours: "3 h",
+    place: `${label}, seats 6`,
+  });
+  await expect(sheet.getByText("Until 00:00 the next day.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Save reservation" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await expect(waiter.getByText(`Booked Saba ${id}: ${label}, Fri `)).toBeVisible();
+  await expect(comingUp(waiter, `Saba ${id}`)).toContainText("21:00");
+  await expect(comingUp(waiter, `Saba ${id}`)).toContainText("6 guests");
+  await expect(comingUp(waiter, `Saba ${id}`)).toContainText(label);
+  await expect(comingUp(waiter, `Saba ${id}`)).toContainText("Booked");
+
+  const friday = nextFriday();
+  const saved = await savedFor(admin, id);
+  expect(saved).toMatchObject([
+    {
+      status: "booked",
+      // Addis Ababa is three hours ahead all year.
+      startsAt: `${friday}T18:00:00.000Z`,
+      endsAt: `${friday}T21:00:00.000Z`,
+    },
+  ]);
+  await api(admin, "POST", `reservations/${saved[0]!.id}/cancel`, {});
+  await waiter.context().close();
+  await admin.context().close();
+});
+
+test("Overlapping booking: refused with the clash, and no way to save it anyway", async ({
+  browser,
+}) => {
+  const id = unique();
+  const label = `V-${id.slice(-6)}`;
+  const admin = await browserFor(browser, ADMIN, 18);
+  const section = await api(admin, "POST", "venue/sections", { name: `VIP ${id}` });
+  const table = await api(admin, "POST", "venue/tables", {
+    sectionId: section.id,
+    label,
+    seats: 6,
+  });
+  const saba = await api(admin, "POST", "reservations", {
+    guestName: `Saba ${id}`,
+    phone: PHONE_NUMBER,
+    partySize: 6,
+    date: nextFriday(),
+    time: "21:00",
+    minutes: 180,
+    tableId: table.id,
+  });
+
+  const sheet = await fillInNew(admin, {
+    name: `Rahel ${id}`,
+    guests: 4,
+    time: "23:00",
+    hours: "2 h",
+    place: `${label}, seats 6`,
+  });
+  await sheet.getByRole("button", { name: "Save reservation" }).click();
+  await expect(sheet.getByRole("alert")).toContainText(
+    `${label} is booked for Saba ${id} from 21:00 to 00:00`,
+  );
+  await expect(sheet.getByRole("button", { name: "Save anyway" })).toHaveCount(0);
+  await expect(sheet.getByLabel("Guest name", { exact: true })).toHaveValue(`Rahel ${id}`);
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await expect(comingUp(admin, id)).toHaveCount(1);
+  expect((await savedFor(admin, id)).map((one) => one.id)).toEqual([saba.id]);
+  await api(admin, "POST", `reservations/${saba.id}/cancel`, {});
+  await admin.context().close();
+});
+
+test("Too many guests: a warning that staff confirm to save", async ({ browser }) => {
+  const id = unique();
+  const label = `L-${id.slice(-6)}`;
+  const admin = await browserFor(browser, ADMIN, 19);
+  const section = await api(admin, "POST", "venue/sections", { name: `Lounge ${id}` });
+  await api(admin, "POST", "venue/tables", { sectionId: section.id, label, seats: 4 });
+
+  const sheet = await fillInNew(admin, {
+    name: `Saba ${id}`,
+    guests: 6,
+    time: "20:00",
+    hours: "2 h",
+    place: `${label}, seats 4`,
+  });
+  await sheet.getByRole("button", { name: "Save reservation" }).click();
+  await expect(sheet.getByText(`${label} seats 4. Book it for 6 anyway?`)).toBeVisible();
+  expect(await savedFor(admin, id)).toEqual([]);
+
+  await sheet.getByRole("button", { name: "Save anyway" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(comingUp(admin, `Saba ${id}`)).toContainText("6 guests");
+  const saved = await savedFor(admin, id);
+  expect(saved).toMatchObject([{ status: "booked", overCapacityOk: true }]);
+  await api(admin, "POST", `reservations/${saved[0]!.id}/cancel`, {});
   await admin.context().close();
 });
 

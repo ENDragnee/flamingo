@@ -19,6 +19,8 @@ interface ReservationRowProps {
   seater: Seater;
   now: number;
   onOutcome: (outcome: QueueOutcome) => void;
+  /** Opens the form to change it, for whoever may book. */
+  onChange?: (() => void) | undefined;
 }
 
 /**
@@ -34,6 +36,7 @@ export function ReservationRow({
   seater,
   now,
   onOutcome,
+  onChange,
 }: ReservationRowProps) {
   const row = useRef<HTMLLIElement>(null);
   const { guestName, partySize, phone, note, startsAt, minutes, table, section } = reservation;
@@ -81,6 +84,7 @@ export function ReservationRow({
         now={now}
         row={row}
         onOutcome={onOutcome}
+        onChange={onChange}
       />
     </li>
   );
