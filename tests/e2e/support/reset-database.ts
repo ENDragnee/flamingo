@@ -86,9 +86,9 @@ async function seed(url: string): Promise<void> {
     await db.auditEntry.createMany({
       data: historyTimes().flatMap((at) =>
         HISTORY.map(({ account, ...entry }) => ({
+          entityId: newId(),
           ...entry,
           at,
-          entityId: newId(),
           actorId: ids.get(account.email)!,
           actorLabel: account.name,
         })),

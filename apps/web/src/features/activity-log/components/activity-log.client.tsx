@@ -13,18 +13,68 @@ import { useSettled } from "@/shared/use-settled.client";
 import { useActivityLog } from "../hooks/use-activity-log";
 import { useDownload } from "../hooks/use-download";
 import { logClock, type LogClock } from "../view-models/details";
-import { NO_FILTERS, queryOf, sameQuery, type Filters } from "../view-models/filters";
-import { ACTION_WORDS, OUTCOME_LABEL, whoOf } from "../view-models/words";
+import {
+  historyDates,
+  NO_FILTERS,
+  queryOf,
+  recordOf,
+  sameQuery,
+  type Filters,
+  type LogRecord,
+} from "../view-models/filters";
+import { ACTION_WORDS, OUTCOME_LABEL, RECORD_LABEL, whoOf } from "../view-models/words";
 import { EntryPanel } from "./entry-panel.client";
 import { FilterFields } from "./filter-fields.client";
 
+interface ActivityLogProps {
+  staffId: string;
+  timeZone: string;
+}
+
+/** The log as it was when a record's history was opened from one of its entries. */
+interface Left {
+  filters: Filters;
+  entryId: string;
+}
+
 /**
- * Admin's activity log (FEATURE-0709, task 9.1; EPIC-07/D13, D17), after
- * v4's: the entries that match the filters, newest first. One opens beside
- * the list with its changes. It only reads.
+ * Admin's activity log (FEATURE-0709, task 9.1; EPIC-07/D13, D17), and the
+ * history of one record (FEATURE-0711, task 11.3), opened from an entry. Each
+ * is a list of its own, so that going back finds the log's filters as they were.
  */
-export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: string }) {
-  const [filters, setFilters] = useState(NO_FILTERS);
+export function ActivityLog(props: ActivityLogProps) {
+  const [history, setHistory] = useState<Filters | null>(null);
+  const [left, setLeft] = useState<Left | null>(null);
+  return history ? (
+    <Log key="history" {...props} start={history} onWholeLog={() => setHistory(null)} />
+  ) : (
+    <Log
+      key="log"
+      {...props}
+      start={left?.filters ?? NO_FILTERS}
+      returnTo={left?.entryId}
+      onHistory={(next, from) => {
+        setLeft(from);
+        setHistory(next);
+      }}
+    />
+  );
+}
+
+interface LogProps extends ActivityLogProps {
+  start: Filters;
+  /** The entry whose record's history was just left. */
+  returnTo?: string | undefined;
+  onHistory?: (history: Filters, left: Left) => void;
+  onWholeLog?: () => void;
+}
+
+/**
+ * The entries that match the filters, newest first, after v4's. One opens
+ * beside the list with its changes. It only reads.
+ */
+function Log({ staffId, timeZone, start, returnTo, onHistory, onWholeLog }: LogProps) {
+  const [filters, setFilters] = useState(start);
   const [open, setOpen] = useState<AuditEntry | null>(null);
   const clock = useMemo(() => logClock(timeZone), [timeZone]);
   const today = localDateOf(new Date(useNow()), timeZone);
@@ -67,6 +117,24 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
     setFilters((current) => ({ ...current, ...next }));
   };
   const rowId = useId();
+
+  // Back from a history, the focus goes to the entry it was opened from: at
+  // once while the log is cached, or else once it is read, unless it moved on.
+  const results = useRef<HTMLDivElement>(null);
+  const returning = useRef(returnTo);
+  useEffect(() => {
+    const id = returning.current;
+    if (id === undefined) return;
+    const { activeElement } = document;
+    if (activeElement !== document.body && activeElement !== results.current) {
+      returning.current = undefined;
+      return;
+    }
+    (document.getElementById(`${rowId}-${id}`) ?? results.current)?.focus();
+    if (entries) returning.current = undefined;
+  }, [rowId, entries]);
+
+  const openRecord = open && recordOf(open);
   const close = () => {
     if (open) document.getElementById(`${rowId}-${open.id}`)?.focus();
     setOpen(null);
@@ -79,7 +147,10 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
         open && "min-[1100px]:grid-cols-[minmax(0,1fr)_23rem]",
       )}
     >
-      <div className="flex min-w-0 flex-col gap-4">
+      <div ref={results} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
+        {filters.record && onWholeLog && (
+          <HistoryHeader record={filters.record} onWholeLog={onWholeLog} />
+        )}
         <FilterFields
           filters={filters}
           dates={filters.dates ?? { from: today, to: today }}
@@ -96,7 +167,7 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
           >
             {file.pending ? "Downloading…" : "Download CSV"}
           </Button>
-          {filters.dates && (
+          {filters.dates && !filters.record && (
             <Button type="button" variant="ghost" onClick={() => change({ dates: null })}>
               Back to today
             </Button>
@@ -156,9 +227,47 @@ export function ActivityLog({ staffId, timeZone }: { staffId: string; timeZone: 
         />
       </div>
       {open && (
-        <EntryPanel key={open.id} entry={open} staffId={staffId} clock={clock} onClose={close} />
+        <EntryPanel
+          key={open.id}
+          entry={open}
+          staffId={staffId}
+          clock={clock}
+          onHistory={
+            onHistory && openRecord
+              ? () =>
+                  onHistory(
+                    {
+                      ...NO_FILTERS,
+                      dates: historyDates(localDateOf(new Date(open.at), timeZone), today),
+                      record: openRecord,
+                    },
+                    { filters, entryId: open.id },
+                  )
+              : undefined
+          }
+          onClose={close}
+        />
       )}
     </div>
+  );
+}
+
+/** Whose history is shown, and the way back; the focus comes here, as the entry it was opened from goes. */
+function HistoryHeader({ record, onWholeLog }: { record: LogRecord; onWholeLog: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+      <div className="min-w-0">
+        <h2 ref={heading} tabIndex={-1} className="scroll-mt-28 text-lg font-bold outline-none">
+          History of one record: {RECORD_LABEL[record.entityType]}
+        </h2>
+        <p className="text-sm break-words text-muted-foreground">{record.entityId}</p>
+      </div>
+      <Button type="button" variant="outline" onClick={onWholeLog}>
+        Back to the whole log
+      </Button>
+    </header>
   );
 }
 

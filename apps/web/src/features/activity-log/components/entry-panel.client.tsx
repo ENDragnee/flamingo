@@ -13,11 +13,13 @@ interface EntryPanelProps {
   entry: AuditEntry;
   staffId: string;
   clock: LogClock;
+  /** Shows every entry of its record; left out when it has none, or they are shown already. */
+  onHistory: (() => void) | undefined;
   onClose: () => void;
 }
 
 /** One entry in full (EPIC-07/D13). It only shows: nobody can change or delete an entry. */
-export function EntryPanel({ entry, staffId, clock, onClose }: EntryPanelProps) {
+export function EntryPanel({ entry, staffId, clock, onHistory, onClose }: EntryPanelProps) {
   const { details, refusal, retry } = useEntryDetails(entry.id, staffId);
   return (
     <Panel title={ACTION_WORDS[entry.action]} label="Entry" onClose={onClose}>
@@ -33,6 +35,11 @@ export function EntryPanel({ entry, staffId, clock, onClose }: EntryPanelProps) 
           )}
         </Fact>
       </dl>
+      {onHistory && (
+        <Button type="button" variant="outline" className="self-start" onClick={onHistory}>
+          Show this record&apos;s history
+        </Button>
+      )}
       {details ? (
         <Details details={details} />
       ) : refusal ? (

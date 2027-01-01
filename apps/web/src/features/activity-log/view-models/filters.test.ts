@@ -1,6 +1,7 @@
 import { ApiError } from "@waldo/api-client";
+import { localDate } from "@waldo/shared";
 import { describe, expect, it } from "vitest";
-import { logRefusalOf, NO_FILTERS, queryOf } from "./filters";
+import { historyDates, logRefusalOf, NO_FILTERS, queryOf } from "./filters";
 
 describe("queryOf", () => {
   it("sends nothing until staff choose, and then both dates", () => {
@@ -11,6 +12,7 @@ describe("queryOf", () => {
         actorId: "a",
         group: "money",
         outcome: "denied",
+        record: { entityType: "booking", entityId: "booking-1" },
       }),
     ).toEqual({
       from: "2026-12-29",
@@ -18,6 +20,24 @@ describe("queryOf", () => {
       actorId: "a",
       group: "money",
       outcome: "denied",
+      entityType: "booking",
+      entityId: "booking-1",
+    });
+  });
+});
+
+describe("historyDates", () => {
+  it("goes back as far as the API allows, 366 days with today", () => {
+    expect(historyDates(localDate("2026-12-30"), localDate("2026-12-31"))).toEqual({
+      from: "2025-12-31",
+      to: "2026-12-31",
+    });
+  });
+
+  it("starts at an entry from before that", () => {
+    expect(historyDates(localDate("2024-03-01"), localDate("2026-12-31"))).toEqual({
+      from: "2024-03-01",
+      to: "2025-03-01",
     });
   });
 });

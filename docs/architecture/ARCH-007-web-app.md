@@ -312,6 +312,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **The filters:** two dates, a staff member (deactivated ones marked), the outcome, and a chip for All and for each of `AUDIT_ACTION_GROUPS`. Until a date is chosen none is sent, and the API takes its own today; the fields show the venue's date meanwhile. Once one is chosen both go, because each missing end defaults by itself. "Refused, or failed sign-in" is the outcome `denied`.
 - **The list** is newest first, 50 a page, with "Load more" as in §20. The cursor belongs to its filters, so other filters start again. The words for each action are `ACTION_WORDS` (`view-models/words.ts`): an action added to the contracts with no words there fails the typecheck and a test.
 - **An entry** opens beside the list with its reason, record, changes field by field, `metadata` and the request's facts. Values are shown as stored, so redacted ones stay so and money is in santim, which the panel says.
+- **One record's history:** "Show this record's history" on an entry lists every entry of its booking, bill or other record (`entityType` with `entityId`), without the log's other filters. It starts on the API's longest range, 366 days up to today, or from the entry's own day when that is longer ago; the dates can be changed, and "Download CSV" has the same entries. "Back to the whole log" brings back the log's filters and puts the focus on the entry. An entry that names no record does not offer it.
 - **"Download CSV"** (`useCsvDownload` in `shared/csv-download.client.ts`, which Reports uses too) fetches the file for the filters on screen and saves it under the server's name. It is not a link, so that a refusal is said on the screen. It is read as a blob, because reading it as text drops the byte-order mark that spreadsheets need. The API records each download, so the list is read again after one.
 - **Refusals** are in the API's words, at the date they are about. A query that took too long is not sent again by itself; "Try again" does it.
 - No signal exists for the log, so it is not live. The answers are cached under the person's id, as in §15.
@@ -324,7 +325,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **"Needs you"** counts the discounts and free items to approve and the payments to review. The second leads to `/admin/payments` (§17). No screen lists the first: admin decides on the bill (§16), so each links to its bill from its notification, read from the inbox the frame keeps (§14). One whose notification was dismissed is counted, with a line that says why it has no link.
 - **"Latest activity"** is the activity log's own part (`LatestActivity` in `features/activity-log/`), which the route puts under the figures, because slices do not import each other. It shows the newest 8 entries of the last 30 days in §21's words. Without `staff.audit.view` nothing is drawn or asked for.
 - **Live** at its own pace (§7). When a later read fails the figures stay, with the time they are from; once they are refused (403) they go.
-- Playwright: "New payment" and "Day closed" in `tests/e2e/cashier.spec.ts` (§10), and "Inn switched off" at desktop width and 768 px in `tests/e2e/feature-flags.spec.ts`.
+- Playwright: "New payment", "Round sent" and "Day closed" in `tests/e2e/cashier.spec.ts` (§10), and "Inn switched off" at desktop width and 768 px in `tests/e2e/feature-flags.spec.ts`.
 
 ## 23. Reports
 
@@ -338,7 +339,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **The staff filter** (`shared/staff-filter.client.tsx`, as in §21) takes its names from `GET /api/v1/audit/actors`, which needs `staff.audit.view`. Someone with only the reports is not offered it, and the names are not asked for.
 - **Not live** (D7): its queries carry `NOT_LIVE` (`shared/own-pace.client.ts`), so a signal does not have a year read again (about 2 seconds). They are read when the screen is opened or the dates change. With the open day in the range the screen says "Today's figures change until the day is closed", with "Refresh".
 - **Refusals** are as in §21: in the API's words, at the date they are about, and a query that took too long is sent again only by "Try again". Once the reports are refused (403) the figures go. The answers are cached under the person's id, as in §15.
-- Playwright: "Range too long" in `tests/e2e/reports.spec.ts` at desktop width; "Station split", "Open day in the range", "Discounts this week" and "Manual payments to review" in `tests/e2e/cashier.spec.ts` at 768 px (§10).
+- Playwright: "Range too long", and a cashier and a waiter who are refused the three reporting screens, in `tests/e2e/reports.spec.ts` at desktop width; "Station split", "Open day in the range", "Discounts this week", "Manual payments to review" and "Rejected round" in `tests/e2e/cashier.spec.ts` at 768 px (§10).
 
 ## 24. The public site
 

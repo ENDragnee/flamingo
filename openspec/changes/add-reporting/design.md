@@ -119,6 +119,9 @@ One rule, used by the dashboard, every report and every export. `repositories/mo
 - **No new topic, signal or publisher**, so no other module changes. Any signal marks the dashboard's query stale; it refetches at most once every 3 seconds, the last signal always followed by a fetch, and also every 60 seconds (late tickets, the inn's night turning at the check-out time) and on reconnect (ARCH-007's `useLiveRefresh`). A custom role without those topics gets the 60-second refresh only (spec "New payment", "Round sent").
 - The reports and the audit log are not live: they are read when opened or refreshed.
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+- *2027-01-01, FEATURE-0711:* the dashboard has no listener of its own. The staff frame's one listener (ARCH-007 §7) tells it of a signal on any topic `topicsFor(actor)` grants, so others, such as `staff` and `housekeeping`, have it read again too, at the same pace.
+
 ### D8. The revenue report
 `GET /reports/revenue?from=&to=` (`reporting.report.view`) answers, for the range (D3, D4, D5):
 
