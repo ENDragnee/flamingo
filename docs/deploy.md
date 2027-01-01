@@ -148,7 +148,12 @@ For a host that runs a Node app from a folder, such as cPanel's "Setup Node.js A
 - Sign in as the first admin. You are asked to choose a new password, then land on `/admin/staff`.
 - Open `/admin/staff` in two browsers and add a staff member in one. The other shows the new row within 3 seconds. If it does not, check the realtime settings, and the proxy's buffering under `redis-sse`.
 
-- **Stock (EPIC-09).** The `stock` flag is off by default; leave it off until the stock is entered. Schedule `/api/cron/stock-sync` every minute with the other jobs. Before switching the flag on, add the stock items on `/stock` and record an opening count of each, and give each tracked serve its recipe on the menu item form: once the flag is on, tickets use stock, a serve with none left sells out by itself, and the next `stock-sync` run (within a minute) works out every item's sold out again. Switching it off clears only the automatic sold outs.
+- **Stock (EPIC-09).** The `stock` flag is off by default, and while it is off `/stock` and the recipes are hidden from admin too. Schedule `/api/cron/stock-sync` every minute with the other jobs (ARCH-006 §6; they need `CRON_SECRET`). Then, on `/admin/flags`:
+  1. Switch `stock` on for the admin role only, with a role target, and leave its default off. Admin sees the stock screens, and tickets use no stock yet.
+  2. Add the stock items on `/stock`, give each serve to be tracked its recipe on the menu item form, and record an opening count of every stock item. `/stock` warns while an item has never been counted.
+  3. Switch the default on. Tickets use stock from then on, whoever marks them ready, and an item none of whose serves can be made sells out by itself: the next `stock-sync` run (within a minute) works it out for the whole menu, so an item with recipes and no stock entered comes off it.
+
+  Switching it off clears only the automatic sold outs, within a minute, and keeps the stock and its history (EPIC-09/D10, D19). Until admin has saved the flag, listing `stock` in `FEATURE_FLAGS` switches its default on, so leave it out.
 
 ### Checked locally
 

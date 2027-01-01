@@ -90,11 +90,30 @@ describe("Add item", () => {
     expect(sent).toEqual([]);
   });
 
-  it("says when an archived item has the name (Duplicate name)", async () => {
+  it("adds a draft beer with its loss, which its card names (Draft beer with line loss)", async () => {
+    const { user, sent } = await show([CAMPARI]);
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.type(field("Name"), "Habesha draft");
+    await user.click(pick("ml"));
+    await user.type(field("Pack (optional)"), "keg");
+    await user.type(field("Pack size (ml)"), "50,000");
+    await user.type(field("Line loss (%)"), "12");
+    await user.click(press("Add item"));
+    await closed();
+    expect(sent).toMatchObject([{ what: "create", body: { packSize: 50_000, lossPercent: 12 } }]);
+    expect(card("Habesha draft").getByText("12% line loss")).toBeVisible();
+  });
+
+  it.each([
+    ["Duplicate name", false, "There is already a stock item named Hennessy VS"],
+    [
+      "Duplicate of an archived item",
+      true,
+      "There is already a stock item named Hennessy VS. It is archived: restore it instead",
+    ],
+  ])("says when another item has the name (%s)", async (_scenario, archived, message) => {
     const { user, refusals } = await show([CAMPARI]);
-    const message =
-      "There is already a stock item named Hennessy VS. It is archived: restore it instead";
-    refusals.push(() => refuse(409, "conflict", message, { reason: "name_taken", archived: true }));
+    refusals.push(() => refuse(409, "conflict", message, { reason: "name_taken", archived }));
     await user.click(screen.getByRole("button", { name: "Add item" }));
     await user.type(field("Name"), "hennessy vs");
     await user.click(pick("ml"));

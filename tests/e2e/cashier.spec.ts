@@ -119,7 +119,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * screens those rounds go to (FEATURE-0305, task 5.6), and the waiter's floor
  * and bill at phone width (FEATURE-0306), the stock a ready ticket uses
  * (FEATURE-0908, task 8.4) and the servings left of it on the bill's menu
- * (FEATURE-0910, task 10.1), a reservation being seated, which opens a bill
+ * (FEATURE-0910, task 10.1), what an untracked serve and a new recipe change
+ * (FEATURE-0912, task 12.2), a reservation being seated, which opens a bill
  * (FEATURE-0503, task 3.6), also from the table board (FEATURE-0506, task
  * 6.1), what a guest sees on the page of a
  * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
@@ -1446,6 +1447,97 @@ test("Servings left update live: the last double poured at the bar shows on the 
 
   await closeDay(admin);
   for (const page of [waiter, bartender, admin]) await page.context().close();
+});
+
+test("Item with an untracked serve: the keg runs out, and only its tracked serve has none left", async ({
+  browser,
+  stockTracking,
+}) => {
+  // Several sign-ins and a whole order: longer than one test gets.
+  test.slow();
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.57");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await stockTracking.switchOn(admin);
+  await send(admin, "day", { openingFloat: 0 });
+  const { categoryId, table } = await addMenuAndTable(admin);
+  const draft = await send<MenuItem>(admin, "menu/items", {
+    categoryId,
+    name: `Draft ${unique()}`,
+    station: "bar",
+    serves: [
+      { name: "Pint", price: 12_000 },
+      { name: "Bottled", price: 15_000 },
+    ],
+  });
+  // One pint of 560 ml and, once it is poured, 140 ml. The bottled one has no recipe.
+  await addRecipe(admin, draft, { onHand: 700, quantity: 500, lossPercent: 12 });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.163");
+  const bill = await send(waiter, "bills", { tableId: table.id });
+  await send(admin, `rounds/${await sendRound(waiter, bill.id, [[draft, 1]])}/approve`);
+  await openListening(waiter, `/floor/bills/${bill.id}`);
+  await waiter.getByRole("button", { name: `Choose serves of ${draft.name}` }).click();
+  const pint = serveOn(waiter, draft, "Pint");
+  const bottled = serveOn(waiter, draft, "Bottled");
+  await expect(pint.row).toContainText("1 left");
+
+  await markReady(admin, "bar");
+  await expect(pint.row).toContainText("None left");
+  await expect(pint.add).toBeDisabled();
+  await expect(bottled.row).not.toContainText("left");
+  await expect(tileOn(waiter, draft).getByText("Sold out")).toHaveCount(0);
+
+  // The server has not sold the item out either: it takes the other serve.
+  await bottled.add.click();
+  await expect(bottled.inRound).toHaveText("1");
+  await waiter
+    .getByRole("region", { name: "Current round" })
+    .getByRole("button", { name: "Send to cashier" })
+    .click();
+  await expect(roundCard(waiter, 2)).toContainText("Awaiting cashier");
+
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Pour size changed mid-shift: ten singles stay at 40 ml each, and later ones take 35 ml", async ({
+  browser,
+  stockTracking,
+}) => {
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.58");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await stockTracking.switchOn(admin);
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer: whisky } = await addMenuAndTable(admin);
+  const bottle = await addRecipe(admin, whisky, { onHand: 1_000, quantity: 40 });
+  const pour = async (singles: number) => {
+    const tab = await send(admin, "tabs", { tabName: `Singles ${singles}` });
+    await send(admin, `rounds/${await sendRound(admin, tab.id, [[whisky, singles]])}/approve`);
+    await markReady(admin, "bar");
+  };
+
+  await pour(10);
+  const { serves } = await read<{ serves: { serveId: string; version: number }[] }>(
+    admin,
+    `stock/recipes?itemId=${whisky.id}`,
+  );
+  const { serveId, version } = serves[0]!;
+  const components = [{ stockItemId: bottle.id, quantity: 35 }];
+  await send(admin, `stock/recipes/${serveId}`, { version, components }, "PUT");
+  await pour(2);
+
+  await admin.goto(`/stock?item=${bottle.id}`);
+  const sheet = admin.getByRole("dialog", { name: bottle.name, exact: true });
+  await expect(sheet.getByText("530 ml", { exact: true })).toBeVisible();
+  const rows = sheet.getByRole("list", { name: "Movements" }).getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Used, ticket B-2");
+  await expect(rows.nth(0)).toContainText("-70 ml");
+  await expect(rows.nth(1)).toContainText("Used, ticket B-1");
+  await expect(rows.nth(1)).toContainText("-400 ml");
+
+  await closeDay(admin);
+  await admin.context().close();
 });
 
 /** Marks every ticket the stations have to prepare ready, through the API. */
