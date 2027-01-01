@@ -13,7 +13,13 @@ async function open(before?: (api: Api) => void) {
   before?.(api);
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <TakePayment billId="bill-1" chargesRooms={false} approves={false} payable />,
+    <TakePayment
+      billId="bill-1"
+      timeZone="Africa/Addis_Ababa"
+      chargesRooms={false}
+      approves={false}
+      payable
+    />,
   );
   const user = userEvent.setup();
   const openSheet = async () => {

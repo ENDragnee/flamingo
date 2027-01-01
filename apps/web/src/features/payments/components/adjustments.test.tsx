@@ -11,7 +11,13 @@ function show(payment: Parameters<typeof billOf>[0] = {}, approves = false) {
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <TakePayment billId="bill-1" payable chargesRooms={false} approves={approves} />,
+    <TakePayment
+      billId="bill-1"
+      timeZone="Africa/Addis_Ababa"
+      payable
+      chargesRooms={false}
+      approves={approves}
+    />,
   );
   return {
     ...api,
@@ -410,7 +416,7 @@ describe("admin on the bill", () => {
 it("applies a discount from the cashier's open bills", async () => {
   const api = createPaymentHandlers(billOf());
   server.use(...api.handlers);
-  renderWithProviders(<OpenBills chargesRooms={false} />);
+  renderWithProviders(<OpenBills timeZone="Africa/Addis_Ababa" chargesRooms={false} />);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Take payment Table 4" }));
   const view = within(await screen.findByRole("dialog", { name: "Take payment, Table 4" }));

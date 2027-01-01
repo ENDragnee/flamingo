@@ -48,6 +48,7 @@ function show(
       approvesDiscounts={false}
       chargesRooms={false}
       voidsBills={voidsBills}
+      timeZone="Africa/Addis_Ababa"
       back={FLOOR}
       Menu={OrderableMenu}
       Payment={Payment}
@@ -202,6 +203,7 @@ describe("BillDetails", () => {
         approvesDiscounts={false}
         chargesRooms={false}
         voidsBills={false}
+        timeZone="Africa/Addis_Ababa"
         back={FLOOR}
         Menu={OrderableMenu}
         Payment={Payment}

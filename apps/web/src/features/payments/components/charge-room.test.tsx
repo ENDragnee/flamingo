@@ -14,7 +14,13 @@ async function open(payment: Parameters<typeof billOf>[0] = {}, chargesRooms = t
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
   renderWithProviders(
-    <TakePayment billId="bill-1" approves={false} payable chargesRooms={chargesRooms} />,
+    <TakePayment
+      billId="bill-1"
+      timeZone="Africa/Addis_Ababa"
+      approves={false}
+      payable
+      chargesRooms={chargesRooms}
+    />,
   );
   const user = userEvent.setup();
   const openSheet = async () => {
@@ -261,7 +267,7 @@ describe("Charge to room, switched off", () => {
 describe("Charge to room on the cashier's screen", () => {
   it("is offered on an open bill", async () => {
     server.use(...createPaymentHandlers().handlers);
-    renderWithProviders(<OpenBills chargesRooms />);
+    renderWithProviders(<OpenBills timeZone="Africa/Addis_Ababa" chargesRooms />);
     await userEvent.click(await screen.findByRole("button", { name: "Take payment Table 4" }));
     expect(await screen.findByRole("radio", { name: "Charge to room" })).toBeVisible();
   });

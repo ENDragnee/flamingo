@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { env } from "@/env";
 import { requireBillScreen } from "@/server/staff";
 import { wayBack } from "../view-models/bills";
 import { BillDetails, type Ordering, type Paying, type Voiding } from "./bill-details.client";
@@ -25,6 +26,7 @@ export async function BillScreen({ params, Menu, Payment, Void }: BillScreenProp
       approvesDiscounts={staff.approvesDiscounts}
       chargesRooms={staff.chargesRooms}
       voidsBills={staff.voidsBills}
+      timeZone={env.VENUE_TIME_ZONE}
       back={wayBack(staff.screens)}
       Menu={Menu}
       Payment={Payment}

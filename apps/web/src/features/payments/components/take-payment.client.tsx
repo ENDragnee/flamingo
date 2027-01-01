@@ -13,10 +13,17 @@ interface TakePaymentProps {
   approves: boolean;
   /** They may charge a bill to a guest's room (EPIC-06/D19). */
   chargesRooms: boolean;
+  timeZone: string;
 }
 
 /** "Take payment" on a bill's own screen, and for admin the discounts to approve. */
-export function TakePayment({ billId, payable, approves, chargesRooms }: TakePaymentProps) {
+export function TakePayment({
+  billId,
+  payable,
+  approves,
+  chargesRooms,
+  timeZone,
+}: TakePaymentProps) {
   const [open, setOpen] = useState(false);
   // The button is gone once the bill is paid, so focus comes back to its place.
   const place = useRef<HTMLDivElement>(null);
@@ -34,6 +41,7 @@ export function TakePayment({ billId, payable, approves, chargesRooms }: TakePay
       <PaymentSheet
         billId={billId}
         chargesRooms={chargesRooms}
+        timeZone={timeZone}
         open={open}
         onClose={() => setOpen(false)}
         finalFocus={place}

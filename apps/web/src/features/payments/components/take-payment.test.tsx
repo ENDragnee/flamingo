@@ -11,7 +11,13 @@ async function open(payment: Parameters<typeof billOf>[0] = {}) {
   const api = createPaymentHandlers(billOf(payment));
   server.use(...api.handlers);
   const { queryClient } = renderWithProviders(
-    <TakePayment billId="bill-1" chargesRooms={false} approves={false} payable />,
+    <TakePayment
+      billId="bill-1"
+      timeZone="Africa/Addis_Ababa"
+      chargesRooms={false}
+      approves={false}
+      payable
+    />,
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Take payment" }));
@@ -46,6 +52,38 @@ describe("TakePayment", () => {
     expect(sheet).toHaveTextContent("Subtotal1,100.00 ETB");
     expect(sheet).toHaveTextContent("Discounts and free items-100.00 ETB");
     expect(sheet).toHaveTextContent("Total1,000.00 ETB");
+  });
+
+  it('shows a payment with its method, amount, taker and time on the venue\'s clock (spec "Pay by Telebirr")', async () => {
+    const { sheet } = await open({
+      paid: 69_000,
+      due: 41_000,
+      parts: [
+        partOf(1, 69_000, {
+          status: "paid",
+          payments: [
+            {
+              id: "payment-1",
+              method: "telebirr",
+              entry: "gateway",
+              amount: 69_000,
+              tip: 1_000,
+              reference: "SIM-1",
+              manualReason: null,
+              isOverpayment: false,
+              takenBy: { id: "staff-hana", name: "Hana Girma" },
+              at: "2026-12-30T17:05:00.000Z",
+              reviewedBy: null,
+              reviewedAt: null,
+            },
+          ],
+        }),
+        partOf(2, 41_000),
+      ],
+    });
+    expect(sheet).toHaveTextContent(
+      "Paid by Telebirr690.00 ETBSIM-1 · Taken by Hana Girma · 20:05 · tip 10.00 ETB",
+    );
   });
 
   it("takes cash in one tap, and says the bill is closed", async () => {
@@ -210,7 +248,13 @@ describe("TakePayment", () => {
       http.get("*/api/v1/bills/:id/payment", () => HttpResponse.json(null, { status: 500 })),
     );
     renderWithProviders(
-      <TakePayment billId="bill-1" chargesRooms={false} approves={false} payable />,
+      <TakePayment
+        billId="bill-1"
+        timeZone="Africa/Addis_Ababa"
+        chargesRooms={false}
+        approves={false}
+        payable
+      />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Take payment" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load what is owed.");
@@ -218,7 +262,13 @@ describe("TakePayment", () => {
 
   it("has no button once there is nothing to pay on the bill", () => {
     renderWithProviders(
-      <TakePayment billId="bill-1" chargesRooms={false} approves={false} payable={false} />,
+      <TakePayment
+        billId="bill-1"
+        timeZone="Africa/Addis_Ababa"
+        chargesRooms={false}
+        approves={false}
+        payable={false}
+      />,
     );
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

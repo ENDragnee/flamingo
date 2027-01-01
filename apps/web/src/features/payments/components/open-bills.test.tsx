@@ -17,7 +17,7 @@ const yonas = billOf({
 function show(...bills: Parameters<typeof createPaymentHandlers>) {
   const api = createPaymentHandlers(...bills);
   server.use(...api.handlers);
-  renderWithProviders(<OpenBills chargesRooms={false} />);
+  renderWithProviders(<OpenBills timeZone="Africa/Addis_Ababa" chargesRooms={false} />);
   return { ...api, user: userEvent.setup() };
 }
 
@@ -61,7 +61,9 @@ describe("OpenBills", () => {
     const api = createPaymentHandlers();
     api.venue.dayOpen = false;
     server.use(...api.handlers);
-    const { container } = renderWithProviders(<OpenBills chargesRooms={false} />);
+    const { container } = renderWithProviders(
+      <OpenBills timeZone="Africa/Addis_Ababa" chargesRooms={false} />,
+    );
     expect(container).not.toBeEmptyDOMElement();
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });

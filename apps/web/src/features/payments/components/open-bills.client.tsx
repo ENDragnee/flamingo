@@ -9,11 +9,16 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useOpenBills } from "../hooks/use-open-bills";
 import { PaymentSheet } from "./payment-sheet.client";
 
+interface OpenBillsProps {
+  chargesRooms: boolean;
+  timeZone: string;
+}
+
 /**
  * Every open bill and tab, for the cashier to take payment on (FEATURE-0402,
  * task 2.8). The list does not know which are served: the sheet says so.
  */
-export function OpenBills({ chargesRooms }: { chargesRooms: boolean }) {
+export function OpenBills({ chargesRooms, timeZone }: OpenBillsProps) {
   const { bills, error } = useOpenBills();
   // Kept once the sheet is closed, and once the bill is paid and off the list.
   const [chosen, setChosen] = useState<OpenBillBlockingClose | null>(null);
@@ -83,6 +88,7 @@ export function OpenBills({ chargesRooms }: { chargesRooms: boolean }) {
           billId={chosen.id}
           label={chosen.label}
           chargesRooms={chargesRooms}
+          timeZone={timeZone}
           open={open}
           onClose={() => setOpen(false)}
           finalFocus={heading}
