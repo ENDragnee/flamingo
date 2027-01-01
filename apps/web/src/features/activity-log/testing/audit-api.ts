@@ -67,7 +67,11 @@ export function createAuditApi({
         reads.push(decodeURIComponent(search));
         const start = Number(searchParams.get("cursor") ?? 0);
         const actorId = searchParams.get("actorId");
-        const found = entries.filter(({ actor }) => !actorId || actor?.id === actorId);
+        const entityId = searchParams.get("entityId");
+        const found = entries.filter(
+          (entry) =>
+            (!actorId || entry.actor?.id === actorId) && (!entityId || entry.entityId === entityId),
+        );
         const end = start + pageSize;
         return HttpResponse.json({
           data: {

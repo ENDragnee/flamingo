@@ -133,7 +133,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * CBE Birr (FEATURE-0412, task 12.3), the day's
  * close (FEATURE-0406, task 6.4), admin's
  * Overview of the day, open and closed (FEATURE-0707, task 7.1), and admin's
- * Reports with the day still open and its exceptions (FEATURE-0708): the
+ * Reports with the day still open and its exceptions (FEATURE-0708), also of a
+ * round sent back (FEATURE-0711, task 11.3): the
  * venue has one business day at a time, so every test that needs one is here.
  * They run in one project only, one after the other, and each closes the day
  * it opened. Each browser signs in from its own address, so these use up no
@@ -2513,8 +2514,9 @@ async function openExceptions(admin: Page, kind: string, tableLabel: string) {
   const rows = part.getByRole("list", { name: "Exceptions" }).getByRole("listitem");
   const row = rows.filter({ hasText: tableLabel });
   await expect(row).toHaveCount(1);
-  // Earlier tests leave exceptions of every kind on the same dates.
-  await expect(rows.filter({ hasNotText: `${kind} · ` })).toHaveCount(0);
+  // Earlier tests leave exceptions of every kind on the same dates. A row names
+  // its kind alone when it has no bill, as `support/history.ts`'s rounds do.
+  await expect(rows.filter({ hasNot: admin.getByText(kind, { exact: true }) })).toHaveCount(0);
   return { part, rows, row };
 }
 
@@ -2599,6 +2601,49 @@ test("Manual payments to review: the method, reference, reason and staff member"
 
   await closeDay(admin);
   for (const page of [waiter, admin]) await page.context().close();
+});
+
+test("Round sent, Rejected round: the Overview counts a round without a reload, and Reports keep why it came back", async ({
+  browser,
+}) => {
+  // The three people of "Discounts this week", from their addresses.
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.195");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { beer, table } = await addMenuAndTable(admin);
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.196");
+  const cashier = await tabletFor(browser, CASHIER, "198.51.100.197");
+  const { id } = await send(waiter, "bills", { tableId: table.id });
+
+  await openListening(admin, "/admin/today");
+  const awaiting = admin
+    .getByRole("region", { name: "Floor", exact: true })
+    .getByText("Rounds awaiting the cashier", { exact: true })
+    .locator("xpath=..");
+  // No reload: `round.changed` reaches the Overview, which reads at most every 3 seconds (EPIC-07/D7).
+  const expectAwaiting = (count: number) =>
+    expect(awaiting).toHaveText(new RegExp(`^Rounds awaiting the cashier\\s*${count}$`), {
+      timeout: 5_000,
+    });
+  await expectAwaiting(0);
+  const round = await sendRound(waiter, id, [[beer, 1]]);
+  await expectAwaiting(1);
+  await send(cashier, `rounds/${round}/reject`, { reason: "item_unavailable" });
+  await expectAwaiting(0);
+  // Sent again, the round no longer says why it came back: only the log does.
+  await send(waiter, `rounds/${round}/edit`);
+  await send(waiter, `rounds/${round}/send`);
+  await expectAwaiting(1);
+
+  const { row } = await openExceptions(admin, "Rejected round", table.label);
+  await expect(row).toContainText(`Rejected by ${CASHIER.name}`);
+  await expect(row).toContainText("Reason: Item unavailable");
+  await expect(row).toContainText(`Bill's owner: ${WAITER.name}`);
+  await expect(row).not.toContainText("ETB");
+  expect(await overflow(admin)).toBe(0);
+
+  await closeDay(admin);
+  for (const page of [cashier, waiter, admin]) await page.context().close();
 });
 
 test("admin voids a bill with a reason, and its table is free on the board", async ({

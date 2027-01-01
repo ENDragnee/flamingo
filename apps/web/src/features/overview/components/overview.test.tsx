@@ -175,6 +175,21 @@ describe("Reading it again", () => {
     );
   });
 
+  it("counts a round sent to the cashier, without a reload (Round sent)", async () => {
+    const { world, queryClient } = show();
+    expect(await part("Floor")).toHaveTextContent("Rounds awaiting the cashier 1");
+    const { floor } = dashboardOf();
+    world.answer = dashboardOf({ floor: { ...floor, roundsAwaiting: 2 } });
+    act(() => void refetchLive(queryClient));
+    await waitFor(
+      () =>
+        expect(screen.getByRole("region", { name: "Floor" })).toHaveTextContent(
+          "Rounds awaiting the cashier 2",
+        ),
+      { timeout: 4_000 },
+    );
+  });
+
   it("keeps the figures when a later read fails, and says how old they are", async () => {
     const { world, queryClient } = show();
     await part("Bar");

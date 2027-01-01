@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # ARCH-006 · Platform services
@@ -42,7 +42,7 @@ Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and w
 - Client: `useLiveRefresh(topics)` in `apps/web/src/shared/live-refresh.client.ts` (ARCH-007 §7). The token endpoint's answer picks the transport: `transport: "sse"` for the SSE stream, anything else is an Ably token request.
 - Booking requests (EPIC-08/D15) signal `request.changed` (the request id) on `requests` when a guest's request is saved, declined or confirmed; a new request also notifies each holder of `requests.request.handle` with a `booking_request` notification, and deciding it dismisses that notification for everyone. Replacing a table's QR code signals `venue.changed`.
 - Stock (EPIC-09/D17) adds no area: `stock.changed` (the stock item's id) goes on the item's station topic (`bar` or `kitchen`), and also on `floor` and `cashier` when servings left changed, so the ordering menus refetch them. Low stock notifies each holder of `stock.item.view` for that station once, on the crossing, with a `low_stock` notification, and rising above the level dismisses it.
-- Reports add no topic and no signal: the dashboard listens on `floor`, `cashier`, `bar`, `kitchen`, `lounge` and `frontdesk` as far as `topicsFor(actor)` grants them, refetches at most once every 3 seconds and every 60 seconds; the reports and the audit log are read when opened (EPIC-07/D7).
+- Reports add no topic and no signal. The dashboard's figures change with the signals of `floor`, `cashier`, `bar`, `kitchen`, `lounge` and `frontdesk`; it has no listener of its own, so a signal on any topic that `topicsFor(actor)` grants has it read again, at most once every 3 seconds, and it is read every 60 seconds without one (ARCH-007 §7); the reports and the audit log are read when opened (EPIC-07/D7).
 
 ## 4. Redis (`@waldo/redis`), optional
 
@@ -122,7 +122,7 @@ Generic, ported from maya-flix's `@etm/audit` (DEC-0027). `createAuditService({ 
 - `record(entry)`: written at once, or batched off the request path when `delivery: "buffered"`. Failed sign-ins and refused requests are buffered. The `/api` route calls `audit.flush()` in `after()`, because a serverless process may stop once the response is sent.
 - Redaction replaces passwords, secrets, tokens and the app's keys (`AUDIT_REDACTED_KEYS`: ID and passport numbers) with `[REDACTED]` at any depth. `diffAuditValues(before, after)` lists field changes when reading.
 
-Flamingo's vocabulary is `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in `@waldo/contracts`; the Exceptions view filters on it. The Prisma sinks are `createAuditStore(db)` in `@waldo/db`, over the append-only `AuditEntry` (DEC-0018).
+Flamingo's vocabulary is `AUDIT_ACTIONS` and `AUDIT_ENTITY_TYPES` in `@waldo/contracts`; the activity log filters on it, and the exceptions report reads `round.rejected` from it (EPIC-07/D11, D13). The Prisma sinks are `createAuditStore(db)` in `@waldo/db`, over the append-only `AuditEntry` (DEC-0018).
 
 | Recorded by                    | Actions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Delivery      |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
