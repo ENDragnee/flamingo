@@ -201,12 +201,12 @@ describe("An entry", () => {
     ]) {
       expect(panel).toHaveTextContent(text);
     }
-    // It only reads: nothing in the entry but the way out.
+    // It only reads: the way out, and the way to the record's other entries.
     expect(
       within(panel)
         .getAllByRole("button")
         .map((one) => one.textContent),
-    ).toEqual(["Close"]);
+    ).toEqual(["Close", "Show this record's history"]);
     expect(within(panel).queryByRole("textbox")).not.toBeInTheDocument();
 
     await user.click(within(panel).getByRole("button", { name: "Close" }));
@@ -227,6 +227,84 @@ describe("An entry", () => {
     const { user } = show({ entries: [entryOf("7")] });
     await user.click(within((await rows()).getByRole("listitem")).getByRole("button"));
     expect(await screen.findByRole("alert")).toHaveTextContent("No such audit entry");
+  });
+});
+
+describe("The history of one record", () => {
+  const changed = entryOf("9", {
+    action: "booking.changed",
+    entityType: "booking",
+    entityId: "booking-1",
+  });
+  const other = entryOf("8");
+  const created = entryOf("3", {
+    at: "2026-11-02T09:00:00.000Z",
+    action: "booking.created",
+    entityType: "booking",
+    entityId: "booking-1",
+  });
+  const entries = [changed, other, created];
+  const details = [
+    detailOf(created, {
+      changes: {
+        truncated: false,
+        changes: [{ path: "nights", before: null, after: 2, kind: "added" }],
+      },
+    }),
+    detailOf(changed),
+  ];
+
+  it("lists every entry of it from an entry, with its changes, and goes back to the log as it was", async () => {
+    const { reads, user } = show({ entries, details });
+    await user.click(button("Inn"));
+    await waitFor(() => expect(reads.at(-1)).toBe("?group=inn"));
+    await user.click(await screen.findByRole("button", { name: /Booking changed/ }));
+    await user.click(button("Show this record's history"));
+
+    const heading = screen.getByRole("heading", { name: "History of one record: Booking" });
+    expect(heading).toHaveFocus();
+    expect(screen.queryByRole("region", { name: "Entry" })).not.toBeInTheDocument();
+    await waitFor(async () => expect((await rows()).getAllByRole("listitem")).toHaveLength(2));
+    // One read, with the longest range there is and none of the log's other filters.
+    expect(reads.slice(1)).toEqual([
+      "?group=inn",
+      "?from=2025-12-31&to=2026-12-31&entityType=booking&entityId=booking-1",
+    ]);
+    expect(screen.getByLabelText("From")).toHaveValue("2025-12-31");
+
+    await user.click(button(/Room booked/));
+    const panel = within(screen.getByRole("region", { name: "Entry" }));
+    expect(await panel.findByRole("list", { name: "Changes" })).toHaveTextContent(
+      "NightsBefore: not setAfter: 2",
+    );
+    expect(panel.queryByRole("button", { name: /history/ })).not.toBeInTheDocument();
+
+    await user.click(button("Back to the whole log"));
+    expect(screen.queryByRole("heading", { name: /History/ })).not.toBeInTheDocument();
+    expect(button("Inn")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(button(/Booking changed/)).toHaveFocus());
+  });
+
+  it("is what the file has too", async () => {
+    URL.createObjectURL = () => "blob:1";
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const { exports, user } = show({ entries, details });
+    await user.click(await screen.findByRole("button", { name: /Booking changed/ }));
+    await user.click(button("Show this record's history"));
+    await user.click(button("Download CSV"));
+    await waitFor(() =>
+      expect(exports).toEqual([
+        "?from=2025-12-31&to=2026-12-31&entityType=booking&entityId=booking-1",
+      ]),
+    );
+  });
+
+  it("is not offered for an entry that names no record", async () => {
+    const { user } = show({ entries: [entryOf("1", { entityType: "session", entityId: null })] });
+    await user.click(within((await rows()).getByRole("listitem")).getByRole("button"));
+    expect(screen.getByRole("region", { name: "Entry" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /history/ })).not.toBeInTheDocument();
   });
 });
 

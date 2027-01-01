@@ -1,5 +1,5 @@
 import { addDays, localDateOf } from "@waldo/shared";
-import { BARTENDER, CASHIER } from "./accounts.ts";
+import { BARTENDER, CASHIER, FRONT_DESK } from "./accounts.ts";
 
 /**
  * Audit entries from before the tests ran, for the activity log: no route can
@@ -13,7 +13,13 @@ const VENUE_TIME_ZONE = "Africa/Addis_Ababa";
 /** The venue's date yesterday. */
 export const yesterday = () => addDays(localDateOf(new Date(), VENUE_TIME_ZONE), -1);
 
-/** What the cashier and the bartender did, told apart by the reasons. */
+/** The booking whose history is looked at: two entries each day. */
+const BOOKING = "e2e-history-booking";
+
+/**
+ * What the cashier, the bartender and front desk did, told apart by the
+ * reasons. An entry with no `entityId` is about a record of its own.
+ */
 export const HISTORY = [
   {
     account: CASHIER,
@@ -38,6 +44,24 @@ export const HISTORY = [
     reason: "E2E history: the keg is empty",
     before: { soldOut: false },
     after: { soldOut: true },
+  },
+  {
+    account: FRONT_DESK,
+    action: "booking.changed",
+    entityType: "booking",
+    entityId: BOOKING,
+    reason: "E2E history: one more night",
+    before: { nights: 2 },
+    after: { nights: 3 },
+  },
+  {
+    account: FRONT_DESK,
+    action: "booking.departure-changed",
+    entityType: "booking",
+    entityId: BOOKING,
+    reason: "E2E history: a late flight",
+    before: { checkOutDate: "2026-12-14" },
+    after: { checkOutDate: "2026-12-15" },
   },
 ] as const;
 
