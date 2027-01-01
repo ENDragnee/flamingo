@@ -2514,8 +2514,9 @@ async function openExceptions(admin: Page, kind: string, tableLabel: string) {
   const rows = part.getByRole("list", { name: "Exceptions" }).getByRole("listitem");
   const row = rows.filter({ hasText: tableLabel });
   await expect(row).toHaveCount(1);
-  // Earlier tests leave exceptions of every kind on the same dates.
-  await expect(rows.filter({ hasNotText: `${kind} · ` })).toHaveCount(0);
+  // Earlier tests leave exceptions of every kind on the same dates. A row names
+  // its kind alone when it has no bill, as `support/history.ts`'s rounds do.
+  await expect(rows.filter({ hasNot: admin.getByText(kind, { exact: true }) })).toHaveCount(0);
   return { part, rows, row };
 }
 
