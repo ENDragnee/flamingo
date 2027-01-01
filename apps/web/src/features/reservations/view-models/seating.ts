@@ -63,7 +63,7 @@ export function seatingProblem(error: unknown, guestName: string): SeatingProble
     case "not_booked":
       return {
         kind: "over",
-        message: `${guestName} is already seated, or the booking was closed. The list says which.`,
+        message: `${guestName} is already seated, or the booking was closed. The Reservations list says which.`,
       };
     case "not_seatable_now":
       return { kind: "over", message };

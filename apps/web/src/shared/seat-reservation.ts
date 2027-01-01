@@ -60,6 +60,13 @@ export interface SeatReservationProps {
   /** Where focus goes once the button is gone. */
   returnFocus: RefObject<HTMLElement | null>;
   onOutcome: (outcome: QueueOutcome) => void;
+  /**
+   * Seating has begun, or is over. Keep it in the page in between: the board
+   * can hear that the guests are seated before the answer with their bill.
+   */
+  onBusy?: (busy: boolean) => void;
+  /** Something else is under way on the screen, so a tap does nothing yet. */
+  waiting?: boolean;
   /** What the button says. */
   children: ReactNode;
 }

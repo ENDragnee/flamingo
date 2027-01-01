@@ -1,6 +1,8 @@
 import type { UpcomingReservation, UpcomingReservations } from "@waldo/api-client";
 import { partyText } from "@/shared/reservation-words";
+import type { SeatingBooking } from "@/shared/seat-reservation";
 import type { VenueClock } from "@/shared/venue-clock";
+import type { BoardSection, BoardTable } from "./tables";
 
 /** A table's next booking, as its tile says it. */
 export interface TableBooking {
@@ -9,6 +11,8 @@ export interface TableBooking {
   /** "Saba, 6 guests". */
   guest: string;
   late: boolean;
+  /** As the server gave it, for seating the guests. */
+  reservation: UpcomingReservation;
 }
 
 /** The board's reservations by the id of their table or section (EPIC-05/D11). */
@@ -20,13 +24,24 @@ export interface BoardBookings {
 
 export const NO_BOOKINGS: BoardBookings = { tables: new Map(), sections: new Map() };
 
-const tableBooking = (
-  { guestName, partySize, startsAt, late }: UpcomingReservation,
-  clock: VenueClock,
-): TableBooking => ({
-  reserved: `Reserved ${clock.time(startsAt)}`,
-  guest: `${guestName}, ${partyText(partySize)}`,
-  late,
+const tableBooking = (reservation: UpcomingReservation, clock: VenueClock): TableBooking => ({
+  reserved: `Reserved ${clock.time(reservation.startsAt)}`,
+  guest: `${reservation.guestName}, ${partyText(reservation.partySize)}`,
+  late: reservation.late,
+  reservation,
+});
+
+/** A table's booking as "Seat" takes it: the answer leaves out the table and section it is for. */
+export const seatingBooking = (
+  { id, guestName, partySize }: UpcomingReservation,
+  table: Pick<BoardTable, "id" | "label">,
+  section: Pick<BoardSection, "name">,
+): SeatingBooking => ({
+  id,
+  guestName,
+  partySize,
+  table: { id: table.id, label: table.label },
+  section: { name: section.name },
 });
 
 /** The server has already picked each table's next one, within the next 3 hours. */

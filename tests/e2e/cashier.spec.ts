@@ -120,7 +120,8 @@ const test = mergeTests(tables, inn, stock).extend<{
  * and bill at phone width (FEATURE-0306), the stock a ready ticket uses
  * (FEATURE-0908, task 8.4) and the servings left of it on the bill's menu
  * (FEATURE-0910, task 10.1), a reservation being seated, which opens a bill
- * (FEATURE-0503, task 3.6), what a guest sees on the page of a
+ * (FEATURE-0503, task 3.6), also from the table board (FEATURE-0506, task
+ * 6.1), what a guest sees on the page of a
  * table with an open bill (FEATURE-0808, task 8.2), and the payment sheet (FEATURE-0402,
  * task 2.8) with its split step (FEATURE-0403, task 3.4) and its discounts
  * (FEATURE-0404, task 4.5), admin's void on the bill (FEATURE-0405, task
@@ -842,6 +843,57 @@ test("Seat a section booking: front desk picks a free table in the section that 
   await leftWithoutOrdering(desk, guestName);
   await closeDay(admin);
   for (const page of [desk, admin]) await page.context().close();
+});
+
+test("Seat from the board: a waiter seats the guests of a reserved table, and has the bill", async ({
+  browser,
+}) => {
+  // It shares two addresses with "a waiter is told a ticket is ready, until they dismiss it".
+  const admin = await tabletFor(browser, ADMIN, "198.51.100.85");
+  await closeDay(admin); // Left open when an earlier try failed.
+  await send(admin, "day", { openingFloat: 0 });
+  const { table } = await addMenuAndTable(admin);
+  const { guestName } = await bookFor(admin, { tableId: table.id });
+
+  const waiter = await phoneFor(browser, WAITER, "198.51.100.86");
+  await expect(waiter).toHaveURL(/\/floor$/);
+  const tile = tableOn(waiter, table.label);
+  await expect(tile).toContainText("Free");
+  await expect(tile).toContainText(/Reserved \d\d:\d\d/);
+  await expect(tile).toContainText(`${guestName}, 4 guests`);
+  const seat = tile.getByRole("button", { name: `Seat ${guestName}`, exact: true });
+  await expect(seat).toBeVisible();
+  expect(await overflow(waiter)).toBe(0);
+
+  const sent: string[] = [];
+  waiter.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === "POST" && /\/(seat|bills)$/.test(pathname)) sent.push(pathname);
+  });
+  await seat.dblclick();
+
+  // The table is free and nobody's, so there is nothing to ask.
+  await expect(waiter).toHaveURL(/\/floor\/bills\/[0-9a-f-]{36}$/);
+  await expect(waiter.getByRole("region", { name: "Bill", exact: true })).toContainText(
+    table.label,
+  );
+  expect(sent).toEqual([expect.stringMatching(/^\/api\/v1\/reservations\/[0-9a-f-]{36}\/seat$/)]);
+  const bill = await read<{ owner: { name: string }; status: string }>(
+    waiter,
+    `bills/${billId(waiter)}`,
+  );
+  expect(bill).toMatchObject({ status: "open", owner: { name: WAITER.name } });
+
+  // The table has its guests, and nothing is left to seat.
+  await waiter.getByRole("link", { name: "Floor", exact: true }).click();
+  await expect(tile).toContainText("Seated");
+  await expect(tile).not.toContainText("Reserved");
+  await expect(seat).toHaveCount(0);
+
+  await openReservations(waiter);
+  await leftWithoutOrdering(waiter, guestName);
+  await closeDay(admin);
+  for (const page of [waiter, admin]) await page.context().close();
 });
 
 test("Table page shows no staff data: neither the bill nor the waiter", async ({ browser }) => {

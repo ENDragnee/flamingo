@@ -18,8 +18,12 @@ import { ConfirmParty, FreeTables, NoWaiter, WhoServes } from "./seat-steps.clie
  */
 export function SeatReservation(props: SeatReservationProps) {
   const [busy, setBusy] = useState(false);
+  const onBusy = (now: boolean) => {
+    setBusy(now);
+    props.onBusy?.(now);
+  };
   // What has begun goes on when the booking is seated, or its time ends, meanwhile.
-  return props.offered || busy ? <Seat {...props} onBusy={setBusy} /> : null;
+  return props.offered || busy ? <Seat {...props} onBusy={onBusy} /> : null;
 }
 
 type Step =
@@ -35,6 +39,7 @@ function Seat({
   returnFocus,
   onOutcome,
   onBusy,
+  waiting = false,
   children,
 }: SeatReservationProps & { onBusy: (busy: boolean) => void }) {
   const { guestName, partySize, table: booked, section } = booking;
@@ -94,7 +99,7 @@ function Seat({
   };
 
   const start = async () => {
-    if (reading || pending) return;
+    if (reading || pending || waiting) return;
     const startedOn = visit.current;
     onBusy(true);
     setReading(true);
@@ -196,7 +201,7 @@ function Seat({
       <Button
         type="button"
         // Not `disabled`, which would drop the keyboard's focus.
-        aria-disabled={reading || pending}
+        aria-disabled={reading || pending || waiting}
         onClick={() => void start()}
       >
         {(reading || pending) && !open ? "Seating…" : children}

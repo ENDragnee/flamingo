@@ -4,7 +4,9 @@ import { makeTestQueryClient, renderWithProviders } from "@waldo/testing/render"
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { seaterOf, type Seater, type SeatReservationProps } from "@/shared/seat-reservation";
 import { refuse } from "@/shared/testing/refusals";
 import { ABEL, boardTable, bookingAt, createFloorHandlers, ME } from "../testing/floor-api";
 import { TableBoard } from "./table-board.client";
@@ -13,17 +15,79 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 beforeEach(() => push.mockReset());
 
-const boardFor = (showsReservations: boolean) => (
-  <TableBoard staffId={ME.id} showsReservations={showsReservations} timeZone="Africa/Addis_Ababa" />
+const WAITER = seaterOf({ opensBills: true, listsWaiters: false });
+
+/** In place of the reservations slice's "Seat", which has its own tests: it seats when told to. */
+function Seat({
+  booking,
+  offered,
+  waiting,
+  onBusy,
+  onOutcome,
+  returnFocus,
+  children,
+}: SeatReservationProps) {
+  const [busy, setBusy] = useState(false);
+  if (!offered && !busy) return null;
+  const now = (next: boolean) => {
+    setBusy(next);
+    onBusy?.(next);
+  };
+  const end = (outcome: Parameters<typeof onOutcome>[0]) => {
+    now(false);
+    onOutcome(outcome);
+  };
+  if (!busy) {
+    return (
+      <button type="button" aria-disabled={waiting} onClick={() => !waiting && now(true)}>
+        {children}
+      </button>
+    );
+  }
+  const at = `${booking.guestName} at ${booking.table?.label}, ${booking.section.name}`;
+  return (
+    <>
+      <p>Seating {at}</p>
+      <button type="button" onClick={() => end({ done: `${at}: seated`, refusal: null })}>
+        Answer
+      </button>
+      <button type="button" onClick={() => end({ done: null, refusal: `${at}: refused` })}>
+        Refuse
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          now(false);
+          returnFocus.current?.focus();
+        }}
+      >
+        Cancel
+      </button>
+    </>
+  );
+}
+
+const boardFor = (showsReservations: boolean, seater: Seater | null = WAITER) => (
+  <TableBoard
+    staffId={ME.id}
+    showsReservations={showsReservations}
+    seater={seater}
+    Seat={Seat}
+    timeZone="Africa/Addis_Ababa"
+  />
 );
 
 function show(
   floor: Parameters<typeof createFloorHandlers>[0],
-  { showsReservations = true, queryClient = makeTestQueryClient() } = {},
+  {
+    showsReservations = true,
+    seater = WAITER as Seater | null,
+    queryClient = makeTestQueryClient(),
+  } = {},
 ) {
   const api = createFloorHandlers(floor);
   server.use(...api.handlers);
-  const view = renderWithProviders(boardFor(showsReservations), { queryClient });
+  const view = renderWithProviders(boardFor(showsReservations, seater), { queryClient });
   return { ...api, ...view, user: userEvent.setup() };
 }
 
@@ -263,5 +327,143 @@ describe("TableBoard's reservations", () => {
     await queryClient.invalidateQueries();
     expect(screen.getByText("Reserved 20:00")).toBeVisible();
     expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument();
+  });
+});
+
+describe("TableBoard's Seat", () => {
+  /** A 2-hour booking that starts `minutes` from now. */
+  const due = (label: string, guestName: string, minutes = 30) => {
+    const start = Date.now() + minutes * 60_000;
+    return bookingAt(label, guestName, {
+      startsAt: new Date(start).toISOString(),
+      endsAt: new Date(start + 120 * 60_000).toISOString(),
+    });
+  };
+  const seat = (guestName: string) => screen.findByRole("button", { name: `Seat ${guestName}` });
+  const seats = () =>
+    screen.queryAllByRole("button", { name: /^Seat / }).map(({ textContent }) => textContent);
+
+  it("is offered from 2 hours before the start until the end, beside the tile's own button", async () => {
+    show({
+      tables: ["L1", "L2", "L3", "L4"].map((label) => boardTable(label)),
+      upcoming: {
+        tables: [
+          due("L1", "Early", 125),
+          due("L2", "Soon", 115),
+          due("L3", "Running", -110),
+          due("L4", "Ended", -121),
+        ],
+      },
+    });
+    const soon = await seat("Soon");
+    expect(seats()).toEqual(["Seat Soon", "Seat Running"]);
+    // A button inside a button could not be reached by keyboard.
+    expect((await tile(/^L2/)).contains(soon)).toBe(false);
+  });
+
+  it("is not offered to someone who may not seat guests", async () => {
+    show(
+      { tables: [boardTable("L1")], upcoming: { tables: [due("L1", "Saba")] } },
+      { seater: null },
+    );
+    expect(await screen.findByText("Saba, 4 guests")).toBeVisible();
+    expect(seats()).toEqual([]);
+  });
+
+  it("is offered on a table in use, and on another waiter's, which stays locked", async () => {
+    const { user, received } = show({
+      tables: [
+        boardTable("L1", { waiter: ME, bill: bill("preparing") }),
+        boardTable("L2", { waiter: ABEL }),
+      ],
+      upcoming: { tables: [due("L1", "Saba"), due("L2", "Rahel")] },
+    });
+    await user.click(await seat("Rahel"));
+    expect(screen.getByText("Seating Rahel at L2, Lounge")).toBeVisible();
+    expect(screen.getByText("Locked")).toBeVisible();
+    expect(seats()).toEqual(["Seat Saba"]);
+    expect(received).toEqual([]);
+  });
+
+  it("leaves a tap on the rest of the tile to open its bill", async () => {
+    const { user, received } = show({
+      tables: [boardTable("L1")],
+      upcoming: { tables: [due("L1", "Saba")] },
+    });
+    await seat("Saba");
+    await user.click(await tile(/^L1/));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/floor/bills/bill-L1"));
+    expect(received).toEqual(["POST /bills table-L1"]);
+  });
+
+  it("is reached by keyboard after its table", async () => {
+    const { user } = show({
+      tables: [boardTable("L1")],
+      upcoming: { tables: [due("L1", "Saba")] },
+    });
+    const button = await seat("Saba");
+    await user.tab();
+    expect(await tile(/^L1/)).toHaveFocus();
+    await user.tab();
+    expect(button).toHaveFocus();
+  });
+
+  it("opens no bill and seats nobody else until it is over", async () => {
+    const { user, received } = show({
+      tables: [boardTable("L1"), boardTable("L2")],
+      upcoming: { tables: [due("L1", "Saba"), due("L2", "Rahel")] },
+    });
+    await user.click(await seat("Saba"));
+    await user.click(await seat("Rahel"));
+    expect(screen.queryByText(/^Seating Rahel/)).not.toBeInTheDocument();
+    for (const name of [/^L1/, /^L2/]) {
+      expect(await tile(name)).toHaveAttribute("aria-disabled", "true");
+      await user.click(await tile(name));
+    }
+    expect(received).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getAllByRole("listitem")[0]).toHaveFocus();
+    await user.click(await tile(/^L2/));
+    await waitFor(() => expect(received).toEqual(["POST /bills table-L2"]));
+  });
+
+  it.each([
+    ["nothing", []],
+    ["the table's next booking", [due("L1", "Rahel", 90)]],
+  ])("goes on when the board hears first that they are seated, and shows %s", async (_, next) => {
+    const { user, queryClient, elsewhere } = show({
+      tables: [boardTable("L1")],
+      upcoming: { tables: [due("L1", "Saba")] },
+    });
+    await user.click(await seat("Saba"));
+    elsewhere.change("L1", { bill: bill("seated") });
+    elsewhere.book({ tables: next });
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(screen.queryByText("Saba, 4 guests")).not.toBeInTheDocument());
+    expect(screen.getByText("Seating Saba at L1, Lounge")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Answer" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Saba at L1, Lounge: seated");
+    expect(seats()).toEqual(next.length ? ["Seat Rahel"] : []);
+  });
+
+  it("says a refusal above the tables, until something else is done", async () => {
+    const { user } = show({
+      tables: [boardTable("L1"), boardTable("L2")],
+      upcoming: { tables: [due("L1", "Saba")] },
+      dayOpen: false,
+    });
+    await user.click(await seat("Saba"));
+    await user.click(screen.getByRole("button", { name: "Refuse" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Saba at L1, Lounge: refused");
+
+    await user.click(await tile(/^L2/));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/^The day has not been opened yet/),
+    );
+    // And what opening a table said goes once seating begins.
+    await user.click(await seat("Saba"));
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 });

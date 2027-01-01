@@ -60,7 +60,7 @@ Depends on: FEATURE-0501.
 
 Depends on: FEATURE-0503, FEATURE-0505.
 
-- [ ] 6.1 [frontend] Offer "Seat {guest}" on a reserved table of the board, opening FEATURE-0503's seat dialog and then the new bill (design.md D16); verify the "Seat from the board" scenario with Playwright at phone width
+- [x] 6.1 [frontend] Offer "Seat {guest}" on a reserved table of the board, opening FEATURE-0503's seat dialog and then the new bill (design.md D16); verify the "Seat from the board" scenario with Playwright at phone width
 
 ## 7. FEATURE-0507 · Seed data
 
