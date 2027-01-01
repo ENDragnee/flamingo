@@ -209,10 +209,11 @@ export const reservationRefusalOf = (error: unknown): Refusal =>
     notFound: "This reservation is no longer there.",
   });
 
-/** "V1, Fri 1 Jan, 21:00 to 00:00". */
+/** "V1, Fri 1 Jan, 21:00 to 00:00 the next day". */
 function bookedFor({ table, section, startsAt, endsAt }: Reservation, clock: VenueClock): string {
   const where = table?.label ?? `any table in ${section.name}`;
-  return `${where}, ${clock.date(startsAt)}, ${clock.time(startsAt)} to ${clock.time(endsAt)}`;
+  const nextDay = clock.day(endsAt) === clock.day(startsAt) ? "" : " the next day";
+  return `${where}, ${clock.date(startsAt)}, ${clock.time(startsAt)} to ${clock.time(endsAt)}${nextDay}`;
 }
 
 export const bookedText = (reservation: Reservation, clock: VenueClock): string =>

@@ -130,7 +130,9 @@ describe("New reservation", () => {
     expect(sheet.getByText("Until 00:00 the next day.")).toBeVisible();
     await user.click(await save());
     await sheetGone();
-    expect(screen.getByText(/^Booked Saba: .*Fri 8 Jan, 21:00 to 00:00\.$/)).toBeVisible();
+    expect(
+      screen.getByText(/^Booked Saba: .*Fri 8 Jan, 21:00 to 00:00 the next day\.$/),
+    ).toBeVisible();
     expect(saved).toEqual([{ id: null, body: SENT, key: expect.any(String) }]);
     expect(await screen.findByRole("listitem")).toHaveTextContent("Saba, 6 guests");
   });
@@ -376,6 +378,19 @@ describe("Change", () => {
     await user.click(await save("Save changes"));
     expect(await sheet.findByText(/was changed meanwhile/)).toBeVisible();
     expect(saved).toMatchObject([{ body: { version: 0 } }]);
+  });
+
+  it("never leaves out a field set back to what it was, when someone else changed it", async () => {
+    const { user, elsewhere, saved, queryClient } = show(ADMIN, [saba]);
+    const sheet = await openChange(user);
+    set("Guests", "3");
+    elsewhere("today", [{ ...saba, partySize: 9, version: 1 }]);
+    await queryClient.invalidateQueries();
+    set("Guests", "4");
+    await user.click(await save("Save changes"));
+    expect(await sheet.findByText(/was changed meanwhile/)).toBeVisible();
+    expect(saved).toMatchObject([{ body: { partySize: 4, version: 0 } }]);
+    expect(screen.queryByText(/^Changed Saba/)).not.toBeInTheDocument();
   });
 
   it("says when it was seated, or moved to another day, meanwhile", async () => {

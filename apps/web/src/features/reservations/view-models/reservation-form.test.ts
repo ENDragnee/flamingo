@@ -189,8 +189,10 @@ describe("what came back", () => {
 
   it("says where and when", () => {
     expect(bookedText({ ...saba, endsAt: "2026-12-30T21:00:00.000Z" }, addis)).toBe(
-      "Booked Saba: V1, Wed 30 Dec, 20:00 to 00:00.",
+      "Booked Saba: V1, Wed 30 Dec, 20:00 to 00:00 the next day.",
     );
-    expect(bookedText(booking("Rahel"), addis)).toContain("Rahel: any table in Lounge, Wed");
+    expect(bookedText(booking("Rahel"), addis)).toBe(
+      "Booked Rahel: any table in Lounge, Wed 30 Dec, 20:00 to 22:00.",
+    );
   });
 });
