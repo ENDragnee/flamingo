@@ -1,13 +1,13 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { ADMIN, FRONT_DESK, type E2eAccount } from "./support/accounts.ts";
-import { api } from "./support/inn-check-out.ts";
-import { test } from "./support/inn-lock.ts";
+import { api, withLateCheckOut } from "./support/inn-check-out.ts";
 import { signIn } from "./support/sign-in.ts";
 
 /**
  * Stays at the inn (FEATURE-0610): check-in of a saved booking (task 10.1),
- * and "Change departure or move" (task 10.2), at tablet width, in the tablet
- * project only. Each test adds a room type and
+ * and "Change departure or move" (task 10.2), and the night that a new
+ * check-out time charges (FEATURE-0614, task 14.2), at tablet width, in the
+ * tablet project only. Each test adds a room type and
  * rooms of its own and looks only at those. A checked-in guest owes the first
  * night, so the stay is left as it is, with its room.
  */
@@ -17,6 +17,9 @@ import { signIn } from "./support/sign-in.ts";
  * sign-in limit. Each serves at most two tests, well under it.
  */
 const address = (n: number) => `198.51.100.${250 + n}`;
+
+/** Its `adminBefore2359` lets a stay from yesterday be booked, and puts the venue's times back. */
+const test = withLateCheckOut((browser) => browserFor(browser, ADMIN, 4));
 
 test.skip(({ viewport }) => viewport?.width !== 768, "At tablet width only");
 
@@ -319,4 +322,67 @@ test("Guest moves: the new room is occupied, the old one is dirty and the folio 
   await removeRoom(admin, room.id);
   await desk.context().close();
   await admin.context().close();
+});
+
+test("Admin changes the times: the next night is charged from the new check-out time, and the change is recorded", async ({
+  browser,
+  adminBefore2359: admin,
+}) => {
+  test.slow();
+  const id = unique();
+  const type = await addType(admin, `Double ${id}`);
+  const room = await addRoom(admin, id, type.id);
+  const desk = await browserFor(browser, FRONT_DESK, 4);
+  const now = await today(desk);
+  const booking = await book(desk, `Saba ${id}`, { roomId: room.id }, { from: -1, nights: 2 });
+  await api(desk, "POST", `inn/bookings/${booking.id}/check-in`, {
+    roomId: room.id,
+    idDocumentType: "passport",
+    idNumber: "EP1",
+    version: booking.version,
+  });
+
+  /** A check-out charges the nights that are due first, then is refused for what is owed (D13). */
+  const refusedCheckOut = async () => {
+    const { version } = await api(desk, "GET", `inn/bookings/${booking.id}`);
+    await expect(
+      api(desk, "POST", `inn/bookings/${booking.id}/check-out`, { version }),
+    ).rejects.toThrow(/balance_due/);
+  };
+  // Check-out is by 23:59, so tonight has not begun: only last night is charged.
+  await refusedCheckOut();
+  expect((await folioOf(desk, booking.id)).lines).toHaveLength(1);
+
+  // The test can't wait for 12:00, so the new time is one that has passed at any hour.
+  await admin.goto("/admin/rooms");
+  const times = admin.getByRole("form", { name: "Check-in and check-out times" });
+  await expect(times.getByLabel("Check-out by")).toHaveValue("23:59");
+  await times.getByLabel("Check-out by").fill("00:00");
+  await times.getByRole("button", { name: "Save times" }).click();
+  await expect(times.getByText("Saved", { exact: true })).toBeVisible();
+
+  await refusedCheckOut();
+  await desk.goto(`/bookings/${booking.id}`);
+  const folio = desk.getByRole("region", { name: "Folio" });
+  await expect(folio.getByRole("listitem")).toHaveCount(2);
+  await expect(folio.getByRole("listitem").nth(1)).toContainText(
+    new RegExp(`Night of ${new Date(`${now}T00:00:00Z`).getUTCDate()} `),
+  );
+  await expect(folio).toContainText("Balance due 7,000.00 ETB");
+  await desk.goto("/rooms");
+  await expect(desk.getByText("check-out by 00:00")).toBeVisible();
+
+  // The newest change of the inn's times: this test holds the inn, so it is its own.
+  const { entries } = await api<{ entries: { id: string; action: string }[] }>(
+    admin,
+    "GET",
+    `audit?from=${after(now, -1)}&to=${after(now, 1)}&entityType=settings&entityId=inn`,
+  );
+  expect(entries[0]!.action).toBe("settings.inn-changed");
+  expect(await api<object>(admin, "GET", `audit/${entries[0]!.id}`)).toMatchObject({
+    before: { checkOutTime: "23:59" },
+    after: { checkOutTime: "00:00" },
+  });
+
+  await desk.context().close();
 });

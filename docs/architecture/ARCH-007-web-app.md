@@ -255,7 +255,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **A type change or a removal** the API refuses says why: the guests and dates of the bookings that hold the room (`room_has_booking`), or the first night its type would be short of rooms (`type_full`). A removal asks first, and sends the version it asked about.
 - **After a lost race** the form says so and shows what is saved now, not what was typed. An open room that someone else removed says that.
 - **The times** are one form. No signal says that they changed (EPIC-06/D23), so they are read each time the screen opens. The lists follow `room.changed` through the frame's listener (§7).
-- Playwright: `tests/e2e/rooms-admin.spec.ts`, at desktop width. `feature-flags.spec.ts` switches the inn off for the whole venue, so tests that use the inn take turns with it (`tests/e2e/support/inn-lock.ts`). Saving the times has component tests only: they are venue-wide.
+- Playwright: `tests/e2e/rooms-admin.spec.ts`, at desktop width. `feature-flags.spec.ts` switches the inn off for the whole venue, so tests that use the inn take turns with it (`tests/e2e/support/inn-lock.ts`). The times are venue-wide: `inn-stays.spec.ts` (§20) changes them while it holds the inn.
 
 ## 19. Housekeeping
 
@@ -291,7 +291,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **"Reverse"** (`ReverseLine`) is on a night or a charged bill that was not reversed yet, and needs a reason. For a charged bill staff may name the room it belongs to and type that guest's surname. The rooms are the occupied ones of the room board, because front desk may not read `GET /api/v1/inn/rooms/chargeable`. A refusal is said in the API's words, at the field it is about.
 - **Cache:** the answers hold phones and balances that not everyone may see, so they are cached under the person's id, as in §15.
 - **Live:** through the frame's one listener (§7), on `frontdesk`.
-- Playwright: `tests/e2e/inn-bookings.spec.ts` for the booking form, cancel and no-show, `tests/e2e/inn-stays.spec.ts` for check-in, departure and moves, and `tests/e2e/room-board.spec.ts`, all at tablet width. The folio's and check-out's are in `tests/e2e/cashier.spec.ts` (§10), because a payment needs an open day. For a stay from yesterday at any hour, `support/inn-check-out.ts` sets the check-out time to 23:59 and puts it back, so every test that uses the inn must hold it (§18).
+- Playwright: `tests/e2e/inn-bookings.spec.ts` for the booking form, cancel and no-show, `tests/e2e/inn-stays.spec.ts` for check-in, departure, moves and the night a new check-out time charges, and `tests/e2e/room-board.spec.ts`, all at tablet width. The folio's and check-out's are in `tests/e2e/cashier.spec.ts` (§10), because a payment needs an open day. For a stay from yesterday at any hour, `support/inn-check-out.ts` sets the check-out time to 23:59 and puts it back, so every test that uses the inn must hold it (§18).
 
 ## 21. The activity log
 
