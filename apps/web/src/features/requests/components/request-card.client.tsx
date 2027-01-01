@@ -6,7 +6,7 @@ import { Button } from "@waldo/ui/components/button";
 import Link from "next/link";
 import { useId } from "react";
 import type { VenueClock } from "@/shared/venue-clock";
-import { stepLabel, stepsFor, type Allowed, type Step } from "../view-models/deciding";
+import { noPlaceText, stepLabel, stepsFor, type Allowed, type Step } from "../view-models/deciding";
 import {
   ageText,
   askedText,
@@ -48,6 +48,7 @@ export function RequestCard({
   const availability = availabilityOf(request.availability);
   const decided = decidedText(request, clock);
   const steps = stepsFor(request, may);
+  const noPlace = noPlaceText(request, may);
   return (
     // "Load more" moves the focus to the first card it brought, or to its first button.
     <li
@@ -104,6 +105,7 @@ export function RequestCard({
           {reservation && <p>Reservation: {reservation.label}</p>}
         </div>
       )}
+      {noPlace && <p className="text-sm font-medium">{noPlace}</p>}
       {steps.length > 0 && (
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           {steps.map((step) => (

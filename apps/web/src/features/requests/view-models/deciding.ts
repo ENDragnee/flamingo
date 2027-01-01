@@ -20,33 +20,50 @@ export interface Allowed {
   /** Confirm a room request with a new booking. */
   book: boolean;
   linkBooking: boolean;
+  /** Confirm a table request with a new reservation. */
+  reserve: boolean;
+  /** Read the tables, to choose where a reservation is for. */
+  seesTables: boolean;
   linkReservation: boolean;
   decline: boolean;
 }
 
-/**
- * The steps to offer on a request. "Make reservation" is not among them: it
- * waits for the lounge's own form (EPIC-05, task 2.8).
- */
-export function stepsFor(
-  { status, kind }: Pick<BookingRequest, "status" | "kind">,
-  may: Allowed,
-): Step[] {
-  if (status !== "open") return [];
-  const room = kind === "room";
+type Asked = Pick<BookingRequest, "status" | "kind" | "lounge">;
+
+/** A reservation needs a place: the section the guest chose, or one chosen from the tables. */
+const hasPlace = ({ lounge }: Asked, { seesTables }: Allowed): boolean =>
+  seesTables || Boolean(lounge?.section);
+
+/** The steps to offer on a request. "book" is "Make reservation" for a table. */
+export function stepsFor(request: Asked, may: Allowed): Step[] {
+  if (request.status !== "open") return [];
+  const room = request.kind === "room";
   return [
-    ...(room && may.book ? (["book"] as const) : []),
+    ...((room ? may.book : may.reserve && hasPlace(request, may)) ? (["book"] as const) : []),
     ...((room ? may.linkBooking : may.linkReservation) ? (["link"] as const) : []),
     ...(may.decline ? (["decline"] as const) : []),
   ];
 }
+
+/**
+ * What to say in the place of "Make reservation" to someone who may reserve
+ * but has no way to say where; `null` for everyone else.
+ */
+export const noPlaceText = (request: Asked, may: Allowed): string | null =>
+  request.status === "open" && request.kind === "lounge" && may.reserve && !hasPlace(request, may)
+    ? "The guest chose no section, and you can't see the tables to choose one. Ask an admin to make the reservation, or link one already made."
+    : null;
 
 const MADE = { room: "booking", lounge: "reservation" } as const;
 /** What a request of this kind becomes. */
 export const madeOf = (kind: RequestKind) => MADE[kind];
 
 export const stepLabel = (step: Step, kind: RequestKind): string =>
-  ({ book: "Make booking", link: `Link a ${madeOf(kind)} already made`, decline: "Decline" })[step];
+  ({
+    book: `Make ${madeOf(kind)}`,
+    link: `Link a ${madeOf(kind)} already made`,
+    decline: "Decline",
+  })[step];
 
 /** "Abebe Kebede: Tue 12 Jan to Thu 14 Jan, 2 nights. Deluxe Double, 2 guests". */
 export function requestText(request: BookingRequest): string {
@@ -94,7 +111,7 @@ export const DECIDED_MEANWHILE =
 // ── Refusals ──────────────────────────────────────────────────────────────
 
 /** The API's own words, but for what this screen knows better. */
-export function decisionRefusalOf(error: unknown): Refusal {
+export function decisionRefusalOf(error: unknown, kind: RequestKind): Refusal {
   if (error instanceof ApiError && error.status === 403) {
     return {
       message:
@@ -103,8 +120,7 @@ export function decisionRefusalOf(error: unknown): Refusal {
     };
   }
   return refusalOf(error, {
-    changedElsewhere:
-      "The request or the room was changed meanwhile, so nothing was saved. Look at it again, then try again.",
+    changedElsewhere: `The request${kind === "room" ? " or the room" : ""} was changed meanwhile, so nothing was saved. Look at it again, then try again.`,
     notFound: "This request no longer exists.",
   });
 }
@@ -126,7 +142,7 @@ export function linkRefusalText(
   other: BookingRequest | undefined,
 ): string {
   const made = madeOf(kind);
-  const { message, fields } = decisionRefusalOf(error);
+  const { message, fields } = decisionRefusalOf(error, kind);
   if ("bookingId" in fields || "reservationId" in fields) {
     return `That ${made} no longer exists. Choose another one.`;
   }

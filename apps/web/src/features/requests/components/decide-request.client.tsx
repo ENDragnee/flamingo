@@ -6,6 +6,7 @@ import { Sheet } from "@waldo/ui/components/sheet";
 import { useState, type ComponentType, type RefObject } from "react";
 import { FormNote } from "@/shared/form-parts.client";
 import type { RequestBookingFormProps } from "@/shared/request-booking";
+import type { RequestReservationFormProps } from "@/shared/request-reservation";
 import type { VenueClock } from "@/shared/venue-clock";
 import { useDecision, useRequest, type Deciding } from "../hooks/use-deciding";
 import {
@@ -28,6 +29,9 @@ interface DecideRequestProps {
   staffId: string;
   clock: VenueClock;
   BookingForm: ComponentType<RequestBookingFormProps>;
+  ReservationForm: ComponentType<RequestReservationFormProps>;
+  /** They may choose a table for a reservation. */
+  seesTables: boolean;
   /** Where the focus goes once the card is gone. */
   outcome: RefObject<HTMLElement | null>;
   onClose: () => void;
@@ -47,6 +51,8 @@ export function DecideRequest({
   staffId,
   clock,
   BookingForm,
+  ReservationForm,
+  seesTables,
   outcome,
   onClose,
   onDone,
@@ -91,12 +97,22 @@ export function DecideRequest({
       ) : !request ? (
         <div aria-hidden="true" className="h-48 animate-pulse rounded-lg bg-secondary" />
       ) : step === "book" ? (
-        <MakeBooking
-          {...form}
-          request={request}
-          decided={over !== null}
-          BookingForm={BookingForm}
-        />
+        request.kind === "room" ? (
+          <MakeBooking
+            {...form}
+            request={request}
+            decided={over !== null}
+            BookingForm={BookingForm}
+          />
+        ) : (
+          <MakeReservation
+            {...form}
+            request={request}
+            decided={over !== null}
+            seesTables={seesTables}
+            ReservationForm={ReservationForm}
+          />
+        )
       ) : over !== null ? null : step === "decline" ? (
         <DeclineForm {...form} request={request} />
       ) : request.kind === "room" ? (
@@ -108,13 +124,16 @@ export function DecideRequest({
   );
 }
 
-interface MakeBookingProps {
+interface MakeProps {
   request: NonNullable<ReturnType<typeof useRequest>["request"]>;
-  staffId: string;
   deciding: Deciding;
   decided: boolean;
-  BookingForm: ComponentType<RequestBookingFormProps>;
   onClose: () => void;
+}
+
+interface MakeBookingProps extends MakeProps {
+  staffId: string;
+  BookingForm: ComponentType<RequestBookingFormProps>;
 }
 
 /** The inn's own form, filled in from the request. What was typed stays when it is decided. */
@@ -140,7 +159,46 @@ function MakeBooking({
       clear={clear}
       pending={pending}
       error={error}
-      refusalOf={decisionRefusalOf}
+      refusalOf={(failure) => decisionRefusalOf(failure, "room")}
+      unanswered={unanswered}
+      decided={decided}
+      onClose={onClose}
+    />
+  );
+}
+
+interface MakeReservationProps extends MakeProps {
+  seesTables: boolean;
+  ReservationForm: ComponentType<RequestReservationFormProps>;
+}
+
+/** The lounge's own form, as `MakeBooking` has the inn's. */
+function MakeReservation({
+  request,
+  deciding,
+  decided,
+  seesTables,
+  ReservationForm,
+  onClose,
+}: MakeReservationProps) {
+  // A decided request has nothing to start from any more.
+  const [prefill] = useState(() =>
+    request.prefill?.kind === "lounge" ? request.prefill.reservation : null,
+  );
+  if (!prefill) return null;
+  const { send, clear, pending, error, unanswered } = deciding;
+  return (
+    <ReservationForm
+      prefill={prefill}
+      sectionName={request.lounge?.section?.name ?? null}
+      seesTables={seesTables}
+      send={(reservation) =>
+        send({ to: "reservation", body: { version: request.version, reservation } })
+      }
+      clear={clear}
+      pending={pending}
+      error={error}
+      refusalOf={(failure) => decisionRefusalOf(failure, "lounge")}
       unanswered={unanswered}
       decided={decided}
       onClose={onClose}

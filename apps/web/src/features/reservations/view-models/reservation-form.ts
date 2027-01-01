@@ -1,6 +1,7 @@
 import type {
   CreateReservation,
   Reservation,
+  ReservationPrefill,
   TableBoard,
   UpdateReservation,
 } from "@waldo/api-client";
@@ -73,6 +74,24 @@ export const draftOf = (
     place === "table" && table
       ? { kind: "table", id: table.id, label: `${table.label}, ${section.name}` }
       : { kind: "section", id: section.id, label: anyTableIn(section.name) },
+  note: note ?? "",
+});
+
+/** The draft a website request starts from (EPIC-08/D9), at any table of the section it names. */
+export const requestDraft = (
+  { guestName, phone, partySize, date, time, minutes, sectionId, note }: ReservationPrefill,
+  sectionName: string | null,
+): ReservationDraft => ({
+  guestName,
+  phone,
+  partySize: String(partySize),
+  date,
+  time,
+  minutes,
+  place:
+    sectionId && sectionName
+      ? { kind: "section", id: sectionId, label: anyTableIn(sectionName) }
+      : null,
   note: note ?? "",
 });
 

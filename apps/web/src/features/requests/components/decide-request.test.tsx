@@ -5,18 +5,21 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-// The route gives the screen this form; the tests use the same one.
+// The route gives the screen these forms; the tests use the same ones.
 import { RequestBookingForm } from "@/features/front-desk/components/request-booking.client";
 import { createFrontDeskApi, DOUBLE, entryOf } from "@/features/front-desk/testing/front-desk-api";
+import { RequestReservationForm } from "@/features/reservations/components/request-reservation.client";
 import { booking as reservationOf } from "@/features/reservations/testing/reservations-api";
 import { refetchLive } from "@/shared/own-pace.client";
 import { refuse, refuseFields } from "@/shared/testing/refusals";
 import {
   createRequestHandlers,
   decided,
+  FRONT_DESK_MAY,
   MAY_ALL,
   roomRequest,
   tableRequest,
+  TERRACE,
 } from "../testing/requests-api";
 import { Requests } from "./requests.client";
 
@@ -42,6 +45,7 @@ function show(requests: BookingRequest[], { may = MAY_ALL, staffId = "desk-2" } 
       opensBookings
       may={may}
       BookingForm={RequestBookingForm}
+      ReservationForm={RequestReservationForm}
       timeZone="Africa/Addis_Ababa"
     />,
   );
@@ -69,19 +73,30 @@ async function openStep(user: User, guestName: string, step: string) {
 describe("the actions", () => {
   it("shows each person only what they may do", async () => {
     show([abebe(), tableRequest("Saba")], {
-      may: { book: false, linkBooking: false, linkReservation: true, decline: true },
+      may: { ...MAY_ALL, book: false, linkBooking: false },
     });
     const names = async (guest: string) =>
       within(await card(guest))
         .getAllByRole("button")
         .map((one) => one.textContent);
     expect(await names("Abebe Kebede")).toEqual(["Decline"]);
-    expect(await names("Saba")).toEqual(["Link a reservation already made", "Decline"]);
+    expect(await names("Saba")).toEqual([
+      "Make reservation",
+      "Link a reservation already made",
+      "Decline",
+    ]);
   });
 
   it("has none for someone who only reads", async () => {
     show([abebe()], {
-      may: { book: false, linkBooking: false, linkReservation: false, decline: false },
+      may: {
+        book: false,
+        linkBooking: false,
+        reserve: false,
+        seesTables: false,
+        linkReservation: false,
+        decline: false,
+      },
     });
     expect(within(await card("Abebe Kebede")).queryByRole("button")).not.toBeInTheDocument();
   });
@@ -230,6 +245,216 @@ describe("Make booking", () => {
     await user.click(button("Close"));
     await closed();
     expect(sent).toEqual([]);
+  });
+});
+
+const V1 = "0198f000-0000-7000-8000-000000000001";
+
+describe("Make reservation", () => {
+  const saba = (over: Partial<BookingRequest> = {}) =>
+    tableRequest("Saba Tesfaye", { note: "Birthday", ...over });
+  /** What the form sends when nothing was changed. */
+  const ASKED = {
+    guestName: "Saba Tesfaye",
+    phone: "+251911234567",
+    partySize: 6,
+    date: "2027-01-20",
+    time: "20:00",
+    minutes: 120,
+    sectionId: TERRACE.id,
+    note: "Birthday",
+  };
+
+  /** Someone who reads the tables (admin), or front desk, who may not. */
+  function showTables(requests: BookingRequest[], may = MAY_ALL) {
+    const shown = show(requests, { may });
+    const boardReads: string[] = [];
+    server.use(
+      http.get("*/api/v1/floor", () => {
+        boardReads.push("board");
+        const table = { id: V1, label: "V1", seats: 6, waiter: null, bill: null, call: null };
+        return HttpResponse.json({ data: { sections: [{ ...TERRACE, tables: [table] }] } });
+      }),
+    );
+    return { ...shown, boardReads };
+  }
+  const open = (user: User) => openStep(user, "Saba Tesfaye", "Make reservation");
+  const save = (name = "Save reservation") =>
+    waitFor(() => {
+      const found = button(name);
+      expect(found).toHaveAttribute("aria-disabled", "false");
+      return found;
+    });
+  /** The next confirmation is refused once. */
+  const refuseNext = (answer: () => Response) =>
+    server.use(http.post("*/api/v1/requests/:id/reservation", answer as never, { once: true }));
+
+  it("Confirm a lounge request: saves the pre-filled reservation at a table through the request", async () => {
+    const { user, sent } = showTables([saba()]);
+    await open(user);
+    expect(await screen.findByLabelText("Guest name")).toHaveValue("Saba Tesfaye");
+    expect(field("Phone")).toHaveValue("+251911234567");
+    expect(field("Guests")).toHaveValue("6");
+    expect(field("Date")).toHaveValue("2027-01-20");
+    expect(field("Start time")).toHaveValue("20:00");
+    expect(field("Length")).toHaveValue("120");
+    expect(field("Note (optional)")).toHaveValue("Birthday");
+    expect(field("Section or table")).toHaveDisplayValue("Any table in Terrace");
+    await screen.findByRole("option", { name: "V1, seats 6" });
+    await user.selectOptions(field("Section or table"), "V1, seats 6");
+    await user.click(await save());
+
+    await closed();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Saba Tesfaye's request is confirmed: Saba Tesfaye, Wed 20 Jan 20:00.",
+    );
+    const { sectionId: _, ...rest } = ASKED;
+    expect(sent).toEqual([
+      {
+        what: "reservation request-Saba Tesfaye",
+        key: expect.any(String),
+        body: { version: 0, reservation: { ...rest, tableId: V1 } },
+      },
+    ]);
+    await user.click(button("Confirmed"));
+    expect(await card("Saba Tesfaye")).toHaveTextContent(
+      "Reservation: Saba Tesfaye, Wed 20 Jan 20:00",
+    );
+  });
+
+  it("saves the guest's section for front desk, who can't read the tables", async () => {
+    const { user, sent, boardReads } = showTables([saba()], FRONT_DESK_MAY);
+    const sheet = within(await open(user));
+    expect(await sheet.findByText("Any table in Terrace")).toBeVisible();
+    expect(sheet.queryByLabelText("Section or table")).not.toBeInTheDocument();
+    await user.click(await save());
+    await closed();
+    expect(sent.map(({ body }) => body)).toEqual([{ version: 0, reservation: ASKED }]);
+    expect(boardReads).toEqual([]);
+  });
+
+  it("tells front desk what to do when the guest chose no section", async () => {
+    const lounge = { ...saba().lounge!, section: null };
+    showTables([saba({ lounge })], FRONT_DESK_MAY);
+    const shown = within(await card("Saba Tesfaye"));
+    expect(shown.queryByRole("button", { name: "Make reservation" })).not.toBeInTheDocument();
+    expect(shown.getByText(/Ask an admin to make the reservation, or link one/)).toBeVisible();
+    expect(shown.getByRole("button", { name: "Link a reservation already made" })).toBeVisible();
+  });
+
+  it("asks admin for a place when the guest chose no section", async () => {
+    const { user, sent } = showTables([saba({ lounge: { ...saba().lounge!, section: null } })]);
+    await open(user);
+    await screen.findByRole("option", { name: "V1, seats 6" });
+    await user.click(await save());
+    expect(field("Section or table")).toHaveAccessibleDescription("Choose a table or a section");
+    expect(sent).toEqual([]);
+  });
+
+  it("shows an overlap with nothing to confirm, and keeps the request open", async () => {
+    const { user, server: api } = showTables([saba()]);
+    await open(user);
+    await screen.findByLabelText("Guest name");
+    const message = "V1 is booked for Rahel from 19:00 to 21:00. Choose another table or time.";
+    refuseNext(() => refuse(409, "conflict", message, { reason: "overlap" }));
+    await user.click(await save());
+    expect(await screen.findByText(message)).toHaveRole("alert");
+    expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
+    expect(field("Guest name")).toHaveValue("Saba Tesfaye");
+    expect(api.requests[0]!.status).toBe("open");
+    await user.click(button("Cancel"));
+    await closed();
+    expect(await card("Saba Tesfaye")).toBeVisible();
+  });
+
+  it.each([
+    ["too many guests", MAY_ALL, "over_capacity", "confirmOverCapacity"],
+    ["a full section", FRONT_DESK_MAY, "section_full", "confirmSectionFull"],
+  ])("asks about %s, and sends the same again once confirmed", async (_what, may, reason, flag) => {
+    const { user, sent } = showTables([saba()], may);
+    await open(user);
+    await screen.findByLabelText("Guest name");
+    refuseNext(() => refuse(409, "conflict", "Book it anyway?", { reason }));
+    await user.click(await save());
+    expect(await screen.findByText("Book it anyway?")).toBeVisible();
+    expect(sent).toEqual([]);
+    await user.click(await save("Save anyway"));
+    await closed();
+    expect(sent.map(({ body }) => body)).toEqual([
+      { version: 0, reservation: { ...ASKED, [flag]: true } },
+    ]);
+  });
+
+  it("takes the new version when the request was changed, and speaks of no room", async () => {
+    const { user, server: api, sent } = showTables([saba()]);
+    await open(user);
+    await user.clear(await screen.findByLabelText("Guests"));
+    await user.type(field("Guests"), "4");
+    api.requests = [saba({ version: 4 })];
+    await user.click(await save());
+    expect(await screen.findByText(/^The request was changed meanwhile/)).toHaveRole("alert");
+    await user.click(await save());
+    await closed();
+    expect(sent.at(-1)!.body).toMatchObject({ version: 4, reservation: { partySize: 4 } });
+  });
+
+  it("sends only the very same request again when no answer came", async () => {
+    const { user, sent } = showTables([saba()]);
+    await open(user);
+    await screen.findByLabelText("Guest name");
+    const keys: (string | null)[] = [];
+    server.use(
+      http.post(
+        "*/api/v1/requests/:id/reservation",
+        ({ request }) => {
+          keys.push(request.headers.get("idempotency-key"));
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+    );
+    await user.click(await save());
+    const again = await save("Try again");
+    await user.type(field("Guest name"), "x");
+    expect(field("Guest name")).toHaveValue("Saba Tesfaye");
+    await user.click(again);
+    await closed();
+    expect(sent.map(({ key }) => key)).toEqual(keys);
+  });
+
+  it("Request decided elsewhere: says so, keeps what was typed and can't be sent", async () => {
+    const { user, server: api, signal, sent } = showTables([saba()]);
+    await open(user);
+    await user.clear(await screen.findByLabelText("Note (optional)"));
+    await user.type(field("Note (optional)"), "Wants the window");
+    api.requests = [saba({ ...decided("declined"), declineReason: "The lounge is full" })];
+    await signal();
+    expect(await screen.findByText(/^This request was decided meanwhile\./)).toHaveTextContent(
+      "Declined by Hana Girma, Sun 10 Jan 12:00. Nothing you entered here was saved.",
+    );
+    expect(field("Note (optional)")).toHaveValue("Wants the window");
+    await user.type(field("Note (optional)"), "!{Enter}");
+    expect(field("Note (optional)")).toHaveValue("Wants the window");
+    for (const name of ["Save reservation", "Cancel"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    await user.click(button("Close"));
+    await closed();
+    expect(sent).toEqual([]);
+  });
+
+  it("drops a question that was asked when the request is decided", async () => {
+    const { user, server: api, signal } = showTables([saba()]);
+    await open(user);
+    await screen.findByLabelText("Guest name");
+    refuseNext(() => refuse(409, "conflict", "Book it anyway?", { reason: "section_full" }));
+    await user.click(await save());
+    await save("Save anyway");
+    api.requests = [saba({ ...decided("declined"), declineReason: "The lounge is full" })];
+    await signal();
+    expect(await screen.findByText(/^This request was decided meanwhile\./)).toBeVisible();
+    expect(screen.queryByText("Book it anyway?")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
   });
 });
 

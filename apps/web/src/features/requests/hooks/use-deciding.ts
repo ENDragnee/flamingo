@@ -16,6 +16,7 @@ import {
   type ConfirmLoungeRequest,
   type ConfirmRoomRequest,
   type DeclineRequest,
+  type RequestKind,
   type Reservation,
 } from "@waldo/api-client";
 import { isUnanswered } from "@/shared/api-refusal";
@@ -57,7 +58,7 @@ export type Decision =
 
 /** Confirms or declines a request. A refusal is the sheet's to say, with what was entered. */
 export function useDecision(
-  { id, guestName }: BookingRequest,
+  { id, kind, guestName }: BookingRequest,
   onDone: (request: BookingRequest) => void,
 ) {
   return useSheetAction<Decision, BookingRequest>({
@@ -73,7 +74,7 @@ export function useDecision(
           return sendStep(declineRequest({ ...request, body }));
       }
     },
-    refusalOf: decisionRefusalOf,
+    refusalOf: (error) => decisionRefusalOf(error, kind),
     // Every list: a booking or reservation may be new, and the request leaves the open ones.
     queryKey: [],
     // What became of it is said through `onDone`, and a refusal through `error`.
@@ -110,7 +111,7 @@ export function useBookingsToLink(search: string, staffId: string): Found<Bookin
   });
   return {
     found: search ? data : [],
-    problem: !data && error ? problemOf(error, "Couldn't load the bookings.") : null,
+    problem: !data && error ? problemOf(error, "room", "Couldn't load the bookings.") : null,
     retry: () => void refetch(),
   };
 }
@@ -132,13 +133,13 @@ export function useReservationsToLink(staffId: string): Found<Reservation> {
   });
   return {
     found: data,
-    problem: !data && error ? problemOf(error, "Couldn't load the reservations.") : null,
+    problem: !data && error ? problemOf(error, "lounge", "Couldn't load the reservations.") : null,
     retry: () => void refetch(),
   };
 }
 
-const problemOf = (error: unknown, otherwise: string) =>
-  isRefused(error) ? decisionRefusalOf(error).message : readProblem(error, otherwise);
+const problemOf = (error: unknown, kind: RequestKind, otherwise: string) =>
+  isRefused(error) ? decisionRefusalOf(error, kind).message : readProblem(error, otherwise);
 
 /** One that changed lists between the two reads would be there twice. */
 const once = <T extends { id: string }>(rows: readonly T[]): T[] => [
