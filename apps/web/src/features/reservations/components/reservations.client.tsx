@@ -6,6 +6,8 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import { Chips } from "@/shared/chips.client";
 import { Outcome } from "@/shared/panel-form.client";
 import type { QueueOutcome } from "@/shared/queue-action.client";
+import type { Seater } from "@/shared/seat-reservation";
+import { useNow } from "@/shared/use-now.client";
 import { venueClock } from "@/shared/venue-clock";
 import { useReservations, useTableWaiters } from "../hooks/use-reservations";
 import { isForWaiter, VIEWS } from "../view-models/reservations";
@@ -19,6 +21,8 @@ interface ReservationsProps {
   mayClose: boolean;
   /** They may seat guests, and so say that they left without ordering. */
   maySeat: boolean;
+  /** What they can do besides, when they seat guests. */
+  seater: Seater;
   /** The venue's, which reservation times are in. */
   timeZone: string;
 }
@@ -40,6 +44,7 @@ export function Reservations({
   isWaiter,
   mayClose,
   maySeat,
+  seater,
   timeZone,
 }: ReservationsProps) {
   const [view, setView] = useState<ReservationListView>("today");
@@ -47,6 +52,7 @@ export function Reservations({
   const [outcome, setOutcome] = useState(NOTHING_YET);
   const { counts, reservations, error } = useReservations(view, staffId);
   const { waiters, failed } = useTableWaiters(isWaiter);
+  const now = useNow();
   const clock = useMemo(() => venueClock(timeZone), [timeZone]);
 
   // Next keeps this screen when it is left; what it said is old by then.
@@ -114,6 +120,8 @@ export function Reservations({
               clock={clock}
               mayClose={mayClose}
               maySeat={maySeat}
+              seater={seater}
+              now={now}
               onOutcome={setOutcome}
             />
           ))}

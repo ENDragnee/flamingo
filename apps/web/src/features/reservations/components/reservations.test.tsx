@@ -14,6 +14,7 @@ const screenFor = (staffId: string, isWaiter: boolean) => (
     isWaiter={isWaiter}
     mayClose={false}
     maySeat={false}
+    seater={{ unassigned: "nobody", opensBills: false }}
     timeZone="Africa/Addis_Ababa"
   />
 );

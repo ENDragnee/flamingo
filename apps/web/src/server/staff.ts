@@ -35,6 +35,8 @@ export interface CurrentStaff {
   topics: RealtimeTopic[];
   /** The stations whose items they may mark sold out (EPIC-02/D1). */
   soldOutStations: Station[];
+  /** They may open a table's bill, and so see a bill's own screen (EPIC-03/D1). */
+  opensBills: boolean;
   /** They may open tabs and move their own to a table (EPIC-03/D1). */
   opensTabs: boolean;
   /** They may see and attend guest calls (EPIC-03/D1). */
@@ -43,6 +45,8 @@ export interface CurrentStaff {
   booksReservations: boolean;
   /** They may seat a reservation, and say its guests left (EPIC-05/D12). */
   seatsReservations: boolean;
+  /** They may read who the waiters are, to choose one for a table's bill (EPIC-05/D8). */
+  listsWaiters: boolean;
   /** They may confirm, link and decline the website's requests (EPIC-08/D8). */
   handlesRequests: boolean;
   /** They may list every open bill and take payment on it (EPIC-04/D1, D7). */
@@ -99,10 +103,13 @@ export async function getStaff(): Promise<CurrentStaff | null> {
           can(principal, "menu.item.mark-sold-out", { scope }),
         )
       : [],
+    opensBills: can(principal, "service.bill.open"),
     opensTabs: can(principal, "service.bill.open-tab"),
     attendsCalls: can(principal, "service.call.attend"),
     booksReservations: can(principal, "lounge.reservation.book"),
     seatsReservations: can(principal, "lounge.reservation.seat"),
+    // `GET /staff` is the only read that names them, so front desk has none yet.
+    listsWaiters: can(principal, "staff.account.manage"),
     handlesRequests: can(principal, "requests.request.handle"),
     paysOpenBills:
       can(principal, "billing.payment.take-any") && can(principal, "settings.day.close"),

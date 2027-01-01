@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # ARCH-007 · The web app
@@ -201,11 +201,16 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Views:** the Today, Coming up and Past chips, each with the count `GET /api/v1/reservations` gives for everyone's reservations. The rows are in the server's order: time, date and length, guest and party, place, status. While another view is read the chips keep their counts, and the old rows go at once.
 - **Badges:** the status, and beside a booked one "Over 30 min late" (the server's `late`, as of the last read) or, in Past, "Not closed" (EPIC-05/D10).
 - **Close** (`lounge.reservation.book`), on a booked row in any view, opens the `Sheet` (§16) with v4's two choices: Cancelled, with an optional note, or No-show. There is no deposit to return (DEC-0005). **Left without ordering** (`lounge.reservation.seat`), on a seated row, is one tap. The page hides each from someone without its permission (`CurrentStaff.booksReservations`, `seatsReservations`), and the API decides the rest: a no-show before the start, or a bill with an order on it (which the list does not say), is refused in the API's own words, in the sheet or on the row. Both go through `useQueueAction` (§11); what became of the reservation is said above the list, and its row takes the focus.
+- **Seat** (`lounge.reservation.seat`, EPIC-05/D8), on a booked row from 2 hours before the start until the end. The device's clock only hides a button that could not work; the API decides. One tap reads the free tables (`GET /api/v1/reservations/{id}/tables`) and seats the guests at their booked table when it is free and there is nothing to ask. Otherwise the `Sheet` opens with the free tables in the server's order, each with its seats and its waiter; a tap seats the guests there. A booking for a section always picks one.
+  - **A table with no waiter** depends on who seats (`seaterOf` in `shared/seat-reservation.ts`). A waiter gets its bill and is not asked. Whoever may read the staff (admin) answers "Who is serving this table?" from the active waiters. Front desk may not read them yet, so such tables are marked "Needs a waiter", and the sheet says to choose another or ask an admin to give it one. Once they have a read of their own, it goes in `useServingWaiters`, and `CurrentStaff.listsWaiters` turns the question on.
+  - **Refusals** are said in the sheet, over the tables that are free now. A party too large for the table can be confirmed and is sent again; a clash can't. Once the booking can't be seated at all (not booked any more, or out of its time) no table is offered.
+  - **Afterwards** whoever may open bills (`CurrentStaff.opensBills`) goes to `/floor/bills/[id]`, unless they have left the screen meanwhile; front desk stays on the list. It is sent through `useSheetAction` (§16), so a retry with no answer before it keeps its `Idempotency-Key` and never opens a second bill.
+  - `SeatReservation` is the button and its sheet together. The slice exports it, so that a route can hand it to the table board, as `/requests` gets front desk's booking form.
 - **A waiter's Today** starts on "My tables": their tables, tables nobody has and bookings with no table yet, with "All" beside it. A reservation does not say whose its table is, so the screen reads that from the table board (`GET /api/v1/floor`). If the board can't be read, nothing is hidden and the screen says so. The other views show everyone's.
 - **Phones** show when the API sends them (`lounge.reservation.contact`). Next keeps the query cache when one person signs out and another signs in, so the list is cached under the person's id.
 - **Times** are on the venue's clock (`VENUE_TIME_ZONE`, ARCH-006 §8), whatever the device is set to.
 - **Live:** through the frame's one listener (§7). All three roles hear `lounge`, where every `reservation.changed` goes; waiters and admin also hear `floor`, for who has which table.
-- Playwright: `tests/e2e/reservations.spec.ts`, at phone and tablet width, a change by someone else within 3 seconds included. It takes turns with the other tests that need the tables to stay as they are (§12).
+- Playwright: `tests/e2e/reservations.spec.ts`, at phone and tablet width, a change by someone else within 3 seconds included. It takes turns with the other tests that need the tables to stay as they are (§12). Seating opens a bill, so its tests are in `tests/e2e/cashier.spec.ts` (§10), at 375 px.
 
 ## 16. Taking payment
 
