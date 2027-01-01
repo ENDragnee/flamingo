@@ -399,7 +399,7 @@ flowchart LR
   FEATURE_0909["FEATURE-0909<br/>Recipes on the menu item form (stock-usage)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0910["FEATURE-0910<br/>Servings left on the ordering menus (stock-usage)<br/>done 1/1<br/>be 0/0 · fe 1/1"]:::done
   FEATURE_0911["FEATURE-0911<br/>Demo stock<br/>done 1/1<br/>be 1/1 · fe 0/0"]:::done
-  FEATURE_0912["FEATURE-0912<br/>Finish and full check<br/>blocked 0/2<br/>be 0/2 · fe 0/2"]:::blocked
+  FEATURE_0912["FEATURE-0912<br/>Finish and full check<br/>active 1/2<br/>be 1/2 · fe 1/2"]:::active
   FEATURE_0901 --> FEATURE_0902
   FEATURE_0901 --> FEATURE_0903
   FEATURE_0901 --> FEATURE_0904

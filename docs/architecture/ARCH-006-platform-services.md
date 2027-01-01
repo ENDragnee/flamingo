@@ -2,7 +2,7 @@
 id: ARCH-006
 title: Platform services
 status: draft
-updated: 2026-12-29
+updated: 2027-01-01
 ---
 
 # ARCH-006 · Platform services
@@ -41,7 +41,7 @@ Built on Better Auth 1.7.31, pinned exactly (EPIC-01/D2 lists the settings and w
 - **`memory`** (tests and local work): publishing reaches in-process subscribers before it resolves, and browsers listen over the same SSE stream, relayed from memory, so one server process serves two browsers without Redis.
 - Client: `useLiveRefresh(topics)` in `apps/web/src/shared/live-refresh.client.ts` (ARCH-007 §7). The token endpoint's answer picks the transport: `transport: "sse"` for the SSE stream, anything else is an Ably token request.
 - Booking requests (EPIC-08/D15) signal `request.changed` (the request id) on `requests` when a guest's request is saved, declined or confirmed; a new request also notifies each holder of `requests.request.handle` with a `booking_request` notification, and deciding it dismisses that notification for everyone. Replacing a table's QR code signals `venue.changed`.
-- Stock (EPIC-09/D17) adds no area: `stock.changed` (the stock item's id) goes on the item's station topic (`bar` or `kitchen`), and also on `floor` and `cashier` when servings left changed, so the ordering menus refetch them. Low stock notifies each holder of `stock.item.view` for that station once, on the crossing, with a `low_stock` notification, and rising above the level dismisses it.
+- Stock (EPIC-09/D17) adds no area: `stock.changed` (the stock item's id) goes on the item's station topic (`bar` or `kitchen`), and also on `floor` and `cashier` when a recipe is saved or, while stock is tracked, a movement changed the servings left, so the ordering menus refetch them. Low stock notifies each holder of `stock.item.view` for that station once, on the crossing, with a `low_stock` notification, and rising above the level dismisses it.
 - Reports add no topic and no signal: the dashboard listens on `floor`, `cashier`, `bar`, `kitchen`, `lounge` and `frontdesk` as far as `topicsFor(actor)` grants them, refetches at most once every 3 seconds and every 60 seconds; the reports and the audit log are read when opened (EPIC-07/D7).
 
 ## 4. Redis (`@waldo/redis`), optional

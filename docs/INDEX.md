@@ -123,7 +123,7 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0909](../openspec/changes/add-stock/tasks.md#9-feature-0909--recipes-on-the-menu-item-form-stock-usage) | Recipes on the menu item form (stock-usage) | EPIC-09 | done | be 0/0 · fe 1/1 | done | FEATURE-0903, FEATURE-0208 (8.1) | FEATURE-0912 |
 | [FEATURE-0910](../openspec/changes/add-stock/tasks.md#10-feature-0910--servings-left-on-the-ordering-menus-stock-usage) | Servings left on the ordering menus (stock-usage) | EPIC-09 | done | be 0/0 · fe 1/1 | done | FEATURE-0904, FEATURE-0205 (5.3), FEATURE-0306 (6.4) | FEATURE-0912 |
 | [FEATURE-0911](../openspec/changes/add-stock/tasks.md#11-feature-0911--demo-stock) | Demo stock | EPIC-09 | done | be 1/1 · fe 0/0 | done | FEATURE-0901 | FEATURE-0912 |
-| [FEATURE-0912](../openspec/changes/add-stock/tasks.md#12-feature-0912--finish-and-full-check) | Finish and full check | EPIC-09 | todo | be 0/2 · fe 0/2 | blocked | FEATURE-0902, FEATURE-0903, FEATURE-0904, FEATURE-0905, FEATURE-0906, FEATURE-0907, FEATURE-0908, FEATURE-0909, FEATURE-0910, FEATURE-0911 | — |
+| [FEATURE-0912](../openspec/changes/add-stock/tasks.md#12-feature-0912--finish-and-full-check) | Finish and full check | EPIC-09 | 1/2 | be 1/2 · fe 1/2 | active | FEATURE-0902, FEATURE-0903, FEATURE-0904, FEATURE-0905, FEATURE-0906, FEATURE-0907, FEATURE-0908, FEATURE-0909, FEATURE-0910, FEATURE-0911 | — |
 | [FEATURE-1001](../openspec/changes/add-redis-infrastructure/tasks.md#1-feature-1001--the-switch-the-client-limits-and-the-access-cache) | The switch, the client, limits and the access cache | EPIC-10 | done | be 4/4 · fe 1/1 | done | — | FEATURE-1002, FEATURE-1003, FEATURE-1004 |
 | [FEATURE-1002](../openspec/changes/add-redis-infrastructure/tasks.md#2-feature-1002--the-orderable-menu-in-redis) | The orderable menu in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
 | [FEATURE-1003](../openspec/changes/add-redis-infrastructure/tasks.md#3-feature-1003--idempotency-in-redis) | Idempotency in Redis | EPIC-10 | done | be 1/1 · fe 0/0 | done | FEATURE-1001 | FEATURE-1007 |
@@ -193,13 +193,13 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-29 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2026-12-29 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2026-12-30 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2027-01-01 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2027-01-01 |
 | [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-31 |
-| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2026-12-29 |
+| [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2027-01-01 |
 | [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2027-01-01 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-29 |
-| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2026-12-29 |
+| [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2027-01-01 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-29 |
 
 ## Epic design decisions (EPIC-NN/Dn)

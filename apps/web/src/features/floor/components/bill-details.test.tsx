@@ -435,6 +435,21 @@ describe("sending", () => {
     expect(await round(1)).toHaveTextContent("1× Tibs");
   });
 
+  it("names the one serve of an item that ran out, not its others (None left at send)", async () => {
+    const [small, large] = BEER.serves;
+    const line = (serve: typeof small) =>
+      lineOf(BEER, { serveId: serve!.id, serveName: serve!.name, unitPrice: serve!.price });
+    const { user, left } = show({ rounds: [roundOf(1, "draft", [line(small), line(large)])] });
+    const send = await sendButton();
+    left[large!.id] = 0;
+    await user.click(send);
+    const told = (await screen.findByText(/Not available any more/)).closest("[role=alert]");
+    expect(told).toHaveTextContent("Draft beer, 0.5 L");
+    expect(told).not.toHaveTextContent("0.3 L");
+    const marked = screen.getByText("Not available").closest("li");
+    expect(marked).toHaveTextContent("Draft beer, 0.5 L");
+  });
+
   it("sends again under the same key when no answer came", async () => {
     const { user, next, sendKeys } = show({ rounds: [roundOf(1, "draft", [lineOf(MOJITO)])] });
     next.answer = "unmade";
