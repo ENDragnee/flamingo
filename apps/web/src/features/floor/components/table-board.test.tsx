@@ -67,7 +67,7 @@ function Seat({
   );
 }
 
-const boardFor = (showsReservations: boolean, seater: Seater | null = WAITER) => (
+const boardFor = (showsReservations: boolean, seater: Seater | null) => (
   <TableBoard
     staffId={ME.id}
     showsReservations={showsReservations}
@@ -188,7 +188,7 @@ describe("TableBoard", () => {
   it("says so when the tables cannot be read", async () => {
     createFloorHandlers();
     server.use(http.get("*/api/v1/floor", () => HttpResponse.json(null, { status: 500 })));
-    renderWithProviders(boardFor(false));
+    renderWithProviders(boardFor(false, null));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the tables");
   });
 });
@@ -310,7 +310,7 @@ describe("TableBoard's reservations", () => {
     const { handlers, received } = createFloorHandlers({ tables: [boardTable("L1")] });
     server.use(...handlers);
     upcomingFails(() => HttpResponse.json(null, { status: 500 }));
-    renderWithProviders(boardFor(true));
+    renderWithProviders(boardFor(true, WAITER));
     expect(await screen.findByText(/Couldn't load the reservations/)).toBeVisible();
     await userEvent.setup().click(await tile(/^L1/));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/floor/bills/bill-L1"));
