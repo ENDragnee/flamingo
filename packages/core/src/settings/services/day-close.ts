@@ -1,16 +1,22 @@
-import type {
-  ClosedDayView,
-  CloseDay,
-  DayClosePreview,
-  DayMethodTotalView,
-  OpenBillBlockingClose,
+import {
+  BAD_PAGE_CURSOR,
+  CLOSED_DAYS_PAGE_SIZE,
+  type ClosedDayList,
+  type ClosedDayListQuery,
+  type ClosedDayView,
+  type CloseDay,
+  type DayClosePreview,
+  type DayMethodTotalView,
+  type OpenBillBlockingClose,
 } from "@waldo/contracts";
 import type { Db, Tx } from "@waldo/db";
 import { err, isUuid, ok, type Result } from "@waldo/shared";
 import type { Ctx, DomainError } from "../../context";
 import { RECORD_CHANGED, withTx } from "../../transaction";
+import { decodeClosedDayCursor, encodeClosedDayCursor } from "../domain/cursor";
 import { expectedCashOf, inMethodOrder, openBillTotal, totalsByMethod } from "../domain/day-close";
 import {
+  closedDayPage,
   countedPayments,
   findOpenDay,
   insertMethodTotals,
@@ -31,6 +37,11 @@ const DAY_NOT_OPEN: DomainError = {
   details: { reason: "day_not_open" },
 };
 const DAY_NOT_FOUND: DomainError = { code: "not_found", message: "No such closed day" };
+const BAD_CURSOR: DomainError = {
+  code: "validation",
+  message: BAD_PAGE_CURSOR,
+  fields: [{ field: "cursor", messages: [BAD_PAGE_CURSOR] }],
+};
 
 /**
  * The day's takings by method (EPIC-04/D7): every payment on the day, on
@@ -178,6 +189,38 @@ export async function getClosedDay(
   if (!isUuid(id)) return err(DAY_NOT_FOUND);
   if (!(await isClosedDay(ctx.db, id))) return err(DAY_NOT_FOUND);
   return ok(await closedDayView(ctx.db, id));
+}
+
+/**
+ * `GET /days` (EPIC-04/D7, amendment): the closed days, newest first, 50 a
+ * page, each with its cash count; `getClosedDay` has the rest. A cursor this
+ * list did not give is `validation` on `cursor`. `settings.day.close`.
+ */
+export async function listClosedDays(
+  ctx: Ctx,
+  query: ClosedDayListQuery,
+): Promise<Result<ClosedDayList, DomainError>> {
+  ctx.access.assert(ctx.actor, CLOSE);
+  const before = query.cursor === undefined ? undefined : decodeClosedDayCursor(query.cursor);
+  if (before === null) return err(BAD_CURSOR);
+
+  const rows = await closedDayPage(ctx.db, { before, take: CLOSED_DAYS_PAGE_SIZE + 1 });
+  const page = rows.slice(0, CLOSED_DAYS_PAGE_SIZE);
+  const last = page.at(-1);
+  return ok({
+    days: page.map((day) => ({
+      id: day.id,
+      number: day.number,
+      businessDate: day.businessDate.toISOString().slice(0, 10),
+      closedAt: day.closedAt!.toISOString(),
+      closedBy: day.closedBy!,
+      expectedCash: day.expectedCash!,
+      countedCash: day.countedCash!,
+      cashDifference: day.cashDifference!,
+    })),
+    nextCursor:
+      rows.length > CLOSED_DAYS_PAGE_SIZE && last ? encodeClosedDayCursor(last.number) : null,
+  });
 }
 
 async function closedDayView(db: Db | Tx, id: string): Promise<ClosedDayView> {

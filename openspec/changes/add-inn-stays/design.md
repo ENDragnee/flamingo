@@ -200,6 +200,7 @@ Room:     ready ──check in / move in──▶ occupied ──check out / mov
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-28, FEATURE-0605 (PR #97):* a booking with no folio yet answers `not_found`, "The booking has no folio until the guest checks in".
+- *2027-01-02, the user's choice, FEATURE-0412's check (12.3) in EPIC-04, FEATURE-0605 (5.6):* a line also carries `reference`, its payment's: the provider's, the POS approval code or the typed one. It is null for cash and for a line that is no payment, so the folio shows the reference after the charge is confirmed too (payment-gateway spec "Check-out by CBE Birr").
 
 ### D17. Folio payments
 Payments and charges are `billing`'s rows (EPIC-04/D1), so the folio payment use cases are in `billing`, in their own file, and call `inn`'s tx-scoped functions (D1); their routes are in the `inn` API module, under the folio.

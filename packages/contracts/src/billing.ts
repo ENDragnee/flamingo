@@ -288,6 +288,54 @@ export const billPaymentSchema = z
   .meta({ id: "BillPayment" });
 export type BillPaymentView = z.infer<typeof billPaymentSchema>;
 
+// ── Paid bills (EPIC-04/D1, amendment; spec "Look up a payment") ──────────
+
+/** Rows in one page; no other size. */
+export const PAID_BILLS_PAGE_SIZE = 50;
+export const BAD_PAGE_CURSOR = "This link to a page is no longer valid";
+/** A list's `cursor`: the `nextCursor` of its page before, and only that list's. */
+export const pageCursorSchema = z
+  .string()
+  .min(1, BAD_PAGE_CURSOR)
+  .max(200, BAD_PAGE_CURSOR)
+  .optional();
+
+/** `GET /paid-bills?q=&cursor=`. The cursor carries no search: send the same `q` with it. */
+export const paidBillListQuerySchema = z.object({
+  /** The bill's exact number, or part of its table, tab name or a payment's reference. */
+  q: z.string().trim().max(100, "Enter a shorter search").optional(),
+  cursor: pageCursorSchema,
+});
+export type PaidBillListQuery = z.infer<typeof paidBillListQuerySchema>;
+
+/** A paid bill to open with `GET /bills/{id}/payment`, which has the references. */
+export const paidBillSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: billKindSchema,
+    /** "Table 4" or the tab's name. */
+    label: z.string(),
+    owner: person,
+    paidAt: when,
+    /** Σ its payments, overpayments and tips left out, as `BillPayment.paid`. */
+    paid: santim,
+    /** Each method that paid it, once, in the order paid. */
+    methods: z.array(paymentMethodSchema),
+  })
+  .meta({ id: "PaidBill" });
+export type PaidBillView = z.infer<typeof paidBillSchema>;
+
+export const paidBillListSchema = z
+  .object({
+    /** Last paid first, 50 a page. */
+    bills: z.array(paidBillSchema),
+    /** `null` on the last page. */
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: "PaidBillList" });
+export type PaidBillList = z.infer<typeof paidBillListSchema>;
+
 // ── Void (EPIC-04/D6) ─────────────────────────────────────────────────────
 
 /** `POST /bills/{id}/void`, admin only. */

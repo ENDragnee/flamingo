@@ -1,4 +1,9 @@
-import type { ClosedDayView, DayClosePreview } from "@waldo/contracts";
+import {
+  CLOSED_DAYS_PAGE_SIZE,
+  type ClosedDayList,
+  type ClosedDayView,
+  type DayClosePreview,
+} from "@waldo/contracts";
 import { afterAll, describe, expect, it } from "vitest";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
@@ -253,5 +258,78 @@ describe("Day close record", () => {
     const again = await close({ countedCash: 0 }, cashier.cookie, "close-day-3");
     expect([first.status, again.status]).toEqual([201, 201]);
     expect(again.headers.get("Idempotent-Replayed")).toBe("true");
+  });
+});
+
+describe("The closed days", () => {
+  const list = (cookie: string, query = "") => call("GET", `/api/v1/days${query}`, cookie);
+
+  it("lists them newest first with their counts, for the cashier and admin, without the open day", async () => {
+    const open = await openDay(cashier.cookie, 0);
+    for (const cookie of [cashier.cookie, admin.cookie]) {
+      const response = await list(cookie);
+      expect(response.status).toBe(200);
+      const { days, nextCursor } = await dataOf<ClosedDayList>(response);
+      expect(nextCursor).toBeNull();
+      expect(days).toHaveLength(3);
+      expect(days.map((day) => day.id)).not.toContain(open.id);
+      const numbers = days.map((day) => day.number);
+      expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
+      // Only what the list shows: no float, totals or note.
+      expect(days.at(-1)).toEqual({
+        id: firstDayId,
+        number: expect.any(Number),
+        businessDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        closedAt: expect.any(String),
+        closedBy: { id: cashier.id, name: expect.any(String) },
+        expectedCash: 1_240_000,
+        countedCash: 1_225_000,
+        cashDifference: -15_000,
+      });
+    }
+  });
+
+  it("is refused to everyone else, and to nobody signed in", async () => {
+    const desk = await signedInStaff("front_desk", "close-desk@example.et");
+    const housekeeper = await signedInStaff("housekeeping", "close-hk@example.et");
+    for (const person of [waiter, bartender, kitchen, desk, housekeeper]) {
+      expect((await list(person.cookie)).status).toBe(403);
+    }
+    expect((await list("")).status).toBe(401);
+  });
+
+  it("pages by 50, each day once, and refuses a cursor it did not give", async () => {
+    const at = new Date("2026-01-01T20:00:00Z");
+    await db.businessDay.createMany({
+      data: Array.from({ length: CLOSED_DAYS_PAGE_SIZE }, () => ({
+        businessDate: new Date("2026-01-01T00:00:00Z"),
+        status: "closed" as const,
+        openingFloat: 0,
+        openedAt: at,
+        openedById: cashier.id,
+        closedAt: at,
+        closedById: cashier.id,
+        expectedCash: 0,
+        countedCash: 0,
+        cashDifference: 0,
+      })),
+    });
+    const first = await dataOf<ClosedDayList>(await list(cashier.cookie));
+    expect(first.days).toHaveLength(CLOSED_DAYS_PAGE_SIZE);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await dataOf<ClosedDayList>(
+      await list(cashier.cookie, `?cursor=${first.nextCursor}`),
+    );
+    expect(second.days).toHaveLength(3);
+    expect(second.nextCursor).toBeNull();
+    const ids = [...first.days, ...second.days].map((day) => day.id);
+    expect(new Set(ids).size).toBe(CLOSED_DAYS_PAGE_SIZE + 3);
+
+    const otherList = Buffer.from(JSON.stringify({ k: "paid-bills", n: 1 })).toString("base64url");
+    for (const cursor of ["nonsense", "", otherList]) {
+      const refused = await list(cashier.cookie, `?cursor=${cursor}`);
+      expect(refused.status).toBe(422);
+      expect((await errorOf(refused)).details).toMatchObject({ fields: [{ field: "cursor" }] });
+    }
   });
 });

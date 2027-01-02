@@ -2,7 +2,7 @@
 id: ARCH-004
 title: API and request flows
 status: draft
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # ARCH-004 · API and request flows
@@ -83,7 +83,7 @@ packages/api/src/
 
 - `ApiDeps` holds the platform's dependencies at the top level (`clock`, `authHandler`, `guard`, `idempotency`, `realtime`, `webhooks`, `rateLimit`, `cron`) and `modules?: ApiModules`, one optional entry per module typed by that module's `deps.ts`. A module the app leaves out answers `unavailable`.
 - `<module>Module(deps)` returns the module's routes as one `OpenAPIHono`, reading `deps.modules?.<module>` and the platform's `guard`, `idempotency` and `clock`. `app.ts` mounts them from `MODULES`, whose order is the OpenAPI document's; a module missing from it is a type error, and a new one goes at the end.
-- `notifications` and `calls` are API modules of their own though their use cases live in core's `staff` and `service`, and `/day` sits in `service` while `/day/close`, `/days/{id}` and `/settings/payments` sit in `billing`, so that the OpenAPI document keeps its order.
+- `notifications` and `calls` are API modules of their own though their use cases live in core's `staff` and `service`, and `/day` sits in `service` while `/day/close`, `/days`, `/days/{id}` and `/settings/payments` sit in `billing`, so that the OpenAPI document keeps its order.
 - A module imports `http.ts`, `errors.ts`, `deps.ts` and `middleware/`, never another module; `platform/` imports no module, and `public.ts` reads the guest call from `deps.modules?.calls` (ARCH-002 §2). The `requests` module also exports `requestsPublicRoutes`, which `app.ts` mounts on `/public` after the platform's public app.
 - The app's wiring is one file per module, `apps/web/src/server/api/<module>.ts`, which builds that module's entry from core's use cases and the app's contexts and caches, and `platform.ts` for the rest of `ApiDeps`. `route.ts` only spreads `platform` and lists the modules. `createCore()` is called once, in `apps/web/src/server/core.ts`: `staff.ts` runs its listeners through it, and `service.ts` its stock hooks (ARCH-003).
 

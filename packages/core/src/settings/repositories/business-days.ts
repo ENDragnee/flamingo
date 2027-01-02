@@ -133,3 +133,28 @@ export async function isClosedDay(db: Db | Tx, id: string): Promise<boolean> {
 export function readClosedDay(db: Db | Tx, id: string): Promise<ClosedDayRow> {
   return db.businessDay.findUniqueOrThrow({ where: { id }, select: CLOSED_DAY_SELECT });
 }
+
+/**
+ * Closed days, newest first, `take` of them after the day numbered `before`.
+ * Read one row more than the page to know whether another follows.
+ */
+export function closedDayPage(db: Db | Tx, page: { before?: number | undefined; take: number }) {
+  return db.businessDay.findMany({
+    where: {
+      status: "closed",
+      ...(page.before !== undefined && { number: { lt: page.before } }),
+    },
+    select: {
+      id: true,
+      number: true,
+      businessDate: true,
+      closedAt: true,
+      closedBy: { select: { id: true, name: true } },
+      expectedCash: true,
+      countedCash: true,
+      cashDifference: true,
+    },
+    orderBy: { number: "desc" },
+    take: page.take,
+  });
+}

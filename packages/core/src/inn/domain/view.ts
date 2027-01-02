@@ -128,6 +128,7 @@ export interface FolioLineRecord {
   amount: number;
   nightDate: Date | null;
   paymentId: string | null;
+  payment: { reference: string | null } | null;
   reversesId: string | null;
   reason: string | null;
   postedAt: Date;
@@ -159,6 +160,7 @@ export function toFolioLineView(line: FolioLineRecord, reversed: boolean): Folio
     amount: line.amount,
     nightDate: line.nightDate ? dateOf(line.nightDate) : null,
     paymentId: line.paymentId,
+    reference: line.payment?.reference ?? null,
     reversesId: line.reversesId,
     reason: line.reason,
     postedBy: line.postedBy ? named(line.postedBy) : null,

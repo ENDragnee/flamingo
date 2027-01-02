@@ -475,6 +475,11 @@ export const folioLineSchema = z
     /** The night a night line covers. */
     nightDate: localDate.nullable(),
     paymentId: z.uuid().nullable(),
+    /**
+     * Its payment's reference: the provider's, the POS approval code or the
+     * typed one (D17). `null` for cash and for a line that is no payment.
+     */
+    reference: z.string().nullable(),
     /** The line a reversal cancels. */
     reversesId: z.uuid().nullable(),
     /** A reversal's reason. */

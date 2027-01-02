@@ -73,6 +73,7 @@ export const FOLIO_LINE_SELECT = {
   amount: true,
   nightDate: true,
   paymentId: true,
+  payment: { select: { reference: true } },
   reversesId: true,
   reason: true,
   postedAt: true,

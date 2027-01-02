@@ -160,11 +160,11 @@ flowchart LR
 ```mermaid
 flowchart LR
   FEATURE_0401["FEATURE-0401<br/>Schema, permissions and contracts<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
-  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>done 8/8<br/>be 7/7 · fe 1/1"]:::done
+  FEATURE_0402["FEATURE-0402<br/>Payments on a bill (bill-payment, payment-gateway)<br/>done 9/9<br/>be 8/8 · fe 1/1"]:::done
   FEATURE_0403["FEATURE-0403<br/>Split bills (bill-payment)<br/>done 4/4<br/>be 3/3 · fe 1/1"]:::done
   FEATURE_0404["FEATURE-0404<br/>Discounts, comps and the approval limit (bill-payment)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0405["FEATURE-0405<br/>Void a bill (bill-payment)<br/>done 2/2<br/>be 1/1 · fe 1/1"]:::done
-  FEATURE_0406["FEATURE-0406<br/>Day close (day-close)<br/>done 4/4<br/>be 3/3 · fe 1/1"]:::done
+  FEATURE_0406["FEATURE-0406<br/>Day close (day-close)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0407["FEATURE-0407<br/>`@waldo/payments`: port, settlement and the simulated provider<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0408["FEATURE-0408<br/>`@waldo/chapa`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
   FEATURE_0409["FEATURE-0409<br/>`@waldo/yagoutpay`<br/>done 3/3<br/>be 3/3 · fe 0/0"]:::done
@@ -237,7 +237,7 @@ flowchart LR
   FEATURE_0602["FEATURE-0602<br/>Room types, rooms and the inn settings (room-inventory)<br/>done 6/6<br/>be 5/5 · fe 1/1"]:::done
   FEATURE_0603["FEATURE-0603<br/>Bookings: create, availability, change, cancel and no-show (room-bookings)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
   FEATURE_0604["FEATURE-0604<br/>Stays: check-in, nights, check-out, departure and moves (room-bookings, guest-folio)<br/>done 6/6<br/>be 6/6 · fe 0/0"]:::done
-  FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>done 5/5<br/>be 5/5 · fe 0/0"]:::done
+  FEATURE_0605["FEATURE-0605<br/>The folio: view, payments and corrections (guest-folio)<br/>done 6/6<br/>be 6/6 · fe 0/0"]:::done
   FEATURE_0606["FEATURE-0606<br/>Charge to room (guest-folio)<br/>done 4/4<br/>be 4/4 · fe 0/0"]:::done
   FEATURE_0607["FEATURE-0607<br/>Housekeeping (housekeeping)<br/>done 5/5<br/>be 4/4 · fe 1/1"]:::done
   FEATURE_0608["FEATURE-0608<br/>The room board and the booking lists (room-bookings)<br/>done 4/4<br/>be 3/3 · fe 1/1"]:::done

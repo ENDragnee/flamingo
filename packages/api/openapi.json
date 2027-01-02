@@ -2757,6 +2757,84 @@
           "room_charge"
         ]
       },
+      "PaidBillList": {
+        "type": "object",
+        "properties": {
+          "bills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaidBill"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "bills",
+          "nextCursor"
+        ]
+      },
+      "PaidBill": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BillKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid": {
+            "type": "integer"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethod"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "label",
+          "owner",
+          "paidAt",
+          "paid",
+          "methods"
+        ]
+      },
       "RecordPayment": {
         "oneOf": [
           {
@@ -3231,6 +3309,82 @@
         },
         "required": [
           "countedCash"
+        ]
+      },
+      "ClosedDayList": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedDayEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "days",
+          "nextCursor"
+        ]
+      },
+      "ClosedDayEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "expectedCash": {
+            "type": "integer"
+          },
+          "countedCash": {
+            "type": "integer"
+          },
+          "cashDifference": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "businessDate",
+          "closedAt",
+          "closedBy",
+          "expectedCash",
+          "countedCash",
+          "cashDifference"
         ]
       },
       "Charge": {
@@ -5259,6 +5413,12 @@
             ],
             "format": "uuid"
           },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "reversesId": {
             "type": [
               "string",
@@ -5306,6 +5466,7 @@
           "amount",
           "nightDate",
           "paymentId",
+          "reference",
           "reversesId",
           "reason",
           "postedBy",
@@ -14273,6 +14434,86 @@
         }
       }
     },
+    "/paid-bills": {
+      "get": {
+        "operationId": "listPaidBills",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Paid bills of every day, last paid first, by number, table, tab or reference",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of paid bills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PaidBillList"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The search is too long, or the cursor is not this list's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bill-parts/{id}/payments": {
       "post": {
         "operationId": "recordPayment",
@@ -15178,6 +15419,77 @@
           },
           "422": {
             "description": "Some fields are not valid, or the count differs and there is no note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/days": {
+      "get": {
+        "operationId": "listClosedDays",
+        "tags": [
+          "billing"
+        ],
+        "summary": "The closed days with their cash counts, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of closed days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClosedDayList"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The cursor is not this list's",
             "content": {
               "application/json": {
                 "schema": {

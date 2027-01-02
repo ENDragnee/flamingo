@@ -727,6 +727,25 @@ export const zBillPayment = z.object({
     version: z.int()
 });
 
+export const zPaidBill = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    kind: zBillKind,
+    label: z.string(),
+    owner: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    paidAt: z.iso.datetime(),
+    paid: z.int(),
+    methods: z.array(zPaymentMethod)
+});
+
+export const zPaidBillList = z.object({
+    bills: z.array(zPaidBill),
+    nextCursor: z.string().nullable()
+});
+
 export const zRecordPayment = z.union([
     z.object({
         entry: z.enum(['counter']),
@@ -843,6 +862,25 @@ export const zClosedDay = z.object({
 export const zCloseDay = z.object({
     countedCash: z.int().gte(0).lte(2147483647),
     note: z.string().max(500).optional()
+});
+
+export const zClosedDayEntry = z.object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    closedAt: z.iso.datetime(),
+    closedBy: z.object({
+        id: z.uuid(),
+        name: z.string()
+    }),
+    expectedCash: z.int(),
+    countedCash: z.int(),
+    cashDifference: z.int()
+});
+
+export const zClosedDayList = z.object({
+    days: z.array(zClosedDayEntry),
+    nextCursor: z.string().nullable()
 });
 
 export const zPaymentProvider = z.enum([
@@ -1356,6 +1394,7 @@ export const zFolioLine = z.object({
     amount: z.int(),
     nightDate: z.iso.date().nullable(),
     paymentId: z.uuid().nullable(),
+    reference: z.string().nullable(),
     reversesId: z.uuid().nullable(),
     reason: z.string().nullable(),
     postedBy: z.object({
@@ -3083,6 +3122,18 @@ export const zGetBillPaymentResponse = z.object({
     data: zBillPayment
 });
 
+export const zListPaidBillsQuery = z.object({
+    q: z.string().max(100).optional(),
+    cursor: z.string().min(1).max(200).optional()
+});
+
+/**
+ * One page of paid bills
+ */
+export const zListPaidBillsResponse = z.object({
+    data: zPaidBillList
+});
+
 export const zRecordPaymentBody = zRecordPayment;
 
 export const zRecordPaymentHeaders = z.object({
@@ -3214,6 +3265,17 @@ export const zCloseDayHeaders = z.object({
  */
 export const zCloseDayResponse = z.object({
     data: zClosedDay
+});
+
+export const zListClosedDaysQuery = z.object({
+    cursor: z.string().min(1).max(200).optional()
+});
+
+/**
+ * One page of closed days
+ */
+export const zListClosedDaysResponse = z.object({
+    data: zClosedDayList
 });
 
 export const zGetClosedDayPath = z.object({

@@ -654,6 +654,25 @@ export type PaymentMethod = 'cash' | 'card' | 'telebirr' | 'cbe_birr' | 'mpesa' 
 
 export type PaymentEntry = 'counter' | 'gateway' | 'pos' | 'manual' | 'room_charge';
 
+export type PaidBillList = {
+    bills: Array<PaidBill>;
+    nextCursor: string | null;
+};
+
+export type PaidBill = {
+    id: string;
+    number: number;
+    kind: BillKind;
+    label: string;
+    owner: {
+        id: string;
+        name: string;
+    };
+    paidAt: string;
+    paid: number;
+    methods: Array<PaymentMethod>;
+};
+
 export type RecordPayment = {
     entry: 'counter';
     method: 'cash';
@@ -757,6 +776,25 @@ export type ClosedDay = {
 export type CloseDay = {
     countedCash: number;
     note?: string;
+};
+
+export type ClosedDayList = {
+    days: Array<ClosedDayEntry>;
+    nextCursor: string | null;
+};
+
+export type ClosedDayEntry = {
+    id: string;
+    number: number;
+    businessDate: string;
+    closedAt: string;
+    closedBy: {
+        id: string;
+        name: string;
+    };
+    expectedCash: number;
+    countedCash: number;
+    cashDifference: number;
 };
 
 export type Charge = {
@@ -1228,6 +1266,7 @@ export type FolioLine = {
     amount: number;
     nightDate: string | null;
     paymentId: string | null;
+    reference: string | null;
     reversesId: string | null;
     reason: string | null;
     postedBy: {
@@ -4681,6 +4720,44 @@ export type GetBillPaymentResponses = {
 
 export type GetBillPaymentResponse = GetBillPaymentResponses[keyof GetBillPaymentResponses];
 
+export type ListPaidBillsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string;
+        cursor?: string;
+    };
+    url: '/paid-bills';
+};
+
+export type ListPaidBillsErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * The search is too long, or the cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListPaidBillsError = ListPaidBillsErrors[keyof ListPaidBillsErrors];
+
+export type ListPaidBillsResponses = {
+    /**
+     * One page of paid bills
+     */
+    200: {
+        data: PaidBillList;
+    };
+};
+
+export type ListPaidBillsResponse = ListPaidBillsResponses[keyof ListPaidBillsResponses];
+
 export type RecordPaymentData = {
     body: RecordPayment;
     headers?: {
@@ -5129,6 +5206,43 @@ export type CloseDayResponses = {
 };
 
 export type CloseDayResponse = CloseDayResponses[keyof CloseDayResponses];
+
+export type ListClosedDaysData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cursor?: string;
+    };
+    url: '/days';
+};
+
+export type ListClosedDaysErrors = {
+    /**
+     * Not allowed
+     */
+    403: ErrorBody;
+    /**
+     * The cursor is not this list's
+     */
+    422: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListClosedDaysError = ListClosedDaysErrors[keyof ListClosedDaysErrors];
+
+export type ListClosedDaysResponses = {
+    /**
+     * One page of closed days
+     */
+    200: {
+        data: ClosedDayList;
+    };
+};
+
+export type ListClosedDaysResponse = ListClosedDaysResponses[keyof ListClosedDaysResponses];
 
 export type GetClosedDayData = {
     body?: never;

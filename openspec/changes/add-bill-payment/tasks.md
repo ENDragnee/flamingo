@@ -19,6 +19,7 @@ Depends on: FEATURE-0401.
 - [x] 2.6 [backend] Put payments on the open business day (design.md D4); verify the "Payment after midnight" scenario with a fixed clock
 - [x] 2.7 [backend] Add the routes, signals and `Idempotency-Key` of design.md D14 for this feature; verify a repeated payment with the same key returns the first answer and records one payment
 - [x] 2.8 [frontend] Add the payment sheet (lock message, totals, cash, card with reference, manual, tip) on `/floor/bills/[id]` and `/cashier`; verify the "One ticket still preparing" and "Card payment with tip" scenarios with Playwright at phone width
+- [x] 2.9 [backend] Add `GET /paid-bills` (design.md D1, 2027-01-02 amendment): every day's paid bills, paged and searchable; verify the "Look up a payment" scenario from the list to the reference, that only the cashier and admin may read it, the search, and that paging gives each bill once
 
 ## 3. FEATURE-0403 · Split bills (bill-payment)
 
@@ -54,6 +55,7 @@ Depends on: FEATURE-0402.
 - [x] 6.2 [backend] Add `settings.closeDay` with the cash count, the note rule and `DayMethodTotal`; verify the "Drawer short" and "Close with a difference and no note" scenarios and that two closes at once give one
 - [x] 6.3 [backend] Add the closed-day record, read-only; verify the "View a closed day" scenario, that a closed day cannot be changed, and that the next day opens with a new float
 - [x] 6.4 [frontend] Add day close on `/cashier` and the closed-day view; verify the "Drawer short" scenario with Playwright at tablet width
+- [x] 6.5 [backend] Add `GET /days` (design.md D7, 2027-01-02 amendment): the closed days, newest first, paged; verify that only holders of `settings.day.close` may read it, that the open day is not in it, and that paging gives each day once
 
 ## 7. FEATURE-0407 · `@waldo/payments`: port, settlement and the simulated provider
 

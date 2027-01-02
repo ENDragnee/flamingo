@@ -8,6 +8,7 @@ export {
   type Payments,
 } from "./services/gateway";
 export { getPaymentSettings, updatePaymentSettings } from "./services/payment-settings";
+export { listPaidBills } from "./services/paid-bills";
 export { getBillPayment } from "./services/payment-view";
 export { listPaymentReview, markPaymentReviewed } from "./services/review";
 export {

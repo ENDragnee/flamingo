@@ -2,7 +2,7 @@
 id: ARCH-007
 title: The web app
 status: draft
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # ARCH-007 · The web app
@@ -138,7 +138,7 @@ Screen widths follow `openspec/config.yaml`: waiter screens are checked at 375 p
 - **Business day** (`features/business-day/`, EPIC-03/D2): while no day is open, a form takes the cash counted into the drawer, 0 included, and opens the day (`settings.day.open`). Once it is open, the form's place shows its date, who opened it, when, and the float. When another cashier was first, the form gives way to their day, with a message that the float just typed was not saved.
 - **Closing the day** (`CloseDay`, FEATURE-0406, EPIC-04/D7, DEC-0008, DEC-0009) is a `Sheet` from the open day, for whoever holds `settings.day.close` (`CurrentStaff.closesDay`). It reads `GET /api/v1/day/close` each time it opens and follows the signals (§7). While bills or tabs are open it lists them with owner and total, and takes no count. Otherwise it shows the totals by method, the float and the expected cash, all the API's, and takes the counted cash. "Short", "over" or "right" is the count less the expected cash, worked out as it is typed; a difference needs a note before anything is sent. The sheet says first that closing can't be undone.
 - **When the API refuses the close,** its words are shown with the new state: the bills now open (the count typed stays), the new expected cash, or that the day is closed already, with a link to its record. The close goes through `useQueueAction` (§11), held above the sheet, so one that got no answer keeps its `Idempotency-Key`; the key also belongs to the day.
-- **A closed day** (`/cashier/days/[id]`, `GET /api/v1/days/{id}`, `settings.day.close`) is read-only: totals by method, expected and counted cash, the difference as the API keeps it, the note and who closed it. Closing leads there. No route lists closed days, so nothing on the screens leads to an older one yet.
+- **A closed day** (`/cashier/days/[id]`, `GET /api/v1/days/{id}`, `settings.day.close`) is read-only: totals by method, expected and counted cash, the difference as the API keeps it, the note and who closed it. Closing leads there. `GET /api/v1/days` lists the closed days, but no screen shows them yet, so nothing on the screens leads to an older one.
 - **Approvals** (`features/approvals/`, EPIC-03/D5, D10): a card per pending round from `GET /api/v1/approvals`, in the server's order (oldest first), with its bill, owner, wait, lines, subtotal and stations. Approve is one tap. Reject opens four reasons on the card, with a note for "Other", which is asked for before anything is sent. The result, or that another cashier was first, is said above the queue, because the round's card is gone by then; a refusal that leaves the round waiting is said on its card. A decision that got no answer is sent again under the same `Idempotency-Key` (EPIC-03/D9).
 - Playwright: `tests/e2e/cashier.spec.ts`, at tablet width. The venue has one open day at a time, so the tests that need one are in this file, run one after the other, and each closes the day it opened.
 

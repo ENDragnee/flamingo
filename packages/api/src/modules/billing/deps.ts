@@ -4,9 +4,13 @@ import type {
   AuthorizeCharge,
   BillPaymentView,
   ChargeView,
+  ClosedDayList,
+  ClosedDayListQuery,
   ClosedDayView,
   CloseDay,
   DayClosePreview,
+  PaidBillList,
+  PaidBillListQuery,
   PaymentReviewEntry,
   PaymentSettingsView,
   RecordPayment,
@@ -26,6 +30,11 @@ import type { UseCaseError } from "../../deps";
 export interface BillingModuleDeps {
   /** FEATURE-0402: the bill's payment view; an unlocked bill gets its whole part. */
   getBillPayment(actor: StaffActor, billId: string): Promise<Result<BillPaymentView, UseCaseError>>;
+  /** FEATURE-0402 (`billing.payment.take-any`): every day's paid bills, last paid first. */
+  listPaidBills(
+    actor: StaffActor,
+    query: PaidBillListQuery,
+  ): Promise<Result<PaidBillList, UseCaseError>>;
   /** FEATURE-0402: cash, card with its POS reference, or a manual entry, on one part. */
   recordPayment(
     actor: StaffActor,
@@ -75,6 +84,11 @@ export interface BillingModuleDeps {
     input: CloseDay,
     headers: Headers,
   ): Promise<Result<ClosedDayView, UseCaseError>>;
+  /** FEATURE-0406: the closed days, newest first. */
+  listClosedDays(
+    actor: StaffActor,
+    query: ClosedDayListQuery,
+  ): Promise<Result<ClosedDayList, UseCaseError>>;
   /** FEATURE-0406: a closed day's record, read-only. */
   getClosedDay(actor: StaffActor, id: string): Promise<Result<ClosedDayView, UseCaseError>>;
   /** FEATURE-0410: start a push charge on one due part; the provider is asked after the commit. */

@@ -21,6 +21,7 @@ export const lineOf = (id: string, over: Partial<FolioLine> = {}): FolioLine => 
   amount: 350_000,
   nightDate: "2026-12-30",
   paymentId: null,
+  reference: null,
   reversesId: null,
   reason: null,
   postedBy: null,

@@ -5,7 +5,15 @@ import { clock } from "@/server/clock";
 import { db } from "@/server/db";
 import { simulatedPayments } from "@/server/payments";
 import { signedInStaff } from "./helpers";
-import { cancelCharge, chargeOf, PHONE, pollCharge, signedWebhook, sweep } from "./charges-helpers";
+import {
+  cancelCharge,
+  chargeOf,
+  enterCode,
+  PHONE,
+  pollCharge,
+  signedWebhook,
+  sweep,
+} from "./charges-helpers";
 import {
   checkedInStay,
   checkOut,
@@ -203,6 +211,64 @@ describe("Telebirr on the folio", () => {
       status: "succeeded",
     });
     expect((await viewFolio(swept.booking.id, desk.cookie)).balance).toBe(200_000);
+  });
+});
+
+describe("Check-out by CBE Birr", () => {
+  it("a 7,000 ETB balance charged by CBE Birr becomes zero and the payment shows the provider reference", async () => {
+    const { booking, folio } = await checkedInStay({
+      typeId: suite.id,
+      typeName: suite.name,
+      rate: suite.nightlyRate,
+      guest: "Hanna Girma",
+      deskId: desk.id,
+      nights: ["2026-12-24", "2026-12-25"],
+      checkOutDate: "2026-12-26",
+    });
+    expect((await viewFolio(booking.id, desk.cookie)).balance).toBe(700_000);
+    const response = await startFolioCharge(
+      folio.id,
+      { method: "cbe_birr", phone: PHONE.pays, amount: 700_000 },
+      desk.cookie,
+    );
+    expect(response.status).toBe(201);
+    const charge = await chargeOf(response);
+    expect(charge).toMatchObject({ status: "pending", action: { kind: "otp", length: 6 } });
+
+    // Until the provider confirms, the folio owes it all.
+    expect((await viewFolio(booking.id, desk.cookie)).balance).toBe(700_000);
+    const confirmed = await enterCode(charge.id, "123456", desk.cookie);
+    expect(confirmed.status).toBe(200);
+    const paid = await chargeOf(confirmed);
+    expect(paid.status).toBe("succeeded");
+    expect(paid.providerRef).toMatch(/^SIM-/);
+
+    const view = await viewFolio(booking.id, desk.cookie);
+    expect(view.balance).toBe(0);
+    expect(view.lines.map(({ kind, reference }) => [kind, reference])).toEqual([
+      ["night", null],
+      ["night", null],
+      ["payment", paid.providerRef],
+    ]);
+    expect(view.lines.at(-1)).toMatchObject({ amount: -700_000, description: "CBE Birr" });
+  });
+
+  it("a typed payment shows its own reference, and cash none", async () => {
+    const { booking, folio } = await stay();
+    const cash = { entry: "counter", method: "cash", amount: 100_000 } as const;
+    const byHand = {
+      entry: "manual",
+      method: "cbe_birr",
+      amount: 250_000,
+      reference: "FT-88",
+      reason: "Provider down",
+    } as const;
+    for (const input of [cash, byHand]) {
+      expect((await payFolio(folio.id, input, desk.cookie)).status).toBe(201);
+      later(1);
+    }
+    const { lines } = await viewFolio(booking.id, desk.cookie);
+    expect(lines.slice(-2).map((line) => line.reference)).toEqual([null, "FT-88"]);
   });
 });
 

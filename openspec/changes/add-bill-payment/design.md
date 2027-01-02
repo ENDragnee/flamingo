@@ -48,6 +48,7 @@
 
 - *2026-12-27, FEATURE-0402 (PR #60):* Billing closes a bill through `service.closeBill` and checks the round freeze through `service.isPaying`, as modules call each other through `index.ts` (ARCH-003); service reads `BillPart` and `GatewayCharge` itself, so there is no import cycle.
 - *2026-12-27, FEATURE-0406 (PR #67):* The day-close use cases are `settings`', but their routes are registered with the billing routes (`tags: ["billing"]`) and reached through `ApiDeps.billing` (`dayClosePreview`, `closeDay`, `getClosedDay`).
+- *2027-01-02, the user's choice, FEATURE-0412's check (12.3), FEATURE-0402 (2.9):* `GET /paid-bills?q=&cursor=` (`billing.payment.take-any`, so the cashier and admin) lists every day's paid bills, last paid first, 50 a page, so a paid bill can be found again (spec "Look up a payment"). A row has the bill's number, table or tab, owner, when it was paid, the amount without tips and the methods; its references show when the bill is opened (`GET /bills/{id}/payment`). `q` is the exact bill number, or part of the table, the tab name or a payment's reference, an overpayment's too. Voided bills and folio payments are left out. The path is not under `/bills`, because `/bills/{id}` is registered first and would match it.
 
 ### D2. Payment unlocks when every round is served
 - `paymentLock` answers `null` (unlocked) only for an open bill with at least one round, every round `served`, and no adjustment `pending_approval`. Otherwise it gives the reason: `nothing_served`, `not_served` ("Payment unlocks once every item is served"; a draft, pending, rejected or approved round counts), or `adjustment_pending` ("Waiting for admin approval").
@@ -119,6 +120,7 @@
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-27, FEATURE-0406 (PR #67):* The preview's open-bill totals are the approved and served lines less the stored `Adjustment.amount` of applied adjustments, because `settings` cannot import `billing` (billing → service → settings). A stored amount can lag until the bill's parts are next made, for example a bill percentage after a new round. Totals are listed in the order cash, card, telebirr, cbe_birr, mpesa, room, and only for methods that took money.
+- *2027-01-02, the user's choice, FEATURE-0412's check (12.3), FEATURE-0406 (6.5):* `GET /days?cursor=` (`settings.day.close`) lists the closed days, newest first, 50 a page: date, who closed it and when, expected and counted cash, and the difference. The totals and the note are in the record it leads to. The open day is not in it.
 
 ### D8. Gateway charges
 The flow is ARCH-006 §5. A charge belongs to one part, and `gateway_charge_one_pending_part` allows one pending charge per part (spec "One charge at a time"; "Double tap" gets `charge_pending`, 409).

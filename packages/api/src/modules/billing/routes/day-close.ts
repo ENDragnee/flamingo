@@ -1,5 +1,11 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { closeDaySchema, closedDaySchema, dayClosePreviewSchema } from "@waldo/contracts";
+import {
+  closeDaySchema,
+  closedDayListQuerySchema,
+  closedDayListSchema,
+  closedDaySchema,
+  dayClosePreviewSchema,
+} from "@waldo/contracts";
 import type { ApiDeps } from "../../../deps";
 import { errorResponses, validationHook } from "../../../errors";
 import { body, idParam, json, problem, unwrapped } from "../../../http";
@@ -9,7 +15,7 @@ import { billingOf } from "./shared";
 
 /**
  * Day close (FEATURE-0406, EPIC-04/D7; DEC-0008, DEC-0009): the preview, the
- * close with the cash count, and a closed day's record, all
+ * close with the cash count, the closed days and one's record, all
  * `settings.day.close`. Closing accepts an `Idempotency-Key` (D14).
  */
 export function dayCloseRoutes(deps: ApiDeps) {
@@ -50,6 +56,21 @@ export function dayCloseRoutes(deps: ApiDeps) {
       ...refusals,
     },
   });
+  const closedDays = createRoute({
+    method: "get",
+    path: "/days",
+    operationId: "listClosedDays",
+    tags: ["billing"],
+    summary: "The closed days with their cash counts, newest first",
+    middleware: [closer] as const,
+    request: { query: closedDayListQuerySchema },
+    responses: {
+      200: { description: "One page of closed days", content: json(closedDayListSchema) },
+      403: problem("Not allowed"),
+      422: problem("The cursor is not this list's"),
+      ...errorResponses,
+    },
+  });
   const closedDay = createRoute({
     method: "get",
     path: "/days/{id}",
@@ -76,6 +97,10 @@ export function dayCloseRoutes(deps: ApiDeps) {
         c.req.raw.headers,
       );
       return c.json({ data: unwrapped(result) }, 201);
+    })
+    .openapi(closedDays, async (c) => {
+      const result = await billing().listClosedDays(c.var.principal, c.req.valid("query"));
+      return c.json({ data: unwrapped(result) }, 200);
     })
     .openapi(closedDay, async (c) => {
       const result = await billing().getClosedDay(c.var.principal, c.req.valid("param").id);

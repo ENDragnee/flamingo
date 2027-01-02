@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paymentMethodSchema } from "./billing";
+import { pageCursorSchema, paymentMethodSchema } from "./billing";
 import { MAX_PRICE_SANTIM } from "./menu";
 import { billKindSchema } from "./service";
 
@@ -115,3 +115,36 @@ export const closedDaySchema = z
   })
   .meta({ id: "ClosedDay" });
 export type ClosedDayView = z.infer<typeof closedDaySchema>;
+
+/** Rows in one page; no other size. */
+export const CLOSED_DAYS_PAGE_SIZE = 50;
+
+/** `GET /days?cursor=`. */
+export const closedDayListQuerySchema = z.object({ cursor: pageCursorSchema });
+export type ClosedDayListQuery = z.infer<typeof closedDayListQuerySchema>;
+
+/** A closed day to open with `GET /days/{id}`, which has its totals and note. */
+export const closedDayEntrySchema = z
+  .object({
+    id: z.uuid(),
+    number: z.int(),
+    businessDate: z.iso.date(),
+    closedAt: z.iso.datetime({ offset: true }),
+    closedBy: z.object({ id: z.uuid(), name: z.string() }),
+    expectedCash: z.int(),
+    countedCash: z.int(),
+    /** Counted less expected: negative means the drawer is short. */
+    cashDifference: z.int(),
+  })
+  .meta({ id: "ClosedDayEntry" });
+export type ClosedDayEntry = z.infer<typeof closedDayEntrySchema>;
+
+export const closedDayListSchema = z
+  .object({
+    /** Newest first, 50 a page. The open day is not in it. */
+    days: z.array(closedDayEntrySchema),
+    /** `null` on the last page. */
+    nextCursor: z.string().nullable(),
+  })
+  .meta({ id: "ClosedDayList" });
+export type ClosedDayList = z.infer<typeof closedDayListSchema>;

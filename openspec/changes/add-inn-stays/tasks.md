@@ -64,6 +64,7 @@ Depends on: FEATURE-0601.
 - [x] 5.3 [backend] Add gateway charges on a folio: start, poll, code, cancel, and `settleCharge`'s folio target with the overpayment rule (design.md D17); verify the "Telebirr on the folio" scenario with the simulated provider, and that a confirmation after check-out records an overpayment with no line and notifies front desk
 - [x] 5.4 [backend] Add reversals and moving a room charge to another room (design.md D18); verify the "Wrong charge", "Move a charge to the right room", "Reverse a payment" and "Reversal leaves the guest owed money" scenarios
 - [x] 5.5 [backend] Add the routes, the `folio.changed` and `charge.changed` signals, `Idempotency-Key` on payments, charge starts and reversals, and the `folio.reversed` entry (design.md D23, D24); verify a replayed payment records one `Payment`
+- [x] 5.6 [backend] Add the payment's `reference` to `FolioLine` (design.md D16, 2027-01-02 amendment); verify the payment-gateway scenario "Check-out by CBE Birr" through the API with the simulated provider, and that cash and nights have none
 
 ## 6. FEATURE-0606 · Charge to room (guest-folio)
 

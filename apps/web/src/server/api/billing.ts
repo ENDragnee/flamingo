@@ -7,6 +7,7 @@ import {
   getBillPayment,
   getCharge,
   getPaymentSettings,
+  listPaidBills,
   listPaymentReview,
   markPaymentReviewed,
   recordPayment,
@@ -16,7 +17,7 @@ import {
   updatePaymentSettings,
   voidBill,
 } from "@waldo/core/billing";
-import { closeDay, dayClosePreview, getClosedDay } from "@waldo/core/settings";
+import { closeDay, dayClosePreview, getClosedDay, listClosedDays } from "@waldo/core/settings";
 import { chargeContextFor, contextFor } from "@/server/context";
 
 /**
@@ -27,6 +28,7 @@ import { chargeContextFor, contextFor } from "@/server/context";
  */
 export const billing: BillingModuleDeps = {
   getBillPayment: (actor, billId) => getBillPayment(contextFor(actor), billId),
+  listPaidBills: (actor, query) => listPaidBills(contextFor(actor), query),
   recordPayment: (actor, partId, input, headers) =>
     recordPayment(chargeContextFor(actor, headers), partId, input),
   splitBill: (actor, billId, input, headers) =>
@@ -39,6 +41,7 @@ export const billing: BillingModuleDeps = {
   voidBill: (actor, billId, input, headers) => voidBill(contextFor(actor, headers), billId, input),
   dayClosePreview: (actor) => dayClosePreview(contextFor(actor)),
   closeDay: (actor, input, headers) => closeDay(contextFor(actor, headers), input),
+  listClosedDays: (actor, query) => listClosedDays(contextFor(actor), query),
   getClosedDay: (actor, id) => getClosedDay(contextFor(actor), id),
   startCharge: (actor, partId, input, headers) =>
     startCharge(chargeContextFor(actor, headers), partId, input),

@@ -1,16 +1,23 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { billPaymentSchema, recordPaymentSchema } from "@waldo/contracts";
+import {
+  billPaymentSchema,
+  paidBillListQuerySchema,
+  paidBillListSchema,
+  recordPaymentSchema,
+} from "@waldo/contracts";
 import type { ApiDeps } from "../../../deps";
 import { errorResponses, validationHook } from "../../../errors";
 import { body, idParam, json, problem, unwrapped } from "../../../http";
 import { idempotencyHeaders, idempotent } from "../../../middleware/idempotency";
-import { requirePrincipal } from "../../../middleware/principal";
+import { requirePermission, requirePrincipal } from "../../../middleware/principal";
 import { billingOf } from "./shared";
 
 /**
  * Payments on a bill (FEATURE-0402, EPIC-04/D2, D4, D10): the bill's payment
  * view and a payment staff type in. Each use case checks
  * `billing.payment.take` with the owner rule, or `billing.payment.take-any`.
+ * The list of paid bills is for `billing.payment.take-any` only; its path is
+ * not under `/bills`, where `/bills/{id}` would match it first.
  * Recording accepts an `Idempotency-Key` (D14).
  */
 export function paymentRoutes(deps: ApiDeps) {
@@ -40,6 +47,21 @@ export function paymentRoutes(deps: ApiDeps) {
     request: { params: idParam },
     responses: { 200: view, ...refusals },
   });
+  const listPaid = createRoute({
+    method: "get",
+    path: "/paid-bills",
+    operationId: "listPaidBills",
+    tags: ["billing"],
+    summary: "Paid bills of every day, last paid first, by number, table, tab or reference",
+    middleware: [requirePermission(deps.guard, "billing.payment.take-any")] as const,
+    request: { query: paidBillListQuerySchema },
+    responses: {
+      200: { description: "One page of paid bills", content: json(paidBillListSchema) },
+      403: problem("Not allowed"),
+      422: problem("The search is too long, or the cursor is not this list's"),
+      ...errorResponses,
+    },
+  });
   const recordPayment = createRoute({
     method: "post",
     path: "/bill-parts/{id}/payments",
@@ -57,6 +79,10 @@ export function paymentRoutes(deps: ApiDeps) {
   return new OpenAPIHono({ defaultHook: validationHook })
     .openapi(getPayment, async (c) => {
       const result = await billing().getBillPayment(c.var.principal, c.req.valid("param").id);
+      return c.json({ data: unwrapped(result) }, 200);
+    })
+    .openapi(listPaid, async (c) => {
+      const result = await billing().listPaidBills(c.var.principal, c.req.valid("query"));
       return c.json({ data: unwrapped(result) }, 200);
     })
     .openapi(recordPayment, async (c) => {
