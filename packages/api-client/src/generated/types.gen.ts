@@ -876,6 +876,21 @@ export type TableCall = {
 
 export type TableCallStatus = 'open' | 'attended' | 'cancelled';
 
+export type BookingSection = {
+    id: string;
+    name: string;
+    tables: Array<{
+        id: string;
+        label: string;
+        seats: number;
+    }>;
+};
+
+export type ServingWaiter = {
+    id: string;
+    name: string;
+};
+
 export type Reservation = {
     id: string;
     guestName: string;
@@ -927,7 +942,7 @@ export type CreateReservation = {
 
 export type UpdateReservation = {
     guestName: string;
-    phone: string;
+    phone?: string;
     partySize: number;
     date: string;
     time: string;
@@ -5670,6 +5685,68 @@ export type AttendCallResponses = {
 };
 
 export type AttendCallResponse = AttendCallResponses[keyof AttendCallResponses];
+
+export type ListBookingPlacesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reservations/places';
+};
+
+export type ListBookingPlacesErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListBookingPlacesError = ListBookingPlacesErrors[keyof ListBookingPlacesErrors];
+
+export type ListBookingPlacesResponses = {
+    /**
+     * The live sections with their live tables
+     */
+    200: {
+        data: Array<BookingSection>;
+    };
+};
+
+export type ListBookingPlacesResponse = ListBookingPlacesResponses[keyof ListBookingPlacesResponses];
+
+export type ListServingWaitersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/reservations/waiters';
+};
+
+export type ListServingWaitersErrors = {
+    /**
+     * Not allowed, or the lounge module is switched off
+     */
+    403: ErrorBody;
+    /**
+     * Unexpected server error
+     */
+    500: ErrorBody;
+};
+
+export type ListServingWaitersError = ListServingWaitersErrors[keyof ListServingWaitersErrors];
+
+export type ListServingWaitersResponses = {
+    /**
+     * The active waiters' ids and names
+     */
+    200: {
+        data: Array<ServingWaiter>;
+    };
+};
+
+export type ListServingWaitersResponse = ListServingWaitersResponses[keyof ListServingWaitersResponses];
 
 export type ListReservationsData = {
     body?: never;

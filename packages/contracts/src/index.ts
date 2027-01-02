@@ -270,6 +270,7 @@ export {
   type NotificationView,
 } from "./notifications";
 export {
+  bookingSectionSchema,
   cancelReservationSchema,
   createReservationSchema,
   loungeSettingsSchema,
@@ -287,10 +288,12 @@ export {
   reservationStatusSchema,
   seatableTableSchema,
   seatReservationSchema,
+  servingWaiterSchema,
   upcomingReservationSchema,
   upcomingReservationsSchema,
   updateLoungeSettingsSchema,
   updateReservationSchema,
+  type BookingSection,
   type CancelReservation,
   type CreateReservation,
   type LoungeSettingsView,
@@ -303,6 +306,7 @@ export {
   type ReservationView,
   type SeatableTable,
   type SeatReservation,
+  type ServingWaiter,
   type UpcomingReservation,
   type UpcomingReservations,
   type UpdateLoungeSettings,

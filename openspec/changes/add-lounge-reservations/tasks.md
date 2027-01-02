@@ -22,6 +22,8 @@ Depends on: FEATURE-0501.
 - [x] 2.6 [backend] Refuse removing a section while a booked section reservation has not ended, in the `venue` module (design.md D15); verify with a server test beside FEATURE-0206's table-removal test
 - [x] 2.7 [backend] Add the booking routes, the `reservation.changed` signals, `Idempotency-Key` on create and the audit entries of design.md D13 and D14 for this feature; verify a repeated create with the same key returns the first answer and saves one reservation, and the `reservation.created` and `reservation.changed` entries
 - [ ] 2.8 [frontend] Add the "New reservation" and "Change" form on `/reservations` (design.md D16) with the overlap message and the capacity and section-full confirmations; verify the "Book a VIP table", "Overlapping booking" and "Too many guests" scenarios with Playwright at phone width
+- [x] 2.9 [backend] Add `GET /reservations/places` for `lounge.reservation.book`: the live sections in order with their live tables' id, label and seats (design.md D3, amended); verify front desk, waiters and admin can read it and others can't, removed tables are left out, and it follows the `lounge` flag
+- [x] 2.10 [backend] Let `PATCH /reservations/{id}` leave the phone out, keeping the saved one (design.md D7, amended); verify a change without the phone, a change with a new one, and that a waiter's answer hides it
 
 ## 3. FEATURE-0503 · Seating (lounge-reservations)
 
@@ -33,6 +35,7 @@ Depends on: FEATURE-0501.
 - [x] 3.4 [backend] Notify the bill's owner when someone else seats (`reservation_seated`); verify the "Front desk seats a waiter's table" scenario, and that front desk seating an unassigned table must name a waiter on shift
 - [x] 3.5 [backend] Add the seat routes, the signals, `Idempotency-Key` and the `reservation.seated` audit entry (design.md D13, D14); verify a repeated seat with the same key opens one bill
 - [ ] 3.6 [frontend] Add "Seat" on `/reservations`: straight to a free booked table, else the free-table picker, and the waiter question (design.md D16); verify the "Guest arrives" and "Seat a section booking" scenarios with Playwright
+- [x] 3.7 [backend] Add `GET /reservations/waiters` for `lounge.reservation.seat`: the active waiters' id and name (design.md D8, amended); verify it lists exactly who seating accepts as `ownerId`, deactivated accounts are left out, and it follows the `lounge` flag
 
 ## 4. FEATURE-0504 · Ending: completed, left, cancelled and no-show (lounge-reservations)
 

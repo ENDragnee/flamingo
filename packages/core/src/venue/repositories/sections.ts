@@ -27,6 +27,22 @@ export function liveSections(db: Db | Tx): Promise<SectionRow[]> {
   });
 }
 
+const SECTION_TABLES_SELECT = {
+  id: true,
+  name: true,
+  tables: { where: { removedAt: null }, select: { id: true, label: true, seats: true } },
+} as const satisfies Prisma.SectionSelect;
+export type SectionTables = Prisma.SectionGetPayload<{ select: typeof SECTION_TABLES_SELECT }>;
+
+/** Every live section, in floor order, with its live tables in no particular order. */
+export function liveSectionsWithTables(db: Db | Tx): Promise<SectionTables[]> {
+  return db.section.findMany({
+    where: { removedAt: null },
+    select: SECTION_TABLES_SELECT,
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+}
+
 /** Adds a section after the live ones. */
 export async function insertSection(tx: Tx, name: string): Promise<SectionRow> {
   const last = await tx.section.findFirst({

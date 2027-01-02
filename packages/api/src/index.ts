@@ -20,6 +20,7 @@ export type {
 } from "./modules/inn";
 export type {
   LoungeBookingDeps,
+  LoungeChoiceDeps,
   LoungeEndingDeps,
   LoungeListDeps,
   LoungeModuleDeps,

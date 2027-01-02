@@ -54,6 +54,10 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 - **Validation** (`validation` with the field): a blank guest name, a phone that is neither an Ethiopian mobile number (`guestPhoneSchema` in `charges.ts`) nor an international one (`+` and 8 to 15 digits), a party of 0 or over 100, a start more than 30 minutes ago, a length outside the range, both or neither of table and section, and a table or section that is removed or unknown.
 - The table or section row is read `FOR SHARE` in the booking's transaction, as `lockLiveSection` does when a table is added to a section (EPIC-02/D8), so it cannot be removed while the booking is saved. Removing a section is refused while it has a booked section reservation that has not ended, as removing a table already is (D15).
 
+**Amendments** (the text above is kept as approved; where they differ, the amendment holds):
+
+- *2027-01-02, FEATURE-0502 (2.9), the user's decision of 2027-01-01:* `GET /reservations/places` (`lounge.reservation.book`) answers the live sections in floor order, each with its live tables (`id`, `label`, `seats`), because front desk may read neither `GET /floor`, which shows bills, nor `/venue/*`. `lounge` owns the route and checks the permission; the rows come from `venue.sectionsWithTables`. It has no signal of its own: the form reads it when it opens, and a place removed meanwhile is refused on save.
+
 ### D4. Default length: 2 hours (Q-04)
 - The default length is `VenueSettings.reservationDefaultMinutes`, 120 minutes, the answer to Q-04 that the user accepted. The booking form starts with it, and a booking that names no length gets it. Every reservation stores its own `endsAt`, so the overlap rule (D5) compares the stored windows and a later change of the default does not move existing bookings.
 - Admin changes it with `PATCH /api/v1/lounge/settings { reservationDefaultMinutes }` (`lounge.settings.manage`, D12): 30 to 720 minutes in steps of 15, version-checked on `VenueSettings` (DEC-0020) and audited as `settings.lounge-changed`.
@@ -89,6 +93,7 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-27, FEATURE-0501 and FEATURE-0502 (PRs #81, #86):* the change sends the whole booking (the length required) with `version`, as the v4 form does. A change does not ask again for a warning staff already confirmed: over capacity on the same table with a party no larger than before, section full for the same section and window; a party that now fits clears `overCapacityOk`. The "start more than 30 minutes ago" refusal applies only when the start moves, so a late guest's booking can still be edited.
+- *2027-01-02, FEATURE-0502 (2.10), the user's decision of 2027-01-01:* the phone may be left out of a change, and the saved one then stays, because a waiter who may change a booking is never shown it (D11, D12). An empty phone is refused, and creating still requires one. Whoever holds `lounge.reservation.book` may replace the phone by sending a new one, a waiter included; their answer still hides it, and the audit entry keeps both (D14).
 
 ### D8. Seating
 - `POST /reservations/{id}/seat { tableId, ownerId?, confirmOverCapacity? }` (`lounge.reservation.seat`) seats a `booked` reservation, from the Reservations screen or from the table on the board.
@@ -102,6 +107,7 @@ booked ──seat──▶ seated ──bill paid or voided──▶ completed
 **Amendments** (the text above is kept as approved; where they differ, the amendment holds):
 
 - *2026-12-27, FEATURE-0501 and FEATURE-0503 (PRs #81, #84):* seating before the start holds the table over `[min(now, startsAt), endsAt)`: the seatable list and the overlap check use that window, so a table booked by someone else until 21:00 is not offered at 20:30. The stored window does not move, so `reservation_no_overlap` still checks `[startsAt, endsAt)`. A named `ownerId` must be an active waiter; a live session (DEC-0035's "on shift") is not checked. "Who is serving this table?" is asked before `table_has_bill`. `GET /reservations/{id}/tables` needs `lounge.reservation.seat` and answers `not_booked` for a reservation that is not booked. Seating sets `overCapacityOk` to whether the party is over the seated table's seats; at the booked table an earlier confirmation still counts.
+- *2027-01-02, FEATURE-0503 (3.7), the user's decision of 2027-01-01:* `GET /reservations/waiters` (`lounge.reservation.seat`) answers "Who is serving this table?" for staff who may not read `GET /staff`: every active waiter's `id` and `name`, by name. It is the same rule as `ownerId` (`staff.activeWaiters` beside `lockActiveWaiter`), so, as there, a live session is not checked. It has no signal of its own.
 
 ### D9. Completed with the bill, and "Left without ordering"
 - **With the bill** (spec "Reservation end states"): a seated reservation becomes `completed`, with `endedAt`, when its bill closes. `billing` calls `lounge.endWithBill(ctx, tx, billId)` from `index.ts` inside the transaction that pays the last part (EPIC-04/D4), the one that settles a charge (EPIC-04/D8) and the one that voids the bill (EPIC-04/D6). It is a no-op for a bill with no reservation, and runs whatever the `lounge` flag says, because the rows exist. It is not audited, as closing a bill is not.

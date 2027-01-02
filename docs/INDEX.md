@@ -67,8 +67,8 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | [FEATURE-0411](../openspec/changes/add-bill-payment/tasks.md#11-feature-0411--card-through-direct-pay-payment-gateway) | Card through direct pay (payment-gateway) | EPIC-04 | done | be 3/3 · fe 1/1 | done | FEATURE-0410 | — |
 | [FEATURE-0412](../openspec/changes/add-bill-payment/tasks.md#12-feature-0412--seed-data-and-finish) | Seed data and finish | EPIC-04 | 2/3 | be 2/3 · fe 1/2 | active | FEATURE-0403, FEATURE-0404, FEATURE-0405, FEATURE-0406, FEATURE-0408, FEATURE-0409, FEATURE-0410 | — |
 | [FEATURE-0501](../openspec/changes/add-lounge-reservations/tasks.md#1-feature-0501--schema-permissions-contracts-and-the-module) | Schema, permissions, contracts and the module | EPIC-05 | done | be 5/5 · fe 0/0 | done | — | FEATURE-0502, FEATURE-0503, FEATURE-0504, FEATURE-0505, FEATURE-0507 |
-| [FEATURE-0502](../openspec/changes/add-lounge-reservations/tasks.md#2-feature-0502--booking-create-change-overlap-and-warnings-lounge-reservations) | Booking: create, change, overlap and warnings (lounge-reservations) | EPIC-05 | 7/8 | be 7/7 · fe 0/1 | active | FEATURE-0501 | FEATURE-0508, FEATURE-0810 |
-| [FEATURE-0503](../openspec/changes/add-lounge-reservations/tasks.md#3-feature-0503--seating-lounge-reservations) | Seating (lounge-reservations) | EPIC-05 | 5/6 | be 5/5 · fe 0/1 | active | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
+| [FEATURE-0502](../openspec/changes/add-lounge-reservations/tasks.md#2-feature-0502--booking-create-change-overlap-and-warnings-lounge-reservations) | Booking: create, change, overlap and warnings (lounge-reservations) | EPIC-05 | 9/10 | be 9/9 · fe 0/1 | active | FEATURE-0501 | FEATURE-0508, FEATURE-0810 |
+| [FEATURE-0503](../openspec/changes/add-lounge-reservations/tasks.md#3-feature-0503--seating-lounge-reservations) | Seating (lounge-reservations) | EPIC-05 | 6/7 | be 6/6 · fe 0/1 | active | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
 | [FEATURE-0504](../openspec/changes/add-lounge-reservations/tasks.md#4-feature-0504--ending-completed-left-cancelled-and-no-show-lounge-reservations) | Ending: completed, left, cancelled and no-show (lounge-reservations) | EPIC-05 | done | be 5/5 · fe 1/1 | done | FEATURE-0501 | FEATURE-0508 |
 | [FEATURE-0505](../openspec/changes/add-lounge-reservations/tasks.md#5-feature-0505--the-reservations-list-and-the-table-board-lounge-reservations) | The Reservations list and the table board (lounge-reservations) | EPIC-05 | done | be 4/4 · fe 2/2 | done | FEATURE-0501 | FEATURE-0506, FEATURE-0508 |
 | [FEATURE-0506](../openspec/changes/add-lounge-reservations/tasks.md#6-feature-0506--seat-from-the-table-board-lounge-reservations) | Seat from the table board (lounge-reservations) | EPIC-05 | done | be 0/0 · fe 1/1 | done | FEATURE-0503, FEATURE-0505 | FEATURE-0508 |
@@ -193,11 +193,11 @@ A feature is one numbered task group in an epic's `tasks.md`. Backend and fronte
 | --- | --- | --- | --- |
 | [ARCH-001](architecture/ARCH-001-system-overview.md) | System overview | draft | 2026-12-22 |
 | [ARCH-002](architecture/ARCH-002-monorepo-and-tooling.md) | Monorepo, layers and tooling | draft | 2026-12-29 |
-| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2027-01-01 |
-| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2027-01-01 |
-| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2026-12-31 |
+| [ARCH-003](architecture/ARCH-003-domain-modules.md) | Domain modules | draft | 2027-01-02 |
+| [ARCH-004](architecture/ARCH-004-api-and-request-flows.md) | API and request flows | draft | 2027-01-02 |
+| [ARCH-005](architecture/ARCH-005-authorization.md) | Authorization: modules, permissions, roles and rules | draft | 2027-01-02 |
 | [ARCH-006](architecture/ARCH-006-platform-services.md) | Platform services | draft | 2027-01-01 |
-| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2027-01-01 |
+| [ARCH-007](architecture/ARCH-007-web-app.md) | The web app | draft | 2027-01-02 |
 | [ARCH-008](architecture/ARCH-008-testing.md) | Testing | draft | 2026-12-29 |
 | [ARCH-009](architecture/ARCH-009-data-model.md) | Data model | draft | 2027-01-01 |
 | [ARCH-010](architecture/ARCH-010-project-board.md) | Project board | current | 2026-12-29 |

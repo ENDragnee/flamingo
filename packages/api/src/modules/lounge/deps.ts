@@ -1,5 +1,6 @@
 import type { StaffActor } from "@waldo/capabilities";
 import type {
+  BookingSection,
   CancelReservation,
   CreateReservation,
   LoungeSettingsView,
@@ -8,6 +9,7 @@ import type {
   ReservationView,
   SeatableTable,
   SeatReservation,
+  ServingWaiter,
   UpcomingReservations,
   UpdateLoungeSettings,
   UpdateReservation,
@@ -41,6 +43,14 @@ export interface LoungeBookingDeps {
     input: UpdateLoungeSettings,
     headers: Headers,
   ): Promise<Result<LoungeSettingsView, UseCaseError>>;
+}
+
+/** What the booking form and the seat dialog choose from (FEATURE-0502, 0503; D3, D8). */
+export interface LoungeChoiceDeps {
+  /** The live sections in floor order, with their live tables. */
+  places(actor: StaffActor): Promise<BookingSection[]>;
+  /** The active waiters, by name. */
+  waiters(actor: StaffActor): Promise<ServingWaiter[]>;
 }
 
 /** Seating (FEATURE-0503; D8). */
@@ -84,6 +94,7 @@ export interface LoungeListDeps {
 
 /** The lounge module's use cases (EPIC-05/D1). */
 export interface LoungeModuleDeps {
+  choices?: LoungeChoiceDeps;
   booking?: LoungeBookingDeps;
   seating?: LoungeSeatingDeps;
   ending?: LoungeEndingDeps;

@@ -6,6 +6,8 @@
 export { changeReservation, createReservation } from "./services/booking";
 export { getLoungeSettings, updateLoungeSettings } from "./services/settings";
 
+export { bookingPlaces, servingWaiters } from "./services/choices";
+
 export { listSeatableTables, seatReservation } from "./services/seating";
 
 export { cancelReservation, endWithBill, leftWithoutOrdering, markNoShow } from "./services/ending";

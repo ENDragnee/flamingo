@@ -167,12 +167,30 @@ export const createReservationSchema = z
   .meta({ id: "CreateReservation" });
 export type CreateReservation = z.infer<typeof createReservationSchema>;
 
-/** `PATCH /reservations/{id}`: a booked reservation, as the form sends it whole (D7). */
+/**
+ * `PATCH /reservations/{id}`: a booked reservation, as the form sends it
+ * whole (D7). Only the phone may be left out, by staff who are not shown it
+ * (`lounge.reservation.contact`): the saved one then stays. An empty phone
+ * is refused.
+ */
 export const updateReservationSchema = z
-  .object({ ...bookingFields, minutes, version })
+  .object({ ...bookingFields, phone: reservationPhoneSchema.optional(), minutes, version })
   .superRefine(onePlace)
   .meta({ id: "UpdateReservation" });
 export type UpdateReservation = z.infer<typeof updateReservationSchema>;
+
+/**
+ * `GET /reservations/places`: a live section and its live tables, to book
+ * "any table in {section}" or one table (D3). Nothing about bills or waiters.
+ */
+export const bookingSectionSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    tables: z.array(z.object({ id: z.uuid(), label: z.string(), seats: z.int() })),
+  })
+  .meta({ id: "BookingSection" });
+export type BookingSection = z.infer<typeof bookingSectionSchema>;
 
 // ── Seating and ending (D8 to D10) ────────────────────────────────────────
 
@@ -188,6 +206,10 @@ export const seatReservationSchema = z
   })
   .meta({ id: "SeatReservation" });
 export type SeatReservation = z.infer<typeof seatReservationSchema>;
+
+/** `GET /reservations/waiters`: an active waiter, whom seating accepts as `ownerId` (D8). */
+export const servingWaiterSchema = person.meta({ id: "ServingWaiter" });
+export type ServingWaiter = z.infer<typeof servingWaiterSchema>;
 
 /** A table a reservation can be seated at, from `GET /reservations/{id}/tables` (D8). */
 export const seatableTableSchema = z

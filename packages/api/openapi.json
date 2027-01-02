@@ -3796,6 +3796,62 @@
           "cancelled"
         ]
       },
+      "BookingSection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "seats": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "seats"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tables"
+        ]
+      },
+      "ServingWaiter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "Reservation": {
         "type": "object",
         "properties": {
@@ -4071,7 +4127,6 @@
         },
         "required": [
           "guestName",
-          "phone",
           "partySize",
           "date",
           "time",
@@ -16225,6 +16280,110 @@
           },
           "422": {
             "description": "The Idempotency-Key is not valid or was used for another request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/places": {
+      "get": {
+        "operationId": "listBookingPlaces",
+        "tags": [
+          "lounge"
+        ],
+        "summary": "The sections and tables a reservation can be booked for, in floor order",
+        "responses": {
+          "200": {
+            "description": "The live sections with their live tables",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BookingSection"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the lounge module is switched off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservations/waiters": {
+      "get": {
+        "operationId": "listServingWaiters",
+        "tags": [
+          "lounge"
+        ],
+        "summary": "The active waiters who can own the bill of a seated table, by name",
+        "responses": {
+          "200": {
+            "description": "The active waiters' ids and names",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ServingWaiter"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the lounge module is switched off",
             "content": {
               "application/json": {
                 "schema": {
