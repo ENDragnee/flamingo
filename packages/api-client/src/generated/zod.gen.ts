@@ -1005,6 +1005,21 @@ export const zTableCall = z.object({
     }).nullable()
 });
 
+export const zBookingSection = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    tables: z.array(z.object({
+        id: z.uuid(),
+        label: z.string(),
+        seats: z.int()
+    }))
+});
+
+export const zServingWaiter = z.object({
+    id: z.uuid(),
+    name: z.string()
+});
+
 export const zReservationStatus = z.enum([
     'booked',
     'seated',
@@ -1062,7 +1077,7 @@ export const zCreateReservation = z.object({
 
 export const zUpdateReservation = z.object({
     guestName: z.string().min(1).max(100),
-    phone: z.string(),
+    phone: z.string().optional(),
     partySize: z.int().gte(1).lte(100),
     date: z.iso.date(),
     time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
@@ -3363,6 +3378,20 @@ export const zAttendCallPath = z.object({
  */
 export const zAttendCallResponse = z.object({
     data: zTableCall
+});
+
+/**
+ * The live sections with their live tables
+ */
+export const zListBookingPlacesResponse = z.object({
+    data: z.array(zBookingSection)
+});
+
+/**
+ * The active waiters' ids and names
+ */
+export const zListServingWaitersResponse = z.object({
+    data: z.array(zServingWaiter)
 });
 
 export const zListReservationsQuery = z.object({

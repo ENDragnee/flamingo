@@ -60,9 +60,11 @@ const topicsOf = async (cookie: string) => {
 
 describe("Lounge off", () => {
   it("lists the lounge routes this build has", () => {
-    // FEATURE-0505's two; booking, seating and ending add theirs (EPIC-05/D1).
+    // FEATURE-0505's two and the forms' two; booking, seating and ending add theirs (EPIC-05/D1).
     expect(operations).toEqual(
       expect.arrayContaining([
+        { method: "get", path: "/reservations/places" },
+        { method: "get", path: "/reservations/waiters" },
         { method: "get", path: "/reservations" },
         { method: "get", path: "/reservations/upcoming" },
       ]),

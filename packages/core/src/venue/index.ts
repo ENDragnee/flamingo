@@ -9,6 +9,8 @@ export { createTable, listTables, removeTable, updateTable } from "./services/ta
 export { assignWaiter, shareTablesEvenly, unassignWaiter } from "./services/waiters";
 export { compareLabels } from "./domain/labels";
 
+export { sectionsWithTables } from "./services/places";
+
 export { publicSections, publicTable } from "./services/public-reads";
 
 export { listTableQrCodes, replaceTableQrCode } from "./services/qr-codes";

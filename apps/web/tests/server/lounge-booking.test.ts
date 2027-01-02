@@ -51,6 +51,8 @@ beforeEach(() => {
 const friday = localDate(3);
 const saturday = localDate(4);
 let tables = 0;
+const phoneOf = async (id: string) =>
+  (await db.reservation.findUniqueOrThrow({ where: { id } })).phone;
 /** A fresh table in VIP, so each test owns its windows. */
 const freshTable = (seats = 4) => addTable(vip.id, `X${++tables}`, admin.cookie, seats);
 
@@ -669,6 +671,68 @@ describe("Change a reservation", () => {
     );
     expect(second.status).toBe(409);
     expect((await errorOf(second)).code).toBe("record_changed");
+  });
+
+  it("keeps the saved phone when a change leaves it out, and hides it from a waiter", async () => {
+    const table = await freshTable();
+    const saved = await booked(
+      { tableId: table.id, phone: "0911000111", date: friday, time: "15:00" },
+      desk.cookie,
+    );
+    const { phone: _, ...body } = changeOf(saved, { note: "Window seat" });
+
+    const byWaiter = await change(saved.id, body, waiter.cookie);
+    expect(byWaiter.status).toBe(200);
+    const answer = await dataOf<ReservationView>(byWaiter);
+    expect(answer).toMatchObject({ note: "Window seat", version: 1 });
+    expect(answer).not.toHaveProperty("phone");
+    expect(await phoneOf(saved.id)).toBe("0911000111");
+    const entry = (await auditEntries("reservation.changed", waiter.id)).at(-1);
+    expect(entry).toMatchObject({
+      entityId: saved.id,
+      before: { phone: "0911000111" },
+      after: { phone: "0911000111", note: "Window seat" },
+    });
+
+    // Front desk may leave it out too, and is shown the one that stayed.
+    const byDesk = await change(saved.id, { ...body, partySize: 3, version: 1 }, desk.cookie);
+    expect(byDesk.status).toBe(200);
+    expect(await dataOf<ReservationView>(byDesk)).toMatchObject({
+      phone: "0911000111",
+      partySize: 3,
+    });
+  });
+
+  it("saves a phone that is sent, also by a waiter, who is still not shown it", async () => {
+    const table = await freshTable();
+    const saved = await booked(
+      { tableId: table.id, phone: "0911000111", date: friday, time: "15:00" },
+      desk.cookie,
+    );
+    const response = await change(saved.id, changeOf(saved, {}, "0922 000 222"), waiter.cookie);
+    expect(response.status).toBe(200);
+    expect(await dataOf<ReservationView>(response)).not.toHaveProperty("phone");
+    expect(await phoneOf(saved.id)).toBe("0922000222");
+    const entry = (await auditEntries("reservation.changed", waiter.id)).at(-1);
+    expect(entry).toMatchObject({
+      entityId: saved.id,
+      before: { phone: "0911000111" },
+      after: { phone: "0922000222" },
+    });
+  });
+
+  it("refuses an empty phone in a change, and a booking without one", async () => {
+    const table = await freshTable();
+    const place = { tableId: table.id, date: friday, time: "15:00" };
+    const saved = await booked({ ...place, phone: "0911000111" }, desk.cookie);
+    const empty = await change(saved.id, changeOf(saved, {}, ""), waiter.cookie);
+    expect(empty.status).toBe(422);
+    expect((await errorOf(empty)).details?.fields).toMatchObject([{ field: "phone" }]);
+    expect(await phoneOf(saved.id)).toBe("0911000111");
+
+    const created = await book({ ...place, time: "20:00", phone: undefined }, waiter.cookie);
+    expect(created.status).toBe(422);
+    expect((await errorOf(created)).details?.fields).toMatchObject([{ field: "phone" }]);
   });
 
   it("answers not_found for an unknown reservation and 403 without lounge.reservation.book", async () => {

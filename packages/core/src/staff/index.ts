@@ -24,8 +24,13 @@ export {
   type WaiterRoleLostListener,
 } from "./services/waiters";
 export { WAITER_ROLE } from "./domain/waiters";
-/** For other modules' use cases that assign tables to waiters (`venue`). */
-export { lockActiveWaiter, lockActiveWaiters, type Waiter } from "./repositories/waiters";
+/** For other modules' use cases that give tables or bills to waiters (`venue`, `lounge`). */
+export {
+  activeWaiters,
+  lockActiveWaiter,
+  lockActiveWaiters,
+  type Waiter,
+} from "./repositories/waiters";
 export { ROLE_ACCESS_RULES, roleCheck, type RoleChange, type RoleFacts } from "./domain/role-rules";
 export {
   STAFF_ACCESS_RULES,

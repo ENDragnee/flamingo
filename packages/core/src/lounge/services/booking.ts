@@ -175,6 +175,8 @@ export async function reservationRaceRefusal(
  * changed window or place runs the overlap rule and the warnings again; a
  * warning already confirmed for the same table and party, or the same
  * section and window, is not asked again. Any other state is `not_booked`.
+ * A change that leaves the phone out keeps the saved one; whoever may book
+ * may also replace it, even without seeing it (`lounge.reservation.contact`).
  */
 export async function changeReservation(
   ctx: Ctx,
@@ -198,7 +200,9 @@ export async function changeReservation(
         return err(STARTS_TOO_LONG_AGO);
       }
 
-      const checked = await check(ctx, tx, input, slot, settings.timezone, {
+      // Left out by staff who are not shown the phone: the saved one stays (D7).
+      const booking = { ...input, phone: input.phone ?? before.phone };
+      const checked = await check(ctx, tx, booking, slot, settings.timezone, {
         id: before.id,
         slot: before,
         tableId: before.tableId,

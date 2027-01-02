@@ -71,6 +71,16 @@ describe("booking a reservation", () => {
       "minutes",
     ]);
   });
+
+  it("lets a change leave the phone out, but not send a bad one; a booking needs it", () => {
+    const { phone: _, ...withoutPhone } = booking;
+    const change = { ...withoutPhone, minutes: 180, version: 2 };
+    expect(updateReservationSchema.parse(change)).not.toHaveProperty("phone");
+    for (const phone of ["", "12345", null]) {
+      expect(fieldsOf(updateReservationSchema.safeParse({ ...change, phone }))).toEqual(["phone"]);
+    }
+    expect(fieldsOf(createReservationSchema.safeParse(withoutPhone))).toEqual(["phone"]);
+  });
 });
 
 describe("seating, cancelling and the list", () => {
